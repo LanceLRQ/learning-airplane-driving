@@ -27,7 +27,16 @@ export type Measurement = ReturnType<typeof summarize> & {
 type Props = { night: boolean; done: (report: Measurement | string) => void }
 
 export function Probe({ night, done }: Props) {
-  const canvas = useThree(s => s.gl.domElement)
+  const renderer = useThree(s => s.gl)
+  const canvas = renderer.domElement
+  // 反射包含第二次场景绘制，按画面帧统计所有通道。
+  useEffect(() => {
+    renderer.info.autoReset = false
+    return () => {
+      renderer.info.autoReset = true
+      renderer.info.reset()
+    }
+  },[renderer])
   const run = useRef({
     last: 0, wall: 0, start: 0, stopped: false, frames: [] as number[],
     width: canvas.width, height: canvas.height, night
@@ -52,6 +61,8 @@ export function Probe({ night, done }: Props) {
   useFrame(({ gl }) => {
     const s = run.current
     if (s.stopped) return
+    const { calls, triangles } = gl.info.render
+    gl.info.reset()
     const now = performance.now()
     if (s.width !== canvas.width || s.height !== canvas.height || night !== s.night) {
       s.stopped = true
@@ -74,10 +85,9 @@ export function Probe({ night, done }: Props) {
     s.last = now
     if (now - s.start < 60_000) return
     s.stopped = true
-    const { render, memory } = gl.info
     done({
       ...summarize(s.frames), width: s.width, height: s.height, night,
-      calls: render.calls, triangles: render.triangles, textures: memory.textures
+      calls, triangles, textures: gl.info.memory.textures
     })
   })
   return null

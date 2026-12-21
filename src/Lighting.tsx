@@ -1,37 +1,42 @@
 import { Environment } from '@react-three/drei'
 import { useMemo } from 'react'
 import { Object3D } from 'three'
+import { readings, type Panel } from './panel'
 
-export function Lighting({ night, light }: { night: boolean; light: number }) {
-  const panel = useMemo(() => {
-    const target = new Object3D()
-    target.position.set(0, -.14, -.61)
-    return target
+export function Lighting({ night, p }: { night:boolean; p:Panel }) {
+  const target = useMemo(() => {
+    const aim = new Object3D()
+    aim.position.set(.16,-.21,-.24)
+    return aim
   }, [])
+  const r = readings(p,night)
+  const c = p.controls
 
   return <>
     <Environment files="/scenery/airfield.hdr" background
-      backgroundIntensity={night ? .015 : .91}
-      environmentIntensity={night ? .075 : .38}
+      backgroundIntensity={night ? .015 : .86}
+      environmentIntensity={night ? .065 : .35}
       backgroundRotation={[0, 2.45, 0]} environmentRotation={[0, 2.45, 0]} />
-    <primitive object={panel}/>
-    <hemisphereLight args={['#dbeaff', '#806550', night ? .24 : .38]}/>
-    <directionalLight castShadow target={panel}
-      color={night ? '#95b7ff' : '#ffe5ba'} intensity={night ? .48 : 3.4}
-      position={[-1.3, 1.25, .87]}
-      shadow-mapSize={[2048, 2048]} shadow-radius={3.5}
-      shadow-bias={-.00008} shadow-normalBias={.00038}
+    <primitive object={target}/>
+    <hemisphereLight args={['#dbeaff','#806550',night ? .21 : .38]}/>
+    <directionalLight castShadow target={target}
+      color={night ? '#95b7ff' : '#ffe5bd'} intensity={night ? .36 : 3.05}
+      position={[-1.18, .65, .52]}
+      shadow-mapSize={[2048,2048]} shadow-radius={3}
+      shadow-bias={-.00009} shadow-normalBias={.00046}
       shadow-camera-near={.05} shadow-camera-far={4}
-      shadow-camera-left={-.65} shadow-camera-right={.65}
-      shadow-camera-top={.52} shadow-camera-bottom={-.52}/>
-    <directionalLight color="#bedaff" target={panel}
-      position={[.9,.25,.52]} intensity={night ? .24 : .32}/>
-    {/* 屏幕冷光和遮光罩下的暖色泛光，均随有效亮度衰减。 */}
-    <pointLight position={[0, -.12, -.5]} intensity={light * .013}
-      distance={.44} color="#82c9ff"/>
-    <pointLight position={[-.18, -.06, -.44]} intensity={night ? light * .056 : 0}
-      distance={.53} color="#ff9651"/>
-    <pointLight position={[.21, -.13, -.49]} intensity={night ? light * .036 : 0}
-      distance={.45} color="#ffac60"/>
+      shadow-camera-left={-1.32} shadow-camera-right={1.32}
+      shadow-camera-top={.99} shadow-camera-bottom={-.99}/>
+    <directionalLight color="#bedaff" target={target}
+      position={[.94,.25,.72]} intensity={night ? .21 : .38}/>
+    {/* 双屏散射、遮光罩下沿、驾驶盘和座舱阅读灯使用各自的电路。 */}
+    <pointLight position={[0,-.1,-.47]} intensity={r.pfd === 'off' ? 0 : r.avionics*.012} distance={.45} color="#80c3ff"/>
+    <pointLight position={[.346,-.1,-.47]} intensity={r.mfd === 'off' ? 0 : r.avionics*.009} distance={.45} color="#b5dfff"/>
+    <pointLight position={[-.155,-.1,-.45]} intensity={night ? r.flood*.054 : 0} distance={.46} color="#ff9651"/>
+    <pointLight position={[.18,-.219,-.49]} intensity={night ? r.standby*.028 : 0} distance={.37} color="#ffb572"/>
+    <pointLight position={[.19,-.55,-.39]} intensity={night ? r.pedestal*.034 : 0} distance={.44} color="#ffac66"/>
+    <pointLight position={[.062,.225,-.09]} intensity={c.Bat*c.FloodLeft*.31} distance={1.19} color="#ffd59d"/>
+    <pointLight position={[.29,.225,-.09]} intensity={c.Bat*c.FloodRight*.31} distance={1.19} color="#ffd59d"/>
+    <pointLight position={[.173,.20,.7]} intensity={c.Bat*c.DomeSwitch*.43} distance={1.55} color="#ffddab"/>
   </>
 }

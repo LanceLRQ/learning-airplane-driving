@@ -1,125 +1,232 @@
-import { useGLTF } from '@react-three/drei'
-import { useThree, type ThreeEvent } from '@react-three/fiber'
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, type RefObject } from 'react'
-import { Mesh, MeshStandardMaterial, type Object3D } from 'three'
-import { controls, dimmerAngle, parts } from './parts'
+import { Bvh, useGLTF } from '@react-three/drei'
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
+import {
+  ConstantAlphaFactor, CustomBlending, Mesh, MeshStandardMaterial, OneMinusConstantAlphaFactor,
+  PointLight, Vector3, type Object3D
+} from 'three'
+import { Reflector } from 'three/addons/objects/Reflector.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { describeHit, location, type Device } from './guide'
+import { items } from './catalog'
+import { type controls, handles, identify, parts, positionHandles, positionParts } from './parts'
 import { Instruments } from './Instruments'
-import { light, type Panel } from './panel'
+import { readings, type Control, type Panel } from './panel'
 
 type Props = {
   p: Panel
-  rpm: number
+  night: boolean
   yoke: boolean
   look: RefObject<boolean>
-  press: (key: 'ALT' | 'BAT') => void
-  setDim: (value: number) => void
-  onControl: (message: string) => void
+  input: ReturnType<typeof controls>
+  hover: (id?:Control) => void
   ready: () => void
+  locked: boolean
+  device?:Device
+  inspect?:(device?:Device)=>void
+  pin:RefObject<HTMLDivElement | null>
 }
 
 function prepare(scene: Object3D) {
   const root = scene.clone(true)
   const m = parts(root)
-  if (!(m.Legend.material instanceof MeshStandardMaterial) || !m.Legend.material.map)
-    throw new Error('未找到铭牌贴图')
-  const legend = m.Legend.material.clone()
-  m.Legend.material = legend
-  legend.emissive.set('#ffda98')
-  legend.emissiveMap = legend.map
-  legend.map!.anisotropy = 8
-  const glass = new MeshStandardMaterial({
-    color: '#142128', roughness: .15, metalness: .36,
-    transparent: true, opacity: .125, depthWrite: false
-  })
-  m.Glass.material = glass
-
-  const grip: Mesh[] = []
+  const cloned: MeshStandardMaterial[] = []
   root.traverse(obj => {
     if (!(obj instanceof Mesh)) return
-    if (obj.name.startsWith('Yoke')) grip.push(obj)
-    if (obj === m.Legend || obj === m.Glass || obj === m.Screen) return
-    obj.castShadow = true
+    const material = obj.material as MeshStandardMaterial
+    // 蚀刻片贴在控制件前方，只对实体作遮挡检查。
+    if (material.name === 'Legend') {
+      if (!material.map) throw new Error('未找到铭牌贴图')
+      material.map.anisotropy = 8
+      obj.raycast = () => {}
+    }
+    if (material.transparent) {
+      material.depthWrite = false
+      obj.renderOrder = material.name === 'Legend' ? 2 : 1
+      return
+    }
+    if (obj === m.Screen || obj === m.MfdScreen) return
     obj.receiveShadow = true
+    // 窗外高翼和整片内衬不参与左前窗局部太阳光的深度图。
+    obj.castShadow = !['AirframePaint','AirframeTrim','CabinIvory','CabinVinyl'].includes(obj.name)
   })
-  // 刻字贴片不挡住按钮，也不应成为可点击的第二层。
-  m.Legend.raycast = () => {}
-  return { root, m, grip, legend, glass }
+  function emitter(mesh: Mesh, color: string) {
+    const material = (mesh.material as MeshStandardMaterial).clone()
+    material.emissive.set(color)
+    material.emissiveMap = material.map
+    mesh.material = material
+    cloned.push(material)
+    return material
+  }
+  // 两片玻璃共面，合并反射采样。反射中真实包含座椅、驾驶盘和侧窗。
+  const panes = [m.Glass, m.MfdGlass].map(pane => {
+    pane.visible = false
+    return pane.geometry.clone().translate(pane.position.x,pane.position.y,0)
+  })
+  const reflection = new Reflector(mergeGeometries(panes),{
+    textureWidth:640,textureHeight:384,multisample:0,clipBias:.00025,color:0xa6b4c6
+  })
+  reflection.position.z = m.Glass.position.z
+  reflection.renderOrder = 1
+  reflection.raycast = () => {}
+  Object.assign(reflection.material,{
+    transparent:true,depthWrite:false,blending:CustomBlending,
+    blendSrc:ConstantAlphaFactor,blendDst:OneMinusConstantAlphaFactor
+  })
+  root.add(reflection)
+  const mapLight = new PointLight('#ffc78a',0,.36)
+  mapLight.position.set(.006,-.041,.006)
+  m.YokeMapLamp.add(mapLight)
+  const lights = {
+    mapLight,
+    panel: emitter(m.Legend,'#ffda98'), standby: emitter(m.StandbyInk,'#ffcd91'),
+    compass: emitter(m.CompassInk,'#ffcd91'), pedestal: emitter(m.PedestalInk,'#ffcc93'),
+    avionics: emitter(m.AvionicsInk,'#f0f3ec'), test: emitter(m.TestLamp,'#42ff76'),
+    left: emitter(m.FloodLeftLens,'#ffd49d'), right: emitter(m.FloodRightLens,'#ffd49d'),
+    dome: emitter(m.DomeLens,'#ffdda2'), courtesy: emitter(m.CourtesyLens,'#ffd49d'),
+    map: emitter(m.YokeMapLamp,'#ffb57e')
+  }
+  return { root, m, lights, cloned, reflection }
 }
 
-export function Cabin({ p, rpm, yoke, look, press, setDim, onControl, ready }: Props) {
-  const { scene } = useGLTF('/c172/left-seat.glb', false, false)
-  const { root, m, grip, legend, glass } = useMemo(() => prepare(scene), [scene])
-  const canvas = useThree(s => s.gl.domElement)
-  const invalidate = useThree(s => s.invalidate)
-  const input = useMemo(() => controls(m), [m])
-
-  useLayoutEffect(() => {
-    m.Bat.rotation.x = p.bat ? -.3 : 0
-    m.Alt.rotation.x = p.alt ? -.3 : 0
-    m.Dim.rotation.z = dimmerAngle(p.dim)
-    legend.emissiveIntensity = light(p) * 1.25
-  }, [p, m, legend])
-
-  useLayoutEffect(() => {
-    for (const obj of grip) {
-      obj.visible = yoke
-      obj.raycast = yoke ? Mesh.prototype.raycast : () => {}
+function Marker({device,root,pin}:{device:Device;root:Object3D;pin:Props['pin']}) {
+  const target = useMemo(()=>new Vector3(),[])
+  useFrame(({camera,size})=>{
+    if (!pin.current) return
+    camera.updateMatrixWorld()
+    root.updateMatrixWorld()
+    const point = location(device,root,camera,target)
+    pin.current.hidden = !point
+    if (point) {
+      pin.current.style.left = (point.x+1)*size.width/2+'px'
+      pin.current.style.top = (1-point.y)*size.height/2+'px'
     }
-  }, [grip, yoke])
-
-  function apply(result?: string) {
-    if (!result) return
-    if (result === 'BAT' || result === 'ALT') return press(result)
-    invalidate()
-    onControl(result)
-  }
-
-  const release = useEffectEvent((e: FocusEvent | PointerEvent) => {
-    apply(input.cancel('pointerId' in e ? e.pointerId : undefined))
   })
+  return null
+}
+
+export function Cabin({ p, night, yoke, look, input, hover, ready, locked, device, inspect, pin }: Props) {
+  const { scene } = useGLTF('/c172/cockpit.glb', false, false)
+  const { root, m, lights, cloned, reflection } = useMemo(() => prepare(scene), [scene])
+  const gl = useThree(s => s.gl)
+  const invalidate = useThree(s => s.invalidate)
+  const canvas = gl.domElement
+  const c = p.controls
+  const pose = useRef({ ...c })
+  const reduce = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)'), [])
+
+  // 只插值几何位置，档位、回放和仪表共用离散的飞机状态。
+  useFrame((_,delta) => {
+    const current = pose.current
+    let changed = false
+    for (const id of handles) {
+      const diff = c[id] - current[id]
+      if (!diff) continue
+      const step = Math.min(.032,delta) * (id === 'ParkBrake' ? 4 : id === 'Flaps' ? 18 : 8)
+      current[id] = reduce.matches || Math.abs(diff)<=step ? c[id] : current[id]+Math.sign(diff)*step
+      changed = true
+    }
+    if (changed) {
+      positionHandles(m,current)
+      gl.shadowMap.needsUpdate = true
+      invalidate()
+    }
+  },-1)
+
+  useLayoutEffect(() => {
+    const r = readings(p,night)
+    Object.assign(reflection.material, { blendAlpha: r.pfd === 'off' ? .19 : .078 })
+    positionParts(m,p)
+    lights.panel.emissiveIntensity = 1.18*r.flood
+    lights.compass.emissiveIntensity = lights.standby.emissiveIntensity = 1.26*r.standby
+    lights.pedestal.emissiveIntensity = 1.1*r.pedestal
+    lights.avionics.emissiveIntensity = r.avionics
+    lights.test.emissiveIntensity = r.testLamp ? 3.8 : 0
+    lights.left.emissiveIntensity = c.FloodLeft*c.Bat*3.2
+    lights.right.emissiveIntensity = c.FloodRight*c.Bat*3.2
+    lights.dome.emissiveIntensity = lights.courtesy.emissiveIntensity = c.DomeSwitch*c.Bat*3
+    lights.map.emissiveIntensity = r.mapLight*2.8
+    lights.mapLight.intensity = r.mapLight*.055
+    invalidate()
+  }, [c, p, m, lights, night, reflection, invalidate])
+
+  useLayoutEffect(() => {
+    for (const grip of [m.Yoke,m.RightYoke]) {
+      grip.visible = yoke
+      // THREE.Raycaster 仍然命中不可见的后代。同步切换拾取层，保留加速结构。
+      grip.traverse(node => node.layers.set(yoke ? 0 : 1))
+    }
+  }, [m, yoke])
+
+  useLayoutEffect(() => {
+    gl.shadowMap.needsUpdate = true
+    invalidate()
+  }, [gl, c, p.flapAngle, night, yoke, invalidate])
 
   useEffect(() => {
-    canvas.setAttribute('aria-label', '左座模型')
+    canvas.setAttribute('aria-label', 'C172 三维座舱')
     ready()
-    window.addEventListener('blur', release)
-    window.addEventListener('pointercancel', release)
-    canvas.addEventListener('lostpointercapture', release)
     return () => {
       canvas.removeAttribute('aria-label')
-      window.removeEventListener('blur', release)
+      canvas.style.cursor = ''
+      cloned.forEach(material => material.dispose())
+      reflection.dispose()
+      reflection.geometry.dispose()
+    }
+  }, [canvas, ready, cloned, reflection])
+
+  useEffect(() => {
+    if (locked) return
+    // 原生捕获保持连续拖动，松手则交给场景判断真实交点，未命中时由失去捕获释放。
+    const release = (e: PointerEvent) => input.cancel(e.pointerId)
+    const cancel = () => input.cancel()
+    window.addEventListener('blur', cancel)
+    window.addEventListener('pointercancel', release)
+    canvas.addEventListener('lostpointercapture', release)
+    canvas.addEventListener('pointermove', input.move)
+    return () => {
+      cancel()
+      window.removeEventListener('blur', cancel)
       window.removeEventListener('pointercancel', release)
       canvas.removeEventListener('lostpointercapture', release)
-      canvas.style.cursor = ''
-      legend.dispose()
-      glass.dispose()
+      canvas.removeEventListener('pointermove', input.move)
     }
-  }, [canvas, ready, legend, glass])
+  }, [canvas,input,locked])
 
   function down(e: ThreeEvent<PointerEvent>) {
     e.stopPropagation()
-    if (look.current || e.button !== 0 || !input.cursor(e.object)) return
-    // 只有旋钮需要在射线移出模型时继续接收拖动。点击必须使用松手时的真实交点。
-    const target = e.object === m.Dim ? e.target as Element : canvas
-    target.setPointerCapture(e.pointerId)
-    apply(input.down(e, p.dim))
+    if (look.current || locked || e.button !== 0) return
+    const hit = identify(e.object)
+    if (inspect) return inspect(describeHit(hit?.node ?? e.object,e.point,p,hit?.id))
+    if (!hit) return
+    canvas.setPointerCapture(e.pointerId)
+    input.down(e,c)
   }
-
   function move(e: ThreeEvent<PointerEvent>) {
     e.stopPropagation()
-    const dim = input.move(e)
-    canvas.style.cursor = dim === undefined ? input.cursor(e.object) : 'ns-resize'
-    if (dim !== undefined) setDim(dim)
+    if (e.buttons) return
+    const hit = !locked ? identify(e.object) : undefined
+    const id = hit?.id
+    if (inspect) {
+      canvas.style.cursor = describeHit(hit?.node ?? e.object,e.point,p,id) ? 'help' : ''
+      return
+    }
+    canvas.style.cursor = !id ? '' : id === 'Roll' ? 'move' : id === 'FuelSelector' ? 'ew-resize' :
+      items[id].scale ? 'ns-resize' : 'pointer'
+    hover(id)
   }
-
   function up(e: ThreeEvent<PointerEvent>) {
     e.stopPropagation()
-    if (!look.current) apply(input.up(e))
+    if (!look.current && !locked) input.up(e)
   }
 
   return <>
-    <primitive object={root} dispose={null}
-      onPointerDown={down} onPointerMove={move} onPointerUp={up}
-      onPointerOut={() => { canvas.style.cursor = '' }}/>
-    <Instruments screen={m.Screen} p={p} rpm={rpm}/>
+    <Bvh firstHitOnly indirect>
+      <primitive object={root} dispose={null}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up}
+        onPointerOut={() => { canvas.style.cursor = ''; hover() }}/>
+    </Bvh>
+    {device && <Marker root={root} device={device} pin={pin}/>}
+    <Instruments screen={m.Screen} mfd={m.MfdScreen} p={p} night={night}/>
   </>
 }

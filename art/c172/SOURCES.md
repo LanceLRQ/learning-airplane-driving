@@ -1,56 +1,66 @@
-# C172 左座样件的资产与尺寸
+# 塞斯纳 172 G1000 座舱的资产、尺寸与生成
 
-本样件只用于模拟学习。主屏是显示测试面，右侧暗屏和备用表提供位置参照。面板外形、铭牌、断路器配置、控制行程和读数未按指定游戏构建逐项校准，不能用于实飞或评分。
+本项目采用 C172S NAV III、GFC 700、两块 G1000 和三只备用圆表的配置。机内设备、外观比例和装机差异参考下列公开资料。模型不是实机扫描件。未核实特定 MSFS 2024 构建的装机、尺寸、时序和读数，不能用于实际飞行。
 
-## 交付物与再生成
+## 使用和再生成
 
-| 文件 | 内容 |
+| 路径 | 内容 |
 |---|---|
-| `art/c172/build.py` | 建模源码，含构件轮廓、英文单线字形和纹理生成逻辑 |
-| `art/c172/left-seat.blend` | 可编辑网格、材质与 7 张内嵌贴图。每个活动件保留自己的旋转中心 |
-| `public/c172/left-seat.glb` | 网页使用的 glTF 2.0 二进制文件。所有图像都在文件内，未使用 Draco |
+| [cockpit.blend](cockpit.blend) | 可编辑网格、独立机构、材质、10 张自制贴图和 1 张 CC0 机坪环境图。含左座相机和三盏预览灯 |
+| [cockpit.glb](../../public/c172/cockpit.glb) | 网页使用，glTF 2.0，171 个单材质网格、367479 个三角面和 10 张内嵌图像，无外部模型依赖 |
+| [build.py](build.py) | 建模入口、前面板、双驾驶盘、旋钮、备用仪表、字形、纹理、网格组装、Blender 预览与网页导出 |
+| [shell.py](shell.py) | 舱壳、舱门、窗框、后舱、行李舱、顶棚、磁罗盘、机窗外可见结构 |
+| [seats.py](seats.py) | 四座、拼皮、滚边、缝线、头枕、椅轨、肩带与搭扣 |
+| [console.py](console.py) | 中央台、配平、选油器、燃油切断阀、话筒与卷线、停车刹车、双座脚蹬和脚刹 |
+| [occlusion.py](occlusion.py) | Cycles 离线接触阴影烘焙和材质绑定 |
 
-以 Blender 5.2.3 LTS 后台进程生成。以下命令在仓库根目录运行，会覆盖上述两份模型文件。修改前先保存手工调整的副本。脚本使用 Blender 自带的 Python 和 NumPy。
+打开 Blender 源文件可从左座查看冷舱。按 F12 渲染静态预览。运行网页才会点亮双屏、驱动模型并合成声音。网页自行加载 [机坪 HDR](../../public/scenery/airfield.hdr) 和灯光，GLB 不含预览相机和灯具。
+
+在仓库根目录、安装 npm 依赖后执行。开发时使用 Blender 5.2.3 LTS 自带的 Python、NumPy、Cycles 和 glTF 导出器。入口会覆盖上述两份模型，直接改过网格的副本请另存。
 
 ```sh
 blender --background --factory-startup --python-exit-code 1 --python art/c172/build.py
 npm run check:model
+npm test
 ```
 
-## 本项目制作的资产
+静件改形后重新运行入口即可重烘。网页模型的检查包括 Khronos 验证、几何轴心、屏幕尺寸、父子关系与纹理通道。交互映射见 [parts.ts](../../src/parts.ts)，设备索引见 [guide.ts](../../src/guide.ts)。
 
-作者均为 learning-airplane-driving 项目，制作日期为 2026-12-21。下列各项按 [GPL-3.0-only](../../LICENSE) 分发。未导入第三方模型、照片、游戏资源、航电画面、字体文件或厂商标志。
+## 资产来源与范围
 
-| 部件 | 来源 | 使用范围与修改 | 尺度依据 |
-|---|---|---|---|
-| `Plate`、遮光罩、窗柱、左舱门和内饰 | 自建 | 根据弧顶截面和门板分层建模，烘入静态接触暗部 | 屏宽和正面照比例估计。窗柱坡度、罩深和门把位置为估计 |
-| G1000 机框、软键、按钮、内外旋钮、`Screen`、`Glass` | 自建 | 旋钮齿纹与内框斜面为实体，右侧暗屏沿用自建机框 | 10.4 英寸、4∶3 为显示区标尺，外框由正面照另估 |
-| `Alt`、`Bat`、备用电源、航电开关、灯光、电泵、点火锁及四个调光旋钮 | 自建 | 分离活动网格，建立转轴、槽口、座圈和防滑筋。断路器无法辨认的额定值留空 | 按图 7-2 确定分组，用照片推估间距及行程 |
-| `Yoke`、轮轴、握把、按键和中心盖 | 自建 | 多截面弯臂、拇指按键和背面扳机。中心盖图案为自绘几何线条 | 轮轴按参照机位置估计，握把恢复到近似中立姿态。前伸量按眼点遮挡调校 |
-| `Screw`、紧固盖、面板接缝 | 自建 | 立体金属帽、十字槽与垫片 | 参照开关宽度估计 |
-| 窄音频板、备用圆表、下沿手柄与脚舱边界 | 自建 | 静态几何与刻度，供判断方位和遮挡 | 以相邻面板比例估计 |
-| `Legend`、驾驶盘文字、旋钮指示线 | 自建 | 自绘笔画栅格化为透明遮罩 `Etching`，`Dial index` 用于调光旋钮。未引用第三方字体 | 以相邻键帽宽度和可读性决定字高 |
-| 漆面、皮革、塑料和金属材质 | 自建 | `Case paint`、`Plate paint`、`SwitchPanel paint` 三张底色图与 `Emboss`、`Satin` 两张微法线图。金属度与粗糙度按材质分别设置 | 纹理颗粒、反光强度与磨砂程度按视觉效果估计 |
+制作日期为 2026-12-21。自建的网格、材质、字形、动态仪表、虚构航图和浏览器合成音效由本项目按 [GPL-3.0-only](../../LICENSE) 分发。未提取游戏资源，未导入第三方飞机模型、航电代码、照片贴图、字体文件、录音或厂商标志。
 
-## 空间约定
+- 双屏机框、旋钮齿纹、锁体、轴套、刻度、紧固件和螺丝十字槽以实体或自绘线条表达。英文铭牌用自制笔画生成透明遮罩 `Etching`，调光帽指示线使用 `Dial index`。无法可靠辨认的断路器额定值留空。
+- 喷漆表面有 `Case paint`、`Plate paint`、`SwitchPanel paint` 三张底色图。塑料、皮革、金属等按材质使用 `Emboss`、`Satin`、`Seat hide` 或 `Belt weave` 微法线。
+- `Cabin AO` 是 2048² 的共用灰度遮蔽图，与 13 个静件底色相乘。12 个带微法线的部件用第二套 UV，选油器底板只需一套。活动机构不烘入固定投影。网页中日夜直射阴影和双屏共面反射实时生成。
+- 唯一随模型提供的外部美术资源为 Alexander Scholten 发布在 Poly Haven 的 [Derelict Airfield 01](https://polyhaven.com/a/derelict_airfield_01)。使用 [CC0](https://polyhaven.com/license) 许可的 2K HDR，原图只改文件名，打包在 Blender 预览中。网页夜景降低同一环境的亮度。
+- 只制作从座舱可见的机外参照，包括高翼下表面、翼撑、机首罩和局部背部。门锁、遮阳板和舱内装饰件保留外形。三只备用表、磁罗盘和小时计使用静态示意。航电保留地面读数、部分旋钮与显示备份，未实现完整菜单或自动驾驶。
 
-尺寸计算使用毫米，源文件和导出物使用米。Blender 坐标 `(x, y, z)` 导出为 `(x, z, −y)`。网页左座眼点为原点，右方为 +X，上方为 +Y，前方为 −Z。
+## 尺寸如何确定
 
-- 10.4 英寸对角线为 264.16 毫米。按 4∶3 分配后为 211.328 × 158.496 毫米，样件取 211 × 158 毫米。机框正面约 290 × 187 毫米，另有周边垫圈。
-- 屏幕中心在 `(0, −0.100, −0.620)`，法线指向 +Z。玻璃正面在 Z = −0.619，间隔 1 毫米。贴图左上角为 glTF UV `(0, 0)`。
-- `Alt` 和 `Bat` 的枢轴分别为 `(−0.218, −0.180, −0.616)`、`(−0.209, −0.180, −0.616)`，关位本地 X 旋转为零，开位试取 −0.30 弧度。两半片分别拾取。
-- `Dim` 的枢轴在 `(−0.215, −0.239, −0.611)`，沿本地 Z 旋转。驾驶盘及附属件以 `Yoke` 为根，轴线通过 `(−0.034, −0.267, −0.426)`。
+源脚本按毫米建模，Blender 与 glTF 使用米。Blender 坐标 `(x,y,z)` 导出为 `(x,z,−y)`。以下均按网页坐标，原点为左座眼点，+X 向右，+Y 向上，−Z 向前。
 
-## 外观和尺寸参考
+| 参照项 | 采用的数值 | 依据或误差来源 |
+|---|---|---|
+| 主屏与副屏 | 显示区均为 211 × 158 mm，中心为 (0, −100, −620) 和 (346, −100, −620) mm | 10.4 英寸、4∶3 的显示区换算为 211.328 × 158.496 mm 后取整。外框和间隔按对照照片推估 |
+| 屏前玻璃 | Z 为 −619 mm，离显示面 1 mm | 为反射和画面分层。玻璃厚度未实测 |
+| 舱宽 | STA 14 / 34 / 42 / 65.3 / 94 的下窗线宽 37 / 39 / 39.5 / 38 / 34 英寸，地板宽 35 / 36 / 36 / 36 / 33 英寸 | 手册图 6-6。纵向按 Z = STA × 25.4 − 1020 mm 映射，内衬与过渡曲面估计 |
+| 舱体 | 中线 X 173，地板 Y −855，顶棚中部 Y 360，后隔板 Z 约 1662 mm | 按舱宽与照片校形，前排靠背与肩带给中间通道留空 |
+| 驾驶盘与中央台 | 两盘轴心 X −34 和 380 mm，Y −267、Z −426 mm。台座上部宽 162 mm | 结合参考照片、前椅边界、遮挡与运动间隙估计 |
+| 拉杆与脚舱 | 油门、混合比、停车刹车行程约 52 / 45 / 45 mm。选油器支点为 (173, −770, −409) mm | 位置和机械行程按部件比例估计，停车刹车按先拉后转建模 |
+| 机翼 | 翼展采用 36 英尺 1 英寸 | 手册图 1-1。翼型、弦长变化与灯具外形为视觉估计 |
 
-以下均为 2026-12-21 核对的资料。只用作型号、尺寸与布局参考，没有把图页或照片转换为贴图，也没有修改、打包或再分发原件。
+## 文献与实拍
 
-| 部件 | 作者与原始网址 | 许可或使用限制 | 适用范围 |
-|---|---|---|---|
-| 显示区 | Garmin [190-02765-04 修订 3，§2.1.1](https://static.garmin.com/pumac/190-02765-04_03.pdf#page=12) | 厂商资料，仅引用尺寸 | GDU 1054B / 1050，10.4 英寸、1024 × 768 |
-| 航电外框控件 | Garmin [190-02177-03 修订 A](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=24) | 厂商资料，仅作参考 | 核对内外旋钮、功能键和软键类别 |
-| 开关排与驾驶盘 | Cessna [172S NAV III，图 7-2，Purdue Aviation 托管](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=228) | 厂商资料，仅作参考 | 01、02、04、32、33、34 分组和相邻设备。不同装机的自动驾驶与备用表会有差别 |
-| 外观比例 | Coyau / Wikimedia Commons [Cessna 172SP G1000 01](https://commons.wikimedia.org/wiki/File:Cessna_172SP_G1000_01.jpg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | 以前方实拍估算面板间距和相对尺寸。驾驶盘角度、装机和标识有差异 |
+以下仅用于核对设备、布局、结构和相对比例。资料版权归相应发布者所有，原件不随项目分发。公开照片反映不同年份和选装方案，不代表同一架飞机。
+
+| 查证内容 | 参照资料 |
+|---|---|
+| C172S NAV III，172SPHBUS-02 | Cessna 手册由 Purdue Aviation 托管。[图 1-1](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=23)、[图 6-6](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=204)、[图 7-2 与图例](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=228)、[图 7-4 与安全带](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=238)、[门窗](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=241)、[仪表](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=244)、[电气](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=261)、[照明与通风](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=273)、[耳机插口](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=289) |
+| 仪表与航电 | Garmin [Cessna NAV III 190-00498-08 Rev. A](https://static.garmin.com/pumac/190-00498-08_0A_Web.pdf#page=24) 参照印刷页 8–15、57–58、81、84–87、104、113。另参照 [显示区规格 190-02765-04](https://static.garmin.com/pumac/190-02765-04_03.pdf#page=12) 和 [NXi 按键类别](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=24)，仅借用相同部件的尺寸与类别 |
+| 前面板、机身与机窗 | [Textron Skyhawk](https://cessna.txtav.com/en/piston/cessna-skyhawk)、Coyau / Wikimedia Commons [Cessna 172SP G1000 01](https://commons.wikimedia.org/wiki/File:Cessna_172SP_G1000_01.jpg)（[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)）、[Fly Bay Area](https://www.flybayarea.com/aircraft)、[Texas Aeroplastics 门板](https://texasaeroplastics.com/products/cessna-172-skyhawk-r-s-interior-door-panel-1997-later-0519078-17-0519078-18) |
+| 顶灯、座椅与后舱 | [TAM 172S 相册](https://www.tamaviacaoexecutiva.com.br/venda-de-aeronaves/aeronaves-a-pistao/172s-skyhawk)、[BAS 顶棚控制台](https://baspartsales.com/0719109-2-cessna-172s-overhead-console-assembly/)、[2011 N832KS](https://www.globalplanesearch.com/aircraft/6977642-2011-cessna-172s-nav-iii-for-sale-in-kansas)、[N422LS](https://aircraftexchange.com/jet-aircraft-for-sale/details/3481/2011-cessna-172s-skyhawk-sp)、[Generation Global 椅套](https://www.generation-global.com/products/c172-seat-upholstery-1996-sub) |
+| 台座、油路、脚舱及手柄 | [AKC Aviation N6017L](https://www.akcaviation.com/inventory/u107kai9csezp1vo36q9lru690f7uz)、[Plane4You SP-VEL](https://www.plane4you.eu/en/offers/cessna-172s-skyhawk-sp-vel%2C992)、[BAS 选油器底板](https://baspartsales.com/products/0505095-10-cessna-172s-fuel-selector-placard-53-gallon)、[Controller 172S](https://www.controller.com/listing/for-sale/255069401/2019-cessna-172s-skyhawk-sp-piston-single-aircraft)、[BAS 脚蹬](https://baspartsales.com/0413578-1-0411307-0-cessna-172s-rudder-pedal-with-bar-lh-or-rh/) |
 
 ## 公开模型筛选
 

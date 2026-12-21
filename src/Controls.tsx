@@ -1,14 +1,22 @@
-import { ChevronRight, CircleGauge, Sun, Timer, X } from 'lucide-react'
-import { useRef } from 'react'
-import type { Panel } from './panel'
+import { ChevronDown, Crosshair, Play, RefreshCw, Square, Timer, X } from 'lucide-react'
+import { useLayoutEffect, useRef } from 'react'
+import { DeviceIndex } from './DeviceIndex'
+import type { Device } from './guide'
+import { readings, type Command, type Control, type Panel, type Start } from './panel'
+import { groups, items, format, momentary } from './catalog'
 import type { Measurement } from './Probe'
+import type { View } from './Seat'
+import type { useAircraft } from './session'
 
 type Props = {
-  p: Panel
-  rpm: number
-  onRpm: (value: number) => void
-  press: (type: 'ALT' | 'BAT') => void
-  setDim: (value: number) => void
+  aircraft: ReturnType<typeof useAircraft>
+  device?:Device
+  inspecting:boolean
+  select:(device?:Device)=>void
+  group: number
+  onGroup: (index:number) => void
+  focus: (view:View) => void
+  reset: (input:Start) => void
   onClose: () => void
   measuring: boolean
   measure: () => void
@@ -28,60 +36,169 @@ function Result({ value }: { value: Measurement }) {
   </dl>
 }
 
-export function Controls({ p, rpm, onRpm, press, setDim, onClose, measuring, measure, report, ready }: Props) {
+function Status({p}: {p: Panel}) {
+  const r = readings(p)
+  const engine = {
+    stopped:'发动机静止',cranking:'起动机带转',firing:'点火中',running:'发动机运转',coasting:'减速停转'
+  }[p.engine]
+  return <div className="telemetry">
+    <div className="row">
+      <span className={'status'+(r.essentialVolts ? ' live':'')}>
+        {r.charging ? '发电机供电' : p.controls.Bat ? '电池供电' : r.essentialVolts ? '备用电源' : '已断电'}
+      </span>
+      <span className="unit">{r.steady ? '稳定运转' : engine}</span>
+    </div>
+    <dl className="gauges">
+      <div><dt>转速 <small>RPM</small></dt><dd data-reading="rpm">{r.rpm === null ? '—' : Math.round(r.rpm/10)*10}</dd></div>
+      <div><dt>油压 <small>PSI</small></dt><dd data-reading="oil">{r.oil ?? '—'}</dd></div>
+      <div><dt>主母线 <small>V</small></dt><dd data-reading="volts">{r.rpm === null ? '—' : r.mainVolts?.toFixed(1) ?? '—'}</dd></div>
+    </dl>
+  </div>
+}
+
+type Operate = { p:Panel; send:(command:Command)=>void }
+
+function Master({p,send}:Operate) {
+  const c = p.controls
+  return <div className="diagram">
+    <div className="plate-label">MASTER</div>
+    <div className="switches">
+      <span>发电机</span>
+      <div className="bezel">
+        {(['Alt','Bat'] as const).map(id =>
+          <button key={id} className="rocker" aria-pressed={!!c[id]}
+            onClick={() => send({type:'SET',id,value:1-c[id]})}>{items[id].mark}</button>)}
+      </div>
+      <span>主电池</span>
+    </div>
+    <div className="switch-state">
+      <span>{format('Alt',c.Alt)}</span><span>{format('Bat',c.Bat)}</span>
+    </div>
+  </div>
+}
+
+function ControlRow({p,id,send,focus}: Operate & {id:Control;focus:(view:View)=>void}) {
+  const { name,mark,scale,options,view,min=0 } = items[id]
+  const value = p.controls[id]
+  const set = (value:number) => send({type:'SET',id,value})
+  const release = () => send({type:'RELEASE'})
+  const caption = <span className="control-label">{name}<small>{mark}</small></span>
+  const locate = view && <button className="jump" aria-label={'定位'+name}
+    title={'定位'+name} onClick={()=>focus(view)}><Crosshair/></button>
+  const hold = momentary(id)
+  if (scale) {
+    const [low,high,step] = scale
+    return <div className="adjust">
+      <div className="row"><div className="inline">
+        <label htmlFor={id}>{caption}</label>{locate}
+      </div><output>{format(id,value)}</output></div>
+      <input type="range" id={id} aria-label={name} min={low} max={high} step={step}
+        value={value} aria-valuetext={format(id,value)} onChange={e => set(e.currentTarget.valueAsNumber)}
+        style={{backgroundSize: (value-low)/(high-low)*100+'% 100%'}}
+        onPointerUp={hold ? release : undefined} onPointerCancel={hold ? release : undefined}
+        onKeyUp={hold ? release : undefined} onBlur={hold ? release : undefined}/>
+    </div>
+  }
+  if (options) return <div className="detents">
+    <div className="row"><div className="inline">{caption}{locate}</div>
+      {id === 'Standby' && <span className={'lamp'+(value === -1 ? ' lit':'')}>TEST</span>}
+      {id === 'Flaps' && <output>{p.flapAngle}°</output>}
+    </div>
+    <div className="segments" role="group" aria-label={name}>
+      {options.map((option,i) => {
+        const position = i+min
+        const pressed = value === position
+        if (option !== 'START' && option !== 'TEST')
+          return <button key={option} aria-pressed={pressed} onClick={()=>set(position)}>{option}</button>
+        return <button key={option} aria-pressed={pressed} title={'按住 '+option+'，松开回位'}
+          onPointerDown={e=>{
+            if (e.button !== 0) return
+            e.currentTarget.setPointerCapture(e.pointerId)
+            set(position)
+          }}
+          onKeyDown={e=>{
+            if (e.key === ' ' || e.key === 'Enter') {
+              e.preventDefault()
+              if (!e.repeat) set(position)
+            }
+          }}
+          onKeyUp={e=>{ if (e.key === ' ' || e.key === 'Enter') release() }}
+          onPointerUp={release} onLostPointerCapture={release} onPointerCancel={release} onBlur={release}>
+          {option}
+        </button>
+      })}
+    </div>
+  </div>
+  return <div className="row toggle">
+    <div className="inline"><label htmlFor={id}>{caption}</label>{locate}</div>
+    <button id={id} aria-pressed={!!value} aria-label={name+' '+mark} onClick={()=>set(1-value)}>
+      <span className="lever" aria-hidden="true"/>
+    </button>
+  </div>
+}
+
+export function Controls({ aircraft,device,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
   const metrics = useRef<HTMLDialogElement>(null)
+  const { p,start,playing,recorded,replay,send } = aircraft
+  const active = groups[group]
+  const ids = device ? device.controls ?? [] : active.ids
+  const master = ids.includes('Bat') || ids.includes('Alt')
+  const settings = useRef<HTMLDivElement>(null)
+  useLayoutEffect(()=>{
+    if (settings.current) settings.current.scrollTop = 0
+  },[device,group])
   return <aside aria-label="座舱控制">
     <div className="caption row">
-      <h1>座舱控制 <small>样件测试</small></h1>
+      <h1>{inspecting ? '控件辨认' : '座舱练习'}</h1>
+      <DeviceIndex select={select}/>
       <button className="tool" aria-label="收起侧栏" title="收起侧栏" onClick={onClose}><X/></button>
     </div>
-    <div className="settings">
-      <div className="row">
-        <h2>主电源开关</h2>
-        <span className={'status' + (p.bat ? ' live' : '')}>{p.bat ? '电池供电' : '已断电'}</span>
-      </div>
-      <div className="diagram">
-        <div className="plate-label">MASTER</div>
-        <div className="switches">
-          <span>发电机</span>
-          <div className="bezel">
-            {(['ALT', 'BAT'] as const).map(name =>
-              <button key={name} className="rocker" aria-pressed={name === 'ALT' ? p.alt : p.bat}
-                onClick={() => press(name)}>{name}</button>)}
-          </div>
-          <span>主电池</span>
+    <div className="settings" ref={settings}>
+      <div className="row start">
+        <div className="segments" role="group" aria-label="起始状态">
+          {(['powered','cold'] as const).map(id=>
+            <button key={id} aria-pressed={start === id} onClick={()=>{ if (start !== id) reset(id) }}>
+              {id === 'cold' ? '冷舱练习' : '通电观察'}
+            </button>)}
         </div>
-        <div className="switch-state">
-          <span>{p.alt ? 'ON' : 'OFF'}</span>
-          <span>{p.bat ? 'ON' : 'OFF'}</span>
+        <button className="tool" aria-label="重新开始" title="重新开始" onClick={()=>reset(start)}><RefreshCw/></button>
+      </div>
+      <Status p={p}/>
+      {device ? <div className="selected">
+        <div className="row">
+          <span className="inline"><span className="number">{device.no}</span><h2>{device.name}</h2></span>
+          <button className="tool" onClick={()=>select()} aria-label="关闭定位" title="关闭定位"><X/></button>
         </div>
-      </div>
-      <p className="feedback" aria-live="polite">
-        {!p.bat ? '主电池已断开。接通 BAT，观察主飞行显示器和面板背光。' :
-          !p.dim ? '主电池已接通。调高仪表亮度，查看屏幕读数。' :
-          p.alt ? 'ALT 已接通。发电机是否在供电，还要结合发动机和电气读数判断。' :
-          'BAT 为仪表供电。屏幕亮起，并不代表发动机已启动。'}
-      </p>
-      <div className="setting">
-        <label className="row" htmlFor="dim">
-          <span className="inline"><Sun/>仪表亮度</span>
-          <output>{!p.bat && '背光 0% · 旋钮 '}{Math.round(p.dim * 100)}%</output>
-        </label>
-        <input type="range" id="dim" min="0" max="1" step=".01" value={p.dim}
-          onChange={e => setDim(e.currentTarget.valueAsNumber)}
-          aria-valuetext={Math.round(p.dim * 100) + '%'}
-          style={{backgroundSize: (p.dim * 100) + '% 100%'}}/>
-      </div>
-      <div className="setting">
-        <div className="row"><span className="inline"><CircleGauge/>转速样例</span><span className="unit">RPM</span></div>
-        <div className="segments" role="group" aria-label="转速样例">
-          {[0, 1080].map(r => <button key={r} aria-pressed={r === rpm} onClick={() => onRpm(r)}>{r}</button>)}
+        <button className="text" onClick={()=>focus(device.view!)}><Crosshair/>{device.mark}</button>
+        <p className="feedback">{device.note}</p>
+      </div> : <div className="group-head row">
+        <div className="selector">
+          <h2>{active.name}</h2><ChevronDown/>
+          <select aria-label="控件分区" value={group} onChange={e=>onGroup(Number(e.currentTarget.value))}>
+            {groups.map((g,i)=><option value={i} key={g.name}>{g.name}</option>)}
+          </select>
         </div>
-      </div>
+        <button className="text" title="在舱内查看此区域" onClick={()=>focus(active.view)}><Crosshair/>定位</button>
+      </div>}
+      {inspecting && !device && <p className="feedback">在座舱里点选控件查看说明。按 Esc 返回操作。</p>}
+      <fieldset disabled={!ready || playing || aircraft.paused || inspecting}>
+        {master && <Master p={p} send={send}/>}
+        {ids.map(id=>id !== 'Bat' && id !== 'Alt' && <ControlRow key={id} p={p} send={send} id={id} focus={focus}/>)}
+      </fieldset>
+      {!device && !inspecting && master && <p className="feedback">{p.controls.Standby === -1 ? '测试灯亮起，松开后开关回到 OFF。' :
+        !p.controls.Bat ? '主电池已断开。观察 STBY BATT 在 OFF 和 ARM 时主屏的变化。' :
+        !p.controls.Alt ? 'BAT 接通后主屏有电。观察两路航电开关对副屏和电流的影响。' :
+        readings(p).charging ? '发电机正在供电。留意主母线电压和电池电流。' :
+        'ALT 已接通。发电机是否在供电，还要结合转速和电气读数判断。'}</p>}
+      {!device && ids.includes('Key') && <p className="feedback">按住 START 带转，松手回到 BOTH。留意转速和油压的变化。</p>}
+      {!device && ids.includes('Dim') && <p className="feedback">航电背光调到最低时使用自动亮度。地图灯跟随 NAV 供电。</p>}
     </div>
-    <div className="metrics">
-      <button className="row" onClick={() => metrics.current?.showModal()}>
-        <span className="inline"><Timer/>{measuring ? '正在测量帧率' : '性能测量'}</span><ChevronRight/>
+    <div className="metrics row">
+      <button className="text" onClick={replay} disabled={!recorded || aircraft.paused}>
+        {playing ? <Square/> : <Play/>}{playing ? '停止回放' : '操作回放'}
+      </button>
+      <button className="text" onClick={() => metrics.current?.showModal()}>
+        <Timer/>{measuring ? '正在测量帧率' : '性能测量'}
       </button>
     </div>
     <dialog ref={metrics} aria-label="性能测量">

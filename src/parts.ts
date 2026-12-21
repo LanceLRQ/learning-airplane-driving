@@ -1,14 +1,21 @@
 import { Mesh, type Object3D } from 'three'
+import { items, momentary } from './catalog'
+import { initial, type Command, type Control, type Panel } from './panel'
 
-const switches = [
-  ['Bus1', '航电总线 1', -.3], ['Bus2', '航电总线 2', -.3],
-  ['Beacon', '防撞信标灯', -.65], ['Landing', '着陆灯', -.65], ['Taxi', '滑行灯', -.65],
-  ['NavLight', '航行灯', -.65], ['Strobe', '频闪灯', -.65],
-  ['FuelPump', '燃油泵', -.65], ['Pitot', '空速管加温', -.65]
-] as const
+const rockers = ['Alt','Bat','Bus1','Bus2'] as const
+const switches = ['Beacon','Landing','Taxi','NavLight','Strobe','FuelPump','Pitot'] as const
+const knobs = ['Dim','DimStandby','DimPedestal','DimAvionics'] as const
+const dials = ['Heading','Course','CourseInner','Altitude','AltitudeInner','Range','NAV','NAVInner',
+  'NAVVolume','COM','COMInner','COMVolume'] as const
+const overhead = ['FloodLeft','FloodRight','DomeSwitch'] as const
 export const names = [
-  'Plate', 'Bat', 'Alt', 'Dim', 'Legend', 'Screen', 'Glass', 'Yoke', 'Screw',
-  'Key', ...switches.map(([name]) => name)
+  'Plate', 'Screen', 'Glass', 'MfdScreen', 'MfdGlass', 'Legend', 'StandbyInk', 'AvionicsInk',
+  'PedestalInk', 'CompassInk', 'FixedInk', 'Screw', 'TestLamp', 'Backup', 'Key', 'Standby',
+  ...rockers, ...switches, ...knobs, ...dials, ...dials.map(n => `Mfd${n}` as const),
+  'Throttle','Mixture','Flaps','FlapIndicator','AltStatic','CabinHeat','CabinAir','TrimWheel',
+  'TrimPointer','ParkBrake','FuelShutoff','FuelSelector','Yoke','RightYoke','YokeMapLamp','YokeMapKnob',
+  'PedalL','PedalR','BrakeL','BrakeR','CopilotPedalL','CopilotPedalR','CopilotBrakeL','CopilotBrakeR',
+  ...overhead, 'FloodLeftLens', 'FloodRightLens', 'DomeLens', 'CourtesyLens'
 ] as const
 
 export function parts(root: Object3D) {
@@ -30,60 +37,151 @@ export function parts(root: Object3D) {
 
 export const dimmerAngle = (dim: number) => (.5 - dim) * (Math.PI - 1.16)
 
+export const handles = ['AltStatic','Flaps','FuelShutoff','FuelSelector','ParkBrake'] as const
+
+export function positionHandles(m: ReturnType<typeof parts>, c: Panel['controls']) {
+  m.AltStatic.position.z = -.608 + .013*c.AltStatic
+  m.Flaps.position.y = -.334 - .0135*c.Flaps
+  m.FuelShutoff.position.z = -.546 + .038*(1-c.FuelShutoff)
+  m.FuelSelector.rotation.y = -Math.PI/2*c.FuelSelector
+  // 手柄先拉到底，再转动锁止。释放时沿原路返回。
+  m.ParkBrake.position.z = -.605 + .045*Math.min(1,2*c.ParkBrake)
+  m.ParkBrake.rotation.z = Math.PI/2*Math.max(0,2*c.ParkBrake-1)
+}
+
+// 所有行程都以建模支点为基准。不要根据上一帧的矩阵累加，回放和重置会跳过中间帧。
+export function positionParts(m: ReturnType<typeof parts>, p: Panel) {
+  const c = p.controls
+  positionHandles(m,c)
+  for (const id of rockers) m[id].rotation.x = -.3*c[id]
+  for (const id of switches) m[id].rotation.x = -.65*c[id]
+  for (const id of knobs) m[id].rotation.z = dimmerAngle(c[id])
+  for (const id of overhead) m[id].position.y = (id === 'DomeSwitch' ? .310 : .312) + .0022*c[id]
+  m.Standby.rotation.x = -.54*c.Standby
+  m.Key.rotation.z = -.52*c.Key
+  m.Backup.position.z = -.609 - .002*c.Backup
+  m.Throttle.position.z = -.583 + .052*(1-c.Throttle)
+  m.Mixture.position.z = -.583 + .045*(1-c.Mixture)
+  m.CabinHeat.position.z = -.61 + .028*c.CabinHeat
+  m.CabinAir.position.z = -.61 + .028*c.CabinAir
+  m.FlapIndicator.position.y = -.334 - .00135*p.flapAngle
+  m.TrimWheel.rotation.x = 3*Math.PI*c.TrimWheel
+  m.TrimPointer.position.y = -.498 - .048*c.TrimWheel
+  m.YokeMapKnob.rotation.y = -4*c.YokeMapKnob
+  for (const yoke of [m.Yoke,m.RightYoke]) {
+    yoke.rotation.z = -Math.PI/2*c.Roll
+    yoke.position.z = -.426 + .066*c.Pitch
+  }
+  for (const side of ['','Copilot'] as const) {
+    m[`${side}PedalL`].rotation.x = .31*c.Rudder
+    m[`${side}PedalR`].rotation.x = -.31*c.Rudder
+    m[`${side}BrakeL`].rotation.x = -.25*c.BrakeL
+    m[`${side}BrakeR`].rotation.x = -.25*c.BrakeR
+  }
+  for (const side of ['','Mfd'] as const) {
+    for (const dial of dials) {
+      const {id,step} = binding(dial)!
+      const tick = step ?? items[id].scale![2]
+      const angle = id.endsWith('Volume') ? dimmerAngle(c[id]) : -.24*Math.floor(c[id]/tick)
+      m[`${side}${dial}`].rotation.z = angle
+    }
+  }
+}
+
+type Binding = { id:Control; step?:number; direction?:number }
+function binding(name: string): Binding | undefined {
+  const key = name.replace(/^(Mfd|Copilot)/,'')
+  switch (key) {
+    case 'RightYoke': case 'Yoke': return {id:'Roll'}
+    case 'PedalL': return {id:'Rudder', direction:-1}
+    case 'PedalR': return {id:'Rudder', direction:1}
+    case 'NAV': return {id:'NAV',step:100}
+    case 'COM': return {id:'COM',step:1000}
+    case 'Altitude': return {id:'Altitude',step:1000}
+    case 'NAVInner': return {id:'NAV'}
+    case 'COMInner': return {id:'COM'}
+    case 'AltitudeInner': return {id:'Altitude'}
+    case 'Course': return {id:'Baro'}
+    case 'CourseInner': return {id:'Course'}
+    case 'CabinHeat': case 'CabinAir': return {id:key,direction:-1}
+  }
+  if (Object.hasOwn(initial,key)) return {id:key as Control}
+}
+
 type Hit = Pick<PointerEvent, 'pointerId' | 'clientX' | 'clientY' | 'button' | 'shiftKey'> & { object: Object3D }
 
-export function controls(m: ReturnType<typeof parts>) {
-  const toggles = new Map<Object3D, typeof switches[number]>(switches.map(s => [m[s[0]], s]))
-  const positions = ['OFF', 'R', 'L', 'BOTH', 'START']
-  let key = 0
-  let start: Hit | undefined
-  let brightness = 0
-
-  function turn(to: number) {
-    key = to
-    m.Key.rotation.z = -.52 * key
-    return '点火钥匙 ' + positions[key]
+// 随轴运动的轴帽、钥匙槽和握把共享父机构，双层旋钮和脚刹优先命中自身。
+export function identify(object: Object3D) {
+  for (let obj: Object3D | null = object; obj; obj=obj.parent) {
+    const hit = binding(obj.name)
+    if (hit) return {...hit, node:obj}
   }
+}
+export function controls(send: (command: Command) => void) {
+  let drag: (Hit & Binding & {node:Object3D; value:number; held:boolean; moved:boolean}) | undefined
+  const set = (id:Control,value:number) => send({type:'SET', id, value})
 
-  function cancel(id?: number) {
-    if (id !== undefined && id !== start?.pointerId) return
-    start = undefined
-    if (key === 4) return turn(3)
+  function cancel(pointerId?: number) {
+    if (!drag || pointerId !== undefined && drag.pointerId !== pointerId) return
+    const { held } = drag
+    drag = undefined
+    if (held) send({ type:'RELEASE' })
   }
 
   return {
     cancel,
-    cursor(obj: Object3D) {
-      if (obj === m.Dim) return 'ns-resize'
-      return obj === m.Alt || obj === m.Bat || obj === m.Key || toggles.has(obj) ? 'pointer' : ''
+    down(e: Hit, c: Panel['controls']) {
+      if (drag || e.button !== 0) return
+      const hit = identify(e.object)
+      if (!hit) return
+      const {id} = hit
+      const start = id === 'Key' && c.Key === 3 && !e.shiftKey
+      const test = id === 'Standby' && e.shiftKey
+      drag = { ...e, ...hit, value:c[id], held:start || test || momentary(id), moved:false }
+      if (start) set('Key',4)
+      if (test) set('Standby',-1)
+      if (id === 'BrakeL' || id === 'BrakeR') set(id,1)
+      if (id === 'Rudder') set(id,hit.direction!)
     },
-    down(e: Hit, dim: number) {
-      if (start || e.button !== 0) return
-      start = e
-      brightness = dim
-      if (e.object === m.Key && key === 3 && !e.shiftKey) return turn(4)
-    },
-    move(e: Hit) {
-      if (start?.pointerId === e.pointerId && start.object === m.Dim)
-        return brightness + (start.clientY - e.clientY) / 140
+    move(e: Pick<Hit,'pointerId'|'clientX'|'clientY'>) {
+      if (!drag || drag.pointerId !== e.pointerId) return
+      const {id, value, direction=1} = drag
+      const dx = e.clientX - drag.clientX
+      const up = drag.clientY - e.clientY
+      if (!drag.moved && Math.hypot(dx,up) <= 4) return
+      drag.moved = true
+      if (id === 'Roll') {
+        set(id,dx/120)
+        set('Pitch',-up/120)
+      } else if (id === 'FuelShutoff' || id === 'ParkBrake' || id === 'AltStatic') {
+        if (Math.abs(up) >= 15) set(id,Number(id === 'FuelShutoff' ? up > 0 : up < 0))
+      } else if (id === 'FuelSelector') set(id,value+dx/60)
+      else if (id === 'Flaps') set(id,value-up/38)
+      else if (id === 'Standby' && !drag.shiftKey) {
+        drag.held = up < -15
+        set(id,drag.held ? -1 : up > 15 ? 1 : 0)
+      } else if (!drag.held) {
+        const scale = items[id].scale
+        if (!scale) return
+        const distance = Math.abs(dx)>Math.abs(up) ? dx : up*direction
+        if (scale[2] === .01) set(id,value+distance/140)
+        else set(id,value + Math.round(distance/9)*(drag.step ?? scale[2]))
+      }
     },
     up(e: Hit) {
-      const from = start
-      if (from?.pointerId !== e.pointerId) return
-      const reset = cancel()
-      if (reset || e.button !== 0 || e.object !== from.object ||
-        Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) > 4) return reset
-      if (e.object === m.Bat) return 'BAT'
-      if (e.object === m.Alt) return 'ALT'
-      if (e.object === m.Key) {
-        if (from.shiftKey && key === 0) return
-        return turn(key + (from.shiftKey ? -1 : 1))
-      }
-      const toggle = toggles.get(e.object)
-      if (!toggle) return
-      const [, label, angle] = toggle
-      e.object.rotation.x = e.object.rotation.x ? 0 : angle
-      return label + (e.object.rotation.x ? ' ON' : ' OFF')
+      const from = drag
+      if (!from || from.pointerId !== e.pointerId) return
+      cancel()
+      if (from.held || from.moved || e.button !== 0 || identify(e.object)?.node !== from.node ||
+        Math.hypot(e.clientX-from.clientX,e.clientY-from.clientY) > 4) return
+      const { id,value,shiftKey } = from
+      const by = shiftKey ? -1 : 1
+      if (id === 'Key' || id === 'Flaps' || id === 'FuelSelector') set(id, value+by)
+      else if (id === 'TrimWheel') set(id, value+.04*by)
+      else if (items[id].scale) {
+        const step = from.step ?? items[id].scale![2]
+        if (step >= 1) set(id,value+by*step)
+      } else set(id,1-value)
     }
   }
 }

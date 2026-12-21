@@ -1,7 +1,9 @@
-"""C172 左座样件。以显示区中心横坐标和左座眼高为基准，构造尺寸使用毫米。"""
+"""C172S NAV III 四座座舱。以显示区中心横坐标和左座眼高为基准，构造尺寸使用毫米。"""
 from math import pi, sin, cos, atan2, hypot
 from pathlib import Path
 from collections import defaultdict
+
+from runpy import run_path
 
 import bpy
 import numpy as np
@@ -55,6 +57,14 @@ finish('Sky', '32769c', .54)
 finish('Earth', '805241', .69)
 finish('Amber', 'ffb34b', .5)
 finish('Blue', '466594', .57)
+finish('Lens', '7e9fb6', .16, .22, .085)
+finish('Nickel', 'dedacd', .37, .88)
+finish('ClearRed', 'a4160d', .2, .04)
+finish('VisorEdge', '131518', .61)
+finish('Stop', '6f2a24', .59)
+finish('IvoryTip', 'ebe8d9', .3)
+parents = {}
+grain_materials = {'Leather','Grip','Boot','Pillar','Lining','Carpet','VisorEdge'}
 
 # 按节点合并静件，单独指定活动件的材质及旋转中心。
 geometry = defaultdict(lambda: ([], [], []))
@@ -193,6 +203,14 @@ def arc(x,y,z,r,a,b,t=.65,material='Legend',n=24):
               for i in range(n+1) for s in (r+t/2,r-t/2)]
     add(material,points,[(i,i+2,i+3,i+1) for i in range(0,n*2,2)],SOLID[:2]*(n+1) if material=='Legend' else [])
 
+# 每块铭牌复用字形图集，单独受相应的调光器控制。
+def split_ink(name):
+    if not geometry.get('Legend'):
+        return
+    batch = geometry.pop('Legend')
+    moving(name, 'Legend', 0, 0, 0)
+    add(name, *batch)
+
 # 漆面带压纹和遮挡。每个分区按毫米位置投影，旋钮和外框在座圈外留下柔边暗部。
 shadows = defaultdict(list)
 def shade(panel,x,y,w,h,radius,blur=2):
@@ -213,73 +231,15 @@ canopy = []
 for i,(x,y) in enumerate(edge[1:-1],1):
     vx,vy = edge[i+1][0]-edge[i-1][0],edge[i+1][1]-edge[i-1][1]
     m = hypot(vx,vy)
+    nose = max(-915, -928 + 285 * (abs(x-173)/490)**3)
     canopy.append([(x+vy*offset/m,y-vx*offset/m,z)
-                   for z,offset in [(-574,-5),(-580,5),(-915,6),(-915,-11),(-586,-10)]])
+                   for z,offset in [(-574,-5),(-580,5),(nose,6),(nose,-11),(-586,-10)]])
 loft('Leather',canopy)
 for x,y in [(-226,-32),(-165,-4),(-97,3),(-6,4),(86,4),(177,4),(268,4),(359,4),(450,3),(536,-19)]:
     screw(x,y,-632,3.6)
     shade('Plate',x,y,8,8,4)
 
-# 左窗框、门内饰、下沿封板与脚舱。
-box('Carpet',144,-635,-730,1000,503,105,25,6)
-box('Carpet',144,-883,40,1100,100,900,25,7)
-box('Lining',-325,-438,180,100,674,1000,28,7)
-box('Leather',-304,-124,170,72,40,940,12,6)
-# 窗柱的圆角截面一直伸入窗台，密封条共用同一组站位，避免在柱脚断开。
-pillar = [(-292,-173,-610,51,72),(-292,-112,-615,51,75),(-291,-94,-617,49,76),
-          (-289,-73,-622,47,75),(-287,-47,-635,45,73),(-286,-16,-646,41,70),
-          (-286,16,-651,39,65),(-286,34,-650,38,62),(-287,46,-645,38,64),
-          (-288,58,-638,38,66),(-303,410,-343,38,66),(-304,430,-325,39,66),
-          (-308,502,-222,41,70)]
-loft('Pillar',[[(x+a,y,z-b) for a,b in rect(w,d,13,6)] for x,y,z,w,d in pillar])
-pipe('Gasket',[(x-w/2+12,y,z+d/2-1,4.2) for x,y,z,w,d in pillar])
-pipe('Boot',[(x+w/2-2,y,z-d/2+12,4.8) for x,y,z,w,d in pillar])
-box('Lining',-338,467,178,135,90,620,22,9)
-
-# 以门板表面为局部正视面。最后绕 Y 轴转到左舷，局部 X 沿飞行方向。
-door = {name:len(v) for name,(v,_,_) in geometry.items()}
-box('Gasket',334,-320,-271,537,346,8,28,2)
-box('Pillar',334,-320,-269,532,341,7,25,2)
-box('Lining',334,-310,-266,523,314,7,22,3)
-box('Leather',343,-404,-253,464,101,16,28,9)
-box('Gasket',317,-366,-243,382,47,20,19,5)
-box('Lining',317,-359,-207,369,47,52,21,10)
-box('Leather',317,-343,-203,371,23,62,11,6)
-box('Trim',317,-355,-205,353,3,8,1,.5)
-box('Gasket',432,-211,-265,204,59,4,17,1.1)
-box('Boot',432,-211,-261,201,55,7,15,3)
-box('Well',432,-211,-259,163,42,6,13,2)
-box('BlackOxide',433,-210,-257,158,37,4,12,1.7)
-for x in (345,519):
-    screw(x,-211,-261,3.5)
-for x in (95,575):
-    for y in (-171,-448):
-        screw(x,y,-266,3.8)
-# 内门把手由根部转轴、铝质弯杆和深色握片组成。
-disk('BlackOxide',489,-211,-244,17,17,32,1)
-disk('Metal',489,-211,-242,14,9,36,2)
-screw(489,-211,-242,4)
-pipe('Metal',[(481,-211,-250,7,7),(470,-211,-241,8,8),(461,-212,-237,8,9),
-              (450,-213,-236,8,9),(392,-219,-236,8,10),(375,-222,-238,7,9),(369,-222,-240,5,6)])
-box('Grip',421,-216,-226,78,12,8,5,2,.10)
-for i in range(7):
-    box('Trim',396+5*i,-218.5+.5*i,-225.3,1,8,1,.38,.2,.10)
-box('Boot',435,-174,-265,57,13,2,2,.8)
-label('< OPEN',435,-174,-265,5.5)
-for x in (77,568):
-    box('Gasket',x,-124,-265,51,29,6,6,1)
-    box('Grip',x,-124,-262.5,45,23,4,5,1.8)
-    for offset in (-14,14):
-        screw(x+offset,-124,-262.5,2.75)
-box('Gasket',279,-103,-274,824,7,12,3,1.5)
-box('BlackOxide',279,-98,-279,824,5,12,2,.8)
-for y in (-278,-285,-292):
-    box('Pillar',334,y,-264.6,478,1.8,2,.87,.38)
-box('Gasket',587,-231,-264.5,4,124,3,1.9,1)
-for node,(v,_,_) in geometry.items():
-    i = door.get(node,0)
-    v[i:] = [(z,y,-x) for x,y,z in v[i:]]
-box('Carpet',642,-492,127,116,841,1000,30,10)
+# 仪表板下沿与防火墙前的设备罩。舱壁、地毯和门窗独立生成。
 box('Leather',158,-406,-583,873,22,166,8,6)
 box('Trim',159,-402,-582,857,3,10,1,.5)
 box('Gasket',164,-456,-653,842,102,91,12,2)
@@ -305,7 +265,9 @@ label('G1000',0,-11,-612,3.3)
 def button(x,y,text,w=12,h=6.4,z=-612):
     box('Well',x,y,z+.4,w+1.5,h+1.5,1.1,1.6,.28)
     box('Button',x,y,z+2.25,w,h,2.8,1.35,.75)
-    if text:
+    if text=='~':
+        plane('Legend',x,y,z+2.33,7.6,3.95,glyph(text))
+    elif text:
         label(text,x,y,z+2.25,2.55,w-1.4)
     else:
         add('Legend',[(x-2,y-.8,z+2.34),(x+2,y-.8,z+2.34),(x,y+1.05,z+2.34)],[(0,1,2)],SOLID[:3])
@@ -332,7 +294,7 @@ for side,tag in [(-1,'NAV'),(1,'COM')]:
     label('VOL',x+side*9.7,-23,-612,2.2)
     label('PUSH',x+side*9.7,-26,-612,2)
     button(x-side*7,-30,'~',10.5)
-    label(tag,x,-37,-612,3.45)
+    label(tag,x,-35.45,-612,3.45)
     dial(tag,x,-48,8.3,True)
     label('PUSH',x,-59.7,-612,2.26)
     label('1-2',x,-62.4,-612,2.8)
@@ -358,18 +320,20 @@ for i,pair in enumerate([('D>','MENU'),('FPL','PROC'),('CLR','ENT')]):
     for j,title in enumerate(pair):
         button(119+j*14,-134-i*11,title,11.7)
 label('PUSH CRSR',126,-191.1,-612,2.08)
-# 右侧熄屏只保留静态外观，已生成的同型外框、按键和印字按材质归并。
+# 复制第二组机框时，保留所有旋钮自己的轴心和两层玻璃之间的间隙。
 pfd_copy = []
 for node,(verts,faces,uv) in geometry.items():
-    if node in ('Screen','Glass'):
-        continue
     i,j = before_pfd.get(node,(0,0))
     if len(verts)>i:
-        pfd_copy.append((coating.get(node,node),[(x+346,y,z) for x,y,z in verts[i:]],
+        target = node
+        if node in origins:
+            x,y,z = origins[node]
+            target = moving('Mfd'+node,coating[node],x+346,y,z)
+        pfd_copy.append((target,[(x+346,y,z) for x,y,z in verts[i:]],
                          [tuple(k-i for k in face) for face in faces[j:]],uv[i:]))
 for batch in pfd_copy:
     add(*batch)
-box(moving('DarkDisplay','Screen',346,-100,-620),346,-100,-620,211.8,158.9,2,1,.2)
+split_ink('AvionicsInk')
 shade('Plate',346,-100,293,190,5,4)
 
 # 左侧顶板、备用电源、主电源和航电双联开关。
@@ -399,7 +363,7 @@ label('TEST',-215,-144,-621,2.94)
 label('TEST',-183,-133,-621,2.94)
 disk('BlackOxide',-194,-133,-619,5,3)
 disk('Metal',-194,-133,-617.8,4,1.5)
-disk('Green',-194,-133,-617.15,2.8,.95)
+disk(moving('TestLamp','Green',-194,-133,-617.15),-194,-133,-617.15,2.8,.95)
 
 def toggle(name,x,y,mat,tilt=.325):
     shade('SwitchPanel',x,y,13,13,6.5,2.2)
@@ -534,81 +498,98 @@ for i,(group,ratings) in enumerate([
         line(x,y+10,x+(-4 if x>0 else 4),y+10,-623,.67)
         line(x,y-8,x+(-4 if x>0 else 4),y-8,-623,.67)
 
+split_ink('PanelInk')
+
 # 驾驶盘。两臂按不同站位的椭圆截面过渡，握把向驾驶员方向弯曲。
-cx,cy = -34,-267
-moving('YokeInk','Legend',cx,cy,-394)
-moving('YokeTrim','Button',cx,cy,-403)
-moving('YokePad','Leather',cx,cy,-400)
-moving('YokeRing','Metal',cx,cy,-404)
-moving('Yoke','Grip',cx,cy,-426)
-disk('Gasket',cx,cy,-618,18,15,36,2)
-lathe('Boot',cx,cy,[(-619,17),(-614,18),(-605,15),(-602,11.5)],32)
-disk(moving('YokeShaft','Chrome',cx,cy,-602),cx,cy,-430,10,185,36)
-lathe('Yoke',cx,cy,[(-458,14),(-452,19),(-438,24),(-417,27),(-406,25),(-401,20)],40)
-for side in (-1,1):
-    path = [(1,-10,-420,24,22),(32,-19,-421,22,17),(65,-30,-422,18,14),
-            (86,-35,-421,15,13),(98,-35,-419,14,13),(104,-32,-417,14,13),
-            (108,-26,-415,14,13),(110,-12,-413,14,14),(111,-3,-411,14,16),
-            (111,3,-410,13.7,15.7),(111,11,-409,14,16),(111,15,-408,14.5,16.5),
-            (111,21,-407,13.4,15.6),(110,25,-406,13.5,15.5),(109,30,-402,14,16.1),
-            (107,35,-400,15,17),(106,42,-397,14.8,17.9),(105,50,-395,15.5,18),
-            (104,56,-393,15.2,17),(103,62,-391,14.8,16),(101,67,-390,12,14)]
-    # 使握把肘部转弯连续，保留上端拇指凹位。
-    smoothed = [path[0]]
-    for a,b in zip(path,path[1:]):
-        smoothed.extend([tuple(u*t+v*(1-t) for u,v in zip(a,b)) for t in (.75,.25)])
-    smoothed.append(path[-1])
-    pipe('Yoke',[(cx+side*x,cy+y,z,a,b) for x,y,z,a,b in smoothed],24)
-    # 靠拇指的内侧凸台和发话按钮。
-    x,y = cx+side*99,cy+71
-    box('Yoke',x,y,-371,36,36,33,10,4.75)
-    box('YokeTrim',x,y,-370,31,31,5,7,1.25)
-    # 背部话筒扳机和侧缘防滑条。
-    box('YokePad',x,y-3,-403,22,21,5,6,2)
-    box('YokeTrim',x,y-4,-406,16,14,6,4,1.7)
-    for j in range(5):
-        box('YokePad',x+side*17.65,y+4-j*3,-383,1.7,1.2,8,.54,.34)
-    box('YokePad',x,y,-369.2,29,29,5,6.3,2.3)
-    if side<0:
-        for j in range(2):
-            box('YokeTrim',x-6+j*8,y,-365.2,7.4,20,6,2,1)
-            for k in range(-2,3):
-                box('YokeTrim',x-6+j*8,y+k*2.7,-364.8,6,.8,1,.33,.2)
-        disk('YokeRing',x+9.4,y,-367.3,4.4,3)
-        disk(moving('YokeAP','Red',cx,cy,-404),x+9.4,y,-364.7,3.45,4)
-        plane('YokeInk',x+9.4,y+8,-369.07,6.6,2.9,glyph('AP'))
-        plane('YokeInk',x+9.4,y-8,-369.07,7.8,2.7,glyph('DISC'))
-    else:
-        box('YokeTrim',x,y,-367,24,24,4,5,1.8)
-        for j in (-1,1):
-            box('YokePad',x+6*j,y,-366.3,10.9,20,3,2,1)
-        plane('YokeInk',x-6,y,-366.14,7,3.3,glyph('PTT'))
-        plane('YokeInk',x+6,y,-366.14,7,3.3,glyph('MIC'))
-box('Yoke',cx,cy+8,-398,66,94,42,17,8)
-box('YokePad',cx,cy+8,-394,58,86,7,13,3)
-box('Yoke',cx,cy+47,-387,35,15,39,6,3)
-box('YokeTrim',cx,cy+47,-386.5,30,10,3,2,1)
-box('YokeRing',cx,cy+47,-385,27,7,2,1.8,.8)
-box('YokePad',cx,cy+47,-384.7,18,3,2,1,.44)
-for i in range(5):
-    box('YokeRing',cx-6+i*3,cy+47,-384.33,1,2.5,.53,.35,.12)
-for sign in (-1,1):
-    box('Yoke',cx+sign*24,cy+7,-393.6,1.6,52,1.2,.79,.35)
-    for y in (cy+38,cy-22):
-        disk('YokeTrim',cx+sign*20,y,-393.4,2.8,1.65,16,.43)
-        box('YokePad',cx+sign*20,y,-393.1,2.9,.67,.65,.28,.14,.2*sign)
-box('YokeTrim',cx,cy+24,-393.2,34,13,2,2,.7)
-plane('YokeInk',cx,cy+25,-393.1,24,5.1,glyph('C 1 7 2'))
-plane('YokeInk',cx,cy+20.8,-393.1,24,1.85,glyph('S K Y H A W K'))
-disk('YokeRing',cx,cy-7,-392,21,5,48,.9)
-disk('Yoke',cx,cy-7,-390,19.2,3,48,1)
-disk('YokePad',cx,cy-7,-389.7,16.2,2,48)
-# 自绘简化机翼标志。
-for side in (-1,1):
-    for i in range(3):
-        box('YokeRing',cx+side*(7-i),cy-5-i*2.2,-389.35,11-i*2,1.24,.6,.56,.2,side*.15)
-disk('YokeRing',cx,cy-7,-389,2.2,1)
-# 中间音频面板。右座只保留静态轮廓和暗屏作为空间参照。
+for prefix,cx in [('',-34),('Right',380)]:
+    cy = -267
+    moving(prefix+'YokeInk','Legend',cx,cy,-394)
+    moving(prefix+'YokeTrim','Button',cx,cy,-403)
+    moving(prefix+'YokePad','Leather',cx,cy,-400)
+    moving(prefix+'YokeRing','Metal',cx,cy,-404)
+    moving(prefix+'Yoke','Grip',cx,cy,-426)
+    disk('Gasket',cx,cy,-618,18,15,36,2)
+    lathe('Boot',cx,cy,[(-619,17),(-614,18),(-605,15),(-602,11.5)],32)
+    disk(moving(prefix+'YokeShaft','Chrome',cx,cy,-602),cx,cy,-430,10,252,36)
+    lathe(prefix+'Yoke',cx,cy,[(-458,14),(-452,19),(-438,24),(-417,27),(-406,25),(-401,20)],40)
+    for side in (-1,1):
+        path = [(1,-10,-420,24,22),(32,-19,-421,22,17),(65,-30,-422,18,14),
+                (86,-35,-421,15,13),(98,-35,-419,14,13),(104,-32,-417,14,13),
+                (108,-26,-415,14,13),(110,-12,-413,14,14),(111,-3,-411,14,16),
+                (111,3,-410,13.7,15.7),(111,11,-409,14,16),(111,15,-408,14.5,16.5),
+                (111,21,-407,13.4,15.6),(110,25,-406,13.5,15.5),(109,30,-402,14,16.1),
+                (107,35,-400,15,17),(106,42,-397,14.8,17.9),(105,50,-395,15.5,18),
+                (104,56,-393,15.2,17),(103,62,-391,14.8,16),(101,67,-390,12,14)]
+        # 使握把肘部转弯连续，保留上端拇指凹位。
+        smoothed = [path[0]]
+        for a,b in zip(path,path[1:]):
+            smoothed.extend([tuple(u*t+v*(1-t) for u,v in zip(a,b)) for t in (.75,.25)])
+        smoothed.append(path[-1])
+        pipe(prefix+'Yoke',[(cx+side*x,cy+y,z,a,b) for x,y,z,a,b in smoothed],24)
+        # 靠拇指的内侧凸台和发话按钮。
+        x,y = cx+side*99,cy+71
+        box(prefix+'Yoke',x,y,-371,36,36,33,10,4.75)
+        box(prefix+'YokeTrim',x,y,-370,31,31,5,7,1.25)
+        # 背部话筒扳机和侧缘防滑条。
+        box(prefix+'YokePad',x,y-3,-403,22,21,5,6,2)
+        box(prefix+'YokeTrim',x,y-4,-406,16,14,6,4,1.7)
+        for j in range(5):
+            box(prefix+'YokePad',x+side*17.65,y+4-j*3,-383,1.7,1.2,8,.54,.34)
+        box(prefix+'YokePad',x,y,-369.2,29,29,5,6.3,2.3)
+        if side<0 and not prefix:
+            for j in range(2):
+                box(prefix+'YokeTrim',x-6+j*8,y,-365.2,7.4,20,6,2,1)
+                for k in range(-2,3):
+                    box(prefix+'YokeTrim',x-6+j*8,y+k*2.7,-364.8,6,.8,1,.33,.2)
+            disk(prefix+'YokeRing',x+9.4,y,-367.3,4.4,3)
+            disk(moving(prefix+'YokeAP','Red',cx,cy,-404),x+9.4,y,-364.7,3.45,4)
+            plane(prefix+'YokeInk',x+9.4,y+8,-369.07,6.6,2.9,glyph('AP'))
+            plane(prefix+'YokeInk',x+9.4,y-8,-369.07,7.8,2.7,glyph('DISC'))
+        elif side>0:
+            box(prefix+'YokeTrim',x,y,-367,24,24,4,5,1.8)
+            for j in (-1,1):
+                box(prefix+'YokePad',x+6*j,y,-366.3,10.9,20,3,2,1)
+            plane(prefix+'YokeInk',x-6,y,-366.14,7,3.3,glyph('PTT'))
+            plane(prefix+'YokeInk',x+6,y,-366.14,7,3.3,glyph('MIC'))
+    box(prefix+'Yoke',cx,cy+8,-398,66,94,42,17,8)
+    box(prefix+'YokePad',cx,cy+8,-394,58,86,7,13,3)
+    box(prefix+'Yoke',cx,cy+47,-387,35,15,39,6,3)
+    box(prefix+'YokeTrim',cx,cy+47,-386.5,30,10,3,2,1)
+    box(prefix+'YokeRing',cx,cy+47,-385,27,7,2,1.8,.8)
+    box(prefix+'YokePad',cx,cy+47,-384.7,18,3,2,1,.44)
+    for i in range(5):
+        box(prefix+'YokeRing',cx-6+i*3,cy+47,-384.33,1,2.5,.53,.35,.12)
+    for sign in (-1,1):
+        box(prefix+'Yoke',cx+sign*24,cy+7,-393.6,1.6,52,1.2,.79,.35)
+        for y in (cy+38,cy-22):
+            disk(prefix+'YokeTrim',cx+sign*20,y,-393.4,2.8,1.65,16,.43)
+            box(prefix+'YokePad',cx+sign*20,y,-393.1,2.9,.67,.65,.28,.14,.2*sign)
+    box(prefix+'YokeTrim',cx,cy+24,-393.2,34,13,2,2,.7)
+    plane(prefix+'YokeInk',cx,cy+25,-393.1,24,5.1,glyph('C 1 7 2'))
+    plane(prefix+'YokeInk',cx,cy+20.8,-393.1,24,1.85,glyph('S K Y H A W K'))
+    disk(prefix+'YokeRing',cx,cy-7,-392,21,5,48,.9)
+    disk(prefix+'Yoke',cx,cy-7,-390,19.2,3,48,1)
+    disk(prefix+'YokePad',cx,cy-7,-389.7,16.2,2,48)
+    # 自绘简化机翼标志。
+    for side in (-1,1):
+        for i in range(3):
+            box(prefix+'YokeRing',cx+side*(7-i),cy-5-i*2.2,-389.35,11-i*2,1.24,.6,.56,.2,side*.15)
+    disk(prefix+'YokeRing',cx,cy-7,-389,2.2,1)
+
+    if not prefix:
+        # 驾驶盘下方的地图灯及其防滑调光轮，透镜朝下。
+        box('YokePad',cx,cy-37,-401,41,9,23,3,1.4)
+        moving('YokeMapLamp','Ivory',cx,cy-42,-412)
+        moving('YokeMapKnob','Trim',cx-13,cy-42,-413)
+        for node,x,r in [('YokeMapLamp',cx+6,5.6),('YokeMapKnob',cx-13,4.9)]:
+            lathe(node,x,0,[(0,r),(4,r),(5,r-.8)],32,.38 if node=='YokeMapKnob' else 0)
+            v = geometry[node][0]
+            v[:] = [(a,cy-40-z,b-413) for a,b,z in v]
+    for name in geometry:
+        if name.startswith(prefix+'Yoke') and name!=prefix+'Yoke':
+            parents[name] = prefix+'Yoke'
+
+# 中央音频面板和手动备份显示键。
 box('Gasket',173,-100,-621,37,190,12,4,2)
 box('Case',173,-100,-613,34,187,13,3,1.4)
 shade('Plate',173,-100,36,188,3,4)
@@ -622,19 +603,64 @@ for i,pair in enumerate([('MIC 1','COM 1'),('MIC 2','COM 2'),('MIC 3','COM 3'),
 label('PASS / PILOT',173,-147,-613,2.53)
 dial('Intercom',173,-160,7.35,True,-613)
 disk('Gasket',173,-181,-612,6.4,2)
-disk('Red',173,-181,-609,5.12,3.5,28,1.12)
+disk(moving('Backup','Red',173,-181,-609),173,-181,-609,5.12,3.5,28,1.12)
 label('DISPLAY BACKUP',173,-190,-613,2.43)
-box('Boot',546,-134,-621,94,104,12,6,1)
-box('Trim',546,-134,-619,88,97,4,6,1)
-label('PUSH',546,-99,-619,3.15)
-box('BlackOxide',546,-110,-612,29,15,10,4,2)
-box('Well',521,-38,-621,25,45,12,2)
-label('ELT',521,-22,-621,3)
-box('Red',521,-40,-614,14,22,9,2,1)
-box('Well',560,-38,-624,37,19,9,2)
-label('HOURS',560,-32,-624,2.6)
+split_ink('AvionicsInk')
 
-# 备用表保持静态。表圈、刻度、表针和固定螺丝分层建模。
+# 右侧应急发射机遥控、计时器、铭牌、储物格。按未装选配 ADF 的布局。
+box('Gasket',516,-46,-624,31,47,12,3,1)
+box('Boot',516,-46,-621,29,45,4,2,.6)
+for x in (505,527):
+    for y in (-28,-64):
+        screw(x,y,-621,1.68)
+label('ELT',516,-28,-621,3.42)
+label('ON',507,-36,-621,2.19)
+label('ARM',507,-54,-621,2.04)
+label('EMERGENCY',516,-60,-621,2)
+label('USE ONLY',516,-64,-621,1.7)
+box('BlackOxide',519,-45,-619,13,24,3,1.75,.5)
+box('Red',519,-45,-613.5,10.7,21,6,1.5,.9)
+box('ClearRed',519,-43,-612.3,9,13,2.2,1.1,.6)
+disk('ClearRed',510,-45,-619.73,1.85,2)
+box('Gasket',561,-51,-623,43,24,11,2,.8)
+box('Trim',561,-51,-621,40,21,3,1,.3)
+box('Well',561,-52,-620,36,9,2,1)
+label('HOURS',561,-45,-621,2.7)
+for i,num in enumerate('028461'):
+    x = 547.4+i*5.46
+    box('Button' if i<5 else 'Stop',x,-52,-619.8,4.9,7.3,.6,.24,.12)
+    label(num,x,-52,-619.8,5.3)
+for x in (538,584):
+    screw(x,-51,-625,2.3)
+plane('Lens',561,-52,-619.3,35,8,uv=())
+label('SMOKING PROHIBITED',548,-98,-632,3.8,90)
+box('Boot',551,-142,-628,95,73,5,4,.6)
+box('Well',551,-142,-627,91,67,2,3,.6)
+for i,word in enumerate(['NORMAL CATEGORY','', 'SIMULATION ONLY','C172S   NAV III','G1000','','REFER TO THE','AIRCRAFT HANDBOOK']):
+    if word:
+        label(word,551,-118-6.9*i,-627,3.4,78)
+for x in (508,594):
+    for y in (-111,-173):
+        screw(x,y,-627,1.63)
+box('Gasket',498,-251,-625,181,91,9,8,1.4)
+box('Boot',498,-251,-622,177,87,6,6,1.4)
+box('BlackOxide',498,-251,-621,171,82,3,6,1.1)
+box('Trim',498,-251,-620,167,78,2,5,.9)
+box('Leather',498,-250,-618.4,164.8,75,3,4.7,1.2)
+shade('Plate',498,-251,184,92,7,4)
+disk('Gasket',501,-228,-615.7,9.6,4)
+disk('Metal',501,-228,-613.6,8.7,3)
+disk('BlackOxide',501,-228,-611.8,7.6,3)
+box('Well',501,-228,-611.45,1.5,9,1)
+for x in (441,555):
+    box('BlackOxide',x,-291,-615.4,26,5,8,2)
+    for j in (-8,0,8):
+        box('Screw',x+j,-291,-614.9,6.65,4,5,1.1)
+    for j in (-10,10):
+        screw(x+j,-285,-620,1.8)
+split_ink('FixedInk')
+
+# 备用圆表。黑色凹面、刻度、压圈、独立表针和玻璃。
 box('Gasket',175,-249,-629,289,98,5,4)
 box('SwitchPanel',175,-249,-626,286,95,5,4)
 shade('Plate',175,-249,289,98,4)
@@ -653,6 +679,10 @@ for x in (89,175,261):
     disk('Trim',x,y,-619.6,34.8,2,56,.63)
     disk('Well',x,y,-619.2,33.9,3,64)
     disk('Grip',x-25,y-28,-612,5.9,11,24)
+    for j in range(4):
+        a = pi/4+j*pi/2
+        disk('BlackOxide',x+35.35*cos(a),y+35.35*sin(a),-619,1.2,2,12,.25)
+    add('Lens', [(x+33.17*cos(a*pi/32),y+33.17*sin(a*pi/32),-616) for a in range(64)], [tuple(range(64))])
     if x == 175:
         for half,mat in enumerate(['Sky','Earth']):
             pts = [(x+30*cos(a),y+30*sin(a),-619) for a in [j*pi/32+half*pi for j in range(33)]]
@@ -679,41 +709,117 @@ for x in (89,175,261):
         for a,b,m in [(-2.66,.21,'Green'),(-3.08,-2.67,'Amber'),(-3.2,-3.09,'Red')]:
             arc(x,y,-619.1,31.5,a,b,1.9,m)
     label('KNOTS' if x==89 else 'ALT',x,y-11,-619.2,2.9)
-    box('White',x,y+10,-617,1.85,33,2,1,.41)
-    disk('White',x,y,-616.8,2.86,2.6)
+    angle = -.03 if x == 89 else pi
+    tip = [(0,28),(-1.45,21),(-.83,6),(-1.9,-6),(1.9,-6),(.83,6),(1.45,21)]
+    add('White',[(x+a*cos(angle)-b*sin(angle),y+b*cos(angle)+a*sin(angle),-617.35) for a,b in tip],
+        [(0,1,2,5,6),(2,3,4,5)])
+    if x==261:
+        box('White',x+1.95,y+6,-617,2.6,19,1,.9,.25,-.314)
+        box('Well',x+14.6,y,-618.6,12,5,.8,1.2,.25)
+        label('29.92',x+14.6,y,-618.6,2.3,11.35)
+    disk('Nickel',x,y,-616.8,2.86,2.6)
+    disk('BlackOxide',x,y,-616.5,1.4,1)
+split_ink('StandbyInk')
 
-# 油门、混合比和襟翼手柄，封住右下方的视线。
+# 发动机控制板。电气、燃油、舱内温度分别有独立行程。
 box('Boot',358,-355,-624,484,101,12,7,1.4)
-for x in (125,304,461,590):
+for x in (125,284,379,588):
     for y in (-315,-395):
         screw(x,y,-624,2.68)
-for x,mat,title in [(173,'Grip','THROTTLE'),(225,'Red','MIXTURE')]:
-    label(title,x,-323,-624,3.45)
-    disk('Gasket',x,-354,-621,21,4,36,1)
-    disk('Metal',x,-354,-617.4,15.2,6,6,1.1)
-    disk('BlackOxide',x,-354,-610,12,9,28,.8)
-    disk('Chrome',x,-354,-568,7.3,43)
-    lathe(mat,x,-354,[(-572,10),(-561,13),(-557,18),(-546,18),(-543,15)],44,1.4 if x==225 else .47)
-    disk('Metal',x,-354,-542.5,11,3,32,.88)
-    disk('Chrome',x,-354,-541.2,9.3,2,32,.74)
-label('ALT STATIC',139,-337,-624,2.94)
-disk('Metal',139,-353,-621,11,5)
-disk('Gasket',139,-353,-616,8.6,6)
-disk('Red',139,-353,-603,6.85,14,24,1.2)
-label('WING FLAPS',318,-319,-624,3.5)
-box('Well',318,-354,-623.1,31,55,1.7,3)
-for j,title in enumerate(['UP','10','20','30']):
-    label(title,310,-334-j*13,-623.1,3.92)
-    line(314,-334-j*13,317,-334-j*13,-623.1,.7)
-box('Metal',323,-335,-594,6,10,31,1.8,.78)
-box('Ivory',323,-335,-580,24,9,21,3,2)
-box('Trim',442,-274,-622,182,45,15,4,1)
-box('Well',442,-269,-621,171,23,3,2,.58)
-for i,word in enumerate(['FREQ','SET','OBS','MODE','ALERT','UP','DN','ENT']):
-    button(374+i*19,-289,word,15,6.84,-622)
-box('Carpet',232,-570,-500,189,345,331,35,4)
-box('Boot',232,-452,-451,173,99,98,13,3)
-box('Gasket',205,-483,-438,34,163,28,7,2)
+for name,x,mat in [('Throttle',173,'Grip'),('Mixture',225,'Red')]:
+    y = -356
+    label(name.upper(),x,-323,-624,3.43)
+    label('PUSH OPEN' if name=='Throttle' else 'PUSH RICH',x,-329,-624,2.6)
+    disk('Gasket',x,y,-621,20.8,4,36,1)
+    disk('Metal',x,y,-617,16.5,6,6,1.1)
+    disk('BlackOxide',x,y,-610,13.1,9,28,.8)
+    lathe('Trim',x,y,[(-612,12),(-604,12.4),(-603,11.5)],48,.68)
+    disk('Well',x,y,-602,9.2,3)
+    moving(name,mat,x,y,-583)
+    shaft = moving(name+'Shaft','Chrome',x,y,-601)
+    disk(shaft,x,y,-589,7.15,74,36)
+    disk(shaft,x,y,-588,10,5,32)
+    parents[shaft] = name
+    # 旋转锁环和混合比快释钮，控制轴在两端都深入固定套筒。
+    cap = moving(name+'Cap','Nickel',x,y,-568)
+    parents[cap] = name
+    if name=='Throttle':
+        lathe(name,x,y,[(-590,10),(-586,13),(-581,17.5),(-578,18.6),(-568,18.6),
+                        (-565,16.5),(-564,14)],64,.25)
+        disk(cap,x,y,-563.24,12.6,2.8,48,.51)
+        disk(shaft,x,y,-563.06,11.8,1.2,48,.64)
+        label('FRICTION',x,-382,-624,2.67)
+        line(x-12,-387,x+12,-387,-624,.52)
+        label('-',x-16,-387,-624,3.43)
+        label('+',x+16,-387,-624,3.43)
+    else:
+        rings = []
+        for z,r in [(-590,11),(-586,13),(-583,18.5),(-579,19),(-568,19),(-565,18),(-564,15)]:
+            rings.append([(x+(r-cos(8*a))*cos(a),y+(r-cos(8*a))*sin(a),z)
+                          for a in (2*pi*i/72 for i in range(72))])
+        loft(name,rings)
+        disk(cap,x,y,-563.35,12.2,2,48,.6)
+        disk(name,x,y,-563,10.45,1,48,.46)
+        lathe(cap,x,y,[(-565,7.7),(-560,7.7),(-558.7,7.1),(-558.2,5.8)],32)
+        label('PULL CUTOFF',x,-383,-624,2.8)
+        label('PUSH BUTTON',x,-389,-624,2.32)
+disk('Gasket',139,-333,-621,10.4,4)
+disk('Metal',139,-333,-619,9.85,5)
+disk('BlackOxide',139,-333,-616,9.04,6)
+disk(moving('AltStatic','Red',139,-333,-608),139,-333,-604,7.35,12,24,1.2)
+disk(moving('AltStaticCap','Screw',139,-333,-603),139,-333,-603,3.3,1.8)
+disk(moving('AltStaticShaft','Metal',139,-333,-613),139,-333,-610,3.9,26)
+parents.update(AltStaticCap='AltStatic',AltStaticShaft='AltStatic')
+for row,txt in enumerate(('ALT STATIC','PULL ON')):
+    label(txt,138,-349-5*row,-624,3.07)
+disk('Nickel',138,-375,-621,6.25,6,24)
+disk(moving('GoAround','Well',138,-375,-615),138,-375,-615,5.15,7,24,.8)
+label('GA',138,-387,-624,3.65)
+
+# 带导槽的襟翼手柄与独立实际位置指针。
+x = 305
+label('WING FLAPS',x,-319,-624,3.5)
+box('Gasket',x,-355,-622,57,57,3,2)
+box('Well',x,-355,-621.5,54,55,1.7,2)
+box('Blue',x-21,-347,-621,9.6,36,1,1)
+box('Ivory',x-21,-373,-621,9.6,16,1,1)
+for i,txt in enumerate(('UP','10','20','30')):
+    h = -334-i*13.5
+    label(txt,x-7,h,-621.5,3.97)
+    line(x-3,h,x+2.6,h,-621.5,.74)
+    box('Button',x+12,h,-620,8.5,3.3,2,1)
+box('BlackOxide',x+6,-354,-620.8,3.4,49,1,.55)
+box('BlackOxide',x-13.5,-354,-620.8,2.5,49,1,.5)
+box(moving('FlapIndicator','IvoryTip',x-12,-334,-621),x-12,-334,-619.4,6.1,1.4,2,.62)
+box(moving('Flaps','Nickel',x+8,-334,-620),x+8,-334,-597,5.1,4.3,26,1.45,.78)
+box(moving('FlapGrip','IvoryTip',x+9,-334,-597),x+9,-334,-584,22,8.7,20,3,1.9)
+parents['FlapGrip']='Flaps'
+for i in range(3):
+    box('FlapGrip',x+9,-335.6+i*1.5,-583.62,14,.65,1.1,.24,.14)
+for dx in (-25,25):
+    for dy in (-25,25):
+        screw(x+dx,-355+dy,-621.5,1.74)
+for i,(name,txt) in enumerate([('CabinHeat','CABIN HT'),('CabinAir','CABIN AIR')]):
+    x = 456+i*73
+    y = -354
+    label(txt,x,-328,-624,3.88)
+    label('PULL ON',x,-378,-624,3.22)
+    disk('Gasket',x,y,-621,14,4)
+    disk('Metal',x,y,-618,12,4,6)
+    disk('BlackOxide',x,y,-616,10.6,4)
+    disk(moving(name+'Shaft','Nickel',x,y,-616),x,y,-610,4.8,46)
+    parents[name+'Shaft'] = name
+    moving(name,'Grip',x,y,-610)
+    lathe(name,x,y,[(-613,5),(-607,7),(-601,12),(-598,12),(-594,10.7)],40,.3)
+    disk(name+'Shaft',x,y,-593.76,8.1,2,24)
+    disk(name,x,y,-593.28,7.2,1.35,24)
+split_ink('PanelInk')
+
+# 分区均先在同一世界坐标中建模，静件合并，活动件在导出前转为父节点局部坐标。
+for section in ('shell','seats','console'):
+    run_path(str(HERE/(section+'.py')),init_globals=globals())
+    split_ink('PedestalInk' if section=='console' else 'FixedInk')
+geometry['Legend'] = geometry.pop('PanelInk')
 
 # 内嵌纹理。三种板材使用各自的投影，避免活动件阴影跟随旋钮转动。
 def texture(name, data, color=False):
@@ -750,7 +856,7 @@ def map_texture(mat,img,channel):
 map_texture('Legend',texture('Etching',mask,True),'Base Color')
 finish('DimCap','303238',.52)
 dy,dx = np.mgrid[128:-128:-1,-128:128]
-cap = np.full((256,256,3),.041,np.float32)
+cap = np.full((256,256,3),.17,np.float32)
 cap[(dy>23)&(np.abs(dx)<9)] = .81
 map_texture('DimCap',texture('Dial index',cap,True),'Base Color')
 
@@ -764,8 +870,22 @@ grain = texture('Emboss',normal*.5+.5)
 normal[:,:,:2] *= .42
 normal /= np.linalg.norm(normal,axis=2,keepdims=True)
 paint_grain = texture('Satin',normal*.5+.5)
-for mat in ('Leather','Grip','Boot','Pillar','Lining','Plate','SwitchPanel','Case'):
-    map_texture(mat,grain if mat not in shadows else paint_grain,'Normal')
+# 安全带以轴向织纹为主。皮革用两层小尺度凹凸，避免与压铸面板同质。
+def relief(name, height, scale):
+    gy,gx = np.gradient(height)
+    normal = np.stack([-gx*scale,gy*scale,np.ones_like(gx)],axis=-1)
+    normal /= np.linalg.norm(normal,axis=2,keepdims=True)
+    return texture(name,normal*.5+.5)
+
+v,u = np.mgrid[:256,:256] * (2*pi/256)
+woven = relief('Belt weave',np.cos(u*64)*.54+np.cos(v*32+np.sin(u*32))*.39,.33)
+hide = rng.normal(0,1,(256,256)).astype(np.float32)
+leather = relief('Seat hide',(hide+np.roll(hide,1,0)+np.roll(hide,1,1))*.39,.13)
+for mat in sorted(grain_materials | {'Plate','SwitchPanel','Case'}):
+    normalmap = paint_grain if mat in shadows else grain
+    if mat.startswith('Seat'):
+        normalmap = woven if mat=='SeatWebbing' else leather
+    map_texture(mat,normalmap,'Normal')
     if mat in shadows:
         graph = materials[mat].node_tree
         tex = next(n for n in graph.nodes if n.type=='TEX_IMAGE')
@@ -792,8 +912,10 @@ for mat in ('Leather','Grip','Boot','Pillar','Lining','Plate','SwitchPanel','Cas
         dx,dy = np.abs(x[region]-cx)-w/2+r, np.abs(y[region]-cy+blur*.82)-hh/2+r
         dist = np.hypot(np.maximum(0,dx),np.maximum(0,dy))+np.minimum(0,np.maximum(dx,dy))-r
         alpha[region] *= 1-.64*np.exp(-np.maximum(0,dist)/blur)
+    # 八位图像像素在打包前按 sRGB 写入，材质节点中的 diffuse_color 是线性值。
     rgb = np.array(materials[mat].diffuse_color[:3])
-    rgb = rgb*(alpha[:,:,None]+rng.normal(0,.046,(h,resolution,1)))
+    rgb = np.maximum(0,rgb*(alpha[:,:,None]+rng.normal(0,.046,(h,resolution,1))))
+    rgb = np.where(rgb<=.0031308,rgb*12.92,1.055*rgb**(1/2.4)-.055)
     map_texture(mat,texture(mat+' paint',np.clip(rgb,0,1),True),'Base Color')
     for node,(verts,faces,uv) in geometry.items():
         if coating.get(node,node) == mat:
@@ -811,7 +933,7 @@ for node,(verts,faces,uv) in geometry.items():
     mesh.update()
     assert not mesh.validate(),node
     mat = coating.get(node,node)
-    if not uv and mat in ('Leather','Boot','Grip','Pillar','Lining'):
+    if not uv and mat in grain_materials:
         uv = [((x+z*.61)/63,(y-z*.39)/63) for x,y,z in verts]
     if uv:
         assert len(verts)==len(uv),node
@@ -830,31 +952,97 @@ for node,(verts,faces,uv) in geometry.items():
     obj.location = xyz(origin)
     mesh.materials.append(materials[mat])
 
-for name,obj in nodes.items():
-    if name.startswith('Yoke') and name!='Yoke':
-        obj.parent = nodes['Yoke']
-        obj.location -= obj.parent.location
+# 各分区声明绝对支点，统一计算父子间的相对位移，多级机构不依赖插入顺序。
+parents['KeySlot'] = 'Key'
+for child,parent in parents.items():
+    obj = nodes[child]
+    obj.parent = nodes[parent]
+    obj.location -= Vector(xyz(origins.get(parent,(0,0,0))))
 
-nodes['KeySlot'].parent = nodes['Key']
-nodes['KeySlot'].location -= nodes['Key'].location
+# 源文件与 glTF 打开时都处在网页的冷舱零位，推杆向前时退入套筒。
+nodes['Throttle'].location.y -= .052
+nodes['Mixture'].location.y -= .045
+run_path(str(HERE/'occlusion.py'),init_globals=globals())
 
+# 打开源文件即可从左座检查冷舱。预览相机和柔光只保存在 Blender，网页独立布光。
 scene.world = bpy.data.worlds.new('Cabin daylight')
-scene.world.color = (.48,.52,.59)
+graph = scene.world.node_tree
+background = graph.nodes['Background']
+background.inputs['Strength'].default_value = .85
+env = graph.nodes.new('ShaderNodeTexEnvironment')
+env.location = (-640,300)
+env.image = bpy.data.images.load(str(HERE.parents[1]/'public/scenery/airfield.hdr'))
+env.image.pack()
+env.image.filepath = '//../../public/scenery/airfield.hdr'
+env.image.packed_files[0].filepath = env.image.filepath
+coords = graph.nodes.new('ShaderNodeTexCoord')
+coords.location = (-1100,300)
+mapping = graph.nodes.new('ShaderNodeMapping')
+mapping.location = (-900,300)
+mapping.inputs['Rotation'].default_value[2] = -2.45
+graph.links.new(coords.outputs['Generated'],mapping.inputs['Vector'])
+graph.links.new(mapping.outputs['Vector'],env.inputs['Vector'])
+graph.links.new(env.outputs['Color'],background.inputs['Color'])
+studio = bpy.data.collections.new('冷舱预览')
+scene.collection.children.link(studio)
+cam = bpy.data.cameras.new('左座')
+cam.sensor_fit = 'VERTICAL'
+cam.angle_y = 58*pi/180
+cam.clip_start = .007
+cam.display_size = .05
+eye = bpy.data.objects.new('左座',cam)
+studio.objects.link(eye)
+eye.rotation_euler = Vector((.156,.988,-.226)).to_track_quat('-Z','Y').to_euler()
+scene.camera = eye
+for name,position,power,color in [
+    ('左窗',(-.42,-.1,.18),20,(1,.85,.69)),
+    ('右窗',(.75,-.1,.15),13,(.8,.89,1)),
+    ('舱顶漫射',(.17,-.18,.28),5,(.88,.92,1))
+]:
+    light = bpy.data.lights.new(name,'AREA')
+    light.shape = 'DISK'
+    light.size = .46
+    light.energy = power
+    light.color = color
+    obj = bpy.data.objects.new(name,light)
+    studio.objects.link(obj)
+    obj.location = position
+    obj.rotation_euler = (Vector((.17,.58,-.22))-obj.location).to_track_quat('-Z','Y').to_euler()
+scene.render.engine = 'CYCLES'
+scene.render.filepath = '//render/'
+scene.cycles.samples = 32
+scene.cycles.use_denoising = True
+scene.render.resolution_x = 1800
+scene.render.resolution_y = 1200
+scene.render.resolution_percentage = 100
 for area in bpy.context.screen.areas:
     if area.type=='VIEW_3D':
         view = area.spaces.active
         view.clip_start = .002
-        view.region_3d.view_location = (0,.62,-.15)
-        view.region_3d.view_distance = .74
-        view.region_3d.view_rotation = Vector((0,1,-.28)).to_track_quat('-Z','Y')
-        view.shading.color_type = 'MATERIAL'
+        view.region_3d.view_location = (.075,.62,-.14)
+        view.region_3d.view_distance = .63
+        view.region_3d.view_rotation = Vector((.11,1,-.22)).to_track_quat('-Z','Y')
+        view.region_3d.view_perspective = 'CAMERA'
+        view.overlay.show_overlays = False
+        view.shading.type = 'MATERIAL'
+        view.shading.use_scene_world = True
+        view.shading.use_scene_lights = True
 
-bpy.ops.wm.save_as_mainfile(filepath=str(HERE/'left-seat.blend'),compress=True)
+# 先覆盖整个目录缓冲区，避免 Blender 把以前的本机路径留在短路径之后。
+for screen in bpy.data.screens:
+    for area in screen.areas:
+        for space in area.spaces:
+            if space.type == 'FILE_BROWSER' and space.params:
+                space.params.directory = b'/' * (space.params.bl_rna.properties['directory'].length_max - 1)
+                space.params.directory = b'//'
+
+bpy.ops.wm.save_as_mainfile(filepath=str(HERE/'cockpit.blend'),compress=True)
 for obj in nodes.values():
     if obj.data.uv_layers:
         tri = obj.modifiers.new('Export', 'TRIANGULATE')
         tri.keep_custom_normals = True
-bpy.ops.export_scene.gltf(export_apply=True,filepath=str(HERE.parents[1]/'public/c172/left-seat.glb'),
-    export_format='GLB',export_yup=True,export_animations=False,export_tangents=True,
+bpy.ops.export_scene.gltf(export_apply=True,filepath=str(HERE.parents[1]/'public/c172/cockpit.glb'),
+    export_format='GLB',export_yup=True,export_cameras=False,export_lights=False,
+    export_animations=False,export_tangents=True,
     export_copyright='learning-airplane-driving | GPL-3.0-only')
 print('节点',len(nodes),'三角面',sum(len(obj.data.loop_triangles) for obj in nodes.values()))

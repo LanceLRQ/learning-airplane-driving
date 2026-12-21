@@ -1,19 +1,37 @@
 import { useLayoutEffect, useMemo } from 'react'
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Mesh } from 'three'
-import { light, type Panel } from './panel'
+import { drawMap } from './Mfd'
+import { ranges, readings, type Panel } from './panel'
 
-export const readout = (powered: boolean, rpm: number) => powered ? rpm + ' RPM' : null
+const bearing = (value: number) => String(value).padStart(3, '0') + '°'
+type Page = 'off' | 'boot' | 'primary' | 'backup' | 'map'
 
-// 姿态、航向、频率等是固定的画质样本，只有主电源、调光和转速接入试件。
-function draw(g: CanvasRenderingContext2D, bat: boolean, alt: boolean, rpm: number) {
-  const value = readout(bat, rpm)
-  const white = '#f4f7fa', black = '#05080d', grey = '#a0b1c1'
-  g.fillStyle = value === null ? '#040505' : black
-  g.fillRect(0, 0, 1024, 768)
-  if (value === null) return
+// 副屏自检期间主屏仍需保留发动机数据。手动备份只改变已就绪的显示器。
+export function instrumentData(p: Panel, night = false) {
+  const c = p.controls
+  const r = readings(p, night)
+  const backup = c.Backup || r.mfd !== 'on' || r.pfd !== 'on'
+  const pfd: Page = r.pfd !== 'on' ? r.pfd : backup ? 'backup' : 'primary'
+  const mfd: Page = r.mfd !== 'on' ? r.mfd : backup ? 'backup' : 'map'
+  const { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps } = r
+  return {
+    pfd, mfd, brightness:r.avionics, secondary:r.mfd === 'on',
+    eis: rpm === null || oil === null || flow === null ? null :
+      { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps },
+    nav:(c.NAV/100).toFixed(2), com:(c.COM/1000).toFixed(3),
+    heading:bearing(c.Heading), course:bearing(c.Course), range:ranges[c.Range],
+    altitude:c.Altitude, baro:(c.Baro/100).toFixed(2)
+  }
+}
 
-  const cyan = '#5de7ff', green = '#52f882', yellow = '#ffdc35', magenta = '#ff60f6'
-  const degree = Math.PI / 180
+type Data = ReturnType<typeof instrumentData>
+type EIS = NonNullable<Data['eis']>
+const white = '#f4f7fa', black = '#05080d', grey = '#a0b1c1'
+const cyan = '#5de7ff', green = '#52f882', yellow = '#ffdc35', magenta = '#ff60f6', red = '#ff4545'
+const degree = Math.PI / 180
+const strip = 192
+
+function brushes(g: CanvasRenderingContext2D) {
   g.textAlign = 'center'
   g.textBaseline = 'middle'
 
@@ -48,66 +66,142 @@ function draw(g: CanvasRenderingContext2D, bat: boolean, alt: boolean, rpm: numb
     }
   }
 
-  // 顶栏与四角标识用来核对 GLB 的 UV 方向。
-  for (const [i, y] of [21, 53].entries()) {
-    label('NAV' + (i + 1), 88, y, 20, grey)
-    label(i ? '112.20' : '110.30', 174, y, 26, i ? white : green)
-    label(i ? '109.20' : '113.90', 284, y, 26)
-    label(i ? '123.450' : '118.300', 730, y, 26)
-    label(i ? '119.800' : '121.700', 845, y, 26, i ? white : green)
-    label('COM' + (i + 1), 935, y, 20, grey)
+  return { label, box, line, shape }
+}
+
+function frame(g: CanvasRenderingContext2D, page: Page, nav: string, com: string, secondary: boolean) {
+  const { box, label, line } = brushes(g)
+  if (page === 'off' || page === 'boot') {
+    box(0, 0, 1024, 768, '#040505')
+    if (page === 'off') return
+    label('C172S    NAV III', 512, 309, 44)
+    line(294, 359, 730, 359, 2, grey)
+    label('SYSTEM SELF TEST', 512, 406, 26, cyan)
+    label('SIM', 512, 581, 20, yellow)
+    return
   }
-  for (const x of [350, 674]) line(x, 6, x, 65, 2, grey)
-  label('样件测试', 512, 37, 39, '#ffc24b')
-  const keys = ['', 'ENGINE', 'PFD', 'OBS', 'CDI', 'DME', 'XPDR', 'IDENT', 'TMR', 'NRST', 'ALERTS', '']
-  line(0, 720, 1024, 720, 2, grey)
+  // NAV 待用频率在左，COM 待用频率在右。没有模拟收发及换频。
+  box(0, 0, 1024, 72)
+  for (const [i, y] of [20, 52].entries()) {
+    label('NAV' + (i+1), 38, y, 19, grey)
+    label('COM' + (i+1), 982, y, 19, grey)
+    if (i && !secondary) {
+      for (const x of [76, 704]) {
+        line(x, 41, x+218, 63, 3, red)
+        line(x, 63, x+218, 41, 3, red)
+      }
+      continue
+    }
+    label(i ? '109.20' : nav, 121, y, 25)
+    label(i ? '112.20' : '112.60', 251, y, 25, i ? white : green)
+    label(i ? '123.450' : '118.300', 763, y, 25, i ? white : green)
+    label(i ? '119.800' : com, 895, y, 25)
+  }
+  for (const x of [186, 827]) label('↔', x, 19, 23, cyan)
+  g.lineWidth = 2
+  g.strokeStyle = cyan
+  g.strokeRect(74, 5, 94, 29)
+  g.strokeRect(842, 5, 106, 29)
+  for (const x of [312, 700]) line(x, 5, x, 66, 2, grey)
+  label('SIM', 355, 37, 23, yellow)
+  label('GS', 440, 19, 18, grey)
+  label('0 KT', 440, 48, 22)
+  label('DTK', 537, 19, 18, grey)
+  label('– – –°', 537, 48, 22, magenta)
+  label('TRK', 640, 19, 18, grey)
+  label('– – –°', 640, 48, 22, magenta)
+
+  const keys = page === 'map'
+    ? ['ENGINE', '', 'MAP', '', '', '', '', '', '', '', 'DCLTR', '']
+    : [page === 'backup' ? 'ENGINE' : '', 'INSET', '', 'PFD', 'OBS', 'CDI', 'DME', 'XPDR', 'IDENT', 'TMR', 'NRST', 'ALERTS']
+  box(0, 720, 1024, 48)
+  line(0, 721, 1024, 721, 2, grey)
   keys.forEach((key, i) => {
     const x = i * 1024 / keys.length
     if (i) line(x, 721, x, 768, 2, grey)
-    label(key, x + 43, 745, 19)
+    label(key, x + 43, 745, 18)
   })
-  for (const [i, mark] of ['A', 'B', 'C', 'D'].entries()) {
-    const x = i % 2 ? 997 : 27, y = i < 2 ? 36 : 744
-    box(x - 17, y - 17, 34, 34, cyan)
-    label(mark, x, y + 1, 28, black)
-  }
+}
 
-  // 左侧发动机仪表。刻度以百转为单位，数字窗显示完整转速。
+function engine(g: CanvasRenderingContext2D, e: EIS) {
+  const { label, box, line, shape } = brushes(g)
+  box(0, 72, strip, 648)
+  line(strip-1, 72, strip-1, 720, 2, grey)
+
+  // 地面停机位使用海平面绿色弧段。指针跟随原始转速，数显按十位取整。
   g.save()
-  g.translate(124, 195)
-  g.beginPath()
-  g.arc(0, 0, 81, 155 * degree, 385 * degree)
-  g.lineWidth = 7
-  g.strokeStyle = green
-  g.stroke()
+  g.translate(96, 170)
+  const angle = (rpm: number) => (rpm/3000 - .5) * 230 * degree
+  function arc(from: number, to: number, color: string) {
+    g.beginPath()
+    g.arc(0, 0, 70, angle(from)-Math.PI/2, angle(to)-Math.PI/2)
+    g.lineWidth = 8
+    g.strokeStyle = color
+    g.stroke()
+  }
+  arc(0, 3000, white)
+  arc(2100, 2500, green)
+  arc(2700, 3000, red)
   for (let i = 0; i <= 30; i++) {
-    const angle = (i / 30 - .5) * 230 * degree
+    const a = angle(i*100)
     g.save()
-    g.rotate(angle)
-    line(0, -84, 0, i % 5 ? -73 : -65, i % 5 ? 2 : 4)
+    g.rotate(a)
+    line(0, -66, 0, i % 5 ? -60 : -55, i % 5 ? 2 : 3)
     g.restore()
-    if (i % 5 === 0) label(String(i), 101 * Math.sin(angle), -101 * Math.cos(angle), 21)
+    if (i % 5 === 0) label(String(i), 82 * Math.sin(a), -82 * Math.cos(a), 15)
   }
-  g.rotate((rpm / 3000 - .5) * 230 * degree)
-  shape(white, [-7, 9, 0, -77, 7, 9], black)
+  label('RPM ×100', 0, 23, 15, grey)
+  g.rotate(angle(e.rpm))
+  shape(white, [-5, 6, 0, -64, 5, 6], black)
   g.restore()
-  label('×100', 124, 223, 20, grey)
-  label(value, 124, 271, 46, green)
-  for (const [i, title] of ['OIL PRES', 'OIL TEMP', 'FUEL FLOW'].entries()) {
-    const y = 331 + i * 74
-    label(title, 91, y, i === 0 ? 33 : 26)
-    label('—', 207, y, 41)
-    box(19, y + 27, 210, 7, '#728290')
-    for (let j = 0; j <= 6; j++) box(18 + j * 35, y + 22, 3, 17, grey)
-  }
-  line(18, 554, 74, 554, 2, grey)
-  line(174, 554, 230, 554, 2, grey)
-  label('ELEC', 124, 555, 24, grey)
-  label('BAT', 59, 609, 33)
-  label('ON', 184, 609, 33, green)
-  label('ALT', 59, 668, 33)
-  label(alt ? 'ON' : 'OFF', 184, 668, 33, alt ? green : white)
+  label(String(Math.round(e.rpm/10)*10), 96, 222, 40)
 
+  function gauge(y: number, kind: 'flow' | 'oil') {
+    const fuel = kind === 'flow', value = e[kind], max = fuel ? 20 : 120
+    const color = !fuel && (value <= 20 || value >= 115) ? red : white
+    label(fuel ? 'FFLOW GPH' : 'OIL PRES PSI', 68, y, 18, color)
+    label(value.toFixed(fuel ? 1 : 0), 154, y, 24, color)
+    const x = (n: number) => 18 + n/max*156
+    box(18, y+26, 156, 7, white)
+    if (fuel) box(18, y+26, x(12)-18, 7, green)
+    else {
+      box(18, y+26, x(20)-18, 7, red)
+      box(x(50), y+26, x(90)-x(50), 7, green)
+      box(x(115), y+26, 174-x(115), 7, red)
+    }
+    for (let i = 0; i <= max; i += fuel ? 2 : 20) {
+      line(x(i), y+33, x(i), y+40, 2)
+      if (i % 10 === 0) label(String(i), x(i), y+51, 14, grey)
+    }
+    shape(color, [x(value)-8, y+14, x(value)+8, y+14, x(value), y+25])
+  }
+  gauge(262, 'flow')
+  gauge(343, 'oil')
+  // 未建模的传感器不填入虚构正常值。
+  for (const [i, name] of ['OIL TEMP', 'EGT', 'VAC', 'FUEL QTY GAL'].entries()) {
+    label(name, 79, 425+i*28, 17, grey)
+    label('—', 157, 425+i*28, 21, grey)
+  }
+  line(11, 539, 28, 539, 2, grey)
+  line(164, 539, 181, 539, 2, grey)
+  label('ELECTRICAL', 96, 540, 18, grey)
+  for (const [i, pair] of [[e.mainVolts,e.essentialVolts],[e.amps,e.standbyAmps]].entries()) {
+    const y = 572 + i*76
+    label('M', 39, y, 20)
+    label(i ? 'BATT' : 'BUS', 96, y, 19)
+    label(i ? 'S' : 'E', 152, y, 20)
+    const low = !i && pair.some(n => n !== null && n < 24.5)
+    label(i ? 'AMPS' : 'VOLTS', 96, y+36, 15, low ? red : grey)
+    pair.forEach((n, j) => {
+      const value = n === null ? '—' : i ? (n > 0 ? '+' : '') + n : n.toFixed(1)
+      label(value, j ? 156 : 36, y+36, 24, !i && n !== null && n < 24.5 ? red : white)
+    })
+  }
+}
+
+function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['controls']) {
+  const { label, box, line, shape } = brushes(g)
+  const center = 484 + left/2
   // 姿态指引。以飞机符号中心为原点绘制滚转与俯仰刻度。
   const horizon = g.createLinearGradient(0, 72, 0, 719)
   horizon.addColorStop(0, '#1051aa')
@@ -115,10 +209,10 @@ function draw(g: CanvasRenderingContext2D, bat: boolean, alt: boolean, rpm: numb
   horizon.addColorStop(.36, '#a76e3f')
   horizon.addColorStop(1, '#694020')
   g.fillStyle = horizon
-  g.fillRect(248, 72, 776, 647)
-  line(248, 300, 1024, 300, 4)
+  g.fillRect(left, 72, 1024-left, 648)
+  line(left, 300, 1024, 300, 4)
   g.save()
-  g.translate(608, 300)
+  g.translate(center, 300)
   for (const angle of [-60, -45, -30, -20, -10, 10, 20, 30, 45, 60]) {
     g.save()
     g.rotate(angle * degree)
@@ -147,25 +241,25 @@ function draw(g: CanvasRenderingContext2D, bat: boolean, alt: boolean, rpm: numb
   g.restore()
 
   // 左右读数带与垂直速度刻度。
-  box(266, 135, 120, 312, '#14283fa8')
+  box(left+18, 135, 120, 312, '#14283fa8')
   box(828, 135, 130, 312, '#14283fa8')
-  box(266, 94, 120, 41)
+  box(left+18, 94, 120, 41)
   box(828, 94, 130, 41)
-  label('KIAS', 326, 116, 26, cyan)
-  label('1500 FT', 893, 116, 26, cyan)
+  label('KIAS', left+78, 116, 26, cyan)
+  label(d.altitude + ' FT', 893, 116, 24, cyan)
   for (let i = 1; i <= 6; i++) {
     const y = 300 - i * 24
-    line(i % 2 ? 372 : 360, y, 386, y)
-    if (i % 2 === 0) label(String(i * 5), 318, y, 30)
+    line(left + (i % 2 ? 124 : 112), y, left+138, y)
+    if (i % 2 === 0) label(String(i * 5), left+70, y, 30)
   }
   for (let i = -14; i <= 15; i++) {
     const y = 300 - i * 10
     line(828, y, i % 5 ? 840 : 850, y)
     if (i % 5 === 0) label(String(500 + i * 20), 902, y, 30)
   }
-  shape(black, [261, 267, 362, 267, 386, 300, 362, 333, 261, 333], white)
+  shape(black, [left+13, 267, left+114, 267, left+138, 300, left+114, 333, left+13, 333], white)
   shape(black, [823, 300, 847, 267, 960, 267, 960, 333, 847, 333], white)
-  label('0', 319, 303, 52)
+  label('0', left+71, 303, 52)
   label('500', 901, 303, 48)
   box(963, 154, 61, 292, '#14283fa8')
   for (let i = -4; i <= 4; i++) {
@@ -173,14 +267,14 @@ function draw(g: CanvasRenderingContext2D, bat: boolean, alt: boolean, rpm: numb
     if (i % 2 === 0) label(String(Math.abs(i / 2)), 1000, 301 + i * 32, 22)
   }
   shape(white, [961, 300, 983, 287, 983, 313])
-  box(266, 447, 120, 38)
+  box(left+18, 447, 120, 38)
   box(828, 447, 130, 38)
-  label('GS  0 KT', 326, 467, 24)
-  label('29.92 IN', 893, 467, 25, cyan)
+  label('GS  0 KT', left+78, 467, 24)
+  label(d.baro + ' IN', 893, 467, 25, cyan)
 
-  // 航向罗盘与 GPS 航道指针。
+  // 用 VOR1 表示可手调航道。未模拟电台信号，不绘制偏差杆和向背台指示。
   g.save()
-  g.translate(608, 585)
+  g.translate(center, 585)
   g.beginPath()
   g.arc(0, 0, 128, 0, 2 * Math.PI)
   g.fillStyle = '#11161ee0'
@@ -195,34 +289,41 @@ function draw(g: CanvasRenderingContext2D, bat: boolean, alt: boolean, rpm: numb
     if (i % 6 === 0) label(i % 18 ? String(i / 2) : 'NESW'[i / 18], 0, -92, 24)
     g.restore()
   }
+  g.save()
+  g.rotate(c.Heading * degree)
   shape(cyan, [-19, -132, 19, -132, 19, -115, 0, -124, -19, -115])
-  shape(magenta, [0, -77, 16, -50, 4, -55, 4, 77, -4, 77, -4, -55, -16, -50])
+  g.restore()
+  g.save()
+  g.rotate(c.Course * degree)
+  shape(green, [0, -77, 16, -50, 4, -55, 4, -38, -4, -38, -4, -55, -16, -50])
+  box(-4, 38, 8, 39, green)
   for (const x of [-60, -40, 40, 60]) box(x - 3, -3, 6, 6, white)
+  g.restore()
   line(0, -31, 0, 34, 7)
   line(-34, -4, 34, -4, 5)
   line(-15, 27, 15, 27, 5)
   g.restore()
-  box(551, 415, 114, 41)
-  label('360°', 608, 437, 34)
-  box(266, 523, 167, 38)
-  box(828, 523, 173, 38)
-  label('HDG  360°', 349, 544, 26, cyan)
-  label('CRS  360°', 914, 544, 26, magenta)
-  label('GPS', 797, 605, 26, magenta)
-  box(248, 669, 179, 43)
+  box(center-57, 415, 114, 41)
+  label('360°', center, 437, 34)
+  box(center-327, 523, 167, 38)
+  box(center+160, 523, 173, 38)
+  label('HDG  ' + d.heading, center-244, 544, 26, cyan)
+  label('CRS  ' + d.course, center+246, 544, 26, green)
+  label('VOR1', center+203, 605, 26, green)
+  box(left, 669, 179, 43)
   box(775, 669, 249, 43)
-  label('OAT   — °C', 338, 692, 24)
-  label('XPDR   1200   STBY', 900, 692, 23)
+  label('OAT   — °C', left+90, 692, 24)
+  label(d.secondary ? 'XPDR   1200   STBY' : 'XPDR    —', 900, 692, 23)
 }
 
-type Inputs = { screen: Mesh; p: Panel; rpm: number }
-export function Instruments({ screen, p, rpm }: Inputs) {
+function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls']) {
   const display = useMemo(() => {
     const canvas = document.createElement('canvas')
     canvas.width = 1024
     canvas.height = 768
     const map = new CanvasTexture(canvas)
     map.flipY = false
+    map.anisotropy = 4
     map.colorSpace = SRGBColorSpace
     return { g: canvas.getContext('2d')!, map, material: new MeshBasicMaterial({ map, toneMapped: false }) }
   }, [])
@@ -235,12 +336,39 @@ export function Instruments({ screen, p, rpm }: Inputs) {
       display.map.dispose()
     }
   }, [screen, display])
+
+  // 各区域只依赖实际绘出的量，转速更新不重画地图，背光只改材质。
+  const e = page === 'map' || page === 'backup' ? d.eis : null
+  const online = page !== 'off' && page !== 'boot'
+  const nav = online ? d.nav : '', com = online ? d.com : ''
   useLayoutEffect(() => {
-    draw(display.g, p.bat, p.alt, rpm)
+    frame(display.g, page, nav, com, d.secondary)
     display.map.needsUpdate = true
-  }, [display, p.bat, p.alt, rpm])
+  }, [display, page, nav, com, d.secondary])
   useLayoutEffect(() => {
-    display.material.color.setScalar(p.bat ? light(p) : 1)
-  }, [display, p])
+    if (page !== 'map') return
+    drawMap(display.g, strip, d.range)
+    display.map.needsUpdate = true
+  }, [display, page, d.range])
+  useLayoutEffect(() => {
+    if (page !== 'primary' && page !== 'backup') return
+    flight(display.g, page === 'backup' ? strip : 0, d, c)
+    display.map.needsUpdate = true
+  }, [display, page, d.heading, d.course, d.altitude, d.baro, d.secondary])
+  useLayoutEffect(() => {
+    if (!e) return
+    engine(display.g, e)
+    display.map.needsUpdate = true
+  }, [display, e?.rpm, e?.flow, e?.oil, e?.mainVolts, e?.essentialVolts, e?.amps, e?.standbyAmps])
+  useLayoutEffect(() => {
+    display.material.color.setScalar(page === 'off' ? 1 : d.brightness)
+  }, [display, page, d.brightness])
+}
+
+type Inputs = { screen: Mesh; mfd: Mesh; p: Panel; night: boolean }
+export function Instruments({ screen, mfd, p, night }: Inputs) {
+  const d = instrumentData(p, night)
+  useScreen(screen, d.pfd, d, p.controls)
+  useScreen(mfd, d.mfd, d, p.controls)
   return null
 }

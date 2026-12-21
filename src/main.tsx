@@ -1,16 +1,20 @@
-import { Component, Suspense, useCallback, useRef, useState, useEffect, type ReactNode } from 'react'
+import { Component, Suspense, useCallback, useMemo, useRef, useState, useEffect, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Canvas } from '@react-three/fiber'
-import { useMachine } from '@xstate/react'
+import { useAircraft } from './session'
+import { useSound } from './sound'
 import { AgXToneMapping, PCFShadowMap } from 'three'
 import {
-  CircleHelp, Expand, Eye, EyeOff, Moon, Mouse, PanelRightOpen,
-  RotateCcw, Shrink, Sun, X
+  ChevronDown, CircleHelp, Expand, Eye, EyeOff, Minus, Moon, Mouse, PanelRightOpen, Plus,
+  RotateCcw, ScanSearch, Shrink, Sun, Volume2, VolumeX, X
 } from 'lucide-react'
-import { light, panel } from './panel'
+import { groups, items, format } from './catalog'
+import { resolveDevice, type Device } from './guide'
+import { controls } from './parts'
+import type { Command, Control, Start } from './panel'
 import { Cabin } from './Cabin'
 import { Lighting } from './Lighting'
-import { eye, Seat, useSeat } from './Seat'
+import { eye, Seat, useSeat, viewNames, type View } from './Seat'
 import { Controls } from './Controls'
 import { Probe, type Measurement } from './Probe'
 import './screen.css'
@@ -19,7 +23,7 @@ class LoadBoundary extends Component<{ children: ReactNode }> {
   state = { reason: '' }
   static getDerivedStateFromError(error: Error) {
     const message = error.message
-    if (message.includes('left-seat.glb')) return { reason: '无法加载座舱模型，请检查 left-seat.glb。' }
+    if (message.includes('cockpit.glb')) return { reason: '无法加载座舱模型，请检查 cockpit.glb。' }
     if (message.includes('airfield.hdr')) return { reason: '无法加载环境贴图，请检查 airfield.hdr。' }
     if (/^(检查模型节点|未找到铭牌贴图)/.test(message)) return { reason: message }
     return { reason: '无法创建三维视图，请检查 WebGL 2 和浏览器硬件加速设置。' }
@@ -34,42 +38,58 @@ class LoadBoundary extends Component<{ children: ReactNode }> {
   }
 }
 
-const views = [
-  ['home', '驾驶位'], ['power', '电源面板'], ['display', 'G1000'], ['lower', '开关排']
-] as const
+const mainViews = ['home','power','display','lower','console'] as const
+const moreViews: View[] = [
+  'ignition','engine','mfd','center','pedals','map','copilot','air','overhead','dome','left','right','chair','rear','front'
+]
+const panels: Partial<Record<View,number>> = {
+  home:0, power:0, display:7, lower:3, engine:1, console:2, pedals:6, mfd:7, overhead:5, dome:5,
+  ignition:1, air:5, center:7, map:4
+}
 
-// 平面示意图以主屏中心为基准，把视线与仪表板交点换算到图内。
 function Locator({ seat }: { seat: ReturnType<typeof useSeat> }) {
-  const { pose, reset } = seat
-  const [x, y, z] = eye(pose)
-  const depth = z + .62
-  const dx = 76 + 260 * (x - Math.tan(pose.yaw) * depth)
-  const dy = 10 - 260 * (y + Math.tan(pose.pitch) * depth / Math.cos(pose.yaw))
+  const { pose, reset, view } = seat
+  const x = 80 + (eye(pose)[0]-.173)*74, y = 60+pose.z*53
+  const width = 42*Math.tan(pose.fov*Math.PI/360)
   return <button className="locator" aria-label="视野定位图，点击回正" onClick={reset}>
-    <svg viewBox="0 0 170 112" fill="none" stroke="#8e969d">
-      <path d="M6 103V26Q6 9 33 9H165V103Z"/>
-      <rect x="39" y="11" width="76" height="53" rx="3"/>
-      <rect x="48" y="15" width="56" height="42" rx="1" fill="#3a4147"/>
-      <path d="M15 30h18v9H15zm-2 20h20v12H13zm0 23h86v9H13zm0 15h86v10H13zM120 12h13v52h-13zm17 0h25v52h-25"/>
-      {[115,135,155].map(n => <circle key={n} cx={n} cy="80" r="8"/>)}
-      <rect x={Math.max(0, Math.min(116, dx - 27))} y={Math.max(0, Math.min(76, dy - 18))}
-        width="54" height="36" rx="3" stroke="#ffc16b" fill="#ffc16b" fillOpacity=".1" strokeWidth="2"/>
+    <svg viewBox="0 0 160 134" fill="none" stroke="#79838d" strokeWidth="1.35">
+      <path d="M40 76H6V58L40 52M120 76h34V58l-34-6M41 72V35Q43 9 80 9T119 35V72Q119 121 91 125H69Q41 121 41 72Z"/>
+      <path d="M43 28Q80 20 117 28M43 38H117M80 38V68M43 86H117M41 49h-7v25M119 49h7v25"/>
+      <path d="M48 27h25v9H48zm39 0h25v9H87z" fill="#667787" fillOpacity=".42"/>
+      {[45,82].map(a=><g key={a}>
+        <rect x={a+2} y="54" width="29" height="25" rx="6" fill="#34404a"/>
+        <path d={`M${a+4} 73h25`}/>
+        <rect x={a+4} y="91" width="27" height="20" rx="5" fill="#34404a"/>
+      </g>)}
+      <g transform={`translate(${x} ${y}) rotate(${-pose.yaw*180/Math.PI})`}>
+        <path d={`M0 0L${-width} -36Q0 -44 ${width} -36Z`} stroke="#ffc16b" fill="#ffc16b" fillOpacity=".28"/>
+        <circle r="3.8" fill="#ffc16b" stroke="#261504"/>
+      </g>
     </svg>
+    <span>{view === 'free' ? '自由视角' : viewNames[view]}</span>
   </button>
 }
 
 function App() {
-  const [state, send] = useMachine(panel, { input: 'preview' })
-  const [message, setMessage] = useState('')
-  const [night, setNight] = useState(false)
-  const [rpm, setRpm] = useState(0)
-  const [yoke, setYoke] = useState(true)
-  const [sidebar, setSidebar] = useState(true)
-  const [immersive, setImmersive] = useState(false)
-  const [ready, setReady] = useState(false)
-  const [measuring, setMeasuring] = useState(false)
-  const [report, setReport] = useState<Measurement | string | null>(null)
+  const aircraft = useAircraft()
+  const { p,send,paused,playing } = aircraft
+  const sound = useSound(p,paused)
+  const [night,setNight] = useState(false)
+  const [yoke,setYoke] = useState(true)
+  const [sidebar,setSidebar] = useState(true)
+  const [immersive,setImmersive] = useState(false)
+  const [ready,setReady] = useState(false)
+  const [measuring,setMeasuring] = useState(false)
+  const [report,setReport] = useState<Measurement | string | null>(null)
+  const [group,setGroup] = useState(0)
+  const [selected,setDevice] = useState<Device>()
+  const [inspecting,setInspecting] = useState(false)
+  const device = selected && resolveDevice(selected,p)
+  const pin = useRef<HTMLDivElement>(null)
+  const [hover,setHover] = useState<Control>()
+  const [acted,setActed] = useState<Control>()
   const help = useRef<HTMLDialogElement>(null)
+  const more = useRef<HTMLDivElement>(null)
   const seat = useSeat()
   const loaded = useCallback(() => setReady(true), [])
   const done = useCallback((r: Measurement | string) => {
@@ -77,36 +97,85 @@ function App() {
     setMeasuring(false)
   }, [])
 
-  function measure() {
-    setReport(null)
-    setMeasuring(!measuring)
+  const operate = useCallback((event:Command) => {
+    send(event)
+    if (event.type === 'SET') {
+      setActed(event.id)
+      setDevice(d=>d?.controls?.includes(event.id) ? d : undefined)
+      setGroup(groups.findIndex(g=>g.ids.includes(event.id)))
+    }
+  },[send])
+  const input = useMemo(() => controls(operate), [operate])
+  function select(device?:Device) {
+    setDevice(device)
+    setHover(undefined)
+    if (device?.view) seat.focus(resolveDevice(device,p).view!)
   }
-  useEffect(() => {
-    if (!message) return
-    const timer = setTimeout(() => setMessage(''), 2300)
-    return () => clearTimeout(timer)
-  }, [message])
+  const focus = (view:View) => {
+    setDevice(undefined)
+    setHover(undefined)
+    seat.focus(view)
+    if (panels[view] !== undefined) setGroup(panels[view])
+    more.current?.hidePopover()
+  }
+  function reset(start:Start) {
+    input.cancel()
+    aircraft.reset(start)
+    setInspecting(false)
+    setYoke(true)
+    setDevice(undefined)
+    setGroup(0)
+    setActed(undefined)
+    setHover(undefined)
+    seat.reset()
+  }
+  useEffect(()=>{
+    if (!acted) return
+    const timer = setTimeout(()=>setActed(undefined),2400)
+    return ()=>clearTimeout(timer)
+  },[acted,p.controls])
+  useEffect(()=>{
+    function escape(e:KeyboardEvent) {
+      if (e.key !== 'Escape' || document.querySelector('dialog[open], :popover-open')) return
+      setImmersive(false)
+      setInspecting(false)
+    }
+    window.addEventListener('keydown',escape)
+    return ()=>window.removeEventListener('keydown',escape)
+  },[])
+  const current = acted ?? hover
+  const label = current && items[current].name+' · '+items[current].mark+'  '+format(current,p.controls[current])
+  const extra = moreViews.find(id=>id === seat.view)
 
-  const press = (type: 'ALT' | 'BAT') => send({ type })
-  const setDim = (value: number) => send({ type: 'DIM', value })
-  const p = state.context
-
-  return <div className={'app' + (night ? ' night' : '') + (immersive ? ' immersive' : '')}>
+  return <div className={'app'+(night?' night':'')+(immersive?' immersive':'')}>
     <header>
       <div className="brand">
         <img src="/wing.svg" alt=""/>左座课堂
         <span className="model">Cessna 172 · G1000</span>
       </div>
       <nav aria-label="预设视角">
-        {views.map(([id, title]) => <button key={id} aria-pressed={seat.view === id}
-          onClick={() => id === 'home' ? seat.reset() : seat.focus(id)}>{title}</button>)}
+        {mainViews.map(id=><button key={id} aria-pressed={seat.view === id} onClick={()=>focus(id)}>
+          {id === 'display' ? 'G1000' : viewNames[id]}
+        </button>)}
+        <button aria-label="更多视角" popoverTarget="views" aria-pressed={!!extra}>
+          {extra ? viewNames[extra] : '更多视角'}<ChevronDown/>
+        </button>
+        <div popover="auto" id="views" ref={more}>
+          {moreViews.map(id=><button key={id} aria-pressed={seat.view === id} onClick={()=>focus(id)}>
+            {viewNames[id]}
+          </button>)}
+        </div>
       </nav>
       <div className="tools">
-        <button className="text" aria-label="夜间" aria-pressed={night} onClick={() => setNight(!night)}>
+        <button className="text" aria-label="夜间" aria-pressed={night} onClick={()=>setNight(!night)}>
           {night ? <Sun/> : <Moon/>}{night ? '切换日间' : '切换夜间'}
         </button>
-        <button className="tool" title="操作说明" aria-label="操作说明" onClick={() => help.current?.showModal()}><CircleHelp/></button>
-        <button className="tool" title="沉浸视图" aria-label="沉浸视图" onClick={() => setImmersive(true)}><Expand/></button>
+        <button className="tool" title={!sound.available ? '浏览器不支持声音' : sound.enabled ? '静音' : '开启声音'}
+          disabled={!sound.available} aria-label="声音" aria-pressed={sound.enabled} onClick={sound.toggle}>
+          {sound.enabled ? <Volume2/> : <VolumeX/>}
+        </button>
+        <button className="tool" title="操作说明" aria-label="操作说明" onClick={()=>help.current?.showModal()}><CircleHelp/></button>
+        <button className="tool" title="沉浸视图" aria-label="沉浸视图" onClick={()=>{setInspecting(false);setImmersive(true)}}><Expand/></button>
       </div>
     </header>
     <main>
@@ -115,53 +184,77 @@ function App() {
           <LoadBoundary>
             <Suspense fallback={<div className="placeholder" role="status">正在加载三维座舱</div>}>
               <Canvas shadows="percentage" dpr={1} frameloop={measuring ? 'always' : 'demand'}
-                gl={{ antialias: true, powerPreference: 'high-performance' }}
-                camera={{ position: [0,0,0], near: .01, far: 30, fov: 50 }}
-                onCreated={({ gl }) => {
+                gl={{ antialias:true, powerPreference:'high-performance' }}
+                camera={{position:[0,0,0],near:.007,far:30,fov:58}}
+                onCreated={({gl})=>{
                   gl.toneMapping = AgXToneMapping
                   gl.toneMappingExposure = 1.12
                   gl.shadowMap.type = PCFShadowMap
+                  gl.shadowMap.autoUpdate = false
                 }}
                 fallback={<div className="placeholder">此浏览器需要启用 WebGL 2。</div>}>
-                <Lighting night={night} light={light(p)}/>
+                <Lighting night={night} p={p}/>
                 <Seat pose={seat.pose}/>
-                <Cabin p={p} rpm={rpm} press={press} setDim={setDim}
-                  ready={loaded} onControl={setMessage} yoke={yoke} look={seat.look}/>
+                <Cabin p={p} night={night} input={input} ready={loaded} yoke={yoke} look={seat.look}
+                  device={device} inspect={inspecting ? setDevice : undefined} pin={pin} hover={setHover} locked={playing || paused}/>
                 {measuring && <Probe done={done} night={night}/>}
               </Canvas>
             </Suspense>
           </LoadBoundary>
-          {message && <output className="notice">{message}</output>}
-          {ready && seat.pose.lean > .2 && <Locator seat={seat}/>}
-          {immersive && <button className="exit tool" onClick={() => setImmersive(false)} aria-label="退出沉浸视图"><Shrink/></button>}
+          {device && <div ref={pin} className="pin" aria-hidden="true" hidden><span>{device.no}</span></div>}
+          {ready && seat.view !== 'home' && <Locator seat={seat}/>}
+          {immersive && <>
+            <button className="exit tool" onClick={()=>setImmersive(false)} aria-label="退出沉浸视图"><Shrink/></button>
+            {acted && <output className="notice">{label}</output>}
+          </>}
+          {playing && <button className="replay" onClick={aircraft.replay}>正在回放 · 停止</button>}
         </section>
         <footer>
-          <span className="inline hint"><Mouse/>右键转头<span>滚轮俯身</span></span>
+          {label ? <output className="inline hint active">{label}</output> :
+            <span className="inline hint"><Mouse/>右键转头<span>滚轮俯身</span></span>}
           <div className="tools">
-            <button className="text" onClick={() => setYoke(!yoke)}>
+            <button className="text identify" aria-pressed={inspecting} disabled={!ready || playing}
+              onClick={()=>{
+                input.cancel()
+                setSidebar(true)
+                setInspecting(!inspecting)
+                setActed(undefined)
+                setHover(undefined)
+              }}><ScanSearch/>{inspecting ? '返回操作' : '辨认控件'}</button>
+            <div className="zoom">
+              <button className="tool" title="后退" aria-label="后退" onClick={()=>seat.lean(-.22)}><Minus/></button>
+              <button className="text" onClick={()=>seat.lean(.22)}>前倾<Plus/></button>
+            </div>
+            <button className="text" onClick={()=>focus('pedals')}>下探</button>
+            <button className="text" onClick={()=>setYoke(!yoke)}>
               {yoke ? <EyeOff/> : <Eye/>}{yoke ? '隐藏驾驶盘' : '显示驾驶盘'}
             </button>
             <button className="text" onClick={seat.reset}><RotateCcw/>回正</button>
-            {!sidebar && <button className="text" onClick={() => setSidebar(true)}><PanelRightOpen/>展开侧栏</button>}
+            {!sidebar && <button className="text" onClick={()=>setSidebar(true)}><PanelRightOpen/>展开侧栏</button>}
           </div>
         </footer>
       </div>
-      {sidebar && <Controls p={p} rpm={rpm} press={press} setDim={setDim}
-        onRpm={setRpm} onClose={() => setSidebar(false)}
-        measuring={measuring} measure={measure} report={report} ready={ready}/>}
+      {sidebar && <Controls aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>seat.focus(view)}
+        reset={reset} select={select} device={device} inspecting={inspecting}
+        onClose={()=>{setDevice(undefined);setInspecting(false);setSidebar(false)}} ready={ready}
+        measuring={measuring} measure={()=>{setReport(null);setMeasuring(!measuring)}} report={report}/>}
     </main>
+    {paused && <div className="pause"><button className="primary" autoFocus onClick={aircraft.resume}>继续练习</button></div>}
     <dialog ref={help} aria-label="操作说明">
-      <div className="row"><h2>座舱操作</h2><button className="tool" aria-label="关闭" onClick={() => help.current?.close()}><X/></button></div>
+      <div className="row"><h2>座舱操作</h2><button className="tool" aria-label="关闭" onClick={()=>help.current?.close()}><X/></button></div>
       <dl className="readings">
-        <dt>转头</dt><dd>右键拖动 / 空格加拖动</dd>
-        <dt>俯身或后退</dt><dd>滚轮 / 双指滚动</dd>
-        <dt>键盘视角</dt><dd>方向键、＋、－、Home</dd>
-        <dt>主电源开关</dt><dd>点按 ALT 或 BAT</dd>
-        <dt>钥匙</dt><dd>单击进档 / Shift 加单击退档</dd>
-        <dt>起动档</dt><dd>BOTH 时按住钥匙，松开回位</dd>
-        <dt>调光</dt><dd>上下拖动调光旋钮</dd>
+        <dt>转头</dt><dd>右键拖动或空格加拖动</dd>
+        <dt>靠近和回正</dt><dd>滚轮或双指滚动、Home</dd>
+        <dt>键盘视角</dt><dd>选中视区后用方向键、＋、－</dd>
+        <dt>钥匙和襟翼</dt><dd>单击进档，Shift 加单击退档</dd>
+        <dt>起动</dt><dd>在 BOTH 按住，松开回位</dd>
+        <dt>备用电池</dt><dd>单击切换，Shift 加按住测试</dd>
+        <dt>旋钮与推拉杆</dt><dd>上下拖动，选油器左右拖动</dd>
+        <dt>驾驶盘与脚蹬</dt><dd>拖动驾驶盘，按住脚蹬或脚刹</dd>
+        <dt>操作分区</dt><dd>点击右栏分区名切换，点定位查看</dd>
       </dl>
-      <p>这是 C172 左座局部样件。航电开关、灯光、电泵与钥匙演示机械档位。仪表为显示测试数据，仅供模拟学习。切换转速样例不会启动发动机。</p>
+      <p>重开练习或切换起始状态会清除本轮记录。回放只重现座舱操作，期间可自由转头。</p>
+      <p>仅供模拟学习。启动和仪表读数为地面演示，航图为虚构场景。请勿用于真实飞行。</p>
     </dialog>
   </div>
 }

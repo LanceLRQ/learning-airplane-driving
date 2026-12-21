@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs'
+import { createActor } from 'xstate'
+import { panel, initial } from './panel'
+import { groups, items } from './catalog'
 import { Group, Mesh, MeshStandardMaterial } from 'three'
 import { GLTFLoader } from 'three-stdlib'
 import { expect, test } from 'vitest'
-import { controls, dimmerAngle, parts, names } from './parts'
+import { controls, dimmerAngle, parts, names, positionParts } from './parts'
 
 test('必需部件缺失或重复时不能开始测试', () => {
   const g = new Group()
@@ -14,7 +17,7 @@ test('必需部件缺失或重复时不能开始测试', () => {
 })
 
 test('加载器给重名网格追加序号后，仍按 GLB 原名拒绝重复的 Bat', async () => {
-  const bytes = readFileSync(new URL('../public/c172/left-seat.glb', import.meta.url))
+  const bytes = readFileSync(new URL('../public/c172/cockpit.glb', import.meta.url))
   const loader = new GLTFLoader().register(({ json }) => {
     // 在内存中复制真实节点，跳过 Node 环境无法解码的贴图。
     const bat = json.nodes.find((node: { name: string }) => node.name === 'Bat')
@@ -28,19 +31,6 @@ test('加载器给重名网格追加序号后，仍按 GLB 原名拒绝重复的
   expect(() => parts(scene)).toThrow('Bat')
 })
 
-function setup() {
-  const root = new Group()
-  for (const name of names) root.add(Object.assign(new Mesh(), { name }))
-  const m = parts(root)
-  const c = controls(m)
-  function click(object: Mesh, shiftKey = false) {
-    const e = { ...hit(object), shiftKey }
-    c.down(e, .5)
-    return c.up(e)
-  }
-  return { m, c, click }
-}
-
 const hit = (object: Mesh) => ({ object, pointerId: 1, clientX: 0, clientY: 0, shiftKey: false, button: 0 })
 
 test('调光指示线在最小、中间和最大亮度对准刻度', () => {
@@ -48,62 +38,160 @@ test('调光指示线在最小、中间和最大亮度对准刻度', () => {
     expect(Math.PI / 2 + dimmerAngle(value)).toBeCloseTo(angle, 6)
 })
 
-test('按下和松开须由同一指针命中同一个实体，且每次只触发一次', () => {
-  const { m, c } = setup()
-  for (const object of [m.Alt, m.Plate, m.Yoke]) {
-    c.down(hit(object), .5)
-    expect(c.up({ ...hit(m.Bat), clientX: 2 })).toBeUndefined()
+async function setup() {
+  const bytes = readFileSync(new URL('../public/c172/cockpit.glb', import.meta.url))
+  const loader = new GLTFLoader().register(() =>
+    ({ name:'Materials', loadMaterial: async () => new MeshStandardMaterial() }))
+  const root = (await loader.parseAsync(new Uint8Array(bytes).buffer, '')).scene
+  const m = parts(root)
+  const actor = createActor(panel, { input:'cold' }).start()
+  const state = () => actor.getSnapshot().context
+  function sync() { positionParts(m,state()) }
+  const c = controls(actor.send)
+  function click(object: Mesh, shiftKey = false) {
+    const e = { ...hit(object), shiftKey }
+    c.down(e, state().controls)
+    c.up(e)
+    sync()
   }
-  c.down({ ...hit(m.Bat), button: 2 }, .5)
-  expect(c.up(hit(m.Bat))).toBeUndefined()
-  c.down(hit(m.Bat), .5)
-  c.down({ ...hit(m.Alt), pointerId: 2 }, .5)
+  sync()
+  return { m, c, state, click, sync }
+}
+
+test('所有状态对应唯一一条中文控件记录', () => {
+  expect(Object.keys(items).sort()).toEqual(Object.keys(initial).sort())
+  expect(groups.flatMap(group => group.ids).sort()).toEqual(Object.keys(initial).sort())
+})
+
+test('按下松开需要同一指针和同一实体，相邻分片不能串动或重复触发', async () => {
+  const { m, c, state } = await setup()
+  const down = (mesh: Mesh) => c.down(hit(mesh),state().controls)
+  for (const mesh of [m.Alt, m.Plate, m.Yoke]) {
+    down(mesh)
+    c.up({...hit(m.Bat), clientX:2})
+  }
+  c.down({...hit(m.Bat),button:2},state().controls)
+  c.up(hit(m.Bat))
+  expect(state().controls.Bat).toBe(0)
+  down(m.Bat)
+  c.down({...hit(m.Alt),pointerId:2},state().controls)
   c.cancel(2)
-  expect(c.up({ ...hit(m.Bat), pointerId: 2 })).toBeUndefined()
-  expect(c.up(hit(m.Bat))).toBe('BAT')
-  expect(c.up(hit(m.Bat))).toBeUndefined()
-  c.down(hit(m.Alt), .5)
-  expect(c.up({ ...hit(m.Alt), clientY: 5 })).toBeUndefined()
-  c.down(hit(m.Alt), .5)
+  c.up({...hit(m.Bat),pointerId:2})
+  c.up(hit(m.Bat))
+  c.up(hit(m.Bat))
+  expect(state().controls.Bat).toBe(1)
+  down(m.Alt)
+  c.up({...hit(m.Alt),clientY:5})
+  down(m.Alt)
   c.cancel()
-  expect(c.up(hit(m.Alt))).toBeUndefined()
+  c.up(hit(m.Alt))
+  expect(state().controls.Alt).toBe(0)
 })
 
-test('调光拖过其他网格时只调亮度，取消后停止拖动', () => {
-  const { m, c } = setup()
-  c.down(hit(m.Dim), .2)
-  expect(c.move({ ...hit(m.Alt), clientY: -70 })).toBeCloseTo(.7)
-  expect(c.up(hit(m.Alt))).toBeUndefined()
-  c.down(hit(m.Dim), .2)
-  c.cancel(1)
-  expect(c.move(hit(m.Dim))).toBeUndefined()
-})
-
-test('两片航电开关和七个拨杆独立往返于各自两档', () => {
-  const { m, click } = setup()
-  for (const mesh of [m.Bus1, m.Bus2, m.Beacon, m.Landing, m.Taxi, m.NavLight, m.Strobe, m.FuelPump, m.Pitot]) {
-    expect(click(mesh)).toMatch(/ ON$/)
+test('两片航电和七个拨杆各自往返两档，联锁动作更新模型', async () => {
+  const { m, click } = await setup()
+  for (const mesh of [m.Bus1,m.Bus2,m.Beacon,m.Landing,m.Taxi,m.NavLight,m.Strobe,m.FuelPump,m.Pitot]) {
+    click(mesh)
     expect(mesh.rotation.x).toBe(mesh === m.Bus1 || mesh === m.Bus2 ? -.3 : -.65)
-    expect(click(mesh)).toMatch(/ OFF$/)
-    expect(mesh.rotation.x).toBe(0)
+    click(mesh)
+    expect(mesh.rotation.x).toBeCloseTo(0)
+  }
+  click(m.Alt)
+  expect(m.Bat.rotation.x).toBe(-.3)
+  click(m.Bat)
+  expect(m.Alt.rotation.x).toBeCloseTo(0)
+})
+
+test('分层旋钮分别命中，拖过其他网格不误触，松手取消释放', async () => {
+  const { m, c, state } = await setup()
+  for (const [mesh, dy] of [[m.Dim,-56],[m.Course,-10],[m.CourseInner,-10],[m.MfdNAVInner,-10]] as const) {
+    c.down(hit(mesh),state().controls)
+    c.move({...hit(m.Bat), clientY:dy})
+    c.cancel(1)
+    c.move({...hit(mesh),clientY:120})
+    c.up(hit(m.Bat))
+  }
+  const a = state().controls
+  expect(a.Bat).toBe(0)
+  expect(a.Dim).toBe(1)
+  expect(a.Course).toBeGreaterThan(0)
+  expect(a.Baro).toBeGreaterThan(2992)
+  expect(a.NAV).toBe(11395)
+})
+
+test('钥匙、备用电池测试在移出、释放、取消后回位，Shift 退档', async () => {
+  const { m,c,state,click } = await setup()
+  for (const value of [1,2,3]) {
+    click(m.Key)
+    expect(m.Key.rotation.z).toBeCloseTo(-.52*value)
+  }
+  for (const end of [() => c.up(hit(m.Plate)), () => c.cancel(1), () => c.cancel()]) {
+    c.down(hit(m.Key),state().controls)
+    c.cancel(2)
+    expect(state().controls.Key).toBe(4)
+    end()
+    expect(state().controls.Key).toBe(3)
+    c.down({...hit(m.Standby),shiftKey:true},state().controls)
+    expect(state().controls.Standby).toBe(-1)
+    end()
+    expect(state().controls.Standby).toBe(0)
+  }
+  for (const n of [2,1,0,0]) {
+    click(m.Key,true)
+    expect(state().controls.Key).toBe(n)
   }
 })
 
-test('点火钥匙逐档转动，按住 START，松手、取消或失焦均回 BOTH，反向可退到 OFF', () => {
-  const { m, c, click } = setup()
-  for (const [i, name] of ['R', 'L', 'BOTH'].entries()) {
-    expect(click(m.Key)).toBe('点火钥匙 ' + name)
-    expect(m.Key.rotation.z).toBeCloseTo(-.52 * (i + 1))
+test('控制轴双座联动，刹车子轴独立，燃油手柄和襟翼指针不混淆',async () => {
+  const { m, c, state, sync, click } = await setup()
+  const drag = (mesh:Mesh, x=0,y=-100) => {
+    c.down(hit(mesh),state().controls)
+    c.move({...hit(m.Plate), clientX:x, clientY:y})
+    sync()
   }
-  for (const release of [() => c.up(hit(m.Key)), () => c.up(hit(m.Plate)), () => c.cancel(1), () => c.cancel()]) {
-    expect(c.down(hit(m.Key), .5)).toBe('点火钥匙 START')
-    expect(c.cancel(2)).toBeUndefined()
-    expect(m.Key.rotation.z).toBeCloseTo(-2.08)
-    expect(release()).toBe('点火钥匙 BOTH')
-    expect(m.Key.rotation.z).toBeCloseTo(-1.56)
-    expect(c.up(hit(m.Key))).toBeUndefined()
+  drag(m.RightYoke,85)
+  expect(m.Yoke.rotation.z).toBeLessThan(0)
+  expect(m.RightYoke.position.z).toBeLessThan(-.426)
+  expect(m.Yoke.rotation.z).toBe(m.RightYoke.rotation.z)
+  c.cancel()
+  drag(m.PedalL)
+  expect(m.CopilotPedalR.rotation.x).toBeGreaterThan(0)
+  c.cancel()
+  drag(m.BrakeL)
+  expect(m.CopilotBrakeL.rotation.x).toBe(-.25)
+  c.cancel()
+  drag(m.Mixture,0,-160)
+  c.cancel()
+  expect(m.Mixture.position.z).toBeCloseTo(-.583)
+  drag(m.FuelSelector,-90,0)
+  c.cancel()
+  expect(m.FuelSelector.rotation.y).toBeCloseTo(Math.PI/2)
+  click(m.FuelShutoff)
+  expect(m.FuelShutoff.position.z).toBeCloseTo(-.508)
+  click(m.ParkBrake)
+  expect(m.ParkBrake.rotation.z).toBeCloseTo(Math.PI/2)
+  drag(m.Flaps,0,122)
+  c.cancel()
+  expect(m.Flaps.position.y).toBeCloseTo(-.3745)
+  expect(m.FlapIndicator.position.y).toBeCloseTo(-.334)
+})
+
+test('拉杆按推拉方向切换并保持，停车刹车先拉出再旋到锁定位',async ()=>{
+  const {m,c,state}=await setup()
+  const drag = (mesh:Mesh,delta:number) => {
+    c.down(hit(mesh),state().controls)
+    c.move({...hit(m.Plate),clientY:delta})
+    c.up(hit(m.Plate))
   }
-  for (const name of ['L', 'R', 'OFF']) expect(click(m.Key, true)).toBe('点火钥匙 ' + name)
-  expect(click(m.Key, true)).toBeUndefined()
-  expect(m.Key.rotation.z).toBeCloseTo(0)
+  drag(m.ParkBrake,63)
+  drag(m.FuelShutoff,60)
+  drag(m.AltStatic,38)
+  expect(state().controls).toMatchObject({ParkBrake:1,FuelShutoff:0,AltStatic:1})
+  positionParts(m,{...state(),controls:{...state().controls,ParkBrake:.5}})
+  expect(m.ParkBrake.position.z).toBeCloseTo(-.56)
+  expect(m.ParkBrake.rotation.z).toBeCloseTo(0)
+  drag(m.ParkBrake,-65)
+  drag(m.FuelShutoff,-60)
+  drag(m.AltStatic,-38)
+  expect(state().controls).toMatchObject({ParkBrake:0,FuelShutoff:1,AltStatic:0})
 })

@@ -157,12 +157,13 @@ export function useSeat() {
     if (e.key === ' ') space.current = true
     if (e.target !== document.body && !(e.target instanceof HTMLCanvasElement)
       && !(e.target instanceof HTMLElement && e.target.tagName === 'SECTION')) return
+    const step = e.shiftKey ? 2 : 20
     switch (e.key) {
       case ' ': break
-      case 'ArrowLeft': setPose(s => turn(s, -20, 0)); break
-      case 'ArrowRight': setPose(s => turn(s, 20, 0)); break
-      case 'ArrowUp': setPose(s => turn(s, 0, -20)); break
-      case 'ArrowDown': setPose(s => turn(s, 0, 20)); break
+      case 'ArrowLeft': setPose(s => turn(s, -step, 0)); break
+      case 'ArrowRight': setPose(s => turn(s, step, 0)); break
+      case 'ArrowUp': setPose(s => turn(s, 0, -step)); break
+      case 'ArrowDown': setPose(s => turn(s, 0, step)); break
       case '=': case '+': lean(0.1); break
       case '-': lean(-0.1); break
       case 'Home': reset(); break

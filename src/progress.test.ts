@@ -1,0 +1,215 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { createActor } from 'xstate'
+import { panel } from './panel'
+import { addAttempt, clearProgress, emptyProgress, finishLesson, readProgress, writeProgress, type Checkpoint } from './progress'
+
+const key = 'learning-airplane-driving:c172-g1000:v1'
+const stored = new Map<string,string>()
+beforeEach(()=>{
+  stored.clear()
+  vi.stubGlobal('localStorage',{
+    getItem:(name:string)=>stored.get(name) ?? null,
+    setItem:(name:string,value:string)=>stored.set(name,value),
+    removeItem:(name:string)=>stored.delete(name)
+  })
+})
+afterEach(()=>{ vi.unstubAllGlobals() })
+
+function cold():Checkpoint {
+  const p = createActor(panel,{input:'cold'}).getSnapshot().context
+  return {p,checks:{tested:false,primed:false,startReady:false}}
+}
+const failed = {date:1780000000123,duration:27,passed:false,mistakes:['供电']}
+
+test('首次从第一课冷舱开始，越级针对练习不解锁前面的小课',()=>{
+  const {data,warning} = readProgress()
+  expect(warning).toBe('')
+  expect(data).toEqual({completed:0,current:1,starts:{},attempts:[],total:0,passed:0,night:false,sound:false})
+  expect(finishLesson(data,4,cold())).toEqual(data)
+  expect(stored.size).toBe(0)
+})
+
+test('跨课恢复本人座舱、检查结果与偏好，之后的操作不影响已保存的起点',()=>{
+  const second = finishLesson(emptyProgress(),1,cold())
+  const prepared = cold()
+  Object.assign(prepared.p.controls,{ParkBrake:1,Throttle:.13,Dim:.33,Flaps:2,Taxi:1})
+  const third = finishLesson(second,2,prepared)
+  Object.assign(prepared.p.controls,{Bat:1,Alt:1,Standby:1,Beacon:1})
+  prepared.p.pfdTicks = 24
+  prepared.p.flapAngle = 12.5
+  prepared.checks.tested = true
+  const fourth = finishLesson(third,3,prepared)
+  prepared.p.controls.Dim = 1
+  prepared.checks.tested = false
+  expect(second.starts[3]).toBeUndefined()
+  expect(fourth).toMatchObject({completed:3,current:4,starts:{
+    3:{p:{controls:{Bat:0,Throttle:.13}},checks:{tested:false}},
+    4:{p:{controls:{Dim:.33,Taxi:1,Flaps:2,Beacon:1},flapAngle:12.5},checks:{tested:true}}
+  }})
+  const saved = {...fourth,night:true,sound:true}
+  expect(writeProgress(saved)).toBe('')
+  expect(readProgress()).toEqual({data:saved,warning:''})
+})
+
+function runningCheckpoint() {
+  const running = cold()
+  Object.assign(running.p.controls,{Bat:1,Alt:1,Key:3,Mixture:1,Throttle:.1})
+  Object.assign(running.p,{engine:'running',steadyTicks:30,pfdTicks:24,rpm:852,oil:66})
+  running.checks = {tested:true,primed:true,startReady:true}
+  return running
+}
+
+test('稳定运行后同一拍改变油门，旧转速和油压不能作为稳定起点',()=>{
+  const checkpoint = runningCheckpoint()
+  const actor = createActor(panel,{input:'cold'}).start()
+  actor.send({type:'RESTORE',state:checkpoint.p})
+  actor.send({type:'SET',id:'Throttle',value:.16})
+  checkpoint.p = actor.getSnapshot().context
+  actor.stop()
+  expect(checkpoint.p).toMatchObject({controls:{Throttle:.16},rpm:852,oil:66})
+  let data = emptyProgress()
+  for (const lesson of [1,2,3] as const) data = finishLesson(data,lesson,cold())
+  expect(finishLesson(data,4,checkpoint)).toEqual(data)
+  stored.set(key,JSON.stringify({...data,completed:4,current:5,starts:{...data.starts,5:checkpoint}}))
+  expect(readProgress().warning).toContain('仅本次')
+})
+
+test('第五课保留自己的起点，重练前课只更新相邻起点且不降低已完成数',()=>{
+  let data = emptyProgress()
+  for (const lesson of [1,2,3] as const) data = finishLesson(data,lesson,cold())
+  const running = runningCheckpoint()
+  data = finishLesson(data,4,running)
+  running.p.controls.Bus1 = 1
+  data = finishLesson(data,5,running)
+  expect(data).toMatchObject({completed:5,current:5,starts:{5:{p:{controls:{Bus1:0}}}}})
+  const again = cold()
+  again.p.controls.Throttle = .16
+  const retrained = finishLesson(data,2,again)
+  expect(retrained).toMatchObject({completed:5,current:3,starts:{3:again,5:data.starts[5]}})
+  expect(writeProgress(retrained)).toBe('')
+  expect(readProgress().data).toEqual(retrained)
+})
+
+test('目录选择重练第一课后刷新，保留完成进度，仍由冷舱开始',()=>{
+  const data = finishLesson(emptyProgress(),1,cold())
+  expect(writeProgress(data)).toBe('')
+  expect(writeProgress({...data,current:1},data)).toBe('')
+  const restored = readProgress()
+  expect(restored.warning).toBe('')
+  expect(restored.data).toEqual({...data,current:1,completed:1})
+  expect(restored.data.starts[1]).toBeUndefined()
+})
+
+test('只保留最近十份交卷摘要，最新在前，累计独立计数，不存答案或操作回放',()=>{
+  const attempt = {...failed,answers:{oil:'压力未建立'},tape:[1]}
+  let data = addAttempt(emptyProgress(),attempt)
+  expect(data.passed).toBe(0)
+  for (let i=1;i<=11;i++) {
+    const passed = i%2===1
+    data = addAttempt(data,{...attempt,date:failed.date+i,passed,mistakes:passed ? [] : ['供电']})
+  }
+  expect(data).toMatchObject({total:12,passed:6})
+  expect(data.attempts).toHaveLength(10)
+  expect(data.attempts[0]).toEqual({date:1780000000134,duration:27,passed:true,mistakes:[]})
+  expect(data.attempts[9]).toEqual({...failed,date:1780000000125})
+  expect(writeProgress(data)).toBe('')
+  expect(readProgress().data).toEqual(data)
+  expect(stored.get(key)).not.toMatch(/answers|tape/)
+})
+
+test.each([
+  {Key:4},{Standby:-1},{Roll:-1},{Pitch:.5},{Rudder:1},{BrakeL:.2},{BrakeR:1}
+])('瞬时件 %j 尚未释放时不能完成小课，也不能从存档恢复',controls=>{
+  const checkpoint = cold()
+  Object.assign(checkpoint.p.controls,controls)
+  const data = emptyProgress()
+  expect(finishLesson(data,1,checkpoint)).toEqual(data)
+  const invalid = {...data,completed:1,current:2 as const,starts:{2:checkpoint}}
+  expect(writeProgress(invalid)).toContain('仅本次')
+  stored.set(key,JSON.stringify(invalid))
+  expect(readProgress().warning).toContain('仅本次')
+})
+
+test.each([
+  {Bat:0,pfdTicks:24,mfdTicks:0},
+  {Bat:0,pfdTicks:0,mfdTicks:24},
+  {Bat:0,pfdTicks:24,mfdTicks:24},
+  {Bat:1,pfdTicks:24,mfdTicks:24}
+])('断电屏幕不能保留自检计时，更改偏好不会覆盖异常存档 %j',({Bat,pfdTicks,mfdTicks})=>{
+  const checkpoint = cold()
+  checkpoint.p.controls.Bat = Bat
+  Object.assign(checkpoint.p,{pfdTicks,mfdTicks})
+  const raw = JSON.stringify({...emptyProgress(),completed:1,current:2,starts:{2:checkpoint}})
+  stored.set(key,raw)
+  const {data,warning} = readProgress()
+  expect(warning).toContain('仅本次')
+  expect(data).toEqual(emptyProgress())
+  expect(writeProgress({...data,night:true,sound:true})).toContain('仅本次')
+  expect(stored.get(key)).toBe(raw)
+})
+
+test('坏档只提示，自动保存不能覆盖，明确清除只影响本课程版本',()=>{
+  const other = ['learning-airplane-driving:c172-g1000:v2','learning-airplane-driving:a320neo:v1']
+  for (const name of other) stored.set(name,'其他进度')
+  const checkpoint = cold()
+  const data = {...emptyProgress(),completed:1,current:2,starts:{2:checkpoint}}
+  const withPanel = (change:object)=>({...data,starts:{2:{...checkpoint,p:{...checkpoint.p,...change}}}})
+  const invalid = [
+    null,{}, {...data,night:undefined}, {...data,current:0}, {...data,current:3}, {...data,completed:6}, {...data,starts:{}},
+    {...data,starts:{1:checkpoint,2:checkpoint}}, {...data,starts:{2:{...checkpoint,checks:{tested:false}}}},
+    withPanel({controls:{}}),withPanel({controls:{...checkpoint.p.controls,Throttle:1.5}}),
+    withPanel({engine:'cranking'}),withPanel({engine:'running',steadyTicks:1}),withPanel({crankTicks:2}),
+    withPanel({rpm:-1}),withPanel({pfdTicks:25}),withPanel({oil:undefined}),withPanel({flapAngle:31}),
+    {...data,total:1,passed:2,attempts:[failed]}, {...data,total:1,attempts:[{...failed,duration:1.5}]},
+    {...data,total:1,attempts:[{...failed,mistakes:[1]}]}, {...data,total:1,attempts:[{...failed,date:-1}]}
+  ]
+  for (const raw of ['{','',...invalid.map(item=>JSON.stringify(item))]) {
+    stored.set(key,raw)
+    const result = readProgress()
+    expect(result.warning,raw).toContain('仅本次')
+    expect(result.data).toEqual(emptyProgress())
+    expect(writeProgress(addAttempt(result.data,failed))).toContain('仅本次')
+    expect(stored.get(key)).toBe(raw)
+  }
+  expect(clearProgress()).toBe('')
+  expect(stored.has(key)).toBe(false)
+  expect(readProgress().warning).toBe('')
+  for (const name of other) expect(stored.get(name)).toBe('其他进度')
+})
+
+test('旧页面载入的空进度不能覆盖后来的成绩，明确清除才可恢复初始状态',()=>{
+  const first = addAttempt(emptyProgress(),failed)
+  expect(writeProgress(first)).toBe('')
+  expect(writeProgress(emptyProgress())).toContain('仅本次')
+  expect(readProgress().data).toEqual(first)
+  expect(clearProgress()).toBe('')
+  expect(readProgress().data).toEqual(emptyProgress())
+})
+
+test('旧页面修改偏好不能恢复另一页清除的考试，也不能覆盖同次数的新成绩',()=>{
+  const previous = addAttempt(emptyProgress(),failed)
+  expect(writeProgress(previous)).toBe('')
+  const stale = readProgress().data
+  expect(clearProgress()).toBe('')
+  expect(writeProgress({...stale,night:true},stale)).toContain('仅本次')
+  expect(stored.has(key)).toBe(false)
+  const replacement = addAttempt(emptyProgress(),{...failed,mistakes:['发动机']})
+  expect(writeProgress(replacement)).toBe('')
+  expect(writeProgress({...stale,sound:true},stale)).toContain('仅本次')
+  expect(readProgress().data).toEqual(replacement)
+})
+
+test('拒绝访问时不影响当前练习，写入超限时原成绩不丢失',()=>{
+  const first = addAttempt(emptyProgress(),failed)
+  expect(writeProgress(first)).toBe('')
+  localStorage.setItem = ()=>{ throw new DOMException('配额不足','QuotaExceededError') }
+  const next = addAttempt(first,failed)
+  expect(writeProgress(next,first)).toContain('保存失败')
+  expect(readProgress().data).toEqual(first)
+  vi.stubGlobal('localStorage',undefined)
+  const {data,warning} = readProgress()
+  expect(warning).toContain('仅本次')
+  expect(addAttempt(data,failed).total).toBe(1)
+  expect(writeProgress(next)).toContain('仅本次')
+  expect(clearProgress()).toContain('仅本次')
+})

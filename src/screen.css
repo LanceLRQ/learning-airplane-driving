@@ -125,8 +125,6 @@ section:active { cursor: grabbing }
   padding: 26px;
 }
 footer { border-top: 1px solid var(--line); padding: 0 24px; font-size: 13px }
-.hint { color: var(--sub) }
-.hint span { padding-left: 13px; margin-left: 5px; border-left: 1px solid var(--line) }
 footer .tools { gap: 25px }
 aside {
   width: clamp(332px, 25vw, 400px);
@@ -225,15 +223,16 @@ dialog p { margin-top: 15px }
 dt { color: var(--grey) }
 dd { text-align: right }
 .primary { margin-top: 22px; height: 42px; border-radius: 7px; background: var(--ink); color: var(--side); width: 100%; font-weight: 600 }
-nav .lucide { width: 14px }
-nav > button { white-space: nowrap; gap: 4px }
+nav .lucide { width: 16px }
+nav > button { white-space: nowrap; gap: 7px }
 #views {
-  inset: 57px auto auto 50%;
+  inset: auto auto 58px clamp(8px,22vw,365px);
   width: 288px;
   margin: 0;
   padding: 8px;
   background: var(--raised);
-  transform: translateX(-16%);
+  overflow-y: auto;
+  max-height: 70dvh;
   border: 1px solid #ffffff19;
   border-radius: 10px;
   box-shadow: 0 14px 40px #0007;
@@ -246,8 +245,6 @@ nav > button { white-space: nowrap; gap: 4px }
 .zoom .tool { min-width: 30px }
 footer .tools { white-space: nowrap; flex-shrink: 0 }
 .identify[aria-pressed=true] { color: var(--accent) }
-.hint { overflow: hidden; white-space: nowrap }
-.hint.active { color: var(--accent); display: block; text-overflow: ellipsis }
 .start .segments { flex: 1; margin: 0 }
 .start .tool { border: 1px solid var(--line); height: 40px; width: 40px }
 .start .segments button { font-size: 13px }
@@ -300,6 +297,7 @@ fieldset:disabled { opacity: .65 }
 }
 .notice { pointer-events: none }
 .pause { position: fixed; inset: 0; background: #0c10177a; display: grid; place-items: center }
+.pause [role=alert] { max-width: 90%; padding: 20px; background: var(--side); border-radius: 8px }
 .pause .primary { width: 160px; margin: 0 }
 @media(max-height:940px) {
   .caption { min-height: 48px }
@@ -318,9 +316,7 @@ fieldset:disabled { opacity: .65 }
   .model { display: none }
   header { padding-inline: 18px }
   aside { width: 320px }
-  .hint span { display: none }
   .app { --pad: 19px }
-  footer { padding-inline: 14px }
   .gauges div+div { padding-left: 11px }
   .control-label small { font-size: 9px }
 }
@@ -331,19 +327,16 @@ fieldset:disabled { opacity: .65 }
   nav { gap: 16px }
   .control-label { gap: 6px }
   .control-label small { letter-spacing: .015em }
-  footer .tools { gap: 16px }
 }
-@media(max-width:800px) {
-  .app:not(.immersive) { grid-template-rows: 98px 1fr }
+@media(max-width:900px) {
+  .app:not(.immersive) { grid-template-rows: 98px minmax(0,1fr) }
   header { grid-template-columns: 1fr auto; grid-template-rows: 54px 44px }
-  nav { grid-row: 2; grid-column: 1/-1; gap: 18px; justify-content: center }
-  #views { top: 98px; transform: translateX(-50%) }
+  nav { grid-row: 2; grid-column: 1/-1; gap: 20px; justify-content: center }
   .brand img { width: 30px }
   main { flex-direction: column }
-  .viewport { grid-template-rows: 1fr 44px; min-height: min(48dvh, 60vw) }
-  .hint,.hint.active { display: none }
+  .viewport { grid-template-rows: minmax(0,1fr) auto; min-height: min(48dvh, 60vw) }
   footer .tools { justify-content: space-between; width: 100%; gap: 6px }
-  aside { width: auto; height: 47%; border-top: 1px solid var(--line); border-left: none; overflow-y: auto; display: block }
+  aside { width: auto; height: 48%; border-top: 1px solid var(--line); border-left: none; overflow-y: auto; display: block }
   .caption { min-height: 44px }
   .settings { padding-top: 14px; overflow: visible }
   .metrics button { min-height: 44px }
@@ -352,7 +345,6 @@ fieldset:disabled { opacity: .65 }
   header { padding-inline: 8px }
   nav { gap: 11px; font-size: 12px; overflow-x: auto; justify-content: safe center }
   .locator { width: 75px; font-size: 10px; bottom: 10px; right: 10px }
-  footer { padding-inline: 6px }
   footer .text { gap: 4px; font-size: 12px }
   footer .text .lucide { display:none }
   .zoom .tool { min-width: 20px }

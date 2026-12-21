@@ -96,7 +96,7 @@ function synth(ctx: AudioContext) {
   return { update, hide, close }
 }
 
-export function useSound(p: Panel, paused: boolean) {
+export function useSound(p: Panel, paused: boolean, enabled=false) {
   const [sound,setSound] = useState<ReturnType<typeof synth>>()
   const [available,setAvailable] = useState(typeof AudioContext !== 'undefined')
   useEffect(() => {
@@ -109,9 +109,7 @@ export function useSound(p: Panel, paused: boolean) {
   },[sound])
   useEffect(() => sound?.update(p,paused),[sound,p,paused])
 
-  function toggle() {
-    if (sound) return setSound(undefined)
-    if (!available) return
+  function enable() {
     let ctx: AudioContext | undefined
     try {
       ctx = new AudioContext()
@@ -126,5 +124,17 @@ export function useSound(p: Panel, paused: boolean) {
       setAvailable(false)
     }
   }
-  return { enabled: !!sound, toggle, available }
+  useEffect(()=>{
+    if (!enabled || !available) return setSound(undefined)
+    if (sound) return
+    // 重载后等到本人首次操作再启用已保存的声音偏好。
+    if (navigator.userActivation?.isActive) return enable()
+    window.addEventListener('pointerdown',enable,{once:true})
+    window.addEventListener('keydown',enable,{once:true})
+    return ()=>{
+      window.removeEventListener('pointerdown',enable)
+      window.removeEventListener('keydown',enable)
+    }
+  },[enabled,available,sound])
+  return { enabled:enabled && available, available }
 }

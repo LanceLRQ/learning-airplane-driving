@@ -184,6 +184,8 @@ export function explain(id:Control) {
   return details.find(d=>d.controls?.includes(id)) ?? devices.find(d=>d.controls?.includes(id))
 }
 
+export const screenNodes = ['Screen','Glass','MfdGlass','MfdScreen']
+
 // 只对已命中的表面做辨认。两块屏框共用布局，文字和小键可以合并在同一网格里。
 export function describeHit(obj:Object3D, hit:Vector3, p:Panel, id?:Control):Device|undefined {
   const name = obj.name
@@ -203,11 +205,12 @@ export function describeHit(obj:Object3D, hit:Vector3, p:Panel, id?:Control):Dev
     return d
   }
   const dx = x - (right ? 346 : 0)
-  if (['Screen','Glass','MfdGlass','MfdScreen'].includes(name)) {
+  if (screenNodes.includes(name)) {
     const view = right ? 'mfd' : 'display'
     if (dx < -66 && eisScreens(p)[view]) {
       const row = 384-(y+100)*768/158
-      const item = details.find(d=>d.readout && Math.abs(row-d.readout)<(d.readout===170 ? 79 : 37))
+      const item = details.find(d=>d.readout && Math.abs(row-d.readout)<(d.readout===170 ? 92 : 37)
+        && (d.readout!==170 || row<244))
       if (item) return {...item,view}
     }
     return devices[right ? 9 : 4]

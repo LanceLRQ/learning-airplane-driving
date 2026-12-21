@@ -1,0 +1,89 @@
+import { useLayoutEffect, useRef } from 'react'
+import { ArrowRight, Check, ChevronRight, LockKeyhole, X } from 'lucide-react'
+import { lessonTitles, type Lesson } from './lessons'
+import { timeLabel } from './timeline'
+import type { Study } from './useTraining'
+
+function useDialog() {
+  const ref = useRef<HTMLDialogElement>(null)
+  useLayoutEffect(()=>{
+    const node = ref.current
+    if (!node) return
+    node.showModal()
+    return ()=>node.close()
+  },[])
+  return ref
+}
+
+export function Confirm({study,ready}:{study:Study;ready:boolean}) {
+  const {pending,run,confirm,cancel} = study
+  const ref = useDialog()
+  if (!pending) return null
+  const leave = run?.lesson==='exam' ? '本轮尚未提交，退出后不记成绩。' : '当前操作将清空，已完成的小课和成绩会保留。'
+  const [title,note,action] = pending==='submit'
+    ? ['提交本次考核？','交卷后将按当前机况和已选证据判定，未作答的项目会列入复盘。','确认交卷']
+    : pending==='clear'
+    ? ['清除学习记录？','此浏览器里的 C172 小课进度、考核记录和偏好都会删除，当前练习也将结束。','确认清除']
+    : pending==='exam'
+    ? ['独立考核','从冷舱完成启动，再在仪表上取证，分别判断发动机、滑油压力和供电。交卷后查看结果。','开始考核']
+    : pending==='inspect' ? ['切换到认识座舱？',leave+'点选控件只会显示说明。','进入辨认']
+    : pending==='free' ? ['返回自由练习？',leave,'返回自由练习']
+    : pending==='retry' ? ['重练本课？',leave,'开始练习']
+    : ['开始第 '+pending+' 课？',leave,'开始练习']
+  return <dialog ref={ref} aria-label={title} onCancel={cancel} className="decision">
+    <span className="eyebrow">C172 · G1000</span>
+    <h2>{title}</h2><p>{note}</p>
+    {pending==='exam' && <>
+      <p className="quiet">仅评本网页模型，未校准特定游戏版本。当前未保存的操作会清空。</p>
+    </>}
+    <div className="row">
+      <button className="text" onClick={cancel}>{pending==='submit' ? '继续作答' : '取消'}</button>
+      <button className="primary" disabled={!ready && pending!=='clear'} onClick={confirm}>{action}<ArrowRight/></button>
+    </div>
+  </dialog>
+}
+
+export function Records({study,ready,close}:{study:Study;ready:boolean;close:()=>void}) {
+  const ref = useDialog()
+  const {data,request,warning,run} = study
+  const choose = (choice:Lesson|'exam'|'clear')=>{
+    close()
+    if (run?.lesson!==choice || run.result || run.exercise) request(choice)
+  }
+  return <dialog className="records" ref={ref} onCancel={close} aria-label="学习记录">
+    <div className="row">
+      <h2>学习记录</h2><button className="tool" onClick={close} aria-label="关闭"><X/></button>
+    </div>
+    <div className="stat-line">
+      <strong>{data.completed} / 5</strong> 小课完成
+      <span>{data.total} 次考核 · {data.passed} 次通过</span>
+    </div>
+    {warning && <p role="status" className="warn">{warning}</p>}
+    <div className="lesson-list">
+      {([1,2,3,4,5] as const).map(n=>{
+        const locked = n>data.completed+1
+        return <button disabled={!ready || locked} key={n} onClick={()=>choose(n)}>
+          <span className="number">0{n}</span>{lessonTitles[n]}
+          {locked ? <LockKeyhole aria-label="尚未解锁"/> :
+            n<=data.completed ? <Check aria-label="已完成"/> : <span>继续学习<ChevronRight/></span>}
+        </button>
+      })}
+      <button disabled={!ready} onClick={()=>choose('exam')}>
+        <span className="number">06</span>无提示复练<span>独立考核<ChevronRight/></span>
+      </button>
+    </div>
+    <h3>最近考核</h3>
+    {!data.attempts.length && <p className="quiet">交卷后，这里会保留最近十次的结果和错项。</p>}
+    {data.attempts.map((item,i)=><div key={i} className="attempt">
+      <div className="row">
+        <strong className={item.passed ? 'ok' : 'warn'}>{item.passed ? '通过' : '未通过'}</strong>
+        <time>{new Date(item.date).toLocaleString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})} · {timeLabel(item.duration)}</time>
+      </div>
+      {item.mistakes.length>0 && <small>重练 · {item.mistakes.join('、')}</small>}
+    </div>)}
+    <div className="row archive">
+      <span>{warning ? '新记录仅本次有效' : '仅保存在当前浏览器'}</span>
+      <button className="text" onClick={()=>choose('clear')}>清除记录</button>
+    </div>
+  </dialog>
+}

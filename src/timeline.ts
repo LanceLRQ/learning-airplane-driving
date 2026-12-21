@@ -1,0 +1,147 @@
+import { capture, startIssues } from './assessment'
+import { format, items, momentary } from './catalog'
+import { greenOil, readyPrime, readings, supplied, throttleOpen, type Command, type Control, type Panel } from './panel'
+
+export type Moment = {at:number; title:string; detail:string; lesson:2|3|4|5; important:boolean; snapshot:Panel; missing?:string[]}
+type Drag = {id:Control; before:Panel; both?:boolean}
+const yoke = (id:Control) => id==='Roll' || id==='Pitch'
+
+export function timeLabel(tick:number):string {
+  const seconds = Math.floor(tick/10)%60
+  return Math.floor(tick/600)+':'+String(seconds).padStart(2,'0')+'.'+tick%10
+}
+
+export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,input?:Extract<Command,{type:'SET'|'RELEASE'}>):Moment[] {
+  const a = before.controls, c = after.controls
+  // 合并拖动时，档位与读数都从同一个起点算起。保留中间的供油等关键转折。
+  let drag:Drag|undefined
+  const last:(Moment & {drag?:Drag})|undefined = list.at(-1)
+  if (input?.type==='SET' && items[input.id].scale && a[input.id]!==c[input.id]) {
+    if (last?.drag && !last.important && at-last.at<=4 &&
+        (last.drag.id===input.id || yoke(last.drag.id) && yoke(input.id))) {
+      drag=last.drag.id===input.id ? last.drag : {...last.drag,both:true}
+      list=list.slice(0,-1)
+    } else drag={id:input.id,before}
+  }
+  const origin = drag?.before ?? before
+  const old = readings(origin), r = readings(after)
+  const notes:string[] = []
+  let missing:string[]|undefined
+  let title = '', lesson:Moment['lesson'] = 2, important = false
+  function mark(label:string,course:Moment['lesson'],...detail:string[]) {
+    if (title) notes.push(label)
+    else { title=label; lesson=course }
+    important = true
+    notes.push(...detail)
+  }
+  function explainCranking() {
+    if (!c.FuelShutoff) notes.push('燃油切断阀关闭，需打开油路')
+    else if (!supplied(c) && after.prime<readyPrime) notes.push('预注不足，混合比也未供油')
+    if (!throttleOpen(c)) notes.push('油门开度不足，需略微推开')
+  }
+
+  // 复用判读题的屏幕选择与舍入规则。自检时机内仍有电压，但仪表还不能读。
+  const value = (row:number) => capture(after,r.mfd==='on' ? 'mfd' : 'display',row,at).value
+  function change(row:number) {
+    if (r.rpm===null) return '仪表读数不可用'
+    const previous = capture(origin,old.mfd==='on' ? 'mfd' : 'display',row,at).value
+    const current = value(row)
+    return old.rpm===null || previous===current ? current : previous+' → '+current
+  }
+
+  if (input) {
+    const ids:Control[] = input.type==='RELEASE' ? (Object.keys(a) as Control[]).filter(id=>a[id]!==c[id])
+      : drag?.both ? ['Roll','Pitch'] : [input.id]
+    if (input.type==='RELEASE' && last?.drag?.both && !last.important && ids.length && ids.every(yoke)) {
+      return [...list.slice(0,-1),{at,title:last.title,detail:last.detail+'松开驾驶盘，两轴归中。',
+        lesson:last.lesson,important:false,snapshot:after}]
+    }
+    if (drag?.both) title='拖动驾驶盘 AILERON · ELEVATOR'
+    for (const id of ids) {
+      if (!drag?.both && a[id]===c[id]) continue
+      const {name,mark:label} = items[id]
+      const hold = (id==='Key' && c.Key===4) || (id==='Standby' && r.testLamp) || momentary(id)
+      const action = input.type==='RELEASE' ? '松开' : hold ? '按住' : ''
+      if (!title) title = action+name+' '+label
+      notes.push((ids.length>1 ? name+' ' : '')+format(id,origin.controls[id])+' → '+format(id,c[id]))
+      if (['Bat','Alt','Standby','Beacon'].includes(id)) lesson=3
+      if (['Key','FuelPump','Throttle','Mixture'].includes(id)) lesson=4
+      if (id==='Bus1' || id==='Bus2') lesson=5
+      if (id==='Standby' && old.testLamp!==r.testLamp) notes.push(r.testLamp ? 'TEST 灯亮起' : 'TEST 灯熄灭')
+      if (id==='Alt' && a.Bat!==c.Bat) notes.push('BAT 联动接通')
+      if (id==='Bat' && a.Alt!==c.Alt) notes.push('ALT 联动断开')
+      if (id==='Key' && c.Key===4 && !c.Bat) notes.push('BAT 未接通，起动机无法带转')
+      if (id==='Key' && a.Key===4) {
+        if (!r.steady) notes.push(change(170))
+        if (after.engine==='stopped') {
+          const prior = list.at(-2)
+          if (!c.Bat) notes.push('BAT 未接通，起动机无法带转')
+          else if (prior && prior.snapshot.controls.Key!==4 && list.at(-1)?.at===at) notes.push('还未带转就离开了 START')
+          else notes.push('离开 START 时发动机处于停转状态')
+        } else if (after.engine==='cranking') {
+          notes.push('离开 START 时仍在带转，尚未点火')
+          explainCranking()
+        } else if (after.engine==='firing' || after.engine==='running') {
+          if (!c.FuelShutoff) notes.push('燃油切断阀已关闭，供油中断')
+          else if (!supplied(c)) notes.push(after.flareTicks>0 ? '预注只能短暂维持点火，需推入混合比供油' : '混合比未维持供油')
+          else if (!r.steady) notes.push('继续观察转速能否维持')
+        }
+      }
+      if (id==='Mixture' && supplied(a)!==supplied(c)) {
+        notes.push(supplied(c) ? '混合比已推入供油位' : '混合比切断供油')
+        important=true
+      }
+      if (id==='FuelPump' && c.FuelPump && !c.Bat) notes.push('BAT 未接通，电泵没有电源')
+      if (['Bat','Standby','Bus1','Bus2'].includes(id) || (id==='Key' && (a.Key===4 || c.Key===4))) important=true
+    }
+  }
+
+  const pages = (['pfd','mfd'] as const).filter(page=>old[page]!==r[page])
+  for (const page of pages) {
+    const main = page==='pfd', name = main ? '主屏' : '副屏', course = main ? 3 : 5
+    mark(name+(r[page]==='off' ? '断电' : r[page]==='boot' ? '开始自检' : '自检完成'),course)
+  }
+  if (pages.some(page=>r[page]==='off'))
+    notes.push(r.rpm===null ? '仪表读数不可用' : '另一块屏幕仍能显示发动机数据')
+  if (pages.some(page=>r[page]==='on')) {
+    notes.push(value(170),value(366))
+    if (after.engine==='stopped') notes.push('发动机未运转，点火并松开钥匙后还要看转速能否维持')
+  }
+  if (r.flow!==null && old.flow!==null && r.flow!==old.flow) notes.push('FFLOW '+change(281))
+  if (before.prime<readyPrime && after.prime>=readyPrime) mark('预注完成',4,change(281))
+  if (before.engine!==after.engine) {
+    if (after.engine==='cranking') {
+      mark('起动机带转',4,change(170))
+      explainCranking()
+    }
+    if (after.engine==='firing') mark('发动机点火',4,change(170))
+    if (after.engine==='running') mark('发动机开始运转',4,change(170),'还要确认松手后转速能否维持')
+    if (before.engine!=='firing' && before.engine!=='running' && (after.engine==='firing' || after.engine==='running')) {
+      // 点火会消耗预注量。只核对这次点火前的机况，不用交卷时的开关倒推。
+      missing = startIssues(before,after)
+      if (missing.length) notes.push('点火前'+missing.join('，'))
+    }
+    if (after.engine==='coasting') mark('转速回落',4,change(170),
+      before.engine==='cranking' ? '起动机退出，发动机没有点火' : !c.Key ? '钥匙已回到 OFF' :
+        !c.FuelShutoff ? '燃油切断阀已关闭' : '混合比未维持供油')
+    if (after.engine==='stopped') mark('发动机停转',4,change(170),
+      after.prime<readyPrime ? '停稳后检查油路和油门，重新预注再试' : '检查油路和油门后再试')
+  }
+  if (r.oil!==null && old.oil!==null && greenOil(old.oil)!==greenOil(r.oil))
+    mark(greenOil(r.oil) ? '滑油压力进入绿色区' : '滑油压力离开绿色区',5,change(366))
+  if (r.rpm!==null && (old.rpm===null || r.mainVolts!==old.mainVolts || r.amps!==old.amps || r.standbyAmps!==old.standbyAmps)) {
+    const source = r.charging ? '发电机供电，主电池充电' : r.amps===null ? '备用电池放电' : '主电池放电'
+    if (old.charging!==r.charging) mark(r.charging ? '发电机开始供电' : '发电机停止供电',5)
+    const volts = old.rpm===null || old.mainVolts!==r.mainVolts ? 'VOLTS '+change(604)+'，' : ''
+    notes.push(volts+'AMPS '+change(680)+'，'+source)
+  }
+  if (r.steady && c.Key===3 && (!old.steady || a.Key!==3)) {
+    mark('发动机稳定运转',5,change(170))
+    if (r.oil!==null) notes.push(value(366))
+  }
+  if (!title) return list
+  const moment:Moment & {drag?:Drag} = {at,title,detail:notes.join('。')+'。',lesson,important,snapshot:after}
+  if (drag) moment.drag=drag
+  if (missing?.length) moment.missing=missing
+  return [...list,moment]
+}

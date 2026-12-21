@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo } from 'react'
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Mesh } from 'three'
 import { drawMap } from './Mfd'
-import { ranges, readings, type Panel } from './panel'
+import { lowVoltage, oilBand, ranges, readings, type Panel } from './panel'
 
 const bearing = (value: number) => String(value).padStart(3, '0') + '°'
 type Page = 'off' | 'boot' | 'primary' | 'backup' | 'map'
@@ -16,6 +16,8 @@ export function instrumentData(p: Panel, night = false) {
   const { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps } = r
   return {
     pfd, mfd, brightness:r.avionics, secondary:r.mfd === 'on',
+    alert:r.pfd!=='on' ? null : lowVoltage(mainVolts) ? 'LOW VOLTS' :
+      standbyAmps!==null && standbyAmps<0 ? 'STBY BATT' : null,
     eis: rpm === null || oil === null || flow === null ? null :
       { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps },
     nav:(c.NAV/100).toFixed(2), com:(c.COM/1000).toFixed(3),
@@ -158,16 +160,16 @@ function engine(g: CanvasRenderingContext2D, e: EIS) {
 
   function gauge(y: number, kind: 'flow' | 'oil') {
     const fuel = kind === 'flow', value = e[kind], max = fuel ? 20 : 120
-    const color = !fuel && (value <= 20 || value >= 115) ? red : white
+    const color = !fuel && (value <= oilBand.low || value >= oilBand.high) ? red : white
     label(fuel ? 'FFLOW GPH' : 'OIL PRES PSI', 68, y, 18, color)
     label(value.toFixed(fuel ? 1 : 0), 154, y, 24, color)
     const x = (n: number) => 18 + n/max*156
     box(18, y+26, 156, 7, white)
     if (fuel) box(18, y+26, x(12)-18, 7, green)
     else {
-      box(18, y+26, x(20)-18, 7, red)
-      box(x(50), y+26, x(90)-x(50), 7, green)
-      box(x(115), y+26, 174-x(115), 7, red)
+      box(18, y+26, x(oilBand.low)-18, 7, red)
+      box(x(oilBand.from), y+26, x(oilBand.to)-x(oilBand.from), 7, green)
+      box(x(oilBand.high), y+26, 174-x(oilBand.high), 7, red)
     }
     for (let i = 0; i <= max; i += fuel ? 2 : 20) {
       line(x(i), y+33, x(i), y+40, 2)
@@ -190,11 +192,11 @@ function engine(g: CanvasRenderingContext2D, e: EIS) {
     label('M', 39, y, 20)
     label(i ? 'BATT' : 'BUS', 96, y, 19)
     label(i ? 'S' : 'E', 152, y, 20)
-    const low = !i && pair.some(n => n !== null && n < 24.5)
+    const low = !i && pair.some(lowVoltage)
     label(i ? 'AMPS' : 'VOLTS', 96, y+36, 15, low ? red : grey)
     pair.forEach((n, j) => {
       const value = n === null ? '—' : i ? (n > 0 ? '+' : '') + n : n.toFixed(1)
-      label(value, j ? 156 : 36, y+36, 24, !i && n !== null && n < 24.5 ? red : white)
+      label(value, j ? 156 : 36, y+36, 24, !i && lowVoltage(n) ? red : white)
     })
   }
 }
@@ -310,6 +312,10 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   label('HDG  ' + d.heading, center-244, 544, 26, cyan)
   label('CRS  ' + d.course, center+246, 544, 26, green)
   label('VOR1', center+203, 605, 26, green)
+  if (d.alert) {
+    box(832,575,184,39,black)
+    label(d.alert,924,596,24,d.alert==='LOW VOLTS' ? red : yellow)
+  }
   box(left, 669, 179, 43)
   box(775, 669, 249, 43)
   label('OAT   — °C', left+90, 692, 24)
@@ -354,7 +360,7 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls']) {
     if (page !== 'primary' && page !== 'backup') return
     flight(display.g, page === 'backup' ? strip : 0, d, c)
     display.map.needsUpdate = true
-  }, [display, page, d.heading, d.course, d.altitude, d.baro, d.secondary])
+  }, [display, page, d.heading, d.course, d.altitude, d.baro, d.secondary, d.alert])
   useLayoutEffect(() => {
     if (!e) return
     engine(display.g, e)

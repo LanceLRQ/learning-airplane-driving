@@ -120,6 +120,28 @@ test('电源或燃油不具备条件时能纠错，短时带转不能伪造自�
   expect(a.read().rpm).toBe(0)
 })
 
+test('改变油门或切断供油时同一拍就撤销稳定状态，不能沿用旧转速和油压存档',()=>{
+  const a = aircraft('powered')
+  a.set('Throttle',.1)
+  a.set('Mixture',1)
+  a.set('Key',4)
+  a.tick(18)
+  a.send({type:'RELEASE'})
+  a.tick(100)
+  const steady = a.state()
+  expect(a.read().steady).toBe(true)
+  expect(readings({...steady,oil:2}).steady).toBe(false)
+  expect(readings({...steady,rpm:680}).steady).toBe(false)
+  a.set('Throttle',.16)
+  expect(a.read().steady).toBe(false)
+  a.set('Throttle',.1)
+  expect(a.read().steady).toBe(false)
+  a.tick(45)
+  expect(a.read().steady).toBe(true)
+  a.set('Mixture',0)
+  expect(a.read().steady).toBe(false)
+})
+
 test('相同操作与经过时间在不同时钟粒度下有相同终态，释放不复位锁定件', () => {
   const a = aircraft(), b = aircraft()
   const actions: Command[] = [

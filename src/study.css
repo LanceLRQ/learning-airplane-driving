@@ -1,0 +1,154 @@
+/* 机位与操作共用底栏，课堂切换不改变眼点和画布尺寸。 */
+.views { display:flex; align-items:center; gap:clamp(12px,1.2vw,26px); min-width:0 }
+.views > button { white-space:nowrap; font-size:13px; color:var(--grey); gap:4px; min-height:36px }
+.views > button:hover, .views > button[aria-pressed=true] { color:var(--accent) }
+.views .lucide { width:14px }
+.reticle { display:none }
+section:focus-visible .reticle {
+  display:block; position:absolute; left:50%; top:50%; width:14px; height:14px; pointer-events:none;
+  border-radius:50%; transform:translate(-50%,-50%); border:1px solid white; box-shadow:0 0 3px black;
+}
+.reticle::after { content:""; position:absolute; inset:4px; background:white; border-radius:50%; box-shadow:0 0 2px black }
+section:focus-visible .reticle::before {
+  content:'方向键移动 · Shift 微调 · Enter 选取'; position:absolute; top:24px; left:50%; transform:translateX(-50%);
+  width:max-content; color:#fff; padding:5px 9px; border-radius:6px; background:#101113db; font-size:12px;
+}
+.eyebrow, .study time, .records time { font-size:12px; font-variant-numeric:tabular-nums; color:var(--sub) }
+.eyebrow { font-weight:550; color:var(--accent); letter-spacing:.05em }
+.study .settings { padding-top:26px; overscroll-behavior:contain }
+.study .caption h1 { flex:1 }
+.study h2 { font-size:clamp(20px,1.4vw,25px); line-height:1.37; text-wrap:balance }
+.study h3, .records h3 { font-size:16px; font-weight:600; line-height:1.5; margin:0 }
+.study p { color:var(--grey); line-height:1.8; margin-top:10px; text-wrap:pretty }
+.course-count { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; gap:10px }
+.course-count div { display:flex; gap:4px }
+.course-count i { width:14px; height:3px; border-radius:2px; background:var(--line) }
+.course-count .filled { background:var(--accent) }
+.coach-hint, .next-action { padding:14px 16px; background:var(--raised); margin-top:20px; border-radius:8px }
+.coach-hint p, .next-action p { margin-top:5px; font-size:14px }
+.coach-hint .text, .next-action .text { color:var(--accent); margin-top:6px; height:32px }
+.study .coach-feedback { padding-left:12px; border-left:2px solid var(--accent) }
+.study .help-link { margin-top:14px; font-size:14px; color:var(--accent) }
+.gestures, .identified { margin-top:26px; padding-top:22px; border-top:1px solid var(--line); color:var(--grey) }
+.gestures { display:grid; grid-template-columns:repeat(3,1fr); text-align:center; font-size:12px }
+.gestures svg { width:34px; height:36px }
+.gestures strong { display:block; margin:5px 0 2px; font-size:14px; color:var(--ink); font-weight:500 }
+.identified .row { margin-bottom:9px; font-size:12px; color:var(--sub) }
+.identified .inline { min-height:34px }
+.identified small { color:var(--sub); margin-left:auto; letter-spacing:.05em }
+.identified svg { color:#84d7b6; width:15px }
+.alternative { margin-top:24px; border-top:1px solid var(--line); padding-top:9px }
+.alternative > button { width:100%; height:42px }
+.alternative > button svg:last-child, .check-list summary svg { margin-left:auto }
+.alternative > button[aria-expanded=true] svg:last-child, .check-list[open] summary svg { transform:rotate(180deg) }
+.alternative .group-head { margin-top:10px }
+.study .subjects { margin-top:22px }
+.study .segments button { font-size:13px; white-space:nowrap }
+.evidence { margin-top:21px }
+.sample-title { min-height:40px; margin-top:10px; font-size:13px; color:var(--sub) }
+.sample-title .lucide { width:15px }
+.sample, .empty-sample { padding:10px 14px; background:var(--raised); border-radius:6px; font-size:12px }
+.sample .row { color:var(--sub); margin-bottom:4px }
+.sample strong { font-weight:500; font-size:15px; font-variant-numeric:tabular-nums }
+.sample+.sample, .sample+.empty-sample { margin-top:6px }
+.empty-sample { border:1px dashed #ffffff36; background:transparent; color:var(--sub); text-align:center; padding:18px 0 }
+.choices { margin-top:14px; display:grid; gap:4px }
+.choices button { text-align:left; border-radius:6px; justify-content:start; padding:10px 12px; min-height:40px; color:var(--grey) }
+.choices button:enabled:hover, .lesson-list button:enabled:hover, .moments button:enabled:hover { background:var(--raised) }
+.choices button[aria-pressed=true] { color:var(--accent); background:#ffbd660e }
+.choices i { border:1px solid currentColor; border-radius:50%; width:15px; height:15px; padding:3px; flex:none }
+.choices [aria-pressed=true] i { background:currentColor content-box }
+.study-actions { display:flex; border-top:1px solid var(--line); flex:none; padding:14px var(--pad); align-items:center; justify-content:space-between; gap:20px }
+.study-actions > span { font-size:12px; color:var(--sub) }
+.study-actions .primary, .decision .primary { margin:0; flex:1 }
+.primary:hover:enabled { filter:brightness(.91) }
+.study-actions > .text + .primary { max-width:180px }
+.decision { width:min(420px,94vw) }
+.decision h2 { margin-top:8px; font-size:23px }
+.decision .row { margin-top:27px; gap:36px }
+.decision .primary { max-width:60% }
+.ok { color:#84d7b6 }
+.warn, .study p.warn { color:var(--accent) }
+.study .settings > p.warn { font-size:12px; margin:0 0 14px }
+.quiet, p.quiet, .study p.quiet { color:var(--sub); font-size:13px }
+.summary, .summary span, .finding h3, .check-list summary { display:flex; align-items:center; gap:9px }
+.summary, .finding h3 { justify-content:space-between }
+.summary span { font-size:23px; font-weight:600 }
+.summary svg { width:24px; height:24px }
+.summary time { font:500 15px ui-monospace,monospace }
+.report-tabs { margin-top:16px }
+.report-tabs .lucide, .review-tools .lucide { width:15px }
+.finding { padding-block:20px; border-bottom:1px solid var(--line) }
+.finding h3 span { font-weight:400; font-size:13px }
+.finding p { font-size:13px; margin-top:6px }
+.finding p:last-child { color:var(--sub) }
+.finding .sample { margin-top:10px }
+.check-list summary { padding:17px 0; cursor:pointer }
+.check-list summary::-webkit-details-marker { display:none }
+.check { display:flex; gap:10px; margin-bottom:16px; font-size:13px }
+.check strong, .moments strong { font-weight:550 }
+.check small, .moments small, .attempt small { display:block; font-size:13px; margin-top:3px; color:var(--grey); line-height:1.65 }
+.review-tools { margin:12px 0 6px }
+.moments { list-style:none; padding:0; margin:0 }
+.moments button { width:100%; display:grid; grid-template-columns:auto 1fr; align-items:baseline; text-align:left; padding:13px 6px; border-top:1px solid var(--line) }
+.moments time { font:12px ui-monospace,monospace }
+.moments button[aria-pressed=true] { background:var(--raised) }
+.moments button[aria-pressed=true] time { color:var(--accent) }
+.records { width:min(488px,94vw); max-height:85dvh; scrollbar-width:thin; padding-block:20px 12px }
+.records .tool { margin-right:-6px }
+.stat-line { display:flex; align-items:baseline; color:var(--sub); font-size:13px; gap:7px; margin:14px 0 20px }
+.stat-line strong { font-size:22px; font-weight:500; color:var(--ink) }
+.stat-line span, .lesson-list button>:last-child { margin-left:auto }
+.lesson-list { padding:8px 0; border-block:1px solid var(--line); margin-bottom:23px }
+.lesson-list button { height:43px; justify-content:flex-start; width:100%; border-radius:6px; gap:14px; padding:0 6px }
+.lesson-list button > :last-child { color:var(--sub); font-size:12px; display:flex; align-items:center; gap:2px }
+.lesson-list .lucide { width:16px }
+.lesson-list .lucide-check { color:#84d7b6 }
+.attempt { padding:13px 0; border-bottom:1px solid var(--line); font-size:13px }
+.archive { font-size:12px; color:var(--sub); margin-top:16px }
+.archive .text { font-size:12px }
+
+@media(max-width:1470px) {
+  footer { padding-inline:14px }
+  footer .tools { gap:15px }
+  .views { gap:15px }
+}
+@media(max-width:1220px) {
+  .views { gap:12px; overflow:auto; scrollbar-width:thin }
+  .views > button, footer .text { font-size:12px }
+  footer .tools { gap:10px }
+  footer .tools .lucide { width:15px }
+}
+@media(max-width:1100px) {
+  .views > button, footer .text { font-size:11px; gap:4px }
+  .tools .text svg { display:none }
+  header .tools .text svg { display:block }
+  .study-actions { padding-block:10px }
+}
+@media(max-width:900px) {
+  .immersive .viewport { grid-template-rows:minmax(0,1fr) }
+  footer { flex-wrap:wrap; gap:0; padding-inline:12px }
+  footer .tools, .views { justify-content:space-between; width:100%; gap:6px }
+  .views { height:40px; border-bottom:1px solid var(--line) }
+  .views > button, footer .text { font-size:12px }
+  #views { inset:auto auto 16px 50%; transform:translateX(-50%) }
+  aside.study { display:flex; overflow:hidden }
+  .study .settings { padding-block:15px; overflow-y:auto }
+  .study .caption { min-height:40px }
+  .study-actions { padding-block:6px }
+  .study-actions .primary { height:38px }
+  .course-count { margin-bottom:10px }
+}
+@media(max-width:540px) {
+  header nav { gap:14px }
+  header nav .lucide { display:none }
+  .views > button { font-size:11px }
+  footer { padding-inline:8px }
+  .records, .decision { padding:16px }
+  .stat-line { font-size:12px }
+}
+@media(max-width:375px) {
+  .views > button, footer .text { font-size:10px }
+  footer .tools, .views { gap:3px }
+  header nav { gap:10px }
+}

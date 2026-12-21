@@ -1,26 +1,33 @@
 import { useMachine } from '@xstate/react'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ActorRefFrom } from 'xstate'
 import { constrain, panel, type Command, type Panel, type Start } from './panel'
 
 type Input = Extract<Command,{type:'SET'|'RELEASE'}>
+type Observer = (at:number, before:Panel, after:Panel, input?:Input)=>void
 
 // 只记录玩家输入和它在模拟时钟上的位置。回放复用同一状态机，不记录屏幕或摄像机。
 export function recorder(actor: ActorRefFrom<typeof panel>) {
   const state = () => actor.getSnapshot().context
-  let start: Start = 'powered'
+  let origin = state()
+  let observer: Observer | undefined
+  let frozen = false
   const tape: {at:number; input:Input}[] = []
   let clock = 0, end = 0, next = 0
   let saved: {state:Panel; time:number} | undefined
   let idle = true
 
-  function reset(input:Start) {
-    start = input
+  function reset(input:Start,checkpoint?:Panel) {
+    observer = undefined
+    frozen = false
     saved = undefined
     tape.length = 0
     end = clock = 0
-    idle = true
-    actor.send({type:'RESET',input})
+    // 本人存档中的发动机已稳定，其他部件仍可能在运动。
+    idle = !checkpoint
+    if (checkpoint) actor.send({type:'RESTORE',state:checkpoint})
+    else actor.send({type:'RESET',input})
+    origin = state()
   }
 
   function apply(input:Input) {
@@ -28,8 +35,9 @@ export function recorder(actor: ActorRefFrom<typeof panel>) {
     actor.send(input)
   }
   function send(input:Command) {
-    if (saved) return
-    const c = state().controls
+    if (saved || frozen) return
+    const before = state()
+    const c = before.controls
     if (input.type === 'SET') {
       if (constrain(input.id,input.value) === c[input.id]) return
     } else if (input.type === 'RELEASE') {
@@ -38,6 +46,7 @@ export function recorder(actor: ActorRefFrom<typeof panel>) {
     tape.push({at:clock,input})
     end = clock
     apply(input)
+    observer?.(clock,before,state(),input)
   }
 
   function playInputs() {
@@ -48,7 +57,8 @@ export function recorder(actor: ActorRefFrom<typeof panel>) {
     release()
     saved = {state:state(),time:clock}
     clock = next = 0
-    actor.send({type:'RESET',input:start})
+    idle = false
+    actor.send({type:'RESTORE',state:origin})
     playInputs()
     if (!end) finish()
   }
@@ -64,7 +74,11 @@ export function recorder(actor: ActorRefFrom<typeof panel>) {
     actor.send({type:'RESTORE',state:previous})
   }
   function step(ticks:number) {
-    if (!tape.length) return
+    if (frozen && !saved) return
+    if (!tape.length && idle) {
+      if (observer) clock += ticks
+      return
+    }
     for (let i=0; i<ticks; i++) {
       clock++
       if (!idle) {
@@ -72,7 +86,10 @@ export function recorder(actor: ActorRefFrom<typeof panel>) {
         actor.send({type:'TICK',ticks:1})
         const after = state()
         idle = Object.keys(before).every(k => before[k as keyof Panel] === after[k as keyof Panel])
-        if (!saved) end = clock
+        if (!saved) {
+          end = clock
+          if (!idle) observer?.(clock,before,after)
+        }
       }
       if (saved) {
         playInputs()
@@ -84,7 +101,13 @@ export function recorder(actor: ActorRefFrom<typeof panel>) {
     }
   }
   const release = () => send({type:'RELEASE'})
-  return { reset,send,step,replay,stop,release,playing:()=>!!saved,recorded:()=>tape.length>0,duration:()=>end }
+  return {
+    reset,send,step,replay,stop,release,playing:()=>!!saved,recorded:()=>tape.length>0,duration:()=>end,
+    listen(fn:Observer) { observer=fn },
+    active:()=>!!saved || !frozen && (!!observer || tape.length>0),
+    freeze() { frozen=true },
+    frozen:()=>frozen, elapsed:()=>clock
+  }
 }
 
 export function useAircraft() {
@@ -93,15 +116,18 @@ export function useAircraft() {
   const [paused,setPaused] = useState(false)
   const [playing,setPlaying] = useState(false)
   const [start,setStart] = useState<Start>('powered')
+  const pause = useCallback(()=>{
+    session.stop()
+    session.release()
+    setPlaying(false)
+    setPaused(true)
+  },[session])
   useEffect(() => {
-    function pause() {
-      if (!document.hidden) return
-      session.stop()
-      session.release()
-      setPlaying(false)
-      if (session.recorded()) setPaused(true)
+    function visibility() {
+      last = performance.now()
+      if (document.hidden && session.active()) pause()
     }
-    document.addEventListener('visibilitychange',pause)
+    document.addEventListener('visibilitychange',visibility)
     window.addEventListener('blur',session.release)
     let last = performance.now()
     const timer = window.setInterval(() => {
@@ -113,12 +139,12 @@ export function useAircraft() {
     },50)
     return () => {
       window.clearInterval(timer)
-      document.removeEventListener('visibilitychange',pause)
+      document.removeEventListener('visibilitychange',visibility)
       window.removeEventListener('blur',session.release)
     }
-  },[paused,session])
+  },[pause,paused,session])
   return {
-    p:state.context,start,playing,paused,send:session.send,
+    p:state.context,start,playing,paused,pause,send:session.send,session,
     recorded: session.recorded(),
     resume: () => setPaused(false),
     replay() {
@@ -126,8 +152,8 @@ export function useAircraft() {
       else session.replay()
       setPlaying(session.playing())
     },
-    reset(input:Start) {
-      session.reset(input)
+    reset(input:Start,checkpoint?:Panel) {
+      session.reset(input,checkpoint)
       setStart(input)
       setPaused(false)
       setPlaying(false)

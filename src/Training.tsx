@@ -1,0 +1,273 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import {
+  ArrowRight, BookOpen, ChevronDown, CircleCheck, CircleHelp, CircleMinus, Crosshair,
+  History, Keyboard, ListChecks, MousePointerClick, Play, RotateCcw, Send, Square, X
+} from 'lucide-react'
+import { PanelControls } from './Controls'
+import { questions, topics, type Pick, type Topic } from './assessment'
+import { lessonTitles, type Goal, type Lesson } from './lessons'
+import { timeLabel } from './timeline'
+import type { useAircraft } from './session'
+import type { Study } from './useTraining'
+
+type Props = {
+  study:Study
+  aircraft:ReturnType<typeof useAircraft>
+  ready:boolean
+  group:number
+  onGroup:(id:number)=>void
+  close:()=>void
+  records:()=>void
+  home:()=>void
+  locate:(move:boolean)=>void
+}
+
+function Sample({pick}:{pick:Pick}) {
+  return <div className="sample">
+    <div className="row"><span>{pick.screen==='display' ? 'PFD' : 'MFD'}{pick.row ? ' · '+pick.label : ''}</span>
+      <time>{timeLabel(pick.at)}</time></div>
+    <strong>{pick.value}</strong>
+  </div>
+}
+
+function Evidence({study,topic}:{study:Study;topic:Topic}) {
+  const {answer,choose,discard} = study
+  const q = questions[topic]
+  const need = topic==='power' ? 2 : 1
+  const count = answer?.picks.length ?? 0
+  return <div className="evidence">
+    {study.exam && <h3>{q.prompt}</h3>}
+    <div className="row sample-title">
+      <span className="inline"><MousePointerClick/>{need===1 ? '点选一处仪表' : '点选两处仪表'}</span>
+      {!!count && <button className="text" onClick={discard}><RotateCcw/>重选</button>}
+    </div>
+    <div aria-live="polite">
+      {answer?.stale ? <p className="warn">机况已变化，请重新选取证据。</p> : <>
+        {answer?.picks.map((pick,i)=><Sample pick={pick} key={i}/>)}
+        {count<need && <div className="empty-sample">
+          {count ? '再点一处仪表' : '在座舱显示屏上选取读数'}
+        </div>}
+      </>}
+    </div>
+    <div className="choices" role="group" aria-label={q.title+'判读'}>
+      {q.options.map(choice=><button key={choice} disabled={count!==need || answer?.stale}
+        aria-pressed={choice===answer?.choice && !answer?.stale} onClick={()=>choose(choice)}>
+        <i/>{choice}
+      </button>)}
+    </div>
+  </div>
+}
+
+function Coach({goal,study,locate,home}:PickProps & {goal:Goal}) {
+  const [level,setLevel] = useState(0)
+  function hint() {
+    if (level===2) locate(false)
+    setLevel(level+1)
+  }
+  return <div className="coach">
+    <div className="goal" aria-live="polite">
+      <h2>{goal.title}</h2>
+      <p>{goal.why}</p>
+      {goal.feedback && <p className="coach-feedback">{goal.feedback}</p>}
+      {study.picked && <p className="warn">{study.picked}</p>}
+    </div>
+    {goal.kind==='answer' && goal.topic && <Evidence study={study} topic={goal.topic}/>}
+    {goal.kind==='home' && <button className="primary" onClick={home}><RotateCcw/>回到驾驶位</button>}
+    {goal.kind==='confirm' && <button className="primary" onClick={study.mark}>已核对<ArrowRight/></button>}
+    {goal.kind!=='done' && <>
+      {level>0 && <div className="coach-hint" role="status">
+        <span className="eyebrow">{['原理','区域','位置'][level-1]} · {level} / 3</span>
+        <p>{goal.hints[level-1]}</p>
+        {level===3 && goal.target && <button className="text" onClick={()=>locate(true)}><Crosshair/>靠近查看</button>}
+      </div>}
+      {level<3 && <button className="text help-link" onClick={hint}>
+        <CircleHelp/>{level===0 ? '需要帮助' : level===1 ? '提示所在区域' : '标出具体位置'}
+      </button>}
+    </>}
+  </div>
+}
+type PickProps = {study:Study;locate:Props['locate'];home:Props['home']}
+
+function Orientation({study}:{study:Study}) {
+  const found = study.run?.identified
+  return <>
+    {found && <div className="identified" aria-live="polite">
+      <div className="row">已辨认<span>{found.length} / 5</span></div>
+      {found.map(d=><div key={d.mark} className="inline">
+        <CircleCheck/>{d.name}<small>{d.mark}</small>
+      </div>)}
+    </div>}
+    {study.goal?.kind==='find' && <div className="gestures">
+      {['点选','转头','俯身'].map((name,i)=><div key={name}>
+        <svg viewBox="0 0 36 38" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+          <rect x="8" y="3" width="20" height="32" rx="10"/>
+          <path d="M8 17H28M18 3V17"/>
+          {i<2 ? <path fill="var(--accent)" stroke="none" transform={i ? 'translate(36 0) scale(-1 1)' : undefined}
+            d="M10 15V13A8 8 0 0 1 16 5.25V15Z"/> :
+            <path stroke="var(--accent)" strokeWidth="2.6" strokeLinecap="round" d="M18 8V13"/>}
+        </svg>
+        <strong>{name}</strong>
+        <span>{['左键单击','右键拖动','滚轮或双指'][i]}</span>
+      </div>)}
+    </div>}
+  </>
+}
+
+function Exam({study}:{study:Study}) {
+  return <>
+    <div className="goal">
+      <h2>冷舱启动与判读</h2>
+      <p>完成启动后，依次选择下方三项。在显示屏上点选读数，再作出判断。交卷前可更改。</p>
+    </div>
+    <div className="segments subjects" role="group" aria-label="判读项目">
+      {topics.map(key=><button key={key} aria-pressed={key===study.topic}
+        onClick={()=>study.setQuestion(key)}>{questions[key].title}</button>)}
+    </div>
+    {study.topic && <Evidence topic={study.topic} study={study}/>}
+  </>
+}
+
+function Review({study,aircraft,ready}:PickReview) {
+  const {run,frame,setFrame,practice} = study
+  const [timeline,setTimeline] = useState(!!frame || aircraft.playing)
+  const [all,setAll] = useState(frame?.important===false)
+  const selected = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(()=>{
+    selected.current?.scrollIntoView({block:'nearest'})
+  },[frame,timeline,all])
+  if (!run?.result) return null
+  const {passed,findings} = run.result
+  const checks = findings.filter(f=>!f.topic)
+  const missed = findings.filter(f=>!f.ok)
+  const targets = [...new Set(missed.map(f=>f.lesson))]
+  const missedStart = run.checks.startReady ? undefined : run.moments.filter(m=>m.missing).at(-1)
+  const events = all ? run.moments : run.moments.filter(m=>m.important)
+  return <>
+    <div className="summary">
+      <span className={passed ? 'ok' : 'warn'}>{passed ? <CircleCheck/> : <CircleMinus/>}
+        {passed ? run.lesson==='exam' ? '通过' : '带练完成' : '未通过'}</span>
+      <time>{timeLabel(run.duration)}</time>
+    </div>
+    <div className="segments report-tabs">
+      <button aria-pressed={!timeline} onClick={()=>{
+        if (aircraft.playing) aircraft.replay()
+        setFrame(undefined)
+        setTimeline(false)
+      }}><ListChecks/>检查结果</button>
+      <button aria-pressed={timeline} onClick={()=>setTimeline(true)}><History/>时间线</button>
+    </div>
+    {timeline ? <>
+      <div className="row review-tools">
+        <button className="text" disabled={!ready || !aircraft.recorded} onClick={()=>{
+          setFrame(undefined)
+          aircraft.replay()
+        }}>{aircraft.playing ? <Square/> : <Play/>}{aircraft.playing ? '停止回放' : '操作回放'}</button>
+        <button className="text" aria-pressed={all} onClick={()=>{
+          if (frame && !frame.important) setFrame(undefined)
+          setAll(!all)
+        }}>
+          {all ? '只看关键时刻' : '全部操作'}</button>
+      </div>
+      {!events.length && <p className="quiet">{run.moments.length ? '切换到全部操作查看本轮记录。' : '本轮没有座舱操作。'}</p>}
+      <ol className="moments">
+        {events.map((m,i)=><li key={i}>
+          <button ref={frame===m ? selected : undefined} disabled={aircraft.playing}
+            aria-pressed={frame===m} onClick={()=>setFrame(frame===m ? undefined : m)}>
+            <time>{timeLabel(m.at)}</time>
+            <span><strong>{m.title}</strong><small>{m.detail}</small></span>
+          </button>
+        </li>)}
+      </ol>
+    </> : <>
+      {missed.length>0 && <div className="next-action">
+        {missedStart ? <>
+          <p>点火前，{missedStart.missing!.join('，')}。</p>
+          <button className="text" onClick={()=>{
+            setFrame(missedStart)
+            setTimeline(true)
+          }}><History/>回看点火 · {timeLabel(missedStart.at)}</button>
+        </> : <p>{missed[0].detail}</p>}
+        {targets.map(target=><button key={target} className="text" disabled={aircraft.playing || !ready}
+          onClick={()=>practice(target)}>重练第 {target} 课 · {lessonTitles[target]}<ArrowRight/></button>)}
+      </div>}
+      {findings.filter(f=>f.topic).map(f=>{
+        const answer=run.answers[f.topic!]
+        return <div key={f.topic} className="finding">
+          <h3>{f.title}<span className={f.ok?'ok':'warn'}>{f.ok ? '判断正确' : '待复习 · 第 '+f.lesson+' 课'}</span></h3>
+          {answer?.picks.map((pick,i)=><Sample key={i} pick={pick}/>)}
+          <p>你的判断 · {answer?.choice ?? '未作答'}</p>
+          {!f.ok && <p>{f.detail}</p>}
+          <p>{f.explanation}</p>
+        </div>
+      })}
+      <details className="check-list" open={!checks.every(c=>c.ok)}>
+        <summary>启动检查 · {checks.filter(c=>c.ok).length} / {checks.length}<ChevronDown/></summary>
+        {checks.map(c=><div className="check" key={c.title}>
+          {c.ok ? <CircleCheck className="ok"/> : <CircleMinus className="warn"/>}
+          <span><strong>{c.title}{!c.ok && ' · 第 '+c.lesson+' 课'}</strong><small>{c.detail}</small></span>
+        </div>)}
+      </details>
+      <p className="quiet">仅反映本网页模拟结果。回到游戏后请以对应版本的机内检查单为准。</p>
+    </>}
+  </>
+}
+type PickReview = {study:Study;aircraft:Props['aircraft'];ready:boolean}
+
+export function Training({study,aircraft,ready,group,onGroup,close,home,records,locate}:Props) {
+  const {run,goal,exam,warning,request} = study
+  const [controls,setControls] = useState(false)
+  const scroll = useRef<HTMLDivElement>(null)
+  const lesson = run?.lesson
+  useLayoutEffect(()=>{
+    setControls(false)
+    if (scroll.current) scroll.current.scrollTop=0
+  },[lesson,run?.result])
+  useLayoutEffect(()=>{
+    if (scroll.current && (!controls || goal?.kind==='answer')) scroll.current.scrollTop=0
+  },[goal?.id,goal?.kind,controls])
+  const showPanel = !run?.result && (exam || goal?.kind==='operate' || goal?.kind==='confirm')
+  const title = run?.result ? '本轮复盘' : exam ? '独立考核' : run?.exercise ? '针对练习' : '跟随教练'
+  if (!run || !lesson) return null
+  return <aside className="study" aria-label={title}>
+    <div className="caption row">
+      <h1>{title}</h1>
+      {!exam && <button className="text" onClick={records}><BookOpen/>课程目录</button>}
+      <button className="tool" aria-label="收起侧栏" onClick={close}><X/></button>
+    </div>
+    <div className="settings" ref={scroll}>
+      {warning && <p role="status" className="warn">{warning}</p>}
+      {run.result ? <Review study={study} ready={ready} aircraft={aircraft}/> :
+        lesson==='exam' ? <Exam study={study}/> : goal && <>
+          <div className="course-count">
+            <span className="eyebrow">第 0{lesson} 课 · {lessonTitles[lesson]}</span>
+            <div>{[1,2,3,4,5].map(i=><i key={i} className={i<=lesson?'filled':''}/>)}</div>
+          </div>
+          <Coach key={goal.id} goal={goal} study={study} locate={locate} home={home}/>
+          {lesson===1 && <Orientation study={study}/>}
+        </>}
+      {showPanel && <div className="alternative">
+        <button className="text" aria-expanded={controls} onClick={()=>setControls(!controls)}>
+          <Keyboard/>操纵面板<ChevronDown/>
+        </button>
+        {controls && <PanelControls p={aircraft.p} send={aircraft.send} group={group}
+          onGroup={onGroup} disabled={!ready || aircraft.paused}/>}
+      </div>}
+    </div>
+    <div className="study-actions">
+      {run.result ? <button className="primary" disabled={!ready} onClick={()=>request('exam')}>
+        {lesson==='exam' ? '重新考核' : '开始独立考核'}<ArrowRight/></button> :
+      exam ? <>
+        <button className="text" onClick={()=>request('free')}>退出考核</button>
+        <button className="primary" disabled={!ready || aircraft.paused} onClick={()=>request('submit')}>
+          <Send/>提交考核</button>
+      </> :
+      goal?.kind==='done' && run.exercise ? <button className="primary" disabled={!ready}
+        onClick={()=>request('exam')}>独立重考<ArrowRight/></button> :
+      goal?.kind==='done' ? <button className="primary" disabled={!ready}
+        onClick={study.finish}>{lesson===5 ? '保存并复盘' : '保存并继续'}<ArrowRight/></button> : <>
+        <button className="text" onClick={()=>request('retry')}><RotateCcw/>重练本课</button>
+        <span>{run.exercise ? '单课补练' : '完成后可保存'}</span>
+      </>}
+    </div>
+  </aside>
+}

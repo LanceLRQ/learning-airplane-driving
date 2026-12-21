@@ -72,6 +72,17 @@ const essential = (c: typeof initial) => c.Bat === 1 || c.Standby === 1
 const mfdBus = (c: typeof initial) => c.Bat === 1 && c.Bus2 === 1
 const starter = (c: typeof initial) => !!c.Bat && c.Key === 4
 const pump = (c: typeof initial) => !!(c.FuelPump && c.Bat && c.FuelShutoff)
+// 模型、课程与复盘共用的状态边界，仅适用于本网页的冷车情景。
+export const readyPrime = 6
+export const supplied = (c:typeof initial) => !!c.FuelShutoff && c.Mixture>.18
+export const lowVoltage = (v:number|null) => v!==null && v<24.5
+export const oilBand = {low:20,from:50,to:90,high:115}
+export const throttleOpen = (c:typeof initial) => c.Throttle>.015
+export const greenOil = (oil:number) => oil>=oilBand.from && oil<=oilBand.to
+const runningRpm = (c:typeof initial) => Math.round(680 + c.Throttle*1720)
+const oilPressure = (rpm:number) => Math.min(76,Math.round(rpm*.077))
+const settled = (p:Panel,c:typeof initial) => p.engine==='running' && c.Key>0 && supplied(c) &&
+  p.rpm===runningRpm(c) && p.oil===oilPressure(p.rpm)
 
 function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Panel {
   const id = event.id
@@ -81,6 +92,7 @@ function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Panel {
   if (!c.Bat) c.Alt = 0
   return {
     ...p, controls: c,
+    steadyTicks: settled(p,c) ? p.steadyTicks : 0,
     pfdTicks: essential(c) ? p.pfdTicks : 0,
     mfdTicks: mfdBus(c) ? p.mfdTicks : 0,
     crankTicks: starter(c) ? p.crankTicks : 0
@@ -98,15 +110,15 @@ function advance(state: Panel, ticks: number) {
     if (c.Bat) p.flapAngle += clamp(c.Flaps * 10 - p.flapAngle, -.5, .5)
 
     const cranking = starter(c)
-    const feed = c.FuelShutoff && c.Mixture > .18
+    const feed = supplied(c)
     const ignition = c.Key > 0 && !!c.FuelShutoff
     p.crankTicks = cranking ? Math.min(12,p.crankTicks + 1) : 0
     if (pump(c) && feed && p.engine === 'stopped') p.prime = Math.min(24, p.prime + 1)
     if (!ignition) p.flareTicks = 0
     const firing = p.engine === 'firing' || p.engine === 'running'
-    if (!firing && cranking && p.crankTicks >= 12 && ignition && c.Throttle > .015 &&
-        (feed || p.prime >= 6)) {
-      p.flareTicks = p.prime >= 6 ? 45 : 0
+    if (!firing && cranking && p.crankTicks >= 12 && ignition && throttleOpen(c) &&
+        (feed || p.prime >= readyPrime)) {
+      p.flareTicks = p.prime >= readyPrime ? 45 : 0
       p.prime = 0
       p.engine = 'firing'
     }
@@ -116,13 +128,12 @@ function advance(state: Panel, ticks: number) {
     } else {
       p.engine = cranking ? 'cranking' : p.rpm > 0 ? 'coasting' : 'stopped'
     }
-    const speed = p.engine === 'running' ? 680 + c.Throttle * 1720 :
+    const speed = p.engine === 'running' ? runningRpm(c) :
       p.engine === 'firing' ? 760 : cranking ? 210 : 0
-    p.rpm += clamp(Math.round(speed) - p.rpm, -70, 82)
-    const pressure = Math.min(76, Math.round(p.rpm * .077))
+    p.rpm += clamp(speed - p.rpm, -70, 82)
+    const pressure = oilPressure(p.rpm)
     p.oil += clamp(pressure - p.oil, -3, 2)
-    p.steadyTicks = p.engine === 'running' && p.rpm === Math.round(speed) && p.oil === pressure
-      ? Math.min(30,p.steadyTicks+1) : 0
+    p.steadyTicks = settled(p,c) ? Math.min(30,p.steadyTicks+1) : 0
   }
   return p
 }
@@ -139,10 +150,10 @@ export function readings(p: Panel, night = false) {
   const charging = !!c.Alt && p.engine === 'running' && p.rpm >= 700
   const voltage = charging ? 28.1 : starter(c) ? 21.7 : 24.5
   const flow = p.engine === 'running' ? 1.8 + c.Throttle * 10 :
-    pump(c) && c.Mixture > .18 ? 3.6 : 0
+    pump(c) && supplied(c) ? 3.6 : 0
   const load = 4 + 2*c.Bus1 + 4*c.Bus2 + 3*c.FuelPump + 5*c.Pitot + 2*c.Landing + 2*c.Taxi + c.Beacon
   return {
-    pfd, mfd, charging, steady: p.steadyTicks === 30, testLamp: c.Standby === -1,
+    pfd, mfd, charging, steady: p.steadyTicks===30 && settled(p,c), testLamp: c.Standby === -1,
     rpm: visible ? p.rpm : null, oil: visible ? p.oil : null, flow: visible ? flow : null,
     mainVolts: c.Bat ? voltage : null,
     essentialVolts: c.Bat ? voltage : c.Standby === 1 ? 23.8 : null,

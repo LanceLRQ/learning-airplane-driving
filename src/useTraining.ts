@@ -1,0 +1,146 @@
+import { useState } from 'react'
+import { assess,capture,emptyChecks,invalidate,observe,
+  type Answers,type Checks,type Screen,type Topic,type Verdict } from './assessment'
+import { goalFor,matches,type Lesson } from './lessons'
+import { addAttempt,clearProgress,emptyProgress,finishLesson,readProgress,writeProgress,type Progress } from './progress'
+import { appendMoment,type Moment } from './timeline'
+import type { Device } from './guide'
+import type { Panel,Start } from './panel'
+import type { useAircraft } from './session'
+
+export type Run = {
+  id:number
+  lesson:Lesson|'exam'
+  checks:Checks
+  marks:string[]
+  identified?:Device[]
+  answers:Answers
+  moments:Moment[]
+  result?:Verdict
+  duration:number
+  exercise?:{p?:Panel;checks:Checks}
+}
+type Mode = Run['lesson']|'free'|'inspect'
+type Action = Mode|'retry'|'submit'|'clear'
+
+export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start:Start,p?:Panel,inspect?:boolean)=>void) {
+  const {p,session} = aircraft
+  const [storage,setStorage] = useState(readProgress)
+  const {data,warning} = storage
+  const [run,setRun] = useState<Run>()
+  const [pending,setPending] = useState<Action>()
+  const [question,setQuestion] = useState<Topic>()
+  const [picked,setPicked] = useState('')
+  const [frame,setFrame] = useState<Moment>()
+  const exam = run?.lesson==='exam' && !run.result
+  const goal = run && run.lesson!=='exam' && !run.result
+    ? goalFor(run.lesson,p,run.checks,run.marks,run.answers) : undefined
+  const topic = exam ? question : goal?.topic
+  const answer = topic && run?.answers[topic]
+
+  function save(next:Progress,source=storage) {
+    setStorage({data:next,warning:source.warning || writeProgress(next,source.data)})
+  }
+
+  function start(action:Mode,exercise?:Run['exercise']) {
+    setFrame(undefined)
+    setQuestion(undefined)
+    setPicked('')
+    if (action==='free' || action==='inspect') {
+      setRun(undefined)
+      return reset('powered',undefined,action==='inspect')
+    }
+    const point = action==='exam' ? undefined : exercise ?? data.starts[action]
+    reset('cold',point?.p)
+    setRun({id:(run?.id ?? 0)+1,lesson:action,exercise,marks:[],checks:point?.checks ?? emptyChecks,answers:{},moments:[],duration:0})
+    if (action!=='exam' && !exercise && action!==data.current) save({...data,current:action})
+    // 观察每次真实转移，包括 React 合并到同一次渲染中的断电、复电和瞬时输入。
+    session.listen((at,before,after,input)=>setRun(r=>{
+      if (!r || r.result) return r
+      const checks = observe(r.checks,before,after)
+      const answers = invalidate(r.answers,before,after)
+      const moments = appendMoment(r.moments,at,before,after,input)
+      if (r.checks===checks && r.answers===answers && r.moments===moments) return r
+      return {...r,checks,answers,moments}
+    }))
+  }
+
+  function practice(lesson:Lesson) {
+    if (!run?.result || aircraft.playing) return
+    // 只错在判读时，重用本人交卷时的机况。单课补练不能越级写入完整课程的记录。
+    const onlyReading = run.result.findings.every(f=>f.ok || f.topic)
+    start(lesson,onlyReading && lesson===5 ? {p,checks:run.checks} : data.starts[lesson] ?? {checks:emptyChecks})
+  }
+
+  function finish() {
+    if (!run || run.exercise || run.result || session.frozen() || aircraft.paused) return
+    const duration = session.elapsed()
+    const result = assess(p,run.checks,run.answers)
+    if (run.lesson==='exam') {
+      // 交卷只追加本次结果。存储不可用时继续沿用本页的记录。
+      const latest = warning ? storage : readProgress()
+      save(addAttempt(latest.warning ? data : latest.data,{date:Date.now(),duration,passed:result.passed,
+        mistakes:result.findings.filter(f=>!f.ok).map(f=>f.title)}),latest)
+    } else {
+      if (goal?.kind!=='done') return
+      const next = finishLesson(data,run.lesson,{p,checks:run.checks})
+      if (next===data) return
+      save(next)
+      if (run.lesson<5) {
+        setPicked('')
+        setRun({...run,lesson:(run.lesson+1) as Lesson,marks:[]})
+        return
+      }
+    }
+    session.freeze()
+    setQuestion(undefined)
+    setRun({...run,result,duration})
+  }
+
+  function request(action:Action) {
+    if (action==='clear' || action==='submit' || action==='retry' || action==='exam' && !run?.result ||
+        !run?.result && (run || aircraft.recorded)) {
+      session.release()
+      setPending(action)
+    } else start(action)
+  }
+  function confirm() {
+    setPending(undefined)
+    if (pending==='submit') finish()
+    else if (pending==='clear') {
+      const message = clearProgress()
+      setStorage(message ? {data,warning:message} : {data:emptyProgress(),warning:''})
+      if (!message && run) start('free')
+    } else if (pending==='retry') {
+      if (run) start(run.lesson,run.exercise)
+    } else if (pending) start(pending)
+  }
+
+  function mark() {
+    if (!run || !goal) return
+    setPicked('')
+    const identified = goal.kind==='find' && goal.target ? [...(run.identified ?? []),goal.target] : run.identified
+    setRun({...run,identified,marks:[...run.marks,goal.id]})
+  }
+  function find(device?:Device) {
+    if (!goal || goal.kind!=='find') return
+    if (device && matches(goal,device)) mark()
+    else setPicked(device ? '这里是'+device.name+'，再找找。' : '这里没有可辨认的设备。')
+  }
+  function read(screen:Screen,row:number) {
+    if (!run || !topic) return
+    const picks = answer && !answer.stale && topic==='power' && answer.picks.length<2 ? answer.picks : []
+    const pick = capture(p,screen,row,session.elapsed())
+    setRun({...run,answers:{...run.answers,[topic]:{picks:[...picks,pick]}}})
+  }
+  function choose(choice:string) {
+    if (!run || !topic || !answer || answer.stale) return
+    setRun({...run,answers:{...run.answers,[topic]:{...answer,choice}}})
+  }
+  function discard() {
+    if (run && topic) setRun({...run,answers:{...run.answers,[topic]:undefined}})
+  }
+  return {run,data,warning,save,exam,goal,topic,answer,read,choose,discard,setQuestion,frame,setFrame,
+    mark,find,picked,finish,pending,request,practice,confirm,cancel:()=>setPending(undefined)}
+}
+export type Study = ReturnType<typeof useTraining>

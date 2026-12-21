@@ -128,3 +128,20 @@ test('真实模型两个初态下定位到实物，未安装件不能出现透�
   camera.updateMatrixWorld()
   expect(location(devices[32],scene,camera,new Vector3())).toBeUndefined()
 },12000)
+
+test('取证命中真实表区，油温、姿态区和黑屏不能当发动机读数',()=>{
+  const actor=createActor(panel,{input:'powered'}).start()
+  const pane=new Object3D()
+  pane.name='MfdGlass'
+  const row=(y:number,x=.26)=>describeHit(pane,new Vector3(x,(384-y)*.158/768-.1,-.62),actor.getSnapshot().context)?.readout
+  expect(row(84)).toBe(170)
+  expect(row(262)).toBe(281)
+  expect(row(345)).toBe(366)
+  expect(row(400)).toBe(366)
+  expect(row(425)).toBeUndefined()
+  expect(row(571)).toBe(604)
+  expect(row(648)).toBe(680)
+  expect(row(346,.345)).toBeUndefined()
+  actor.send({type:'SET',id:'Bat',value:0})
+  expect(row(170)).toBeUndefined()
+})

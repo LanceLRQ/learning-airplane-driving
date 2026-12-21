@@ -1,13 +1,13 @@
 import { Bvh, useGLTF } from '@react-three/drei'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
-import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import {
   ConstantAlphaFactor, CustomBlending, Mesh, MeshStandardMaterial, OneMinusConstantAlphaFactor,
-  PointLight, Vector3, type Object3D
+  PointLight, Raycaster, Vector2, Vector3, type Object3D
 } from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { describeHit, location, type Device } from './guide'
+import { describeHit, location, screenNodes, type Device } from './guide'
 import { items } from './catalog'
 import { type controls, handles, identify, parts, positionHandles, positionParts } from './parts'
 import { Instruments } from './Instruments'
@@ -20,10 +20,12 @@ type Props = {
   look: RefObject<boolean>
   input: ReturnType<typeof controls>
   hover: (id?:Control) => void
-  ready: () => void
+  ready: (available:boolean) => void
   locked: boolean
   device?:Device
   inspect?:(device?:Device)=>void
+  read?:(screen:'display'|'mfd',row:number)=>void
+  center?:RefObject<(()=>void) | null>
   pin:RefObject<HTMLDivElement | null>
 }
 
@@ -105,10 +107,11 @@ function Marker({device,root,pin}:{device:Device;root:Object3D;pin:Props['pin']}
   return null
 }
 
-export function Cabin({ p, night, yoke, look, input, hover, ready, locked, device, inspect, pin }: Props) {
+export function Cabin({ p, night, yoke, look, input, hover, ready, locked, device, inspect, read, center, pin }: Props) {
   const { scene } = useGLTF('/c172/cockpit.glb', false, false)
   const { root, m, lights, cloned, reflection } = useMemo(() => prepare(scene), [scene])
   const gl = useThree(s => s.gl)
+  const camera = useThree(s => s.camera)
   const invalidate = useThree(s => s.invalidate)
   const canvas = gl.domElement
   const c = p.controls
@@ -165,15 +168,25 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
 
   useEffect(() => {
     canvas.setAttribute('aria-label', 'C172 三维座舱')
-    ready()
+    function restored() {
+      gl.shadowMap.needsUpdate = true
+      invalidate()
+      ready(true)
+    }
+    function lost() { ready(false) }
+    canvas.addEventListener('webglcontextlost',lost)
+    canvas.addEventListener('webglcontextrestored',restored)
+    ready(true)
     return () => {
+      canvas.removeEventListener('webglcontextlost',lost)
+      canvas.removeEventListener('webglcontextrestored',restored)
       canvas.removeAttribute('aria-label')
       canvas.style.cursor = ''
       cloned.forEach(material => material.dispose())
       reflection.dispose()
       reflection.geometry.dispose()
     }
-  }, [canvas, ready, cloned, reflection])
+  }, [canvas, ready, cloned, reflection, gl, invalidate])
 
   useEffect(() => {
     if (locked) return
@@ -193,12 +206,32 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     }
   }, [canvas,input,locked])
 
+  // 指针与键盘准星都只能读取视线中第一件实物，不能穿过驾驶盘或屏框。
+  function pick(object:Object3D,point:Vector3) {
+    const hit = identify(object)
+    if (inspect) {
+      inspect(describeHit(hit?.node ?? object,point,p,hit?.id))
+      return true
+    }
+    if (read && screenNodes.includes(object.name)) {
+      const device = describeHit(object,point,p)
+      read(object.name.startsWith('Mfd') ? 'mfd' : 'display',device?.readout ?? 0)
+      return true
+    }
+    return !hit
+  }
+  useImperativeHandle(center,()=>()=>{
+    if (locked) return
+    const ray = new Raycaster()
+    ray.setFromCamera(new Vector2(),camera)
+    const hit = ray.intersectObject(root,true)[0]
+    if (hit) pick(hit.object,hit.point)
+  })
+
   function down(e: ThreeEvent<PointerEvent>) {
     e.stopPropagation()
     if (look.current || locked || e.button !== 0) return
-    const hit = identify(e.object)
-    if (inspect) return inspect(describeHit(hit?.node ?? e.object,e.point,p,hit?.id))
-    if (!hit) return
+    if (pick(e.object,e.point)) return
     canvas.setPointerCapture(e.pointerId)
     input.down(e,c)
   }
@@ -207,7 +240,11 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     if (e.buttons) return
     const hit = !locked ? identify(e.object) : undefined
     const id = hit?.id
-    if (inspect) {
+    if (read && !locked && screenNodes.includes(e.object.name)) {
+      canvas.style.cursor = 'crosshair'
+      return
+    }
+    if (inspect && !locked) {
       canvas.style.cursor = describeHit(hit?.node ?? e.object,e.point,p,id) ? 'help' : ''
       return
     }

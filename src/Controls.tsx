@@ -77,13 +77,13 @@ function Master({p,send}:Operate) {
   </div>
 }
 
-function ControlRow({p,id,send,focus}: Operate & {id:Control;focus:(view:View)=>void}) {
+function ControlRow({p,id,send,focus}: Operate & {id:Control;focus?:(view:View)=>void}) {
   const { name,mark,scale,options,view,min=0 } = items[id]
   const value = p.controls[id]
   const set = (value:number) => send({type:'SET',id,value})
   const release = () => send({type:'RELEASE'})
   const caption = <span className="control-label">{name}<small>{mark}</small></span>
-  const locate = view && <button className="jump" aria-label={'定位'+name}
+  const locate = view && focus && <button className="jump" aria-label={'定位'+name}
     title={'定位'+name} onClick={()=>focus(view)}><Crosshair/></button>
   const hold = momentary(id)
   if (scale) {
@@ -137,6 +137,27 @@ function ControlRow({p,id,send,focus}: Operate & {id:Control;focus:(view:View)=>
   </div>
 }
 
+export function PanelControls({p,send,group,onGroup,device,focus,disabled}:Operate &
+  Pick<Props,'group'|'onGroup'|'device'> & {focus?:Props['focus']; disabled:boolean}) {
+  const active = groups[group]
+  const ids = device ? device.controls ?? [] : active.ids
+  return <>
+    {!device && <div className="group-head row">
+      <div className="selector">
+        <h2>{active.name}</h2><ChevronDown/>
+        <select aria-label="控件分区" value={group} onChange={e=>onGroup(Number(e.currentTarget.value))}>
+          {groups.map((g,i)=><option value={i} key={g.name}>{g.name}</option>)}
+        </select>
+      </div>
+      {focus && <button className="text" title="在舱内查看此区域" onClick={()=>focus(active.view)}><Crosshair/>定位</button>}
+    </div>}
+    <fieldset disabled={disabled}>
+      {(ids.includes('Bat') || ids.includes('Alt')) && <Master p={p} send={send}/>}
+      {ids.map(id=>id !== 'Bat' && id !== 'Alt' && <ControlRow key={id} p={p} send={send} id={id} focus={focus}/>)}
+    </fieldset>
+  </>
+}
+
 export function Controls({ aircraft,device,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
   const metrics = useRef<HTMLDialogElement>(null)
   const { p,start,playing,recorded,replay,send } = aircraft
@@ -164,27 +185,17 @@ export function Controls({ aircraft,device,inspecting,select,group,onGroup,focus
         <button className="tool" aria-label="重新开始" title="重新开始" onClick={()=>reset(start)}><RefreshCw/></button>
       </div>
       <Status p={p}/>
-      {device ? <div className="selected">
+      {device && <div className="selected">
         <div className="row">
           <span className="inline"><span className="number">{device.no}</span><h2>{device.name}</h2></span>
           <button className="tool" onClick={()=>select()} aria-label="关闭定位" title="关闭定位"><X/></button>
         </div>
         <button className="text" onClick={()=>focus(device.view!)}><Crosshair/>{device.mark}</button>
         <p className="feedback">{device.note}</p>
-      </div> : <div className="group-head row">
-        <div className="selector">
-          <h2>{active.name}</h2><ChevronDown/>
-          <select aria-label="控件分区" value={group} onChange={e=>onGroup(Number(e.currentTarget.value))}>
-            {groups.map((g,i)=><option value={i} key={g.name}>{g.name}</option>)}
-          </select>
-        </div>
-        <button className="text" title="在舱内查看此区域" onClick={()=>focus(active.view)}><Crosshair/>定位</button>
       </div>}
       {inspecting && !device && <p className="feedback">在座舱里点选控件查看说明。按 Esc 返回操作。</p>}
-      <fieldset disabled={!ready || playing || aircraft.paused || inspecting}>
-        {master && <Master p={p} send={send}/>}
-        {ids.map(id=>id !== 'Bat' && id !== 'Alt' && <ControlRow key={id} p={p} send={send} id={id} focus={focus}/>)}
-      </fieldset>
+      <PanelControls p={p} send={send} group={group} onGroup={onGroup} device={device}
+        focus={focus} disabled={!ready || playing || aircraft.paused || inspecting}/>
       {!device && !inspecting && master && <p className="feedback">{p.controls.Standby === -1 ? '测试灯亮起，松开后开关回到 OFF。' :
         !p.controls.Bat ? '主电池已断开。观察 STBY BATT 在 OFF 和 ARM 时主屏的变化。' :
         !p.controls.Alt ? 'BAT 接通后主屏有电。观察两路航电开关对副屏和电流的影响。' :

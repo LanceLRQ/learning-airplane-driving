@@ -1,25 +1,30 @@
-import { Component, Suspense, useCallback, useMemo, useRef, useState, useEffect, type ReactNode } from 'react'
+import { Component, Suspense, useCallback, useMemo, useRef, useState, useEffect, useLayoutEffect, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Canvas } from '@react-three/fiber'
 import { useAircraft } from './session'
 import { useSound } from './sound'
 import { AgXToneMapping, PCFShadowMap } from 'three'
 import {
-  ChevronDown, CircleHelp, Expand, Eye, EyeOff, Minus, Moon, Mouse, PanelRightOpen, Plus,
+  BookOpen, ChevronDown, CircleHelp, Expand, Eye, EyeOff, Minus, Moon, PanelRightOpen, Plus,
   RotateCcw, ScanSearch, Shrink, Sun, Volume2, VolumeX, X
 } from 'lucide-react'
 import { groups, items, format } from './catalog'
 import { resolveDevice, type Device } from './guide'
 import { controls } from './parts'
-import type { Command, Control, Start } from './panel'
+import type { Command, Control, Panel, Start } from './panel'
 import { Cabin } from './Cabin'
 import { Lighting } from './Lighting'
 import { eye, Seat, useSeat, viewNames, type View } from './Seat'
 import { Controls } from './Controls'
 import { Probe, type Measurement } from './Probe'
+import { useTraining } from './useTraining'
+import { Training } from './Training'
+import { Confirm, Records } from './StudyDialogs'
+import { timeLabel } from './timeline'
 import './screen.css'
+import './study.css'
 
-class LoadBoundary extends Component<{ children: ReactNode }> {
+class LoadBoundary extends Component<{ children: ReactNode; failed:()=>void }> {
   state = { reason: '' }
   static getDerivedStateFromError(error: Error) {
     const message = error.message
@@ -28,6 +33,7 @@ class LoadBoundary extends Component<{ children: ReactNode }> {
     if (/^(检查模型节点|未找到铭牌贴图)/.test(message)) return { reason: message }
     return { reason: '无法创建三维视图，请检查 WebGL 2 和浏览器硬件加速设置。' }
   }
+  componentDidCatch() { this.props.failed() }
   render() {
     if (!this.state.reason) return this.props.children
     return <div className="placeholder" role="alert">
@@ -72,26 +78,44 @@ function Locator({ seat }: { seat: ReturnType<typeof useSeat> }) {
 
 function App() {
   const aircraft = useAircraft()
-  const { p,send,paused,playing } = aircraft
-  const sound = useSound(p,paused)
-  const [night,setNight] = useState(false)
+  const { p,send,pause,paused,playing } = aircraft
+  const study = useTraining(aircraft,reset)
+  const {run,goal,exam,data,frame,request} = study
+  const night = data.night
+  const review = !!run?.result
+  const state = frame?.snapshot ?? p
+  const sound = useSound(p,paused || review && !playing,data.sound)
+  const [records,setRecords] = useState(false)
+  const [marker,setMarker] = useState<{id:string}>()
+  const center = useRef<(()=>void) | null>(null)
+  const find = goal?.kind==='find'
+  const assess = !!study.topic
+  const home = ()=>{
+    seat.reset()
+    if (goal?.kind==='home') study.mark()
+  }
   const [yoke,setYoke] = useState(true)
   const [sidebar,setSidebar] = useState(true)
   const [immersive,setImmersive] = useState(false)
-  const [ready,setReady] = useState(false)
+  const [scene,setScene] = useState<'loading'|'ready'|'lost'|'failed'>('loading')
+  const ready = scene==='ready'
   const [measuring,setMeasuring] = useState(false)
   const [report,setReport] = useState<Measurement | string | null>(null)
   const [group,setGroup] = useState(0)
   const [selected,setDevice] = useState<Device>()
   const [inspecting,setInspecting] = useState(false)
-  const device = selected && resolveDevice(selected,p)
+  const target = marker && marker.id===goal?.id ? goal.target : selected
+  const device = target && resolveDevice(target,p)
   const pin = useRef<HTMLDivElement>(null)
   const [hover,setHover] = useState<Control>()
   const [acted,setActed] = useState<Control>()
   const help = useRef<HTMLDialogElement>(null)
   const more = useRef<HTMLDivElement>(null)
   const seat = useSeat()
-  const loaded = useCallback(() => setReady(true), [])
+  const loaded = useCallback((available:boolean) => {
+    setScene(available ? 'ready' : 'lost')
+    if (!available) pause()
+  },[pause])
   const done = useCallback((r: Measurement | string) => {
     setReport(r)
     setMeasuring(false)
@@ -106,6 +130,13 @@ function App() {
     }
   },[send])
   const input = useMemo(() => controls(operate), [operate])
+  function inspect(enabled:boolean) {
+    input.cancel()
+    setSidebar(true)
+    setInspecting(enabled)
+    setActed(undefined)
+    setHover(undefined)
+  }
   function select(device?:Device) {
     setDevice(device)
     setHover(undefined)
@@ -118,10 +149,13 @@ function App() {
     if (panels[view] !== undefined) setGroup(panels[view])
     more.current?.hidePopover()
   }
-  function reset(start:Start) {
+  function reset(start:Start,checkpoint?:Panel,readOnly=false) {
     input.cancel()
-    aircraft.reset(start)
-    setInspecting(false)
+    aircraft.reset(start,checkpoint)
+    setMarker(undefined)
+    setSidebar(true)
+    setImmersive(false)
+    setInspecting(readOnly)
     setYoke(true)
     setDevice(undefined)
     setGroup(0)
@@ -129,6 +163,23 @@ function App() {
     setHover(undefined)
     seat.reset()
   }
+  function locate(move:boolean) {
+    if (!goal?.target) return
+    setMarker({id:goal.id})
+    const {view} = resolveDevice(goal.target,p)
+    if (move && view) focus(view)
+  }
+  useEffect(()=>{
+    if (!marker) return
+    const timer = window.setTimeout(()=>setMarker(undefined),6500)
+    return ()=>window.clearTimeout(timer)
+  },[marker])
+  useLayoutEffect(()=>{
+    if (study.pending || records || review) input.cancel()
+  },[study.pending,records,review,input])
+  useLayoutEffect(()=>{
+    if (goal?.kind==='done') aircraft.session.release()
+  },[goal?.kind,aircraft.session])
   useEffect(()=>{
     if (!acted) return
     const timer = setTimeout(()=>setActed(undefined),2400)
@@ -143,45 +194,52 @@ function App() {
     window.addEventListener('keydown',escape)
     return ()=>window.removeEventListener('keydown',escape)
   },[])
-  const current = acted ?? hover
+  const current = !exam && !review && !find && !assess && (acted ?? hover)
   const label = current && items[current].name+' · '+items[current].mark+'  '+format(current,p.controls[current])
   const extra = moreViews.find(id=>id === seat.view)
 
   return <div className={'app'+(night?' night':'')+(immersive?' immersive':'')}>
-    <header>
+    <header inert={paused}>
       <div className="brand">
         <img src="/wing.svg" alt=""/>左座课堂
         <span className="model">Cessna 172 · G1000</span>
       </div>
-      <nav aria-label="预设视角">
-        {mainViews.map(id=><button key={id} aria-pressed={seat.view === id} onClick={()=>focus(id)}>
-          {id === 'display' ? 'G1000' : viewNames[id]}
-        </button>)}
-        <button aria-label="更多视角" popoverTarget="views" aria-pressed={!!extra}>
-          {extra ? viewNames[extra] : '更多视角'}<ChevronDown/>
-        </button>
-        <div popover="auto" id="views" ref={more}>
-          {moreViews.map(id=><button key={id} aria-pressed={seat.view === id} onClick={()=>focus(id)}>
-            {viewNames[id]}
-          </button>)}
-        </div>
+      <nav aria-label="学习模式">
+        <button aria-pressed={!run} disabled={!ready} onClick={()=>{
+          if (run) return request('inspect')
+          inspect(true)
+        }}>认识座舱</button>
+        <button aria-pressed={!!goal} disabled={!ready || measuring} onClick={()=>{
+          if (goal) return setSidebar(true)
+          request(data.current)
+        }}>跟随教练</button>
+        <button aria-pressed={exam || review} disabled={!ready || measuring} onClick={()=>{
+          if (exam || review) return setSidebar(true)
+          request('exam')
+        }}>{review ? '本轮复盘' : '独立考核'}</button>
+        <button disabled={exam || measuring} onClick={()=>setRecords(true)}><BookOpen/>学习记录</button>
       </nav>
       <div className="tools">
-        <button className="text" aria-label="夜间" aria-pressed={night} onClick={()=>setNight(!night)}>
+        <button className="text" aria-label="夜间" aria-pressed={night} onClick={()=>study.save({...data,night:!night})}>
           {night ? <Sun/> : <Moon/>}{night ? '切换日间' : '切换夜间'}
         </button>
         <button className="tool" title={!sound.available ? '浏览器不支持声音' : sound.enabled ? '静音' : '开启声音'}
-          disabled={!sound.available} aria-label="声音" aria-pressed={sound.enabled} onClick={sound.toggle}>
+          disabled={!sound.available} aria-label="声音" aria-pressed={sound.enabled} onClick={()=>{
+              study.save({...data,sound:!sound.enabled})
+            }}>
           {sound.enabled ? <Volume2/> : <VolumeX/>}
         </button>
-        <button className="tool" title="操作说明" aria-label="操作说明" onClick={()=>help.current?.showModal()}><CircleHelp/></button>
+        {!exam && <button className="tool" title="操作说明" aria-label="操作说明" onClick={()=>help.current?.showModal()}><CircleHelp/></button>}
         <button className="tool" title="沉浸视图" aria-label="沉浸视图" onClick={()=>{setInspecting(false);setImmersive(true)}}><Expand/></button>
       </div>
     </header>
-    <main>
+    <main inert={paused}>
       <div className="viewport">
-        <section aria-label="左座视区" {...seat.bind}>
-          <LoadBoundary>
+        <section aria-label="左座视区" {...seat.bind} onKeyDown={e=>{
+          if (e.key==='Enter' && e.target===e.currentTarget && (assess || find || inspecting)) center.current?.()
+          if (e.key==='Home' && e.target===e.currentTarget && goal?.kind==='home') study.mark()
+        }}>
+          <LoadBoundary failed={()=>setScene('failed')}>
             <Suspense fallback={<div className="placeholder" role="status">正在加载三维座舱</div>}>
               <Canvas shadows="percentage" dpr={1} frameloop={measuring ? 'always' : 'demand'}
                 gl={{ antialias:true, powerPreference:'high-performance' }}
@@ -193,34 +251,44 @@ function App() {
                   gl.shadowMap.autoUpdate = false
                 }}
                 fallback={<div className="placeholder">此浏览器需要启用 WebGL 2。</div>}>
-                <Lighting night={night} p={p}/>
+                <Lighting night={night} p={state}/>
                 <Seat pose={seat.pose}/>
-                <Cabin p={p} night={night} input={input} ready={loaded} yoke={yoke} look={seat.look}
-                  device={device} inspect={inspecting ? setDevice : undefined} pin={pin} hover={setHover} locked={playing || paused}/>
+                <Cabin p={state} night={night} input={input} ready={loaded} yoke={yoke} look={seat.look}
+                  device={device} center={center} read={assess ? study.read : undefined}
+                  inspect={find ? study.find : inspecting ? setDevice : undefined}
+                  pin={pin} hover={setHover} locked={playing || paused || review || goal?.kind==='home' || goal?.kind==='done'}/>
                 {measuring && <Probe done={done} night={night}/>}
               </Canvas>
             </Suspense>
           </LoadBoundary>
           {device && <div ref={pin} className="pin" aria-hidden="true" hidden><span>{device.no}</span></div>}
-          {ready && seat.view !== 'home' && <Locator seat={seat}/>}
+          {(assess || find || inspecting) && <div className="reticle" aria-hidden="true"/>}
+          {ready && seat.view !== 'home' && <Locator seat={{...seat,reset:home}}/>}
           {immersive && <>
             <button className="exit tool" onClick={()=>setImmersive(false)} aria-label="退出沉浸视图"><Shrink/></button>
-            {acted && <output className="notice">{label}</output>}
           </>}
+          {label && (acted || !immersive) && <output className="notice">{label}</output>}
+          {frame && <button className="replay" onClick={()=>study.setFrame(undefined)}>
+            {timeLabel(frame.at)} · {run?.lesson==='exam' ? '返回交卷时刻' : '返回结课时刻'}</button>}
           {playing && <button className="replay" onClick={aircraft.replay}>正在回放 · 停止</button>}
         </section>
         <footer>
-          {label ? <output className="inline hint active">{label}</output> :
-            <span className="inline hint"><Mouse/>右键转头<span>滚轮俯身</span></span>}
+          <div role="group" className="views" aria-label="预设视角">
+            {mainViews.map(id=><button key={id} aria-pressed={seat.view === id} onClick={()=>id==='home' ? home() : focus(id)}>
+              {id === 'display' ? 'G1000' : viewNames[id]}
+            </button>)}
+            <button aria-label="更多视角" popoverTarget="views" aria-pressed={!!extra}>
+              {extra ? viewNames[extra] : '更多视角'}<ChevronDown/>
+            </button>
+            <div popover="auto" id="views" ref={more}>
+              {moreViews.map(id=><button key={id} aria-pressed={seat.view === id} onClick={()=>focus(id)}>
+                {viewNames[id]}
+              </button>)}
+            </div>
+          </div>
           <div className="tools">
-            <button className="text identify" aria-pressed={inspecting} disabled={!ready || playing}
-              onClick={()=>{
-                input.cancel()
-                setSidebar(true)
-                setInspecting(!inspecting)
-                setActed(undefined)
-                setHover(undefined)
-              }}><ScanSearch/>{inspecting ? '返回操作' : '辨认控件'}</button>
+            {!run && <button className="text identify" aria-pressed={inspecting} disabled={!ready || playing}
+              onClick={()=>inspect(!inspecting)}><ScanSearch/>{inspecting ? '返回操作' : '辨认控件'}</button>}
             <div className="zoom">
               <button className="tool" title="后退" aria-label="后退" onClick={()=>seat.lean(-.22)}><Minus/></button>
               <button className="text" onClick={()=>seat.lean(.22)}>前倾<Plus/></button>
@@ -229,23 +297,32 @@ function App() {
             <button className="text" onClick={()=>setYoke(!yoke)}>
               {yoke ? <EyeOff/> : <Eye/>}{yoke ? '隐藏驾驶盘' : '显示驾驶盘'}
             </button>
-            <button className="text" onClick={seat.reset}><RotateCcw/>回正</button>
+            <button className="text" onClick={home}><RotateCcw/>回正</button>
             {!sidebar && <button className="text" onClick={()=>setSidebar(true)}><PanelRightOpen/>展开侧栏</button>}
           </div>
         </footer>
       </div>
-      {sidebar && <Controls aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>seat.focus(view)}
+      {sidebar && run && <Training key={run.id} study={study} aircraft={aircraft} ready={ready}
+        group={group} onGroup={setGroup} close={()=>setSidebar(false)} home={home}
+        records={()=>setRecords(true)} locate={locate}/>}
+      {sidebar && !run && <Controls aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>seat.focus(view)}
         reset={reset} select={select} device={device} inspecting={inspecting}
         onClose={()=>{setDevice(undefined);setInspecting(false);setSidebar(false)}} ready={ready}
         measuring={measuring} measure={()=>{setReport(null);setMeasuring(!measuring)}} report={report}/>}
     </main>
-    {paused && <div className="pause"><button className="primary" autoFocus onClick={aircraft.resume}>继续练习</button></div>}
-    <dialog ref={help} aria-label="操作说明">
+    {records && <Records study={study} ready={ready} close={()=>setRecords(false)}/>}
+    {study.pending && <Confirm study={study} ready={ready && !paused}/>}
+    {paused && <div className="pause">
+      {scene==='lost' ? <div role="alert">三维画面中断，已暂停。正在等待浏览器恢复图形设备。</div> :
+        <button className="primary" autoFocus onClick={aircraft.resume}>继续练习</button>}
+    </div>}
+    {!exam && <dialog ref={help} aria-label="操作说明">
       <div className="row"><h2>座舱操作</h2><button className="tool" aria-label="关闭" onClick={()=>help.current?.close()}><X/></button></div>
       <dl className="readings">
         <dt>转头</dt><dd>右键拖动或空格加拖动</dd>
         <dt>靠近和回正</dt><dd>滚轮或双指滚动、Home</dd>
-        <dt>键盘视角</dt><dd>选中视区后用方向键、＋、－</dd>
+        <dt>键盘视角</dt><dd>方向键转头，Shift 微调，＋、－前后移动</dd>
+        <dt>键盘选表</dt><dd>聚焦座舱，准星对准仪表后按 Enter</dd>
         <dt>钥匙和襟翼</dt><dd>单击进档，Shift 加单击退档</dd>
         <dt>起动</dt><dd>在 BOTH 按住，松开回位</dd>
         <dt>备用电池</dt><dd>单击切换，Shift 加按住测试</dd>
@@ -255,7 +332,7 @@ function App() {
       </dl>
       <p>重开练习或切换起始状态会清除本轮记录。回放只重现座舱操作，期间可自由转头。</p>
       <p>仅供模拟学习。启动和仪表读数为地面演示，航图为虚构场景。请勿用于真实飞行。</p>
-    </dialog>
+    </dialog>}
   </div>
 }
 

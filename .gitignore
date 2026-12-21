@@ -5,3 +5,9 @@ docs/_internal/
 CLAUDE.local.md
 .claude/
 # <<< vibesop
+
+# 构建与测试产物
+node_modules/
+dist/
+test-results/
+playwright-report/

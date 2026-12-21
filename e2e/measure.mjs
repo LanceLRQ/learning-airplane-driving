@@ -8,8 +8,10 @@ async function run(width, height, night) {
   const page = await browser.newPage({ viewport: { width, height } })
   const tap = name => page.getByRole('button', { name, exact: true }).click({ timeout: 5000 })
   await page.goto('http://127.0.0.1:15862')
-  const canvas = page.getByLabel('左座模型')
+  const canvas = page.getByLabel('C172 三维座舱')
   await canvas.waitFor()
+  const actual = await canvas.evaluate(el => [el.width,el.height])
+  if (actual[0] !== width-400 || actual[1] !== height-118) throw Error('画布未达到目标分辨率 '+actual)
   const info = await canvas.evaluate(el => {
     const loadMs = performance.now()
     const gl = el.getContext('webgl2')
@@ -36,10 +38,12 @@ async function run(width, height, night) {
     await wait(8)
   }
   await page.mouse.up({ button: 'right' })
-  const slider = page.getByRole('slider')
-  for (const [i, name] of ['电源面板', 'G1000', '1080', '调暗', '开关排', 'BAT', '0', 'BAT', '调亮', '回正'].entries()) {
-    if (name === '调暗') await slider.press('PageDown')
-    else if (name === '调亮') await slider.press('PageUp')
+  const slider = page.getByRole('slider',{name:'开关与断路器'})
+  for (const [i, name] of ['电源面板', '调暗', 'G1000', '中央台', '开关排', '电源面板', 'BAT', 'BAT', '调亮', '回正'].entries()) {
+    if (name === '调暗' || name === '调亮') {
+      await page.getByLabel('控件分区').selectOption({label:'面板调光'})
+      await slider.press(name === '调暗' ? 'PageDown' : 'PageUp')
+    }
     else await tap(name)
     await wait(Math.max(0, start + 42000 + i * 2000 - performance.now()))
   }

@@ -13,7 +13,7 @@
 
 ## 完成标准
 
-尚未定义检查命令。项目有了之后写在这里。
+安装依赖用 `npm ci`。依次运行 `npm test`、`npm run check:model`、`npm run build` 和 `npm run e2e`。浏览器用例使用本机 Chrome 和 15861 端口。涉及图形或模型变更时，按 README 的方法复测日夜画面与帧间隔，分开记录窗口和实际绘制缓冲区尺寸。
 
 ## 文档
 

@@ -1,0 +1,80 @@
+.g-tabs { display:flex; gap:6px; margin-bottom:clamp(20px,5svh,56px) }
+.g-tabs button {
+  color:var(--muted); background:var(--surface); border:1px solid var(--line);
+  font-weight:540; padding:0 18px;
+}
+.g-tabs button:is(:hover,[aria-pressed=true]),.g-answers button:is([aria-disabled=false]:hover,[aria-pressed=true]) {
+  color:var(--gold); border-color:var(--gold); background:#ffc16b10;
+}
+.g-practice {
+  display:grid; grid-template-columns:minmax(0,1.28fr) minmax(310px,1fr);
+  align-items:center; gap:clamp(24px,5vw,72px); outline:none;
+}
+.g-display svg {
+  display:block; width:100%; height:auto; stroke-width:1; fill:white; text-anchor:middle;
+  background:var(--surface); border:1px solid #455262; border-radius:12px;
+  font:600 19px Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+.night .g-display svg { filter:brightness(.8) }
+.g-knobs { display:flex; gap:12px; margin-top:12px; justify-content:center }
+.g-knobs>div {
+  display:flex; align-items:center; justify-content:space-between; width:min(48%,190px);
+  font-weight:600; background:var(--surface); color:var(--text); border-radius:10px;
+}
+.g-knobs button { font-size:23px; color:var(--gold) }
+.g-knobs button:hover { background:#ffc16b15 }
+.g-task h2 { margin:10px 0; font-size:clamp(22px,2.1vw,31px); font-weight:620; line-height:1.35 }
+.g-task p { color:var(--muted); font-size:clamp(16px,1.35vw,19px); line-height:1.65 }
+.g-answers { display:grid; gap:10px; margin-top:22px }
+.g-answers.compact { grid-template-columns:repeat(3,1fr) }
+.g-answers.compact:has(:nth-child(4)) { grid-template-columns:repeat(2,1fr) }
+.g-answers button {
+  font-size:clamp(15px,1.42vw,19px); min-height:52px; font-weight:560; word-spacing:.16em;
+  background:var(--surface); border:1px solid #546474; padding:0 5px;
+}
+.g-answers [aria-disabled=true] { cursor:default }
+.g-task p[role=status]:not(:empty) { color:var(--text); margin-top:16px }
+.g-task b { margin-right:.65em; color:var(--gold) }
+.g-task b.right { color:var(--mint) }
+.g-actions { display:flex; gap:20px; margin-top:10px }
+.g-actions button { color:var(--muted); padding:0 }
+.g-actions button:last-child,.g-actions button:hover { color:var(--gold) }
+@media(min-width:760px) and (max-aspect-ratio:4/5) {
+  .g1000 { max-width:min(86vw,56svh) }
+  .g-tabs { margin-bottom:22px }
+  .g-tabs button { flex:1 }
+  .g-practice { grid-template-columns:1fr; gap:22px }
+  .g-task p { font-size:18px }
+  .g-answers button { font-size:18px }
+}
+@media(max-width:759px) {
+  .g-tabs { gap:5px; margin-bottom:14px }
+  .g-tabs button { flex:1; font-size:clamp(14px,4vw,16px); padding:0 }
+  .g-practice { grid-template-columns:1fr; gap:14px }
+  .g-task h2 { font-size:21px; margin:4px 0 }
+  .g-task p { font-size:15px }
+  .g-answers { margin-top:12px; gap:6px }
+  .g-answers button { min-height:46px }
+  .g-task p[role=status]:not(:empty) { margin-top:10px }
+  .g-actions { margin-top:4px }
+}
+@media(max-height:490px) and (min-width:560px) {
+  .g-tabs { margin-bottom:10px }
+  .g-practice { grid-template-columns:1fr 1fr; align-items:start; gap:14px }
+  .g-display { position:sticky; top:0 }
+  .g-display svg { max-height:66svh; border-radius:8px }
+  .g-knobs { margin-top:6px; gap:6px }
+  .g-task h2 { margin:3px 0; font-size:18px }
+  .g-task p,.g-answers button { font-size:14px }
+  .g-answers { margin-top:8px; gap:4px }
+  .g-answers button { padding:0; min-height:44px }
+  .g-actions { margin-top:2px }
+}
+@media(max-height:749px) and (max-width:559px) {
+  .g-practice:has(.g-knobs) { gap:8px }
+  .g-knobs { margin-top:6px }
+  .g-knobs button { font-size:21px }
+  .g-practice:has(.g-knobs) .g-answers { grid-template-columns:1fr 1fr; margin-top:6px }
+  .g-practice:has(.g-knobs) .g-answers button { padding:0; word-spacing:normal; font-size:clamp(14px,4vw,15px) }
+  .g-practice:has(.g-knobs) .g-task:has([aria-pressed=true])>p:first-of-type { display:none }
+}

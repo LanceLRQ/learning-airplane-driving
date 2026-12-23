@@ -258,6 +258,8 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
           <Figure spot={issue.spot}/>
           <p>{issue.explain}</p>
           <p className="next">{issue.next}</p>
+          {['cross','oil-location','moved'].includes(issue.id) &&
+            <a className="course-link" href="#g1000">练习读 G1000 发动机仪表<ChevronRight/></a>}
           <button className="note" onClick={()=>change({type:'remember',issueId:issue.id})}>
             {marks[index].issueId===issue.id?'疑问已记录，返回本段':marks[index].issueId?'替换本段疑问':'记到小结'}
           </button>

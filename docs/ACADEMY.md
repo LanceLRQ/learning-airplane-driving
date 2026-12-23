@@ -17,3 +17,13 @@
 从详细步骤进入时，点「回到伴学」会保留原来的阅读位置。查图不会操作飞机或核对步骤。「在三维座舱定位」会在新窗口加载电脑端的通电自由练习。伴学页准备好离线内容后可断网查图，三维座舱与学院其他页面仍需在线访问。
 
 位置依据 [Cessna 172S NAV III，GFC 700 AFCS，第 7 节图 7-2](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=228)。编号与面板布局按该版核对，启动观察依据见[伴学资料](COMPANION.md)。
+
+## G1000 读屏
+
+收藏 `/companion/#g1000`。每次只练一个判断，答完可以「再试一次」或「换一题」。专题使用定格示意，练习结果只在当前页面显示，不改写游戏、带练、独立考核或伴学核对记录。
+
+1. **发动机仪表**。先找显示发动机信息的那块屏幕。启动时通常看左侧主屏 PFD，正常双屏布局下看右侧多功能显示器 MFD。沿屏幕左边从上往下找转速 RPM、燃油流量 FFLOW 和滑油压力 OIL PRES。有效的零有读数，黑屏或某一表上的红叉无法提供那项数值。[172S NAV III，发动机仪表位置](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=244)及 [Garmin 第 3 节，图 3-2 左列](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=119)
+2. **COM1 换频**。先读右上角 COM1 这一行。现用频率在左，待用在右。绿色提示选作发话的电台，不能只按颜色判断哪一列是现用。先预测短按换频键会把哪一个数换到左边，再看交换结果。频率仅为例题，网页不收发通信。[Garmin 第 4.2 节](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=141)
+3. **航向与高度**。试调青色的 HDG 航向游标和 ALT 预选高度。罗盘正上方的当前航向、高度带中间的指示高度在定格图中保持不变。练习不模拟自动驾驶跟随或实际飞行。[Garmin 高度带](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=71)和[航向指示](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=81)
+
+仪表参考 Garmin《G1000 NXi Pilot’s Guide for the Cessna NAV III》190-02177-03 Rev. A，适用于该手册标注的 2501.11 及后续系统软件。图示简化了其他信息，未按画面位置给具体游戏版本评分。

@@ -134,13 +134,19 @@
 /* 课程目录 */
 .ac-courses { padding-block: clamp(30px, 3.4vw, 72px) }
 .academy .ac-topics {
-  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(245px,100%),1fr)); gap: var(--gap); height: auto;
-  border-top: 1px solid var(--rule); margin-top: 2em; padding-top: 1.4em;
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(230px,100%),1fr)); gap: var(--gap);
+  height: auto; border-block: 1px solid var(--rule); margin-bottom: clamp(18px, 2vw, 32px); padding-block: .55em;
 }
-.ac-topics a { display: flex; align-items: center; gap: 14px; font-size: 1.04em; padding: 8px 0; min-height: 56px }
+.ac-topics a { display: flex; align-items: center; gap: 14px; font-size: 1.04em; padding: 6px 0; min-height: 48px }
+.ac-topics .lucide { width: 22px; height: 22px }
 .ac-topics small { display: block; font-size: .85em; font-weight: 400; margin-top: 4px; color: var(--muted) }
 .ac-topics a:hover,.ac-topics .lucide:first-child { color: var(--accent) }
 .ac-topics .lucide:last-child { margin-left: auto; color: var(--muted); width: 18px }
+@media(max-width:950px) {
+  .academy .ac-topics { grid-template-columns: repeat(2,1fr); padding: 4px 0; gap: 0 12px }
+  .ac-topics a { gap: 8px }
+  .ac-topics small,.ac-topics .lucide:last-child { display: none }
+}
 .ac-heading h1 { font-size: clamp(28px, 2.22vw, 42px); font-weight: 600; line-height: 1.25 }
 .ac-syllabus { display: grid; grid-template-columns: 35% 1fr; gap: clamp(26px, 2.8vw, 52px) }
 .ac-lessons { display: grid; gap: 10px }
@@ -210,15 +216,19 @@
   .ac-crop { aspect-ratio: 2.06 }
   .ac-name { min-height: clamp(46px, 7vh, 68px) }
 }
-@media(min-width: 980px) and (max-height: 850px), (min-width: 980px) and (min-aspect-ratio: 5/3) {
+@media(min-width: 980px) and (max-height: 850px), (min-width: 980px) and (min-aspect-ratio: 3/2) {
   .ac-courses { padding-block: clamp(18px, 3.4vh, 40px) }
   .ac-courses .ac-heading { margin-bottom: 18px }
   .ac-lessons { gap: 8px }
   .ac-lessons a { padding-block: .55em }
-  .ac-lessons img { width: min(31%, 16vh) }
+  .ac-lessons img { width: min(31%, 13.6vh) }
   .ac-preview { min-height: clamp(170px, 25vh, 310px) }
   .ac-info { padding-block: clamp(18px, 2.35vh, 32px) }
   .ac-info ul { margin-block: 1em 1.25em }
+}
+@media(min-width: 980px) and (max-height: 850px) {
+  .academy .ac-topics { margin-bottom: 18px; padding-block: 3px }
+  .ac-topics small { display: none }
 }
 @media(max-width: 1280px) {
   .ac-planes a { gap: .8em; padding-right: .8em }

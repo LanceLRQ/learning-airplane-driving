@@ -1,12 +1,13 @@
 import { Component, lazy, Suspense, useRef, type ReactNode } from 'react'
 import {
   ArrowRight, BookOpen, Box, ChevronRight, CircleCheck, CircleHelp, Gauge, History, LockKeyhole,
-  Maximize2, Plane, Play, RotateCcw, Scan, Search, TabletSmartphone, Trophy, X
+  Maximize2, Plane, Play, RotateCcw, Scan, TabletSmartphone, Trophy, X
 } from 'lucide-react'
 import { courseInfo, courseStatus, lessons, lessonTitles, recommended, type Course } from './courses'
 import { measure, type StudyBook } from './studyBook'
 import type { Progress } from './progress'
 import { timeLabel } from './timeLabel'
+import { topics } from './companion/topics'
 import './academy.css'
 import './basics.css'
 
@@ -99,6 +100,11 @@ function CourseCenter({hash,data,launch}:Props) {
       <a className="basics-access" href="/companion/"><TabletSmartphone/>游戏伴学</a>
       <a className="ac-more" href="#/hangar/c172"><Plane/>Cessna 172 · G1000<ChevronRight/></a>
     </div>
+    <nav className="ac-topics" aria-label="实用专题">
+      {topics.map(topic=><a key={topic.hash} href={'/companion/'+topic.hash} aria-label={topic.title}>
+        <topic.icon/><span>{topic.title}<small>{topic.summary}</small></span><ChevronRight/>
+      </a>)}
+    </nav>
     <div className="ac-syllabus">
       <div className="ac-lessons" role="navigation" aria-label="小课和考核">
         {courseList.map(id=>{
@@ -136,11 +142,6 @@ function CourseCenter({hash,data,launch}:Props) {
         </dialog>
       </article>
     </div>
-    <nav className="ac-topics" aria-label="实用专题">
-      <a href="/companion/#atlas" aria-label="控件图鉴">
-        <Search/><span>控件图鉴<small>按中文、铭牌或外观找位置</small></span><ChevronRight/>
-      </a>
-    </nav>
   </div>
 }
 

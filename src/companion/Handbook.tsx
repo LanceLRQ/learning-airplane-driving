@@ -1,10 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, BookOpen } from 'lucide-react'
 import ControlAtlas from './ControlAtlas'
+import ReadG1000 from './ReadG1000'
+import { topics } from './topics'
 import './handbook.css'
 
 function currentTopic() {
-  return location.hash==='#atlas' ? '控件图鉴' : undefined
+  return topics.find(item=>item.hash===location.hash)
 }
 
 // 保持下层伴学页挂载，查图前的展开状态和阅读位置由浏览器保留。
@@ -27,9 +29,9 @@ export default function Handbook() {
       book.close()
       return
     }
-    document.title=topic+' · 左座课堂'
-    book.showModal()
-    book.querySelector('strong')?.focus({preventScroll:true})
+    document.title=topic.title+' · 左座课堂'
+    if (!book.open) book.showModal()
+    book.querySelector('nav')?.focus({preventScroll:true})
     return ()=>{document.title=title}
   },[topic])
 
@@ -39,16 +41,25 @@ export default function Handbook() {
     setTopic(undefined)
   }
 
-  return <dialog ref={panel} className="handbook" aria-label={topic} onCancel={e=>{e.preventDefault();close()}}>
+  return <dialog ref={panel} className="handbook" aria-label={topic?.title} onCancel={e=>{e.preventDefault();close()}}>
     {topic && <>
       <div className="book-bar">
         <div>
           <button onClick={close}><ArrowLeft/>回到伴学</button>
-          <strong tabIndex={-1}>{topic}</strong>
+          <nav aria-label="实用专题" tabIndex={-1}>
+            {topics.map(item=><a key={item.hash} href={item.hash} aria-current={topic===item?'page':undefined}
+              onClick={e=>{
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+                e.preventDefault()
+                // 专题间切换只占用一个历史位置，后退仍可直接回到原步骤。
+                history.replaceState(null,'',item.hash)
+                setTopic(item)
+              }}><item.icon/>{item.title}</a>)}
+          </nav>
           <a href="/#/courses"><BookOpen/>课程中心</a>
         </div>
       </div>
-      <ControlAtlas/>
+      {topic.hash==='#atlas' ? <ControlAtlas/> : <div key={topic.hash} className="topic-page"><ReadG1000/></div>}
     </>}
   </dialog>
 }

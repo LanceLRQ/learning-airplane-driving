@@ -1,0 +1,255 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import { adjust, engineCases, engineOptions, engineReading, swap, type Engine, type Flight, type Values } from './g1000'
+import './g1000.css'
+
+const cyan='#63ebff', green='#61e972', red='#ff4242', black='#04080d'
+const fields={rpm:'RPM',flow:'FFLOW',oil:'OIL PRES'}
+const names={rpm:'发动机转速',flow:'燃油流量',oil:'滑油压力'}
+
+function EnginePanel({e}:{e:Engine}) {
+  const off=e.screen==='off'
+  const label=off ? '两屏都是黑屏' :
+    (e.screen==='PFD' ? '左屏亮，右屏黑，左屏左沿' : '双屏亮，右屏左沿')+
+    '从上到下显示 RPM '+(e.rpm??'红叉')+'，FFLOW '+(e.flow===null?'红叉':'有指针')+'，OIL PRES '+(e.oil===null?'红叉':'有指针')
+  return <svg viewBox="0 0 430 300" role="img" aria-label={label}>
+    <rect width="180" height="300" fill={black}/>
+    {!off && <>
+      <g transform="translate(90 78)">
+        <g fill="none" strokeWidth="7">
+          <path d="M-58.4 23.6A63 63 0 1 1 58.4 23.6" stroke="white"/>
+          <path d="M44.4 -44.7A63 63 0 0 1 60.8 -16.7" stroke={green}/>
+          <path d="M63 0A63 63 0 0 1 58.4 23.6" stroke={red}/>
+        </g>
+        {Array.from({length:31},(_,i)=><path key={i} transform={`rotate(${(i-15)*112/15})`}
+          d={i%5?'M0 -61v4':'M0 -61v9'} stroke="white" strokeWidth={i%5?1:2}/>)}
+        <circle r="5" fill="#a0aebc"/>
+        {e.rpm!==null && <path transform={`rotate(${(e.rpm/1500-1)*112})`} d="M-3 0L-2 -44H-6L0 -58L6 -44H2L3 0Z"/>}
+        <text y="23" fontSize="18">RPM</text>
+        <text y="55" fontSize="34">{e.rpm}</text>
+        <g fontSize="14"><text x="-62" y="43">0</text><text x="65" y="43">3000</text></g>
+        {e.rpm===null && <path d="M-73 -65L73 58M73 -65L-73 58" stroke={red} strokeWidth="7"/>}
+      </g>
+      {(['flow','oil'] as const).map((field,i)=>{
+        const value=e[field], fuel=field==='flow'
+        return <g key={field} transform={`translate(20 ${188+i*76})`}>
+          <text x="70" y="-24">{fuel?'FFLOW GPH':'OIL PRES'}</text>
+          <path stroke="white" d="M0 -10V0H140V-10" strokeWidth="2" fill="none"/>
+          <path stroke={green} d={fuel?'M0 -4H84':'M58 -4H105'} strokeWidth="6"/>
+          {fuel ? <>
+            {Array.from({length:9},(_,j)=><path key={j} d={`M${14+j*14} 0v-10`} stroke="white"/>)}
+            <g fontSize="15"><text y="16">0</text><text x="140" y="16">20</text></g>
+          </> : <path d="M0 -4H23M134 -4H140" stroke={red} strokeWidth="6"/>}
+          {value===null ? <path d="M0 -41L140 5M0 5L140 -41" stroke={red} strokeWidth="6"/>
+            : <path transform={`translate(${value*140/(fuel?20:120)} 0)`} stroke={black} d="M-7 -19H7V-11L0 -3L-7 -11Z"/>}
+        </g>
+      })}
+    </>}
+    <text x="305" y="32" fontSize="17" fill="#b9c6d4" letterSpacing="2">G1000  /  EIS</text>
+    {(['PFD','MFD'] as const).map((id,i)=>{
+      const on=!off && (!i || e.screen==='MFD')
+      return <g key={id} transform={`translate(${196+115*i} 50)`}>
+        <rect width="102" height="80" rx="6" stroke="#657080" fill={black}/>
+        {on && <g transform="translate(6 10)">
+          {i ? <>
+            <rect width="90" height="62" fill="#2f5446"/>
+            <path d="M28 0L49 24L62 22L90 50V62L54 38L44 40L24 13Z" fill="#397eb1"/>
+            <path d="M61 24L55 39L61 35L67 39Z"/>
+          </> : <>
+            <rect width="90" height="62" fill="#2866a6"/>
+            <path d="M0 24H90V62H0Z" fill="#885431"/>
+            <circle cx="50" cy="45" r="14" fill={black} stroke="#d9e2ea"/>
+            <path d="M32 24H68" stroke="#ffdd38" strokeWidth="3"/>
+          </>}
+          {e.screen===id && <rect width="17" height="62" fill={black} stroke="var(--gold)" strokeWidth="3"/>}
+        </g>}
+        <text x="51" y="105">{id}</text>
+      </g>
+    })}
+    <path d="M198 173H413" stroke="#49596a"/>
+    {(['rpm','flow','oil'] as const).map((key,i)=><g key={key} transform={`translate(198 ${204+34*i})`}>
+      <text textAnchor="start">{fields[key]}</text>
+      <text textAnchor="end" x="214" fill="#c0cfde" fontWeight="500">{names[key]}</text>
+    </g>)}
+  </svg>
+}
+
+const radios=[
+  {active:'118.300',standby:'121.700'},
+  {active:'124.850',standby:'120.600'},
+  {active:'122.400',standby:'127.250'}
+]
+
+function Horizon() {
+  return <>
+    <rect width="430" height="300" fill="#805232"/>
+    <rect width="430" height="112" fill="#246bb4"/>
+    <path d="M0 112H430M120 82H200M144 97H176M135 52H185M144 67H176" stroke="white" strokeWidth="2"/>
+    <path d="M160 104L124 119L129 110L160 104L191 110L196 119ZM90 108H116L102 116H90ZM230 108H204L218 116H230Z"
+      stroke={black} fill="#ffda30"/>
+  </>
+}
+
+function ComPanel({pair,com1Mic}:{pair:typeof radios[number];com1Mic:boolean}) {
+  return <svg viewBox="0 0 430 300" role="img" aria-label={`COM1 左 ${pair.active}，右 ${pair.standby}。COM2 左 123.450，右 119.800。`}>
+    <g transform="translate(-30 104) scale(1.4)">
+      <Horizon/>
+      <rect x="235" y="30" width="82" height="145" fill="#0d1a2a99"/>
+      <path d="M235 62h14M235 87h14M235 112h14M235 137h14" stroke="white" strokeWidth="2"/>
+      <text x="280" y="69">2600</text>
+      <path fill={black} stroke="white" d="M232 112L247 96H310V128H247Z"/>
+      <text x="278" y="120" fontSize="23">2500</text>
+    </g>
+    <rect width="430" height="104" fill={black}/>
+    <g fontSize="35">
+      <text x="85" y="43" fill={com1Mic?green:'white'}>{pair.active}</text>
+      <text x="277" y="43">{pair.standby}</text>
+      <text x="85" y="88" fill={com1Mic?'white':green}>123.450</text>
+      <text x="277" y="88" fill="#b5bec9">119.800</text>
+    </g>
+    <rect x="202" y="9" width="150" height="43" fill="none" stroke={cyan} strokeWidth="3"/>
+    <path d="M163 31H193M172 22L163 31L172 40M184 22L193 31L184 40" stroke={cyan} strokeWidth="3" fill="none"/>
+    <text x="389" y="39">COM1</text><text x="389" y="84">COM2</text>
+  </svg>
+}
+
+const flights=[
+  {actual:{hdg:90,alt:2500},selected:{hdg:120,alt:3000}},
+  {actual:{hdg:240,alt:4300},selected:{hdg:210,alt:4100}},
+  {actual:{hdg:350,alt:1800},selected:{hdg:10,alt:2000}}
+]
+const heading=(n:number)=>String(n||360).padStart(3,'0')+'°'
+const reading=(v:Values)=>heading(v.hdg)+' · '+v.alt+' 英尺'
+
+function FlightPanel({actual,selected}:Flight) {
+  const bug=Math.min(179,Math.max(45,112+(actual.alt-selected.alt)*.25))
+  return <svg viewBox="0 0 430 300" role="img"
+    aria-label={`罗盘正上方 ${heading(actual.hdg)}，左上 HDG ${heading(selected.hdg)}。高度带中间 ${actual.alt}，顶部 ${selected.alt} 英尺。`}>
+    <Horizon/>
+    <rect x="262" y="37" width="120" height="150" fill="#0b1c2bb8"/>
+    <rect x="262" width="120" height="37" fill={black}/>
+    <path d="M270 9H284V15L279 19L284 23V29H270Z" fill={cyan}/>
+    <text x="332" y="28" fill={cyan} fontSize="27">{selected.alt}</text>
+    {Array.from({length:31},(_,i)=><g key={i} transform={`translate(262 ${37+i*5})`}>
+      <path d={i%5?'M0 0h8':'M0 0h19'} stroke="white" strokeWidth="1.5"/>
+      {i%5===0 && i>0 && i<30 && <text x="67" y="6" fontSize="17">{actual.alt+(15-i)*20}</text>}
+    </g>)}
+    <path fill={black} stroke="white" strokeWidth="2" d="M260 112L279 96H382V128H279Z"/>
+    <text x="327" y="123" fontSize="31">{actual.alt}</text>
+    <path d={`M254 ${bug-9}h14v4l-6 5 6 5v4h-14Z`} fill={cyan} stroke={black}/>
+    <g transform="translate(160 222)">
+      <circle r="70" fill="#10181fed"/>
+      {Array.from({length:72},(_,i)=><g key={i} transform={`rotate(${i*5-actual.hdg})`}>
+        <path d={i%2?'M0 -69v5':'M0 -69v10'} stroke="white" strokeWidth={i%2?1:2}/>
+        {i%6===0 && <text y="-43" fontSize="16">{i%18?i/2:'NESW'[i/18]}</text>}
+      </g>)}
+      <path transform={`rotate(${selected.hdg-actual.hdg})`} fill={cyan} d="M-12 -74H12V-62L0 -69L-12 -62Z"/>
+      <path d="M0 -22V23M-23 -4H23M-10 18H10" stroke="white" strokeWidth="5"/>
+      <path d="M-44 -100H44V-77H5L0 -72L-5 -77H-44Z" fill={black}/>
+      <text y="-81" fontSize="24">{heading(actual.hdg)}</text>
+    </g>
+    <rect x="6" y="138" width="108" height="32" fill={black}/>
+    <text x="60" y="161" fill={cyan}>HDG {heading(selected.hdg)}</text>
+  </svg>
+}
+
+const lessons=['发动机仪表','COM1 换频','航向与高度']
+const counts=[engineCases.length,radios.length,flights.length]
+
+export default function ReadG1000() {
+  const [lesson,setLesson]=useState(0)
+  const [index,setIndex]=useState(0)
+  const [answer,setAnswer]=useState('')
+  const [adjusted,setAdjusted]=useState<Flight>()
+  const content=useRef<HTMLDivElement>(null)
+
+  const feedback=useRef<HTMLParagraphElement>(null)
+  useLayoutEffect(()=>{
+    if (answer) feedback.current?.scrollIntoView({block:'nearest'})
+  },[answer])
+
+  function reset(i:number) {
+    setIndex(i)
+    setAnswer('')
+    setAdjusted(undefined)
+    content.current?.focus({preventScroll:true})
+    content.current?.scrollIntoView({block:'nearest'})
+  }
+
+  let panel,controls,question,tip,correct,options,explanation
+  if (lesson===0) {
+    const e=engineCases[index]
+    const rpm=e.field==='rpm'
+    panel=<EnginePanel e={e}/>
+    question=rpm?'现在能读到多少转速？':`在哪块屏幕能读到有效的${names[e.field]}？`
+    tip='先看两块屏幕，找找左沿有没有金框。再对照左侧放大的发动机栏。'
+    correct=engineReading(e)
+    options=engineOptions(e)
+    const location=e.screen==='PFD'?'单屏显示时，看左屏 PFD 左沿':'正常双屏时，看右屏 MFD 左沿'
+    explanation=e.screen==='off'?'两块屏幕都是黑的，无法判断转速，也不能据此断定发动机停了。':
+      e[e.field]===null?`${location}。${fields[e.field]} 上的红叉表示数据不可用，不能读成零。`:
+      rpm?`${location}。转速弧下方显示 ${correct}，${e.rpm?'单位是每分钟转数。':'清晰的 0 也是有效读数。'}`:
+      `${location}。转速表下方第一条是 FFLOW 燃油流量，第二条是 OIL PRES 滑油压力。`
+  } else if (lesson===1) {
+    const before=radios[index],after=swap(before)
+    const pair=(r:typeof before)=>`现用 ${r.active} 待用 ${r.standby}`
+    panel=<ComPanel pair={answer?after:before} com1Mic={index!==1}/>
+    question='短按交换键后，COM1 会怎样？'
+    tip=answer?'图中已交换。对比上排两格，下排 COM2 保持原样。':'看主屏右上角的 COM1。现用是当前通话用的频率，待用是准备切换的频率。选完看交换结果。'
+    correct=pair(after)
+    options=[pair(before),correct]
+    if (index===1) options.reverse()
+    explanation=`左边现用 ${after.active}，右边待用 ${after.standby} MHz。绿色表示选作发话电台，白色也可以是现用频率。`
+  } else {
+    const f=adjusted??flights[index]
+    panel=<FlightPanel {...f}/>
+    question='飞机当前的航向和高度是多少？'
+    tip='试调 HDG 航向游标和 ALT 预选高度，观察罗盘和右侧高度带。'
+    controls=<div className="g-knobs">
+      {(['hdg','alt'] as const).map(key=>{
+        const tag=key.toUpperCase(),step=key==='hdg'?10:100
+        function turn(delta:number) {
+          setAdjusted(adjust(f,key,delta))
+          setAnswer('')
+        }
+        return <div key={key}>
+          <button aria-label={'减小 '+tag} disabled={key==='alt' && f.selected.alt===0} onClick={()=>turn(-step)}>−</button>
+          {tag}
+          <button aria-label={'增大 '+tag} disabled={key==='alt' && f.selected.alt===20000} onClick={()=>turn(step)}>+</button>
+        </div>
+      })}
+    </div>
+    correct=reading(f.actual)
+    const preset=reading(f.selected)
+    options=[correct,preset===correct?reading(flights[index].selected):preset]
+    if (index===1) options.reverse()
+    explanation=`看罗盘上方和高度带中间，白字是 ${correct}。${preset===correct?'青色预选恰好与实际值相同。':'青色预选不改变定格图里的实际值。'}`
+  }
+
+  return <div className="g1000">
+    <div className="g-tabs" role="group" aria-label="读屏练习">
+      {lessons.map((name,i)=><button key={name} aria-pressed={i===lesson} onClick={()=>{
+        if (i!==lesson) { setLesson(i); reset(0) }
+      }}>{name}</button>)}
+    </div>
+    <div className="g-practice" ref={content} tabIndex={-1}>
+      <div className="g-display">
+        {panel}
+        {controls}
+      </div>
+      <div className="g-task">
+        <div className="kicker">教学简图　{index+1} / {counts[lesson]}</div>
+        <h2>{question}</h2>
+        <p>{tip}</p>
+        <div className={lesson===0?'g-answers compact':'g-answers'}>
+          {options.map(option=><button key={option} aria-pressed={option===answer} aria-disabled={!!answer}
+            onClick={()=>{if (!answer) setAnswer(option)}}>{option}</button>)}
+        </div>
+        <p ref={feedback} role="status">{answer && <><b className={answer===correct?'right':''}>{answer===correct?'答对了':'再看看'}</b>{explanation}</>}</p>
+        <div className="g-actions">
+          {answer && <button onClick={()=>reset(index)}>再试一次</button>}
+          <button onClick={()=>reset((index+1)%counts[lesson])}>换一题</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

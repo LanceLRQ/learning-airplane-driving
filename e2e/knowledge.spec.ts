@@ -163,6 +163,7 @@ test('写入被拒绝仍可跨页面复练，明确提示仅本次有效',async(
   await page.goto('/#/quiz/structure')
   await answer(page,false)
   await link(page,'返回学习路线').click()
+  await expect(page.getByRole('heading',{level:1,name:'学习路线'})).toBeVisible()
   await expect(page.getByRole('status')).toContainText('知识记录保存失败')
   await button(page,'学习记录').click()
   await expect(page.getByRole('dialog')).toContainText('知识记录保存失败')

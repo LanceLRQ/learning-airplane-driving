@@ -1,0 +1,74 @@
+import { segments } from './course'
+
+export type Mark = {state:'todo'|'done'|'later'; issueId?:string}
+export type Session = {index:number; view:number; marks:Mark[]; screen:'guide'|'summary'|'review'; night:boolean}
+export type Action = {type:'jump'|'view';index:number}|{type:'remember';issueId:string}|{type:'done'|'later'|'undo'|'summary'|'reset'|'night'}
+export const sessionKey='learning-airplane-driving:companion:c172-g1000:start:v1'
+
+export function freshSession():Session {
+  return {index:0,view:0,marks:segments.map(()=>({state:'todo'})),screen:'guide',night:false}
+}
+
+export function changeSession(session:Session, action:Action):Session {
+  const {index,screen,night}=session
+  switch (action.type) {
+    case 'reset': return {...freshSession(),night}
+    case 'night': return {...session,night:!night}
+    case 'summary': return {...session,screen:'summary'}
+    case 'jump': return {...session,index:action.index,view:0,screen:screen==='guide'?'guide':'review'}
+    case 'view': return {...session,view:action.index}
+  }
+
+  const marks=session.marks.slice()
+  if (action.type==='remember' || action.type==='undo') {
+    marks[index]=action.type==='remember'?{state:'later',issueId:action.issueId}:{state:'todo'}
+    return {...session,marks}
+  }
+  marks[index]=action.type==='done'?{state:'done'}:{...marks[index],state:'later'}
+  if (screen==='review' || index===segments.length-1) return {...session,marks,screen:'summary'}
+  return {...session,marks,index:index+1,view:0}
+}
+
+function restore(value:unknown):Session|undefined {
+  if (!value || typeof value!=='object') return
+  const {index,view,marks,screen,night}=value as Record<string,unknown>
+  if (typeof index!=='number' || !Number.isInteger(index) || index<0 || index>=segments.length ||
+    typeof view!=='number' || !Number.isInteger(view) || view<0 || view>=segments[index].views.length ||
+    (screen!=='guide' && screen!=='summary' && screen!=='review') || typeof night!=='boolean' ||
+    !Array.isArray(marks) || marks.length!==segments.length) return
+
+  const restored:Mark[]=[]
+  for (const [i,mark] of marks.entries()) {
+    if (!mark || typeof mark!=='object') return
+    const {state,issueId}=mark
+    if (state!=='todo' && state!=='done' && state!=='later') return
+    if (issueId===undefined) restored.push({state})
+    else {
+      if (state!=='later' || !segments[i].issues.some(issue=>issue.id===issueId)) return
+      restored.push({state,issueId})
+    }
+  }
+  return {index,view,marks:restored,screen,night}
+}
+
+export function readSession():{session:Session; warning:string} {
+  let raw
+  try {
+    raw=localStorage.getItem(sessionKey)
+    if (raw===null) return {session:freshSession(),warning:''}
+    const session=restore(JSON.parse(raw))
+    if (session) return {session,warning:''}
+  } catch {
+    if (raw===undefined) return {session:freshSession(),warning:'本机存储不可用，伴学进度仅本次有效。'}
+  }
+  return {session:freshSession(),warning:'伴学记录损坏，已从第一段重新开始。'}
+}
+
+export function saveSession(session:Session):string {
+  try {
+    localStorage.setItem(sessionKey,JSON.stringify(session))
+    return ''
+  } catch {
+    return '伴学记录保存失败，新进度仅本次有效。'
+  }
+}

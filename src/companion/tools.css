@@ -1,0 +1,36 @@
+.tools-open,.companion-tools button {
+  display:inline-flex; justify-content:center; align-items:center; gap:8px; min-width:44px; min-height:44px;
+  border:0; border-radius:9px; background:none; font:inherit; color:inherit; cursor:pointer;
+}
+.companion-tools {
+  box-sizing:border-box; width:min(92vw,510px); margin:auto; max-height:90dvh;
+  padding:0 22px 22px; overflow:auto; overscroll-behavior:contain;
+  border:1px solid var(--line); border-radius:18px; background:var(--bg); color:var(--text);
+  box-shadow:0 26px 100px #0007; font-size:16px; line-height:1.6;
+}
+.companion-tools::backdrop { background:#02060cb5; backdrop-filter:blur(5px) }
+.companion-tools h2,.companion-tools p { margin:0 }
+.companion-tools h2 { font-size:21px }
+.companion-tools h3 { margin:16px 0 10px; padding-top:16px; border-top:1px solid var(--line); font-size:17px }
+.companion-tools p { font-size:15px; color:var(--muted) }
+.companion-tools .tools-ready { color:var(--mint) }
+.tools-title,.tools-row,.tools-share { display:flex; gap:12px; align-items:center }
+.tools-title { position:sticky; top:0; background:var(--bg); justify-content:space-between; padding:12px 0 }
+.tools-row { margin-bottom:12px }
+.tools-row button,.tools-share button {
+  flex:1; font-size:16px; background:var(--surface); border:1px solid var(--line);
+}
+.tools-share button { padding-inline:12px }
+.tools-row button:disabled { opacity:.6; cursor:default }
+.companion-tools button:enabled:hover,.companion-tools button[aria-pressed=true] { color:var(--gold) }
+.companion-tools :focus-visible,.tools-open:focus-visible { outline:3px solid var(--gold); outline-offset:2px }
+.tools-share .tools-qr { width:152px; height:152px; flex:none; border-radius:8px }
+.tools-share a {
+  display:block; min-height:44px; padding:4px 0; color:var(--gold); font-size:15px; overflow-wrap:anywhere;
+}
+@media(max-width:480px) {
+  .companion-tools { padding:0 15px 18px }
+  .tools-share { flex-direction:column; text-align:center }
+  .tools-row { gap:8px }
+  .tools-row button { font-size:15px; gap:5px; padding:0 }
+}

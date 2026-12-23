@@ -67,6 +67,8 @@
 .ac-action .lucide-play { width: 16px; height: 16px }
 .ac-outline { background: #0c131c80; border: 1px solid #ffffff70 }
 .ac-outline:hover { border-color: #ffffffae; background: #263340aa }
+.ac-courses .ac-heading { flex-wrap: wrap }
+.ac-courses .ac-heading .basics-access { min-height: 44px }
 .ac-outline .lucide, .ac-action .lucide-gauge { height: 1.25em; width: 1.25em }
 .ac-inspect {
   position: absolute; bottom: 9%; right: max(5.25%, (100% - 1880px) / 2);
@@ -236,6 +238,7 @@
   .ac-stage p { max-width: 42%; font-size: 15px }
   .ac-stage .ac-actions { gap: 12px; margin-top: 22px }
   .ac-stage .ac-actions > * { font-size: 14px; padding-inline: 1.25em; min-height: 43px }
+  .ac-home .ac-actions > * { min-height: 44px; white-space: nowrap }
   .ac-hangar h1 { font-size: 3.9vw }
   .ac-hangar .ac-wrap { padding-block: 28px 32px }
   .ac-hangar .ac-specs { margin-top: 1em; gap: 18px; font-size: 13px }
@@ -286,6 +289,10 @@
   .ac-home h1 { font-size: clamp(34px, 8.8vw, 48px); margin-block: .3em }
   .ac-stage .ac-actions { margin-top: 20px }
   .ac-stage .ac-actions > * { flex: 1; font-size: 16px; min-height: 46px; padding-inline: 4px; gap: .5em }
+  .ac-home .ac-actions { gap: 8px }
+  .ac-home .ac-actions > * { font-size: 14px; gap: 5px }
+  .ac-courses .ac-heading h1 { flex: 1 0 48% }
+  .ac-courses .ac-heading .basics-access { margin-right: 10px }
   .ac-hangar h1 { font-size: 30px }
   .ac-hangar h1 small { display: inline; margin-left: 10px }
   .ac-hangar .ac-specs { justify-content: space-between; font-size: 14px; margin-top: 1.2em }
@@ -319,6 +326,8 @@
   .ac-popup { padding: 20px }
 }
 @media(max-width: 379px) {
+  .ac-home .ac-actions > * { font-size: 13px }
+  .ac-home .ac-actions .lucide { display: none }
   .ac-wrap { width: calc(100% - 32px) }
   .ac-tools > button:first-child::after, .ac-planes a > .lucide { display: none }
   .ac-name { font-size: 13px; padding-inline: 6px }

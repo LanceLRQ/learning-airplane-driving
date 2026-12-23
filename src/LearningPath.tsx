@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { ArrowRight, BookOpen, ChevronRight, CircleCheck, ClipboardCheck, ListChecks, RotateCcw, Trash2 } from 'lucide-react'
+import { ArrowRight, BookOpen, ChevronRight, CircleCheck, ClipboardCheck, ListChecks, RotateCcw, TabletSmartphone, Trash2 } from 'lucide-react'
 import { basics, chapters } from './basics'
 import { lessons, lessonTitles, recommended } from './courses'
 import type { Progress } from './progress'
@@ -122,6 +122,9 @@ export default function LearningPath({hash,data,book,setBook}:Props) {
             <BookOpen/>
             <span>{current==='exam'?'已完成五课，可回顾启动后检查':lessonTitles[current]}</span>
             <span>课程中心</span><ChevronRight/>
+          </a>
+          <a className="route-destination" href="/companion/" aria-label="游戏伴学">
+            <TabletSmartphone/><span>游戏伴学</span><span>在 MSFS 2024 中练习</span><ChevronRight/>
           </a>
         </div>
         <div className="route-stage">

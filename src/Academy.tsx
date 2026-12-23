@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useRef, type ReactNode } from 'react'
 import {
   ArrowRight, BookOpen, Box, ChevronRight, CircleCheck, CircleHelp, Gauge, History, LockKeyhole,
-  Maximize2, Plane, Play, RotateCcw, Scan, Trophy, X
+  Maximize2, Plane, Play, RotateCcw, Scan, TabletSmartphone, Trophy, X
 } from 'lucide-react'
 import { courseInfo, courseStatus, lessons, lessonTitles, recommended, type Course } from './courses'
 import { measure, type StudyBook } from './studyBook'
@@ -57,6 +57,7 @@ function Home({data,launch}:Props) {
         <div className="ac-actions">
           <Launch data={data} launch={launch} course={next}/>
           <button className="ac-outline" onClick={()=>launch('free')}><Scan/>自由练习</button>
+          <a className="ac-outline" href="/companion/"><TabletSmartphone/>游戏伴学</a>
         </div>
       </div>
     </div>
@@ -95,6 +96,7 @@ function CourseCenter({hash,data,launch}:Props) {
       <h1>课程中心</h1>
       <CourseProgress completed={data.completed}/>
       <a className="basics-access" href="#/basics"><BookOpen/>航空基础课</a>
+      <a className="basics-access" href="/companion/"><TabletSmartphone/>游戏伴学</a>
       <a className="ac-more" href="#/hangar/c172"><Plane/>Cessna 172 · G1000<ChevronRight/></a>
     </div>
     <div className="ac-syllabus">

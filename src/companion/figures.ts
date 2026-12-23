@@ -1,0 +1,91 @@
+import type { Spot } from './course'
+
+export type DetailSpot=Exclude<Spot,'pair'>
+type Box=[number,number,number,number]
+type Figure = {
+  file:string
+  name:string
+  mark:string
+  alt:string
+  box:Box
+  focus:[number,number,number]
+  side?:'above'|'left'
+}
+
+// 标记框为原图百分比。取景保留参照物，依次为水平中心、垂直中心和相对宽度。
+export const figures:Record<DetailSpot,Figure> = {
+  cold:{file:'cold',name:'驾驶位',mark:'G1000',alt:'冷舱左座前方，两块并排的大屏都未点亮',
+    box:[27,30,56,28],focus:[50,46,1.03],side:'above'},
+  nose:{file:'nose',name:'机头',mark:'进气口',alt:'从机头正前方观察，螺旋桨两侧是没有装罩的黑色进气口',
+    box:[41.1,48.3,17.8,10],focus:[50,51,1.78],side:'above'},
+  prop:{file:'nose',name:'机头净空',mark:'螺旋桨',alt:'从机头正面看螺旋桨两端扫过的范围，游戏里还要检查周围有无人员和障碍物',
+    box:[28.4,20,43.2,68],focus:[50,54,1.03]},
+  door:{file:'door',name:'左舱门',mark:'左舱门',alt:'飞机左侧，机翼撑杆后面和驾驶位相邻的前舱门',
+    box:[17.6,32.3,15.4,34],focus:[32,48,1.54]},
+  pfd:{file:'cold',name:'左侧主屏',mark:'PFD',alt:'左座驾驶盘上方熄灭的主飞行显示器',
+    box:[28,30,26,28],focus:[40,46,1.52]},
+  brake:{file:'brake',name:'停车刹车',mark:'PARK BRAKE',alt:'左座脚蹬上方拉出的黑色停车刹车手柄',
+    box:[40,13,13,36],focus:[52,36,1.37]},
+  keyOff:{file:'key',name:'点火关闭',mark:'OFF',alt:'仪表板左下角的点火钥匙，关闭位 OFF 在最左侧',
+    box:[43,34,16.5,25],focus:[50,48,1.58],side:'left'},
+  breakers:{file:'key',name:'断路器',mark:'CB',alt:'点火钥匙右边多排黑色圆形断路器',
+    box:[59,32,40,38],focus:[65,47,1.32],side:'left'},
+  avionics:{file:'bank',name:'航电开关',mark:'AVIONICS',alt:'红色主电源旁白色双联航电开关',
+    box:[54.6,27,8.5,19],focus:[56,40,1.69],side:'left'},
+  selector:{file:'floor',name:'选油器',mark:'BOTH',alt:'两座之间地板上标有 LEFT、BOTH、RIGHT 的白色选油器',
+    box:[42.5,66.8,16,17],focus:[50,70,1.63]},
+  shutoff:{file:'floor',name:'断油阀',mark:'FUEL SHUTOFF',alt:'白色选油器正上方的小红色燃油切断手柄',
+    box:[50.8,45.8,7.4,12],focus:[47,54,1.55],side:'left'},
+  throttle:{file:'mix',name:'油门',mark:'THROTTLE',alt:'面板下沿，混合比手柄左边的黑色大手柄',
+    box:[35.6,50.3,12,28],focus:[47,57,1.45],side:'left'},
+  mix:{file:'mix',name:'混合比',mark:'MIXTURE',alt:'面板下沿和黑色油门并排的大红色混合比手柄',
+    box:[49,49,12,28],focus:[52,55,1.36]},
+  standby:{file:'bank',name:'备用电池',mark:'STBY BATT',alt:'红色主电源上方的备用电池小拨杆与旁边的测试灯',
+    box:[45.2,12.7,15.5,13.8],focus:[51,28,1.79]},
+  single:{file:'standby',name:'备用供电',mark:'EIS',alt:'备用电池供电示例，主屏左侧的发动机和电气读数',
+    box:[24.3,25,10.4,50.1],focus:[43,50,1.29]},
+  reserve:{file:'standby',name:'备用电池读数',mark:'VOLTS / AMPS',alt:'备用供电时，主母线读数留空，必要母线有电压，备用电池电流为负',
+    box:[24.3,62.7,10.4,12.2],focus:[40,60,1.66]},
+  battery:{file:'bank',name:'主电源',mark:'MASTER',alt:'左侧面板的红色主电源开关，左边 ALT，右边 BAT',
+    box:[46,27,9,19],focus:[55,40,1.58]},
+  beacon:{file:'beacon-on',name:'防撞灯',mark:'BCN',alt:'开关排上排最左的防撞信标灯开关已拨到 ON',
+    box:[36.7,28.2,5.8,13],focus:[46,42,1.95]},
+  lights:{file:'pump',name:'外部灯光',mark:'LIGHTS',alt:'主屏下方的五个外部灯光开关，最左为 BCN',
+    box:[36.5,26,21,15.6],focus:[47,39,1.85],side:'above'},
+  pump:{file:'pump',name:'燃油泵',mark:'FUEL PUMP',alt:'开关排下排左边的白色电动燃油泵开关，旁边为绿色加温开关',
+    box:[36.7,41,5.8,14.5],focus:[47,46,1.95]},
+  heat:{file:'pump',name:'空速管加温',mark:'PITOT HEAT',alt:'燃油泵右侧绿色的空速管加温开关',
+    box:[41.3,41.5,5.7,14.8],focus:[47,46,1.95]},
+  nav:{file:'nav-on',name:'航行灯',mark:'NAV',alt:'TAXI 和 STROBE 之间的 NAV，示例为夜间练习使用的开启位',
+    box:[47.9,29.5,5.2,13],focus:[49,40,2.05]},
+  flow:{file:'flow',name:'燃油流量',mark:'FFLOW',alt:'预注示例，主屏左侧 RPM 下面的燃油流量条',
+    box:[24.3,39,10.4,6.5],focus:[39,44,1.95]},
+  key:{file:'start',name:'点火钥匙',mark:'START',alt:'仪表板左下角、断路器左边的钥匙与 START 档位',
+    box:[43,34,16.5,25],focus:[50,48,1.58],side:'left'},
+  zero:{file:'zero',name:'看 RPM',mark:'RPM',alt:'主屏左上方转速表已能读取，显示零转速',
+    box:[24.4,25.3,10.2,14.6],focus:[42,40,1.46]},
+  revs:{file:'initrun',name:'转速',mark:'RPM',alt:'发动机运转、航电未开时，主屏左上方的转速指示',
+    box:[24.3,25.3,10.3,14.5],focus:[42,40,1.5]},
+  oil:{file:'initrun',name:'滑油压力',mark:'OIL PRES',alt:'主屏发动机仪表区，燃油流量下方的滑油压力指示',
+    box:[24.3,45,10.4,6.6],focus:[40,47,1.72]},
+  power:{file:'initrun',name:'供电读数',mark:'VOLTS / AMPS',alt:'接通两路航电前，主屏发动机仪表区下方的电压和电流',
+    box:[24.3,62.7,10.4,12.2],focus:[40,60,1.66]},
+  alert:{file:'initrun',name:'主屏告警',mark:'告警区',alt:'主飞行显示器右下部的告警区域，图中正常供电，未显示 LOW VOLTS',
+    box:[65.1,62.8,10.3,8.2],focus:[60,57,1.49],side:'left'},
+  mfd:{file:'running',name:'右屏转速',mark:'RPM',alt:'双屏就绪后，转速表出现在地图左侧',
+    box:[24.3,25.3,10.3,14.5],focus:[42,40,1.5]},
+  two:{file:'double',name:'双屏位置',mark:'MFD',alt:'双屏就绪后，发动机仪表移到右侧多功能显示器的左边',
+    box:[60,29.5,23,28],focus:[56,47,1.17],side:'left'}
+}
+
+export const spotName=(spot:Spot)=>spot==='pair'?'两处位置':figures[spot].name
+
+// 左座全景隐藏了驾驶盘。地板、舱门和机外等不在图内的部位只显示各自的周边图。
+const key:Box=[20.5,76,5.1,7], mix:Box=[58.5,73,7.6,14]
+export const panelAreas:Partial<Record<Spot,Box[]>>={
+  keyOff:[key],key:[key],mix:[mix],pair:[key,mix],throttle:[[54,73,6,14]],
+  standby:[[18.3,46.8,5.8,6.8]],battery:[[19,53.2,3.9,7.6]],avionics:[[22.9,53.2,3.9,7.6]],
+  lights:[[26.9,59.4,9.6,7.7]],beacon:[[26.4,60,3.3,6.8]],nav:[[31.8,60,3.2,6.8]],
+  pump:[[26.4,66.6,3.1,6.7]],heat:[[28.5,66.6,3.2,6.7]],
+  breakers:[[25.7,72,25.9,13.4]],brake:[[25.1,87.4,12,7.5]]
+}

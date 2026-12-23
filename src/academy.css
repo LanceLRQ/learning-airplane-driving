@@ -142,10 +142,13 @@
 .ac-topics small { display: block; font-size: .85em; font-weight: 400; margin-top: 4px; color: var(--muted) }
 .ac-topics a:hover,.ac-topics .lucide:first-child { color: var(--accent) }
 .ac-topics .lucide:last-child { margin-left: auto; color: var(--muted); width: 18px }
-@media(max-width:950px) {
-  .academy .ac-topics { grid-template-columns: repeat(auto-fit,minmax(126px,1fr)); padding: 4px 0; gap: 0 12px }
+@media(max-width:1199px) {
+  .academy .ac-topics { grid-template-columns: repeat(4,1fr); padding: 4px 0; gap: 0 12px }
   .ac-topics a { gap: 8px }
   .ac-topics small,.ac-topics .lucide:last-child { display: none }
+}
+@media(max-width:660px) {
+  .academy .ac-topics { grid-template-columns: repeat(2,1fr) }
 }
 .ac-heading h1 { font-size: clamp(28px, 2.22vw, 42px); font-weight: 600; line-height: 1.25 }
 .ac-syllabus { display: grid; grid-template-columns: 35% 1fr; gap: clamp(26px, 2.8vw, 52px) }

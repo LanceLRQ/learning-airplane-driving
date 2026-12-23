@@ -1,9 +1,10 @@
-import { Gauge, Search, Zap } from 'lucide-react'
+import { Gauge, Search, Signpost, Zap } from 'lucide-react'
 
 export const topics=[
   {hash:'#atlas',title:'控件图鉴',summary:'按中文、铭牌或外观找位置',icon:Search},
   {hash:'#g1000',title:'G1000 读屏',summary:'读发动机仪表、频率和预选值',icon:Gauge},
-  {hash:'#systems',title:'系统实验',summary:'看懂双屏供电、供油与点火',icon:Zap}
+  {hash:'#systems',title:'系统实验',summary:'看懂双屏供电、供油与点火',icon:Zap},
+  {hash:'#taxi',title:'滑行识图',summary:'辨认滑行道标牌和等待位置',icon:Signpost}
 ] as const
 
 export function issueTopic(id:string) {

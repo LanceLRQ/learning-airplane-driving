@@ -43,3 +43,13 @@
 打开 `/companion/#systems/engine`。起动机带转时就会有转速，预注后的短暂点火也可能让读数升高。松开钥匙后，继续查看转速能否维持，并结合燃油流量和控件位置判断。单凭一次转速回落无法确认具体原因。实验只对照几种已知条件，不提供真实故障处置。
 
 依据 [Cessna 172S 点火与起动系统](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=250)、[燃油分配路径](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=253)和[冷机电池启动示例](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=130)。示例读数与变化节奏来自学院的简化模型。
+
+## 滑行识图
+
+进入 `/companion/#taxi`。两张图均为虚构的美国机场，机头朝图上方。字母、编号和行进方向只适用于各自的练习图。
+
+1. 在停机位先读图。黑底黄字标明当前滑行道，黄底黑字配箭头指出通往另一条滑行道的方向。试着用自己的话说出「我在哪，往哪看」。
+2. 回到 MSFS 2024，只观察游戏里实际出现的标识。连续滑行时收起网页，无需确认、打卡或计时。请勿照搬示例路线，也不能凭一个箭头或跑道号码判断可以越线。
+3. 在游戏里停稳后再回到网页。换一张图，重新找方向和判断依据。从滑行道朝跑道看，等待标线近侧有两条实线，远侧有两条虚线，旁边的红底白字牌标出相关跑道。
+
+标识依据 [FAA AIM 第 2 章第 3 节](https://www.faa.gov/air_traffic/publications/aim_html/chap2_section_3.html) 的 2-3-5、2-3-8 至 2-3-10。本课只练习识图，不提供真实机场路线或通行许可。

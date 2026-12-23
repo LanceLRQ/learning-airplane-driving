@@ -1,0 +1,54 @@
+.taxi-lesson {
+  display:grid; grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr); align-items:center;
+  gap:clamp(24px,5vw,72px); margin-top:clamp(12px,5svh,60px); scroll-margin-top:18px;
+}
+.taxi-map {
+  display:block; width:100%; height:auto; border-radius:12px; text-anchor:middle;
+  font:700 30px Arial,sans-serif;
+}
+.night .taxi-map { filter:brightness(.8) }
+.taxi-board,.taxi-plane { filter:drop-shadow(2px 3px 1px #0d1a2390) }
+.taxi-focus { filter:drop-shadow(0 0 3px #0a1823) }
+.taxi-task { font-size:clamp(16px,1.35vw,19px); scroll-margin-block:8px }
+.taxi-task:only-child { grid-column:1/-1; max-width:560px; margin-inline:auto }
+.taxi-task h2 { font-size:clamp(22px,2.1vw,30px); font-weight:620; line-height:1.38; margin:10px 0 }
+.taxi-task p { margin-top:12px; text-wrap:pretty }
+.taxi-task b,.taxi-task strong { margin-right:10px; color:var(--mint) }
+.taxi-task strong { color:var(--gold) }
+.taxi-task .taxi-scope { font-size:15px; color:var(--muted); margin-top:20px }
+.taxi-task .primary { margin-top:20px; min-height:50px }
+.taxi-tabs,.taxi-choices,.taxi-actions { display:grid; gap:8px; margin-top:16px }
+.taxi-tabs { grid-template-columns:repeat(3,1fr) }
+.taxi-actions { display:flex; gap:16px }
+.taxi-actions button { padding:0; color:var(--gold) }
+.taxi-choices button,.taxi-tabs button {
+  border:1px solid #536374; background:var(--surface); font-weight:550; padding:3px 6px;
+}
+.taxi-choices button { min-height:52px }
+.taxi-tabs [aria-pressed=true] { color:var(--gold); border-color:var(--gold); background:#ffc16b10 }
+@media (hover:hover) {
+  .taxi-tabs button:hover,.taxi-choices button:hover { border-color:var(--gold) }
+}
+@media (hover:none) {
+  .taxi-tabs [aria-pressed=false]:hover,.taxi-choices button:hover { color:var(--text) }
+}
+@media (max-width:759px),(max-aspect-ratio:4/5) {
+  .taxi-lesson { grid-template-columns:1fr; gap:14px; margin-top:0; max-width:560px; scroll-margin-top:10px }
+  .taxi-task { font-size:clamp(16px,2.65vw,19px) }
+  .taxi-task h2 { font-size:clamp(20px,3vw,24px); margin:4px 0 }
+  .taxi-task p,.taxi-tabs,.taxi-choices,.taxi-actions { margin-top:8px }
+  .taxi-task .primary,.taxi-task .taxi-scope { margin-top:12px }
+  .taxi-task .taxi-scope { font-size:14px }
+  .taxi-task .primary { font-size:17px; min-height:46px }
+  .taxi-choices button { min-height:46px }
+}
+@media(max-height:490px) and (min-width:560px) {
+  .taxi-lesson { grid-template-columns:1fr 1fr; gap:14px; margin-top:0; align-items:start }
+  .taxi-figure { position:sticky; top:0 }
+  .taxi-map { max-height:66svh }
+  .taxi-task h2 { font-size:18px; margin:4px 0 }
+  .taxi-task { font-size:15px }
+  .taxi-task p,.taxi-choices,.taxi-tabs,.taxi-actions { margin-top:6px }
+  .taxi-task .primary,.taxi-task .taxi-scope { margin-top:8px }
+  .taxi-tabs button,.taxi-choices button { min-height:44px; padding:0 4px }
+}

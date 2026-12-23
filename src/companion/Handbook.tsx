@@ -3,6 +3,7 @@ import { ArrowLeft, BookOpen } from 'lucide-react'
 import ControlAtlas from './ControlAtlas'
 import ReadG1000 from './ReadG1000'
 import SystemLab from './SystemLab'
+import TaxiLesson from './TaxiLesson'
 import { topics } from './topics'
 import './handbook.css'
 
@@ -59,7 +60,9 @@ export default function Handbook() {
         </div>
       </div>
       {topic.hash==='#atlas' ? <ControlAtlas/> : <div key={hash} className="topic-page">
-        {topic.hash==='#g1000' ? <ReadG1000/> : <SystemLab initial={engine?'engine':'power'}/>}
+        {topic.hash==='#g1000' && <ReadG1000/>}
+        {topic.hash==='#systems' && <SystemLab initial={engine?'engine':'power'}/>}
+        {topic.hash==='#taxi' && <TaxiLesson/>}
       </div>}
     </>}
   </dialog>

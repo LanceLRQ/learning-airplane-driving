@@ -3,7 +3,7 @@ import type { Lesson } from '../courses'
 export type Spot = 'cold'|'nose'|'prop'|'door'|'pfd'|'brake'|'keyOff'|'breakers'|'avionics'|'selector'|'shutoff'|
   'throttle'|'mix'|'standby'|'single'|'reserve'|'battery'|'beacon'|'lights'|'pump'|'heat'|'flow'|'key'|
   'zero'|'revs'|'oil'|'power'|'alert'|'two'|'mfd'|'nav'|'pair'|'heel'|'toe'|'rightToe'|
-  'trim'|'flaps'
+  'trim'|'flaps'|'ias'|'attitude'
 export type Illustration = {spot:Spot; photos?:Partial<Record<Exclude<Spot,'pair'>,string>>}
 export type Instruction = Illustration & {title:string; action:string; position:string; why:string; feedback:string}
 export type Issue = {id:string; symptom:string; explain:string; next:string; spot:Spot; lesson?:Lesson}

@@ -36,9 +36,11 @@ export default function Figure({spot,photos,close=false}:Illustration & {close?:
 export function Inspection({spot,photos}:Illustration) {
   const [view,setView]=useState<'close'|'near'|'panel'>('close')
   const areas=panelAreas[spot]
+  const onPfd=spot!=='pair' && figures[spot].file==='display-detail'
   return <>
     {view==='panel' && areas ? <div className="figure panel-map">
-      <img src="/companion/panel.webp" alt={'隐藏驾驶盘后的前面板，标出'+(spot==='pair'?'钥匙和混合比手柄':spotName(spot))}/>
+      <img src={onPfd?'/companion/double.webp':'/companion/panel.webp'}
+        alt={(onPfd?'点亮的双屏，标出':'隐藏驾驶盘后的前面板，标出')+(spot==='pair'?'钥匙和混合比手柄':spotName(spot))}/>
       {areas.map(([x,y,w,h],i)=><div key={i} className="target" aria-hidden="true"
         style={{left:x+'%',top:y+'%',width:w+'%',height:h+'%'}}/>)}
     </div> : <Figure spot={spot} photos={photos} close={view==='close'}/>}
@@ -47,7 +49,7 @@ export function Inspection({spot,photos}:Illustration) {
       <button aria-pressed={view==='near'} aria-label="查看周围位置" onClick={()=>setView('near')}>周围位置</button>
       {areas && <button aria-pressed={view==='panel'} onClick={()=>setView('panel')}>驾驶位全景</button>}
     </div>
-    <strong className="mark">{spot==='pair'?(photos?.key==='both'?'BOTH':'START')+' · MIXTURE':figures[spot].mark}
-      {view==='panel' && <small>已隐藏驾驶盘</small>}</strong>
+    <strong className="mark"><span>{spot==='pair'?(photos?.key==='both'?'BOTH':'START')+' · MIXTURE':figures[spot].mark}</span>
+      {onPfd?<small>停机示例，仅供定位</small>:view==='panel' && <small>已隐藏驾驶盘</small>}</strong>
   </>
 }

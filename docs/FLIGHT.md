@@ -2,6 +2,8 @@
 
 在课程中心、学习路线和游戏伴学中打开「飞行任务」，或收藏 `/companion/#flight`。选择默认 Cessna 172 Skyhawk (G1000)。本页只用于 MSFS 2024 游戏学习。教学图与当前游戏的外观、绑定和辅助可能不同，以当前机型的机内检查单、场景和许可为准。
 
+滑行和起飞课假设你在游戏里选择了塔台正在提供管制的机场。练习中的许可提示只适用于这个场景。需要跟练时，先核对游戏中是否有管制服务，未提供时可换到符合条件的场地。
+
 ## 飞行准备
 
 先在停机位打开 `/companion/#flight/setup`。选择键鼠、手柄或摇杆，对照座舱找到驾驶盘。点「查看操作详解」，按设备核对输入方向、回中、刹车、视角和暂停方式。图里两块屏幕已经点亮，只用来定位。每台设备都有自己的控制配置，辅助选项也会影响练习反馈，见[微软的 Controls 与 Assistance Presets 说明](https://www.flightsimulator.com/accessibility-msfs-2024/)。
@@ -24,6 +26,12 @@
 练习图用同一方向基准简化风和跑道的比较。先看风从哪里来，再从入口处的号码沿跑道向前看。练习结果只解释图上情景。游戏中的跑道、等待点和进入许可另行核对。
 
 对照 [C172S 手册第 4 节](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=133)、[FAA 跑道标记](https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap2_section_3.html)和[风向指示物](https://www.faa.gov/Air_traffic/publications/atpubs/aip_html/part2_enr_section_1.1.html)。
+
+## 第一次起飞
+
+从 `/companion/#flight/takeoff` 先看完一整次正常起飞的要点。先在图上辨别方向变化，再把目光转回游戏。练习开始后，副屏只留三条提醒。中途要查步骤，先暂停游戏。复盘时说出窗外看到了什么、仪表怎样变化，以及哪一项证据还不确定。
+
+按当前游戏构型和机内清单找参考速度。空速带与姿态定位图取自停机画面，读数不作目标。参考 [C172S 手册第 4 节](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=136)、[FAA 飞行手册第 6 章](https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/07_afh_ch6.pdf#page=3)与 [Garmin Cessna NAV III G1000 NXi 手册 190-02177-03 Rev. A 第 2 节](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=64)。
 
 ## 只读观测接口
 

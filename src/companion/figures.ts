@@ -14,6 +14,10 @@ type Figure = {
 
 // 标记框为原图百分比。取景保留参照物，依次为水平中心、垂直中心和相对宽度。
 export const figures:Record<DetailSpot,Figure> = {
+  ias:{file:'display-detail',name:'指示空速',mark:'KIAS',alt:'主屏左边竖向空速带和黑色读数窗，图中是停机示例',
+    box:[15.4,15.6,9.9,39.6],focus:[36,46,1.3]},
+  attitude:{file:'display-detail',name:'姿态指示',mark:'姿态',alt:'主屏中央蓝天和棕色地面之间的地平线、飞机符号和俯仰刻度',
+    box:[34,14.6,30.8,36.6],focus:[50,49,1.02]},
   trim:{file:'trim-detail',name:'升降舵配平轮',mark:'ELEV TRIM',alt:'脚舱右侧中央台的黑色竖轮，左边刻度旁有 TAKEOFF 标记',
     box:[42.7,32.2,11.1,17.3],focus:[50,49,1.01],side:'left'},
   flaps:{file:'flap-detail',name:'襟翼手柄',mark:'WING FLAPS',alt:'红色混合比手柄右侧的白色襟翼手柄和左边的位置指示',
@@ -90,9 +94,10 @@ export const figures:Record<DetailSpot,Figure> = {
 
 export const spotName=(spot:Spot)=>spot==='pair'?'两处位置':figures[spot].name
 
-// 左座全景隐藏了驾驶盘。地板、舱门和机外等不在图内的部位只显示各自的周边图。
+// 读表使用点亮的双屏全景，其余全景隐藏驾驶盘。地板和机外等不在图内的部位只显示周边。
 const key:Box=[20.5,76,5.1,7], mix:Box=[58.5,73,7.6,14]
 export const panelAreas:Partial<Record<Spot,Box[]>>={
+  ias:[[30.4,35.5,3.5,11]],attitude:[[34,35.4,12.8,10.3]],
   flaps:[[63.5,71,6.1,7.7]],
   keyOff:[key],key:[key],mix:[mix],pair:[key,mix],throttle:[[54,73,6,14]],
   standby:[[18.3,46.8,5.8,6.8]],battery:[[19,53.2,3.9,7.6]],avionics:[[22.9,53.2,3.9,7.6]],

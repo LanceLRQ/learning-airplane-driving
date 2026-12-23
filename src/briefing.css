@@ -1,0 +1,74 @@
+.guidance { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3px; padding: 4px; margin-bottom: 20px; border: 1px solid var(--line); border-radius: 9px; background: var(--side) }
+.guidance button { border-radius: 5px; color: var(--grey); min-height: 32px; font-size: 13px; white-space: nowrap }
+.guidance button:hover { color: var(--ink) }
+.guidance button[aria-pressed=true] { color: var(--accent); background: #ffc16b19; font-weight: 550 }
+.narrator { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 5px }
+.narrator .text { color: var(--accent); min-height: 34px; gap: 6px }
+.narrator span { color: var(--grey); font-size: 13px }
+.cue-tools { display: flex; gap: 20px }
+.cue-tools button, .explain-options button { white-space: nowrap }
+.cue-tools .text { gap: 5px }
+.coach .coach-hint { margin-top: 10px }
+.coach .coach-hint p { margin-top: 5px }
+.knowledge { margin: 16px 0; border: 1px solid var(--line); border-radius: 8px }
+.explain-options { display: flex; justify-content: space-evenly; gap: 3px; padding: 3px }
+.explain-options button {
+  gap: 5px; color: var(--grey); border-radius: 5px; flex: 1; min-height: 34px; padding-inline: 6px;
+  font-size: 13px;
+}
+.explain-options .lucide, .narrator .lucide { width: 16px; height: 16px }
+.explain-options button:hover { color: white; background: #ffffff08 }
+.explain-options button[aria-expanded=true] { background: var(--raised); color: var(--accent) }
+.explain-options button[aria-expanded=true] .lucide-chevron-down { transform: rotate(180deg) }
+.detail-card { border-top: 1px solid var(--line); margin: 0 6px; padding: 12px 8px 14px }
+.detail-card .row { align-items: start; font-size: 13px; line-height: 1.5 }
+.detail-card b { color: var(--accent); font-weight: 550; overflow-wrap: anywhere }
+.detail-card span { color: var(--grey); font-size: 13px; text-align: right }
+.detail-card .row span { color: var(--ink); font-weight: 500; flex-shrink: 0; max-width: 62% }
+.detail-card > svg { width: calc(100% + 24px); margin: 8px -12px 0; display: block }
+.detail-card > svg text { font-size: 28px }
+.detail-card h3, .study .detail-card h3 { font-size: 14px; font-weight: 550; margin: 0; line-height: 1.65; color: var(--ink) }
+.detail-card p+h3 { margin-top: 11px; color: var(--accent) }
+.detail-card p, .study .detail-card p { margin: 5px 0 0; font-size: 13px; line-height: 1.73; color: var(--grey) }
+.fuel-steps { margin-block: 9px 14px }
+.fuel-steps > div { display: flex; gap: 10px; align-items: center; position: relative; min-height: 29px }
+.fuel-steps b { color: var(--ink); margin-left: auto; font-size: 13px }
+.fuel-steps > div::before { content: ''; display: block; width: 8px; height: 8px; background: #505665; border-radius: 50% }
+.fuel-steps > div:not(:first-child)::after { content: ''; width: 2px; height: 21px; background: #505665; position: absolute; left: 3px; bottom: calc(50% + 4px) }
+.fuel-steps .flowing b { color: #71d8b4 }
+.fuel-steps > div.flowing::before, .fuel-steps > div.flowing:not(:first-child)::after { background: #65ceaa }
+.pin.teaching { border: 2px solid var(--accent); box-shadow: 0 0 0 5px #ffc16b33,0 0 16px #171718a6 }
+.pin.teaching span { white-space: nowrap; font: inherit; font-size: 14px; font-weight: 600; z-index: 1 }
+.pin.teaching[data-side=left] span { left: auto; right: 45px }
+.pin.teaching[data-side=left]::before { left: 2px; transform: rotate(225deg) }
+.pin.teaching[data-down=yes] span { top: 33px }
+.pin.teaching[data-down=yes]::before { top: 20px; transform: rotate(45deg) }
+.pin.teaching[data-down=yes][data-side=left]::before { transform: rotate(135deg) }
+.gesture {
+  position: absolute; display: grid; place-items: center; width: 32px; height: 32px; left: -4px; top: -4px;
+  background: #151818eb; color: #ffcf8a; border: 1px solid var(--accent); border-radius: 50%; --x: 0; --y: 0;
+  transform: translate(var(--x),var(--y)); animation: coach-gesture 1.5s ease-in-out 4;
+}
+.gesture .lucide { width: 23px; height: 23px; stroke-width: 2 }
+.gesture.up { --y: -36px }
+.gesture.down { --y: 36px }
+.gesture.down .lucide { transform: rotate(180deg) }
+.gesture.left { --x: -36px }
+.gesture.left .lucide { transform: rotate(-90deg) }
+.gesture.right { --x: 36px }
+.gesture.right .lucide { transform: rotate(90deg) }
+.gesture.tap,.gesture.hold,.gesture.check,.gesture.release,.gesture.back { --x: 19px; --y: 20px }
+@keyframes coach-gesture {
+  0% { transform: translate(0,0) scale(.75); opacity: 0 }
+  24% { opacity: 1 }
+  70% { transform: translate(var(--x),var(--y)); opacity: 1 }
+  100% { opacity: 0 }
+}
+@media(prefers-reduced-motion:reduce) { .gesture { animation: none } }
+@media(max-height:820px) {
+  .study .settings { padding-top: 14px }
+  .course-count { margin-bottom: 12px }
+  .guidance { margin-bottom: 12px }
+  .knowledge { margin-block: 11px }
+}
+.awaiting-exam { visibility: hidden }

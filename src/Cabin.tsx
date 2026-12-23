@@ -1,4 +1,4 @@
-import { Bvh, useGLTF } from '@react-three/drei'
+import { Bvh, Outlines, useGLTF } from '@react-three/drei'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import {
@@ -23,6 +23,7 @@ type Props = {
   ready: (available:boolean) => void
   locked: boolean
   device?:Device
+  guiding:boolean
   inspect?:(device?:Device)=>void
   read?:(screen:'display'|'mfd',row:number)=>void
   center?:RefObject<(()=>void) | null>
@@ -91,23 +92,39 @@ function prepare(scene: Object3D) {
   return { root, m, lights, cloned, reflection }
 }
 
-function Marker({device,root,pin}:{device:Device;root:Object3D;pin:Props['pin']}) {
+function Marker({device,root,pin,guiding}:{device:Device;root:Object3D;pin:Props['pin'];guiding:boolean}) {
   const target = useMemo(()=>new Vector3(),[])
+  const invalidate=useThree(s=>s.invalidate)
+  const node=guiding && (device.node ?? (device.controls?.[0]==='Key' ? 'Key' : undefined))
+  const part=node && node!=='TestLamp' && !screenNodes.includes(node) ? root.getObjectByName(node) : undefined
+  const outline=useRef<Mesh>(null)
+  useLayoutEffect(()=>invalidate(),[device,invalidate])
   useFrame(({camera,size})=>{
     if (!pin.current) return
     camera.updateMatrixWorld()
     root.updateMatrixWorld()
     const point = location(device,root,camera,target)
+    if (outline.current && part) {
+      outline.current.visible=!!point
+      outline.current.matrix.copy(part.matrixWorld)
+      outline.current.matrixWorldNeedsUpdate=true
+    }
     pin.current.hidden = !point
     if (point) {
+      pin.current.dataset.side=point.x>1-360/size.width || (device.readout && point.x>360/size.width-1)?'left':'right'
+      pin.current.dataset.down=point.y>1-120/size.height?'yes':'no'
       pin.current.style.left = (point.x+1)*size.width/2+'px'
       pin.current.style.top = (1-point.y)*size.height/2+'px'
     }
   })
-  return null
+  // 独立描边仅复用网格，不改原色，也不进入座舱的点选或遮挡检测。
+  return part instanceof Mesh ? <mesh ref={outline} matrixAutoUpdate={false} geometry={part.geometry}>
+    <meshBasicMaterial visible={false}/>
+    <Outlines angle={0} color="#ffc16b" thickness={2.1} toneMapped={false}/>
+  </mesh> : null
 }
 
-export function Cabin({ p, night, yoke, look, input, hover, ready, locked, device, inspect, read, center, pin }: Props) {
+export function Cabin({ p, night, yoke, look, input, hover, ready, locked, device, guiding, inspect, read, center, pin }: Props) {
   const { scene } = useGLTF('/c172/cockpit.glb', false, false)
   const { root, m, lights, cloned, reflection } = useMemo(() => prepare(scene), [scene])
   const gl = useThree(s => s.gl)
@@ -263,7 +280,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
         onPointerDown={down} onPointerMove={move} onPointerUp={up}
         onPointerOut={() => { canvas.style.cursor = ''; hover() }}/>
     </Bvh>
-    {device && <Marker root={root} device={device} pin={pin}/>}
+    {device && <Marker root={root} device={device} pin={pin} guiding={guiding}/>}
     <Instruments screen={m.Screen} mfd={m.MfdScreen} p={p} night={night}/>
   </>
 }

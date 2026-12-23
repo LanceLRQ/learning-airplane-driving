@@ -1,5 +1,6 @@
 import { ChevronDown, Crosshair, Play, RefreshCw, Square, Timer, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
+import { KnowledgeCard } from './Briefing'
 import { Aircraft } from './LazyPlane'
 import { Deflections } from './FlightLab'
 import { DeviceIndex } from './DeviceIndex'
@@ -202,6 +203,7 @@ export function Controls({ aircraft,device,inspecting,select,group,onGroup,focus
         </div>
         <button className="text" onClick={()=>focus(device.view!)}><Crosshair/>{device.mark}</button>
         <p className="feedback">{device.note}</p>
+        <KnowledgeCard described key={device.no+device.mark} device={device} panel={p}/>
       </div>}
       {inspecting && !device && <p className="feedback">在座舱里点选控件查看说明。按 Esc 返回操作。</p>}
       <PanelControls p={p} send={send} group={group} onGroup={onGroup} device={device}

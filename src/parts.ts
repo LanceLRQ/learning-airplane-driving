@@ -130,6 +130,7 @@ export function controls(send: (command: Command) => void) {
 
   return {
     cancel,
+    dragging:()=>!!drag,
     down(e: Hit, c: Panel['controls']) {
       if (drag || e.button !== 0) return
       const hit = identify(e.object)

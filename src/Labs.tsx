@@ -163,7 +163,7 @@ export function Power() {
   const running=p.engine==='running'
   const r=readings(p)
   return <>
-    <PowerDiagram panel={p}/>
+    <PowerDiagram panel={p} experiment/>
     <div className="part-info">
       <div className="row"><h2>供电实验</h2>
         <button className="lab-ghost" onClick={()=>set(initialPanel('cold'))}><RotateCcw/>全部关闭</button></div>

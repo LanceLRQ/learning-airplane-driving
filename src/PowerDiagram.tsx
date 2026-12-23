@@ -9,12 +9,15 @@ function Unit({x,y,name,detail,on}:{x:number;y:number;name:string;detail:string;
   </g>
 }
 
-export function PowerDiagram({panel}:{panel:Panel}) {
+export function PowerDiagram({panel,experiment=false}:{panel:Panel;experiment?:boolean}) {
   const {controls:c}=panel
-  const {mainVolts,essentialVolts,charging,amps,mfd,standbyAmps}=readings(panel)
+  const {mainVolts,essentialVolts,charging,amps,mfd,standbyAmps,rpm}=readings(panel)
+  // 实验直接设定发动机状态。座舱里只有完成自检的仪表可以提供读数。
+  const speed=experiment?panel.rpm:rpm
+  const visible=speed!==null
   const backup=c.Standby===1 && !c.Bat
-  const current=(v:number|null)=>v===null?'断开':(v>0?'+':'')+v+' A'
-  const voltage=(v:number|null)=>v===null?'无电':v.toFixed(1)+' V'
+  const current=(v:number|null)=>v===null?'断开':!visible?'已接通':(v>0?'+':'')+v+' A'
+  const voltage=(v:number|null)=>v===null?'无电':!visible?'已供电':v.toFixed(1)+' V'
   return <svg viewBox="0 0 720 390" role="img" aria-label="电力路径，绿色代表正在供电的连线和设备">
     {([
       ['M204 67H275',charging],['M119 105V158',!!c.Bat],['M203 198H275',!!c.Bat],
@@ -30,6 +33,6 @@ export function PowerDiagram({panel}:{panel:Panel}) {
     <Unit x={119} y={326} name="备用电池" detail={current(standbyAmps)} on={backup}/>
     <Unit x={360} y={326} name="主屏 PFD" detail={essentialVolts===null?'无电':'已供电'} on={essentialVolts!==null}/>
     <Unit x={602} y={326} name="副屏 MFD" detail={mfd==='off'?'无电':'已供电'} on={mfd!=='off'}/>
-    <text x="602" y="75" fontSize="22" fill="#c1d0dd" textAnchor="middle">{panel.rpm} RPM</text>
+    <text x="602" y="75" fontSize="22" fill="#c1d0dd" textAnchor="middle">{speed===null?'—':Math.round(speed/10)*10} RPM</text>
   </svg>
 }

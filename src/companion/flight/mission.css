@@ -1,0 +1,22 @@
+.fl-mission-route { container-type:inline-size }
+.fl-mission-view { display:block; width:100%; height:auto; border-radius:14px 14px 0 0 }
+.fl-mission-route .fl-pick { margin:0; gap:0; padding:0; border-radius:0 0 10px 10px }
+.fl-mission-route .fl-pick button { position:relative; padding:0; border-radius:0 0 8px 8px }
+/* 触控区向上延伸到图中对应的航程节点。 */
+.fl-mission-route button::before { content:""; position:absolute; inset:auto 0 100%; height:max(44px,14cqw) }
+.fl-mission-route button:last-child::before { height:31cqw }
+.fl-mission-route .fl-pick button[aria-pressed=true] { color:var(--gold); background:#ffc16b15; box-shadow:inset 0 2px }
+.fl-mission-query,.fl-mission-answers { display:flex; gap:8px; margin:12px 0 }
+.fl-mission-query { align-items:center }
+.fl-mission-query p { flex:1; padding-left:3px }
+.fl-mission-query span { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
+.fl-mission-query button { color:var(--muted); gap:5px; padding:0 4px }
+.fl-mission-query button:first-of-type { color:var(--gold) }
+.fl-mission-answers button { flex:1; color:var(--mint); border:1px solid currentColor; padding:0 4px }
+.fl-mission button:hover { background:var(--line) }
+.fl-mission [role=status] { color:var(--muted); padding:0 3px }
+@media(max-width:440px) {
+  .fl-mission-query { gap:3px }
+  .fl-mission-query button { font-size:15px }
+  .fl-mission-query button svg { display:none }
+}

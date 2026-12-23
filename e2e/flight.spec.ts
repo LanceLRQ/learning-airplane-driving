@@ -162,6 +162,7 @@ for (const [from,title,firstMark,secondMark] of [
   await button(page,'已暂停，去复盘').click()
   await button(page,'本段已核对').click()
   const before=await page.evaluate(()=>Object.entries(localStorage))
+  if (from==='climb') await expect(link(page,title)).toHaveAccessibleDescription('选练')
   await link(page,title).click()
   await expect(page.getByRole('heading',{name:title,level:1})).toBeVisible()
   await button(page,'查看操作详解').click()

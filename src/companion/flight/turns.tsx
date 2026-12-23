@@ -62,7 +62,8 @@ export function TurnPractice() {
     </svg>
     <p>{question}</p>
     <div className="fl-turns-answers" role="group" aria-label="看图判断">
-      {choices.map((choice,i)=><button key={i} onClick={()=>choose(choice)}>{choice}</button>)}
+      {/* 改平后原位切到再练，键盘焦点跟着最后一个选项。 */}
+      {choices.map((choice,i)=><button key={choices.length-i} onClick={()=>choose(choice)}>{choice}</button>)}
     </div>
     <p role="status">{state.feedback}</p>
   </div>

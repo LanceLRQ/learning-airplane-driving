@@ -57,3 +57,27 @@ test('拒绝读取或拒绝保存时提醒新进度仅本次有效',()=>{
   vi.stubGlobal('localStorage',{getItem:()=>null,setItem:denied})
   expect(saveFlight('taxi',review,start)).toContain('仅本次有效')
 })
+
+test('综合飞行可留多个分段标记，修改其他标记也能触发旧页保护',()=>{
+  const marks:FlightProgress={...review,issue:'takeoff',others:['taxi','setup']}
+  expect(saveFlight('mission',marks,start)).toBe('')
+  expect(readFlight('mission').progress).toEqual(marks)
+  const latest={...marks,others:['briefing']}
+  expect(saveFlight('mission',latest,marks)).toBe('')
+  expect(saveFlight('mission',start,marks)).toContain('其他页面')
+  expect(readFlight('mission').progress).toEqual(latest)
+  expect(readFlight('taxi').progress).toEqual(start)
+})
+
+test('多段标记只属于综合飞行，非法、重复和跨课标识不能冒充已核对',()=>{
+  const missionKey=key.replace(':taxi:',':mission:')
+  const done:FlightProgress={...start,mode:'done',issue:'taxi',others:['takeoff']}
+  storage.set(key,JSON.stringify(done))
+  expect(readFlight('taxi').warning).toContain('损坏')
+  for (const others of ['setup',null,[false],[''],['taxi'],['setup','setup'],['not valid']]) {
+    storage.set(missionKey,JSON.stringify({...done,others}))
+    expect(readFlight('mission')).toEqual({progress:start,warning:expect.stringContaining('损坏')})
+  }
+  storage.set(missionKey,JSON.stringify({...done,issue:''}))
+  expect(readFlight('mission').warning).toContain('损坏')
+})

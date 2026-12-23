@@ -4,13 +4,16 @@ import {
   Maximize2, Plane, Play, RotateCcw, Scan, Trophy, X
 } from 'lucide-react'
 import { courseInfo, courseStatus, lessons, lessonTitles, recommended, type Course } from './courses'
+import { measure, type StudyBook } from './studyBook'
 import type { Progress } from './progress'
 import { timeLabel } from './timeLabel'
 import './academy.css'
 import './basics.css'
 
 type Props = {
-  page:'home'|'courses'|'hangar'|'basics'
+  page:'home'|'courses'|'hangar'|'basics'|'path'
+  book:StudyBook
+  setBook:(book:StudyBook)=>void
   hash:string
   data:Progress
   warning:string
@@ -59,7 +62,7 @@ function Home({data,launch}:Props) {
     </div>
     <div className="ac-wrap ac-path">
       <div className="ac-heading">
-        <h2>学习路线</h2>
+        <h2><a className="path-entry" href="#/path" aria-label="查看完整学习路线">学习路线<ChevronRight/></a></h2>
         <CourseProgress completed={data.completed}/>
         <a className="ac-more" href="#/courses">全部课程<ArrowRight/></a>
       </div>
@@ -143,16 +146,17 @@ const fleet = [
 const Showroom=lazy(()=>import('./Showroom'))
 
 const Basics=lazy(()=>import('./AcademyLessons'))
+const LearningPath=lazy(()=>import('./LearningPath'))
 
-class AcademyBoundary extends Component<{children:ReactNode;lessons?:boolean}> {
+class AcademyBoundary extends Component<{children:ReactNode;section?:string}> {
   state={ failed:false }
   static getDerivedStateFromError() { return {failed:true} }
   render() {
     if (!this.state.failed) return this.props.children
     return <div className="placeholder" role="alert">
-      <h2>{this.props.lessons?'航空基础加载失败':'整机加载失败'}</h2>
-      <p>{this.props.lessons?'请检查网络后重新加载。':'请检查网络和浏览器的图形加速设置。'}</p>
-      <div className="inline">{this.props.lessons?<a href="#/courses">返回课程中心</a>:<a href="#/hangar/c172">返回机库</a>}
+      <h2>{this.props.section ?? '整机'}加载失败</h2>
+      <p>{this.props.section?'请检查网络后重新加载。':'请检查网络和浏览器的图形加速设置。'}</p>
+      <div className="inline">{this.props.section?<a href="#/courses">返回课程中心</a>:<a href="#/hangar/c172">返回机库</a>}
         <button className="primary" onClick={()=>location.reload()}>重新加载</button></div>
     </div>
   }
@@ -206,7 +210,8 @@ function PopUp({name,icon,children}:{name:string;icon:ReactNode;children:ReactNo
     <button aria-label={name} title={name} onClick={()=>ref.current?.showModal()}>
       {icon}{name==='学习记录' && name}
     </button>
-    <dialog className="ac-popup" ref={ref} aria-label={name}>
+    <dialog className="ac-popup" ref={ref} aria-label={name}
+      onClick={e=>{if (e.target instanceof Element && e.target.closest('a')) ref.current?.close()}}>
       <div className="ac-heading">
         <h2>{name}</h2><button aria-label="关闭" onClick={()=>ref.current?.close()}><X/></button>
       </div>
@@ -215,7 +220,8 @@ function PopUp({name,icon,children}:{name:string;icon:ReactNode;children:ReactNo
   </>
 }
 
-function Logbook({data,warning}:Props) {
+function Logbook({data,warning,book}:Props) {
+  const stats=measure(book)
   return <>
     <p>Cessna 172 Skyhawk · G1000</p>
     <dl className="ac-specs">
@@ -223,6 +229,11 @@ function Logbook({data,warning}:Props) {
       <div><dt>独立考核</dt><dd>{data.total} <span>次</span></dd></div>
       <div><dt>考核通过</dt><dd>{data.passed} <span>次</span></dd></div>
     </dl>
+    <div className="ac-book-summary">
+      <h3>航空基础</h3>
+      <p>最近答对 {stats.correct} / {stats.total} 题 · 待复习 {stats.wrong} 题</p>
+      <a className="ac-more" href="#/path">查看学习路线和答题记录<ArrowRight/></a>
+    </div>
     <h3>最近考核</h3>
     {data.attempts.length===0 && <p>还没有交卷记录。交卷后可在这里回看最近十次的结果和错项。</p>}
     {data.attempts.map((item,i)=><div key={i} className="ac-test">
@@ -236,7 +247,8 @@ function Logbook({data,warning}:Props) {
 }
 
 export default function Academy(props:Props) {
-  const {page,warning} = props
+  const {page,warning,book} = props
+  const notice = warning===book.warning ? warning : [warning,book.warning].filter(Boolean).join(' ')
   return <div className="academy">
     <div className="ac-bar" role="banner">
       <div className="ac-wrap">
@@ -245,13 +257,16 @@ export default function Academy(props:Props) {
           <a href="#/" aria-current={page==='home' ? 'page' : undefined}>学习首页</a>
           <a href="#/courses" aria-current={page==='courses' ? 'page' : undefined}>课程中心</a>
           <a href="#/basics" aria-current={page==='basics' ? 'page' : undefined}>航空基础</a>
+          <a href="#/path" aria-current={page==='path' ? 'page' : undefined}>学习路线</a>
           <a href="#/hangar" aria-current={page==='hangar' ? 'page' : undefined}>飞机机库</a>
         </nav>
         <div className="ac-tools" key={page}>
-          <PopUp name="学习记录" icon={<History/>}><Logbook {...props}/></PopUp>
+          <PopUp name="学习记录" icon={<History/>}><Logbook {...props} warning={notice}/></PopUp>
           <PopUp name="入门指南" icon={<CircleHelp/>}>
             <h3>第一次坐进驾驶舱</h3>
             <p>点「开始学习」，跟随教练从断电的左座开始。找不到目标时，点「需要帮助」逐步查看提示。</p>
+            <h3>先学原理</h3>
+            <p>从「学习路线」选择基础课，每节都有随堂练习。在路线页可以复练错题，也可以直接进入座舱。</p>
             <h3>在座舱里看和操作</h3>
             <p>按住鼠标右键拖动来转头，用滚轮靠近仪表，按 Home 回正。左键点开关，上下拖动旋钮和手柄。</p>
             <h3>保存进度</h3>
@@ -261,12 +276,17 @@ export default function Academy(props:Props) {
         </div>
       </div>
     </div>
-    {warning && <div className="ac-warning" role="status">{warning}</div>}
+    {notice && <div className="ac-warning" role="status">{notice}</div>}
     <main className="ac-content">
       {page==='home' ? <Home {...props}/> : page==='courses' ? <CourseCenter {...props}/> : page==='basics' ?
-        <AcademyBoundary lessons>
+        <AcademyBoundary key={page} section="航空基础">
           <Suspense fallback={<div className="placeholder" role="status">正在打开航空基础</div>}>
-            <Basics hash={props.hash}/>
+            <Basics hash={props.hash} book={props.book}/>
+          </Suspense>
+        </AcademyBoundary> : page==='path' ?
+        <AcademyBoundary key={page} section="学习路线">
+          <Suspense fallback={<div className="placeholder" role="status">正在打开学习路线</div>}>
+            <LearningPath key={props.hash} {...props}/>
           </Suspense>
         </AcademyBoundary> : <Hangar {...props}/>}
     </main>

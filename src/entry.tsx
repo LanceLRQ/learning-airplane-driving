@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { chapters } from './basics'
+import { readBook, routePractice } from './studyBook'
 import { courseStatus, type Course } from './courses'
 import { readProgress } from './progress'
 import './screen.css'
@@ -8,7 +9,7 @@ import Academy from './Academy'
 
 const Cockpit = lazy(()=>import('./main'))
 const titles = {
-  home:'学习首页 · 左座课堂',basics:'航空基础 · 左座课堂',courses:'课程中心 · 左座课堂',
+  path:'学习路线 · 左座课堂',home:'学习首页 · 左座课堂',basics:'航空基础 · 左座课堂',courses:'课程中心 · 左座课堂',
   hangar:'飞机机库 · 左座课堂',cockpit:'左座课堂 · Cessna 172 G1000'
 }
 
@@ -29,6 +30,7 @@ class CockpitBoundary extends Component<{children:ReactNode}> {
 }
 
 function pageFor(hash:string) {
+  if (hash==='#/path' || routePractice(hash)) return 'path'
   if (hash==='#/basics' || chapters.some(topic=>hash==='#/basics/'+topic)) return 'basics'
   if (hash==='#/cockpit') return 'cockpit'
   if (/^#\/courses(?:\/(?:[1-5]|exam))?$/.test(hash)) return 'courses'
@@ -38,6 +40,7 @@ function pageFor(hash:string) {
 
 function Entry() {
   const [storage,setStorage] = useState(readProgress)
+  const [book,setBook] = useState(readBook)
   const [{hash,index},setRoute] = useState({hash:location.hash,index:history.state?.index ?? 0})
   const [mode,setMode] = useState<Course|'free'>('free')
   const leave = useRef('')
@@ -59,10 +62,11 @@ function Entry() {
     window.addEventListener('hashchange',change)
     return ()=>window.removeEventListener('hashchange',change)
   },[index,page])
+  const topic=page==='basics' || page==='path'?hash:''
   useLayoutEffect(()=>{
-    document.title = titles[page]
-    window.scrollTo(0,page==='basics'?0:scroll.current[page] ?? 0)
-  },[page,page==='basics'?hash:''])
+    document.title=routePractice(hash)?'知识练习 · 左座课堂':titles[page]
+    window.scrollTo(0,topic?0:scroll.current[page] ?? 0)
+  },[page,topic])
 
   function launch(choice:Course|'free') {
     if (choice!=='free' && courseStatus(storage.data,choice)==='locked') return
@@ -70,7 +74,7 @@ function Entry() {
     location.hash = '/cockpit'
   }
 
-  if (page!=='cockpit') return <Academy page={page} hash={hash} {...storage} launch={launch}/>
+  if (page!=='cockpit') return <Academy page={page} hash={hash} {...storage} book={book} setBook={setBook} launch={launch}/>
   return <CockpitBoundary>
     <Suspense fallback={<div className="placeholder" role="status">正在加载座舱</div>}>
       <Cockpit storage={storage} setStorage={setStorage} mode={mode} leave={leave}/>

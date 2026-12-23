@@ -1,5 +1,6 @@
-import { ArrowRight, ArrowUpRight, ChevronRight } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, ChevronRight, ListChecks } from 'lucide-react'
 import { chapters, basics, type Chapter } from './basics'
+import { measure, type StudyBook } from './studyBook'
 import { Handling, Structure } from './FlightLab'
 import { Aerodynamics } from './Aerodynamics'
 import { Instruments, Engines, Power, Units } from './Labs'
@@ -10,9 +11,10 @@ const demos={structure:Structure,forces:Aerodynamics,controls:Handling,instrumen
 
 const number=(topic:Chapter)=>String(chapters.indexOf(topic)+1).padStart(2,'0')
 
-export default function Basics({hash}:{hash:string}) {
+export default function Basics({hash,book}:{hash:string;book:StudyBook}) {
   const topic=chapters.find(c=>hash==='#/basics/'+c) ?? 'structure'
   const data=basics[topic]
+  const result=measure(book,topic)
   const next=chapters[chapters.indexOf(topic)+1]
   const Demo=demos[topic]
   return <div className="basics">
@@ -29,7 +31,9 @@ export default function Basics({hash}:{hash:string}) {
     </div>
     <div className="basic-lesson" key={topic}>
       <div className="basic-title">
-        <h1>{data.title}</h1><p>{data.intro}</p>
+        <div><h1>{data.title}</h1><p>{data.intro}</p></div>
+        <a className="ac-outline" href={'#/quiz/'+topic}><ListChecks/>随堂练习
+          <span>{result.answered?'已答对 '+result.correct+' / '+result.total:result.total+' 题'}</span></a>
       </div>
       <div className={'lab lab-'+topic}>
         <Demo/>

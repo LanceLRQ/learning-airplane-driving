@@ -11,7 +11,7 @@ export type Progress = {
 
 const key = 'learning-airplane-driving:c172-g1000:v1'
 const controls = Object.keys(initial) as Control[]
-const unavailable = '本机存储不可用，进度仅本次有效。'
+export const storageUnavailable = '本机存储不可用，进度仅本次有效。'
 const damaged = '本机记录损坏，已保留原记录，新进度仅本次有效。'
 
 export function emptyProgress():Progress {
@@ -97,7 +97,7 @@ export function readProgress():{data:Progress; warning:string} {
     const data:unknown = JSON.parse(raw)
     if (validProgress(data)) return {data,warning:''}
   } catch {
-    if (raw===undefined) return {data:emptyProgress(),warning:unavailable}
+    if (raw===undefined) return {data:emptyProgress(),warning:storageUnavailable}
   }
   return {data:emptyProgress(),warning:damaged}
 }

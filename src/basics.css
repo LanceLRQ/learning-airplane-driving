@@ -26,7 +26,9 @@
   display: grid; gap: var(--space); row-gap: clamp(16px,2.6vh,28px); align-items: start;
   align-content: start; grid-template-columns: minmax(0,1fr) clamp(310px,26vw,455px);
 }
-.basic-title { grid-column: 1/-1 }
+.basic-title { grid-column: 1/-1; display: flex; align-items: center; justify-content: space-between; gap: 16px }
+.basic-title .ac-outline { flex: none; border-color: #ffffff38; min-height: 42px; padding-inline: 1.1em; font-size: 1em }
+.basic-title .ac-outline span { font-weight: 400; color: var(--muted); font-size: .93em }
 .basic-title h1 { font-size: clamp(26px,2.08vw,42px); font-weight: 600; line-height: 1.22 }
 .basic-title p { color: #c5cfda; margin-top: 8px }
 .lesson-copy { display: grid; gap: clamp(12px,1.8vh,24px); line-height: 1.66 }
@@ -111,7 +113,6 @@
   .basics { width: 95%; --space: 16px }
   .basic-index nav a { padding-inline: .55em; gap: .6em }
   .basic-lesson { grid-template-columns: minmax(0,1fr) 290px }
-  .ac-bar nav { gap: 2.65vw }
 }
 @media(max-width:1060px) {
   .basics { display: block; width: 92% }
@@ -124,7 +125,6 @@
   .basic-lesson { grid-template-columns: minmax(0,1fr) }
   .lesson-copy { gap: 18px; padding-bottom: 10px }
   .lab .showroom-view { height: clamp(240px,61vw,420px) }
-  .ac-bar nav { gap: 14px }
 }
 @media(max-width:660px) {
   .showroom-head { display: grid; grid-template-columns: 1fr auto auto; gap: 10px }
@@ -132,6 +132,7 @@
   .showroom-head .ac-action { padding-inline: 10px }
   .basics { padding-block: 17px }
   .basic-index { padding-bottom: 12px }
+  .basic-title { flex-direction: column; align-items: flex-start; gap: 12px }
   .basic-title h1 { font-size: 24px }
   .part-info .row { flex-wrap: wrap }
   .control-lesson { grid-template-columns: 1fr; gap: 8px }
@@ -140,7 +141,6 @@
   .unit-entry { font-size: 1em; gap: 5px }
   .unit-entry label { gap: 5px; width: 45% }
   .lab-bottom { flex-wrap: wrap }
-  .ac-bar nav { gap: 6px; font-size: clamp(13px,3.85vw,15px) }
   .lab .showroom-views button { min-height: 36px }
 }
 @media(max-width:380px) {

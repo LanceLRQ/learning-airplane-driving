@@ -20,6 +20,17 @@ test('图鉴与座舱共用 34 组和 60 个细项，图号、名称、铭牌和
   expect(searchAtlas('不存在的设备')).toEqual([])
 })
 
+test('脚蹬与脚刹能在同一张图按位置区分，驻车手柄在脚蹬上方',()=>{
+  expect(searchAtlas('方向舵脚蹬')[0].spot).toBe('heel')
+  expect(searchAtlas('左侧脚刹')[0].spot).toBe('toe')
+  expect(searchAtlas('右侧脚刹')[0].spot).toBe('rightToe')
+  const {heel,toe,rightToe,brake}=figures
+  expect([heel,toe,rightToe].every(s=>s.file===brake.file)).toBe(true)
+  expect(toe.box[0]).toBeLessThan(rightToe.box[0])
+  expect(toe.box[1]).toBeLessThan(heel.box[1])
+  expect(brake.box[1]).toBeLessThan(toe.box[1])
+})
+
 test('红色手柄、电瓶和油压优先列出需要区分的两项，图和读数对应',()=>{
   for (const query of ['红色那个','红把手','红色手柄','红钮']) {
     const [mix,valve]=searchAtlas(query)

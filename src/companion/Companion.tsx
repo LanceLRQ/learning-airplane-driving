@@ -143,9 +143,10 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
         <NextPractice session={session}/>
         <div className="actions">
           {next>=0 && <button className="plain" onClick={()=>show('restart')}><RotateCcw/>重新开始</button>}
-          <button className="primary" onClick={()=>next>=0?change({type:'jump',index:next}):change({type:'reset'})}>
+          <button className={next>=0?'primary':'plain'} onClick={()=>next>=0?change({type:'jump',index:next}):change({type:'reset'})}>
             {next>=0?'继续核对':'再练一轮'}<ArrowRight/>
           </button>
+          {count===marks.length && <a className="primary" href="#flight/taxi">继续地面滑行<ArrowRight/></a>}
         </div>
       </section> : <>
         <section className="lesson" aria-label="本段概览">

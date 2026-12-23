@@ -11,6 +11,12 @@
 - [冷舱启动](COMPANION.md)保留原网址、原段落链接与五段记录。每项新任务分别保存阶段、疑问和夜读设置。任务记录仅在当前浏览器和站点生效，无法保存会提示。自查不会增加考核成绩或代替游戏验证。
 - 在有网络时打开伴学工具，看到「本任务可离线阅读」后可断网重开当前任务。离线范围包含伴学、任务和专题。学院首页与三维座舱需要联网。任务分享只携带地址和任务标识，回环地址不提供扫码。
 
+## 地面滑行
+
+冷舱五段都已核对时选「继续地面滑行」，也能直接进入 `/companion/#flight/taxi`。简报的俯视图用虚构场地，先练习判断机头偏向哪边、何时回中、何时停住。展开操作详解，在局部特写与周围位置间切换，区分脚蹬、脚尖刹车和停车刹车。图只标位置。停稳或暂停游戏后按实际现象回看。原来的[滑行标志专题](COMPANION.md)仍保留在 `#taxi`。
+
+转向及制动参考 [C172S NAV III GFC 700 手册](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf)第 4、7 节和 [FAA 飞行手册第 2 章](https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/03_afh_ch2.pdf#page=19)。等待位置按[美式场地标线示例](https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap2_section_3.html)辨认。图解不能提供滑行路线或通行许可。
+
 ## 只读观测接口
 
 默认使用 `independentSource`。网页不安装连接器，不向 MSFS 发请求。任务中心接收可选的 `FlightSource`，订阅返回退订函数，页面退出时释放订阅。当前入口不传入外部来源。收到空值时显示「独立伴学」。有值只显示构建标识，不保存观测，不切换阶段、不评分、不向飞机写入。

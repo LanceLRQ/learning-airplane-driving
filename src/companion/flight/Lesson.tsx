@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronDown, ChevronUp, CircleHelp, ListOrdered, Monitor, RotateCcw } from 'lucide-react'
+import { Inspection } from '../Figure'
 import type { FlightLesson } from './course'
 import type { FlightProgress } from './progress'
 
@@ -28,6 +29,7 @@ function Steps({lesson}:{lesson:FlightLesson}) {
       {lesson.steps.map(step=><li key={step.title}>
         <h3>{step.title}</h3>
         <p>{step.action}</p>
+        {open && step.spot && <div className="fl-position"><Inspection spot={step.spot}/></div>}
         <dl><dt>位置</dt><dd>{step.where}</dd><dt>原理</dt><dd>{step.why}</dd><dt>反馈</dt><dd>{step.check}</dd></dl>
       </li>)}
     </ol>

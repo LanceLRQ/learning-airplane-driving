@@ -9,6 +9,12 @@ export function freshSession():Session {
   return {index:0,view:0,marks:segments.map(()=>({state:'todo'})),screen:'guide',night:false}
 }
 
+export function pendingIndex({marks}:Session) {
+  const issue=marks.findIndex(mark=>mark.issueId)
+  const later=marks.findIndex(mark=>mark.state==='later')
+  return issue>=0?issue:later>=0?later:marks.findIndex(mark=>mark.state==='todo')
+}
+
 export function changeSession(session:Session, action:Action):Session {
   const {index,screen,night}=session
   switch (action.type) {

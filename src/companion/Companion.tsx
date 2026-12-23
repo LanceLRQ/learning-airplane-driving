@@ -3,9 +3,9 @@ import {
   ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleHelp,
   Eye, Image as ImageIcon, Info, List, ListOrdered, Maximize2, Monitor, Moon, RotateCcw, Search, Sun, X
 } from 'lucide-react'
-import { lessonTitles } from '../courses'
-import { segments, reviewLesson, type Instruction, type Issue, type Spot } from './course'
-import { changeSession, saveSession, type Action, type Session } from './session'
+import NextPractice from '../NextPractice'
+import { segments, type Instruction, type Issue, type Spot } from './course'
+import { changeSession, pendingIndex, saveSession, type Action, type Session } from './session'
 import Figure, { Inspection } from './Figure'
 import { spotName } from './figures'
 import Tools from './Tools'
@@ -41,10 +41,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
   const summary=screen==='summary', reviewing=screen==='review'
   const segment=segments[index], spot=segment.views[view]
   const count=marks.filter(m=>m.state==='done').length
-  const issueIndex=marks.findIndex(m=>m.issueId)
-  const later=marks.findIndex(m=>m.state==='later')
-  const next=issueIndex>=0?issueIndex:later>=0?later:marks.findIndex(m=>m.state==='todo')
-  const lesson=next<0?undefined:reviewLesson(segments[next],marks[next].issueId)
+  const next=pendingIndex(session)
   const narration=summary?'':segment.name+'。'+segment.steps.map((step,i)=>
     '第 '+(i+1)+' 步，'+step.title+'。'+step.action).join('')+'本段反馈。'+segment.observe
 
@@ -128,12 +125,9 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
       {summary ? <section className="recap">
         <div className="kicker">本轮小结 · 个人自查</div>
         <h1>已核对 {count} / 5 段</h1>
-        <p>{next<0?'下次试试收起步骤，自己说出每一段的判断依据。':
-          marks[next].issueId==='variant'?'先回选机页核对默认 172 Skyhawk (G1000)，再对照座舱。':
-          '优先回看「'+segments[next].name+'」。'} 伴学未读取游戏，不计入课堂考核。</p>
+        <p>伴学未读取游戏，不计入课堂考核。</p>
         {list}
-        {lesson && <a className="course-link" href={'/#/courses/'+lesson}>
-          回学院 · 第 {lesson} 课　{lessonTitles[lesson]}<ChevronRight/></a>}
+        <NextPractice session={session}/>
         <div className="actions">
           {next>=0 && <button className="plain" onClick={()=>show('restart')}><RotateCcw/>重新开始</button>}
           <button className="primary" onClick={()=>next>=0?change({type:'jump',index:next}):change({type:'reset'})}>

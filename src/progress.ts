@@ -1,6 +1,6 @@
 import type { Checks } from './assessment'
 import type { Lesson } from './lessons'
-import { constrain, initial, readings, supplied, type Control, type Panel } from './panel'
+import { constrain, initial, readings, supplied, type Control, type Panel } from './panelState'
 
 export type Checkpoint = {p:Panel; checks:Checks}
 export type Attempt = {date:number; passed:boolean; duration:number; mistakes:string[]}

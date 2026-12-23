@@ -11,7 +11,8 @@ import './handbook.css'
 export default function Handbook() {
   const [hash,setHash]=useState(location.hash)
   const engine=hash==='#systems/engine'
-  const topic=topics.find(item=>item.hash===(engine?'#systems':hash))
+  const red=hash==='#atlas/red'
+  const topic=topics.find(item=>item.hash===(engine?'#systems':red?'#atlas':hash))
   const panel=useRef<HTMLDialogElement>(null)
   const fromGuide=useRef(false)
   useLayoutEffect(()=>{
@@ -59,7 +60,7 @@ export default function Handbook() {
           <a href="/#/courses"><BookOpen/>课程中心</a>
         </div>
       </div>
-      {topic.hash==='#atlas' ? <ControlAtlas/> : <div key={hash} className="topic-page">
+      {topic.hash==='#atlas' ? <ControlAtlas key={hash} initialQuery={red?'红色那个':''}/> : <div key={hash} className="topic-page">
         {topic.hash==='#g1000' && <ReadG1000/>}
         {topic.hash==='#systems' && <SystemLab initial={engine?'engine':'power'}/>}
         {topic.hash==='#taxi' && <TaxiLesson/>}

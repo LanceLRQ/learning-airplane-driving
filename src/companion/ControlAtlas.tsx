@@ -3,8 +3,8 @@ import { ArrowLeft, Box, ChevronRight, Search, X } from 'lucide-react'
 import { searchAtlas, type AtlasEntry } from './atlas'
 import Figure, { Inspection } from './Figure'
 
-export default function ControlAtlas() {
-  const [query,setQuery]=useState('')
+export default function ControlAtlas({initialQuery=''}:{initialQuery?:string}) {
+  const [query,setQuery]=useState(initialQuery)
   const [picked,setPicked]=useState<AtlasEntry>()
   const search=useRef<HTMLInputElement>(null)
   const detail=useRef<HTMLElement>(null)

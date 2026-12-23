@@ -6,6 +6,7 @@ import type { Progress } from './progress'
 import { questions } from './questions'
 import { clearBook, measure, routePractice, type StudyBook } from './studyBook'
 import { Quiz } from './Quiz'
+import NextPractice from './NextPractice'
 import './learningPath.css'
 
 type Props={hash:string;data:Progress;book:StudyBook;setBook:(book:StudyBook)=>void}
@@ -79,18 +80,12 @@ export default function LearningPath({hash,data,book,setBook}:Props) {
   const current=recommended(data)
   const topics=chapters.map(c=>({c,...measure(book,c)}))
   const remaining=topics.filter(topic=>topic.correct<topic.total)
-  const next=remaining[0]?.c
-  const {wrong}=measure(book)
-  const suggested=wrong?'#/quiz/mistakes':next?'#/basics/'+next:'#/courses/'+current
-  const label=wrong?'复习 '+wrong+' 道错题':next?'学习'+basics[next].title:
-    current==='exam'?'进入独立考核':data.completed?'继续带练 · 第 '+current+' 课':'开始座舱带练'
   return <div className="learning-page">
     <div className="route-hero">
       <img src="/academy/night-close.webp" alt=""/>
       <div className="ac-wrap">
         <h1>学习路线</h1>
-        <p>认识飞机，练习冷舱启动，再独立判读仪表。</p>
-        <a className="ac-action" href={suggested} aria-label={'下一步，'+label}>{label}<ArrowRight/></a>
+        <NextPractice data={data} book={book}/>
       </div>
     </div>
     <div className="ac-wrap route-columns">

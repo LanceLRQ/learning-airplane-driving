@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, Check, CircleCheck, CircleX, RotateCcw } from 'lucide-react'
 import { basics, chapters } from './basics'
 import { deckFor, recordChoice, type Practice, type StudyBook } from './studyBook'
+import VariantPractice from './VariantPractice'
 
 type Props={scope:Practice;book:StudyBook;setBook:(book:StudyBook)=>void}
 
@@ -69,6 +70,7 @@ export function Quiz({scope,book,setBook}:Props) {
             picks[n]===q.answer?'book-ok':'book-retry':n===i?'quiz-current':''}/>)}
         </div>
         <h1 ref={heading} tabIndex={-1} id="prompt">{current.q.prompt}</h1>
+        {scope==='mistakes' && !answered && <VariantPractice key={current.q.id} original={current.q}/>}
         <form onSubmit={e=>{e.preventDefault();submit()}}>
           <div role="radiogroup" aria-labelledby="prompt" className="answers">
             {current.order.map((value,k)=>{

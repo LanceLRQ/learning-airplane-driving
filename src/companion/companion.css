@@ -211,6 +211,11 @@ body:has(dialog[open]) { overflow:hidden }
 .review-list svg { width:17px }
 .recap .actions { margin-top:20px }
 .recap .primary { flex:1 }
+.recap .next-practice { margin-top:18px }
+.recap .next-practice p { color:var(--muted); font-size:15px }
+.recap .next-practice>div { display:flex; gap:0 12px; flex-wrap:wrap; align-items:center; justify-content:space-between }
+.recap .next-practice button { padding:0; color:var(--muted); font-size:15px }
+.recap .next-practice button:hover { color:var(--text) }
 .course-link { color:var(--gold); padding:0 }
 @media(min-width:800px) and (max-height:915px) {
   .context { margin:16px 0 13px }

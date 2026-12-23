@@ -1,4 +1,4 @@
-import { readings, type Panel } from './panel'
+import { readings, type Panel } from './panelState'
 
 function Unit({x,y,name,detail,on}:{x:number;y:number;name:string;detail:string;on:boolean}) {
   return <g transform={'translate('+x+' '+y+')'} textAnchor="middle">

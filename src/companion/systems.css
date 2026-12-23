@@ -1,0 +1,77 @@
+.sys-tabs { display:flex; gap:8px; margin-bottom:clamp(18px,4svh,48px) }
+.sys-tabs button,.sys-options button {
+  background:var(--surface); padding:0 18px; border:1px solid var(--line); color:var(--muted); font-weight:560;
+}
+.sys-layout {
+  display:grid; grid-template-columns:minmax(0,1.2fr) minmax(320px,1fr); align-items:center;
+  gap:clamp(24px,5vw,70px); outline:none; scroll-margin-top:12px;
+}
+.sys-figure svg {
+  display:block; width:100%; height:auto; background:var(--surface); text-anchor:middle;
+  fill:var(--text); stroke-width:1.6; font-size:21px; font-weight:560; border-radius:12px;
+}
+.sys-figure rect { fill:var(--bg); stroke:#647487 }
+.sys-figure .live rect { fill:#56dcb813; stroke:var(--mint) }
+.sys-figure .live text:last-child { fill:var(--mint) }
+.sys-figure .wires { fill:none; stroke:#8393a7; stroke-width:3; stroke-dasharray:6 5 }
+.sys-figure .wires .live { stroke:var(--mint); stroke-dasharray:none }
+.sys-figure .screen rect { fill:#070c14 }
+.sys-figure .screen text { paint-order:stroke; stroke:#070c14; stroke-width:2.4 }
+.sys-figure p { font-size:15px; color:var(--muted); margin-top:12px }
+.sys-task h2 { font-size:clamp(22px,2.1vw,30px); font-weight:620; line-height:1.4; margin:10px 0 }
+.sys-task h3 { font-size:clamp(18px,1.6vw,22px); font-weight:580; margin-top:17px }
+.sys-task p { font-size:clamp(16px,1.32vw,19px); margin-top:12px }
+.sys-task b { margin-right:10px; color:var(--gold) }
+.sys-task .right { color:var(--mint) }
+.sys-options { display:grid; gap:10px; margin-top:16px }
+.sys-options button {
+  min-height:52px; padding:3px 6px; border-color:#546474; font-size:clamp(16px,1.4vw,19px); color:var(--text);
+}
+.sys-tabs button:is(:hover,[aria-pressed=true]) {
+  color:var(--gold); border-color:var(--gold); background:#ffc16b10;
+}
+@media (hover:hover) {
+  .sys-options button:hover { color:var(--gold); border-color:var(--gold); background:#ffc16b10 }
+}
+@media (hover:none) {
+  .sys-options button:hover { color:var(--text) }
+}
+.sys-actions { display:flex; gap:20px; margin-top:10px }
+.sys-actions button { color:var(--muted); padding:0 }
+.sys-actions button:last-child,.sys-actions button:hover { color:var(--gold) }
+@media (max-width:759px),(max-aspect-ratio:4/5) {
+  .system-lab { max-width:560px }
+  .sys-layout { grid-template-columns:1fr; gap:12px }
+  .sys-tabs { margin-bottom:12px }
+  .sys-tabs button { flex:1; padding:0 }
+  .sys-figure p { margin-top:6px; font-size:14px }
+  .sys-task h2 { margin:4px 0; font-size:21px }
+  .sys-task h3,.sys-task p { margin-top:8px }
+  .sys-options { margin-top:10px; gap:6px }
+  .sys-options button { min-height:46px }
+  .sys-actions { margin-top:4px }
+}
+@media (max-height:490px) and (min-width:560px) {
+  .sys-layout { grid-template-columns:1fr 1fr; gap:14px; align-items:start }
+  .sys-figure { position:sticky; top:0 }
+  .sys-figure svg { max-height:66svh }
+  .sys-task h2 { font-size:18px; margin:4px 0 }
+  .sys-task p,.sys-options button { font-size:14px }
+  .sys-options { margin-top:8px; gap:5px }
+  .sys-options button { min-height:44px }
+}
+.sys-review { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:8px }
+.sys-review button { font-size:15px; padding:0 8px; color:var(--muted); border:1px solid var(--line) }
+.sys-review button:is(:hover,[aria-pressed=true],[aria-expanded=true]) { color:var(--gold); border-color:var(--gold) }
+.sys-review p { margin-top:0; width:100%; font-size:15px }
+.sys-circuit { margin:16px auto 0; max-width:780px; scroll-margin-bottom:12px; container-type:inline-size }
+.sys-circuit p { margin-bottom:8px; color:var(--muted) }
+.sys-circuit span { display:none }
+@container (width < 560px) {
+  .sys-circuit span { display:block }
+}
+.sys-circuit>div { overflow-x:auto; border-radius:10px; background:#101922 }
+.sys-circuit svg { display:block; width:100%; min-width:560px; height:auto; stroke-width:1 }
+@media(max-width:380px) {
+  .sys-review button { padding:0 6px; font-size:14px }
+}

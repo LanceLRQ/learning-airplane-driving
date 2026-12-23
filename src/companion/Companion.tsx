@@ -10,6 +10,7 @@ import Figure, { Inspection } from './Figure'
 import { spotName } from './figures'
 import Tools from './Tools'
 import Handbook from './Handbook'
+import { issueTopic } from './topics'
 
 type Sheet = 'menu'|'problems'|'restart'|'about'|{image:Spot}|{step:Instruction}|{issue:Issue}
 const markNames={todo:'未核对',done:'已核对',later:'待回看'}
@@ -87,6 +88,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
   })}</div>
 
   const issue=sheet && typeof sheet==='object' && 'issue' in sheet ? sheet.issue : undefined
+  const topic=issue && issueTopic(issue.id)
   const detail=sheet && typeof sheet==='object' && 'step' in sheet ? sheet.step : undefined
   const zoom=sheet && typeof sheet==='object' && 'image' in sheet ? sheet.image : undefined
   const title=sheet==='menu'?'本轮伴学':sheet==='problems'?'你在游戏里看到了什么？':
@@ -258,8 +260,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
           <Figure spot={issue.spot}/>
           <p>{issue.explain}</p>
           <p className="next">{issue.next}</p>
-          {['cross','oil-location','moved'].includes(issue.id) &&
-            <a className="course-link" href="#g1000">练习读 G1000 发动机仪表<ChevronRight/></a>}
+          {topic && <a className="course-link" href={topic.hash}>{topic.label}<ChevronRight/></a>}
           <button className="note" onClick={()=>change({type:'remember',issueId:issue.id})}>
             {marks[index].issueId===issue.id?'疑问已记录，返回本段':marks[index].issueId?'替换本段疑问':'记到小结'}
           </button>

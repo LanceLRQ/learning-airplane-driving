@@ -2,7 +2,8 @@ import { format } from './catalog'
 import { resolveDevice, type Device } from './guide'
 import { capture } from './assessment'
 import type { Goal } from './lessons'
-import { readings, supplied, type Panel } from './panel'
+import { readings, type Panel } from './panel'
+export { fuelPath } from './fuelPath'
 
 export type Guidance='按需求助'|'提示区域'|'全程指引'
 export type Cue={gesture:'tap'|'hold'|'release'|'up'|'down'|'left'|'right'|'check'|'back';label:string}
@@ -29,17 +30,6 @@ export function cue(goal:Goal,p:Panel):Cue|undefined {
   if (['running','coast','pfd-boot','flow','dual','oil','volts','amps'].includes(step))
     return {gesture:'check',label:'观察变化'}
   return {gesture:'tap',label:'单击切换'}
-}
-
-export function fuelPath(p:Panel) {
-  const c=p.controls
-  const pump=!!(c.FuelPump && c.Bat)
-  const power=c.FuelPump && !c.Bat ? (p.engine==='running'?'发动机运转，电泵无电':'电泵无电') :
-    p.engine==='running' ? (pump?'发动机和电泵':'发动机运转') : pump?'电泵接通':'电泵关闭'
-  return {
-    tank:['LEFT','BOTH','RIGHT'][c.FuelSelector+1],open:!!c.FuelShutoff,
-    pump,power,feed:supplied(c),flow:readings(p).flow
-  }
 }
 
 export function knowledge(d:Device,p:Panel) {

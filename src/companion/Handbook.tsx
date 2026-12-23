@@ -2,26 +2,25 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, BookOpen } from 'lucide-react'
 import ControlAtlas from './ControlAtlas'
 import ReadG1000 from './ReadG1000'
+import SystemLab from './SystemLab'
 import { topics } from './topics'
 import './handbook.css'
 
-function currentTopic() {
-  return topics.find(item=>item.hash===location.hash)
-}
-
 // 保持下层伴学页挂载，查图前的展开状态和阅读位置由浏览器保留。
 export default function Handbook() {
-  const [topic,setTopic]=useState(currentTopic)
+  const [hash,setHash]=useState(location.hash)
+  const engine=hash==='#systems/engine'
+  const topic=topics.find(item=>item.hash===(engine?'#systems':hash))
   const panel=useRef<HTMLDialogElement>(null)
   const fromGuide=useRef(false)
   useLayoutEffect(()=>{
     function change() {
-      fromGuide.current=true
-      setTopic(currentTopic())
+      if (!topic) fromGuide.current=true
+      setHash(location.hash)
     }
     window.addEventListener('hashchange',change)
     return ()=>window.removeEventListener('hashchange',change)
-  },[])
+  },[topic])
   useLayoutEffect(()=>{
     const title=document.title
     const book=panel.current!
@@ -38,7 +37,7 @@ export default function Handbook() {
   function close() {
     if (fromGuide.current) return history.back()
     history.replaceState(null,'',location.pathname)
-    setTopic(undefined)
+    setHash('')
   }
 
   return <dialog ref={panel} className="handbook" aria-label={topic?.title} onCancel={e=>{e.preventDefault();close()}}>
@@ -53,13 +52,15 @@ export default function Handbook() {
                 e.preventDefault()
                 // 专题间切换只占用一个历史位置，后退仍可直接回到原步骤。
                 history.replaceState(null,'',item.hash)
-                setTopic(item)
+                setHash(item.hash)
               }}><item.icon/>{item.title}</a>)}
           </nav>
           <a href="/#/courses"><BookOpen/>课程中心</a>
         </div>
       </div>
-      {topic.hash==='#atlas' ? <ControlAtlas/> : <div key={topic.hash} className="topic-page"><ReadG1000/></div>}
+      {topic.hash==='#atlas' ? <ControlAtlas/> : <div key={hash} className="topic-page">
+        {topic.hash==='#g1000' ? <ReadG1000/> : <SystemLab initial={engine?'engine':'power'}/>}
+      </div>}
     </>}
   </dialog>
 }

@@ -108,7 +108,10 @@
   .atlas-suggest button { padding-inline:12px }
   .atlas-locate { gap:5px; font-size:15px }
 }
-@media(max-height:490px) {
+@media(max-width:520px) {
+  .book-bar nav svg { display:none }
+}
+@media(max-height:490px) and (min-width:560px) {
   .book-bar>div { grid-template-columns:auto 1fr auto; height:48px }
   .book-bar nav { grid-area:auto; justify-content:center }
   .book-bar nav a { flex:0 1 auto; padding:0 8px }

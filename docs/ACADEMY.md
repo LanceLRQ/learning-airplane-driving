@@ -27,3 +27,19 @@
 3. **航向与高度**。试调青色的 HDG 航向游标和 ALT 预选高度。罗盘正上方的当前航向、高度带中间的指示高度在定格图中保持不变。练习不模拟自动驾驶跟随或实际飞行。[Garmin 高度带](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=71)和[航向指示](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=81)
 
 仪表参考 Garmin《G1000 NXi Pilot’s Guide for the Cessna NAV III》190-02177-03 Rev. A，适用于该手册标注的 2501.11 及后续系统软件。图示简化了其他信息，未按画面位置给具体游戏版本评分。
+
+## 系统实验
+
+用一处变化检验自己的判断。先看初始条件，预测仪表会怎样变，再核对图中的路径，选出可能的解释和下一条需要的证据。答完切换「变化前」和「变化后」对照，也可以重试或换题。双屏题还可展开「查看供电路径图」，对照电压和电流。实验只在当前页面运行，离开即重置，不会操作游戏或网页座舱。
+
+### 双屏供电
+
+打开 `/companion/#systems`。主飞行显示器 PFD 有来自必要母线的供电路径。多功能显示器 MFD 使用第二路航电供电。看到左屏亮，不能由此判断右屏是否已经获得电力、完成自检或能显示有效数据。实验只画出本题相关的路径，省略其他支路和具体故障。
+
+依据 [Cessna 172S NAV III 第 7 节，图 7-7 的第 2 张](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=263)和[备用电池开关说明](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=266)。
+
+### 供油与点火
+
+打开 `/companion/#systems/engine`。起动机带转时就会有转速，预注后的短暂点火也可能让读数升高。松开钥匙后，继续查看转速能否维持，并结合燃油流量和控件位置判断。单凭一次转速回落无法确认具体原因。实验只对照几种已知条件，不提供真实故障处置。
+
+依据 [Cessna 172S 点火与起动系统](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=250)、[燃油分配路径](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=253)和[冷机电池启动示例](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=130)。示例读数与变化节奏来自学院的简化模型。

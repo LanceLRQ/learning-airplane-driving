@@ -7,7 +7,7 @@ console.log('Chrome', browser.version())
 async function run(width, height, night) {
   const page = await browser.newPage({ viewport: { width, height } })
   const tap = name => page.getByRole('button', { name, exact: true }).click({ timeout: 5000 })
-  await page.goto('http://127.0.0.1:15862')
+  await page.goto('http://127.0.0.1:15862/#/cockpit')
   const canvas = page.getByLabel('C172 三维座舱')
   await canvas.waitFor()
   const actual = await canvas.evaluate(el => [el.width,el.height])

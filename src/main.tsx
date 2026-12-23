@@ -1,11 +1,10 @@
-import { Component, Suspense, useCallback, useMemo, useRef, useState, useEffect, useLayoutEffect, type ReactNode } from 'react'
-import { createRoot } from 'react-dom/client'
+import { Component, Suspense, useCallback, useMemo, useRef, useState, useEffect, useLayoutEffect, type ReactNode, type RefObject } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { useAircraft } from './session'
 import { useSound } from './sound'
 import { AgXToneMapping, PCFShadowMap } from 'three'
 import {
-  BookOpen, ChevronDown, CircleHelp, Expand, Eye, EyeOff, Minus, Moon, PanelRightOpen, Plus,
+  ArrowLeft, BookOpen, ChevronDown, CircleHelp, Expand, Eye, EyeOff, Minus, Moon, PanelRightOpen, Plus,
   RotateCcw, ScanSearch, Shrink, Sun, Volume2, VolumeX, X
 } from 'lucide-react'
 import { groups, items, format } from './catalog'
@@ -17,11 +16,11 @@ import { Lighting } from './Lighting'
 import { eye, Seat, useSeat, viewNames, type View } from './Seat'
 import { Controls } from './Controls'
 import { Probe, type Measurement } from './Probe'
-import { useTraining } from './useTraining'
+import { useTraining, type ProgressState } from './useTraining'
+import type { Course } from './courses'
 import { Training } from './Training'
 import { Confirm, Records } from './StudyDialogs'
 import { timeLabel } from './timeline'
-import './screen.css'
 import './study.css'
 
 class LoadBoundary extends Component<{ children: ReactNode; failed:()=>void }> {
@@ -76,10 +75,12 @@ function Locator({ seat }: { seat: ReturnType<typeof useSeat> }) {
   </button>
 }
 
-function App() {
+type Props = ProgressState & {mode:Course|'free';leave:RefObject<string>}
+
+export default function Cockpit(props:Props) {
   const aircraft = useAircraft()
   const { p,send,pause,paused,playing } = aircraft
-  const study = useTraining(aircraft,reset)
+  const study = useTraining(aircraft,reset,props)
   const {run,goal,exam,data,frame,request} = study
   const night = data.night
   const review = !!run?.result
@@ -99,6 +100,22 @@ function App() {
   const [immersive,setImmersive] = useState(false)
   const [scene,setScene] = useState<'loading'|'ready'|'lost'|'failed'>('loading')
   const ready = scene==='ready'
+  const opening = useRef(props.mode)
+  const leave = props.leave
+  const notice = review ? '离开后将无法再查看本轮复盘，已保存的成绩和进度会保留。确定离开座舱？'
+    : exam ? '本轮考核尚未提交，离开后将放弃本轮，不记成绩。确定离开座舱？'
+    : run ? '本课尚未保存的操作将丢失，已保存的进度会保留。确定离开座舱？'
+    : aircraft.recorded ? '离开后将丢失本轮自由练习的操作和回放。确定离开座舱？' : ''
+  useLayoutEffect(()=>{
+    leave.current = notice
+    return ()=>{leave.current=''}
+  },[leave,notice])
+  useLayoutEffect(()=>{
+    if (!ready || paused || opening.current==='free') return
+    const choice = opening.current
+    opening.current = 'free'
+    request(choice,()=>history.back())
+  },[ready,paused,request])
   const [measuring,setMeasuring] = useState(false)
   const [report,setReport] = useState<Measurement | string | null>(null)
   const [group,setGroup] = useState(0)
@@ -198,12 +215,17 @@ function App() {
   const label = current && items[current].name+' · '+items[current].mark+'  '+format(current,p.controls[current])
   const extra = moreViews.find(id=>id === seat.view)
 
+  const back = <button className="brand" aria-label="返回学习首页" title="返回学习首页" onClick={()=>{
+    if (notice && !window.confirm(notice)) return
+    leave.current = ''
+    location.hash = '/'
+  }}>
+    <ArrowLeft/><img src="/wing.svg" alt=""/>左座课堂
+    <span className="model">Cessna 172 · G1000</span>
+  </button>
   return <div className={'app'+(night?' night':'')+(immersive?' immersive':'')}>
     <header inert={paused}>
-      <div className="brand">
-        <img src="/wing.svg" alt=""/>左座课堂
-        <span className="model">Cessna 172 · G1000</span>
-      </div>
+      {paused ? <div/> : back}
       <nav aria-label="学习模式">
         <button aria-pressed={!run} disabled={!ready} onClick={()=>{
           if (run) return request('inspect')
@@ -217,7 +239,7 @@ function App() {
           if (exam || review) return setSidebar(true)
           request('exam')
         }}>{review ? '本轮复盘' : '独立考核'}</button>
-        <button disabled={exam || measuring} onClick={()=>setRecords(true)}><BookOpen/>学习记录</button>
+        <button disabled={exam || measuring || props.mode!=='free' && scene==='loading'} onClick={()=>setRecords(true)}><BookOpen/>学习记录</button>
       </nav>
       <div className="tools">
         <button className="text" aria-label="夜间" aria-pressed={night} onClick={()=>study.save({...data,night:!night})}>
@@ -313,6 +335,7 @@ function App() {
     {records && <Records study={study} ready={ready} close={()=>setRecords(false)}/>}
     {study.pending && <Confirm study={study} ready={ready && !paused}/>}
     {paused && <div className="pause">
+      {back}
       {scene==='lost' ? <div role="alert">三维画面中断，已暂停。正在等待浏览器恢复图形设备。</div> :
         <button className="primary" autoFocus onClick={aircraft.resume}>继续练习</button>}
     </div>}
@@ -335,5 +358,3 @@ function App() {
     </dialog>}
   </div>
 }
-
-createRoot(document.getElementById('root')!).render(<App/>)

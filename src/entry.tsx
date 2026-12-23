@@ -1,0 +1,79 @@
+import { Component, lazy, Suspense, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { courseStatus, type Course } from './courses'
+import { readProgress } from './progress'
+import './screen.css'
+import Academy from './Academy'
+
+const Cockpit = lazy(()=>import('./main'))
+const titles = {
+  home:'学习首页 · 左座课堂',courses:'课程中心 · 左座课堂',
+  hangar:'飞机机库 · 左座课堂',cockpit:'左座课堂 · Cessna 172 G1000'
+}
+
+class CockpitBoundary extends Component<{children:ReactNode}> {
+  state = {failed:false}
+  static getDerivedStateFromError() { return {failed:true} }
+  render() {
+    if (!this.state.failed) return this.props.children
+    return <div className="placeholder" role="alert">
+      <h2>座舱加载失败</h2>
+      <p>重新加载后将进入通电自由练习。</p>
+      <div className="inline">
+        <button className="text" onClick={()=>{location.hash='/'}}>返回学习首页</button>
+        <button className="primary" onClick={()=>location.reload()}>重新加载</button>
+      </div>
+    </div>
+  }
+}
+
+function pageFor(hash:string) {
+  if (hash==='#/cockpit') return 'cockpit'
+  if (/^#\/courses(?:\/(?:[1-5]|exam))?$/.test(hash)) return 'courses'
+  if (/^#\/hangar(?:\/(?:c172|737|a320))?$/.test(hash)) return 'hangar'
+  return 'home'
+}
+
+function Entry() {
+  const [storage,setStorage] = useState(readProgress)
+  const [{hash,index},setRoute] = useState({hash:location.hash,index:history.state?.index ?? 0})
+  const [mode,setMode] = useState<Course|'free'>('free')
+  const leave = useRef('')
+  const scroll = useRef<Partial<Record<keyof typeof titles,number>>>({})
+  const page = pageFor(hash)
+
+  useLayoutEffect(()=>{
+    history.scrollRestoration = 'manual'
+    history.replaceState({index},'')
+    function change() {
+      // 取消后退或前进时回到原历史项，保留座舱和另一方向的历史。
+      const next = history.state?.index ?? index+1
+      if (next===index) return
+      if (leave.current && !window.confirm(leave.current)) return history.go(index-next)
+      scroll.current[page] = window.scrollY
+      if (location.hash!=='#/cockpit') setMode('free')
+      setRoute({hash:location.hash,index:next})
+    }
+    window.addEventListener('hashchange',change)
+    return ()=>window.removeEventListener('hashchange',change)
+  },[index,page])
+  useLayoutEffect(()=>{
+    document.title = titles[page]
+    window.scrollTo(0,scroll.current[page] ?? 0)
+  },[page])
+
+  function launch(choice:Course|'free') {
+    if (choice!=='free' && courseStatus(storage.data,choice)==='locked') return
+    setMode(choice)
+    location.hash = '/cockpit'
+  }
+
+  if (page!=='cockpit') return <Academy page={page} hash={hash} {...storage} launch={launch}/>
+  return <CockpitBoundary>
+    <Suspense fallback={<div className="placeholder" role="status">正在加载座舱</div>}>
+      <Cockpit storage={storage} setStorage={setStorage} mode={mode} leave={leave}/>
+    </Suspense>
+  </CockpitBoundary>
+}
+
+createRoot(document.getElementById('root')!).render(<Entry/>)

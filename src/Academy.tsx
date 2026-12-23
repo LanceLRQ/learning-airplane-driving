@@ -1,0 +1,242 @@
+import { useRef, type ReactNode } from 'react'
+import {
+  ArrowRight, BookOpen, ChevronRight, CircleCheck, CircleHelp, Gauge, History, LockKeyhole,
+  Maximize2, Plane, Play, RotateCcw, Scan, Trophy, X
+} from 'lucide-react'
+import { courseInfo, courseStatus, lessons, lessonTitles, recommended, type Course } from './courses'
+import type { Progress } from './progress'
+import { timeLabel } from './timeLabel'
+import './academy.css'
+
+type Props = {
+  page:'home'|'courses'|'hangar'
+  hash:string
+  data:Progress
+  warning:string
+  launch:(mode:Course|'free')=>void
+}
+
+const courseList = [...lessons,'exam'] as const
+const covers:Record<Course,string> = {
+  1:'home',2:'switches',3:'power',4:'engine',5:'pfd',exam:'night-close'
+}
+const title = (course:Course)=>course==='exam' ? '独立考核' : lessonTitles[course]
+const cover = (course:Course)=>'/academy/'+covers[course]+'.webp'
+
+function CourseProgress({completed}:{completed:number}) {
+  return <span className="ac-progress">
+    <span aria-hidden="true">{lessons.map(n=><i key={n} className={completed>=n ? 'is-complete' : ''}/>)}</span>
+    已完成 {completed} / {lessons.length} 课
+  </span>
+}
+
+function Launch({data,course,launch}:{data:Progress;course:Course;launch:Props['launch']}) {
+  const repeat = courseStatus(data,course)==='done'
+  const label = course==='exam' ? (data.total ? '再次考核' : '独立考核')
+    : repeat ? '重练本课' : data.completed ? '继续学习' : '开始学习'
+  return <button className="ac-action" onClick={()=>launch(course)}>
+    {repeat ? <RotateCcw/> : <Play fill="currentColor"/>}{label}
+  </button>
+}
+
+function Home({data,launch}:Props) {
+  const next = recommended(data)
+  return <>
+    <div className="ac-stage ac-home">
+      <img className="ac-photo" src="/academy/skyhawk.webp" alt="" fetchPriority="high"/>
+      <div className="ac-wrap">
+        <div className="ac-kicker">Cessna 172 Skyhawk <span>·</span> G1000</div>
+        <h1>从冷舱到启动</h1>
+        <p>{next==='exam' ? '已完成全部带练，试试不看提示独立启动。'
+          : data.completed ? '第 0'+next+' 课 · '+lessonTitles[next]
+          : '跟随教练认识座舱，启动发动机，读懂仪表。'}</p>
+        <div className="ac-actions">
+          <Launch data={data} launch={launch} course={next}/>
+          <button className="ac-outline" onClick={()=>launch('free')}><Scan/>自由练习</button>
+        </div>
+      </div>
+    </div>
+    <div className="ac-wrap ac-path">
+      <div className="ac-heading">
+        <h2>学习路线</h2>
+        <CourseProgress completed={data.completed}/>
+        <a className="ac-more" href="#/courses">全部课程<ArrowRight/></a>
+      </div>
+      <div className="ac-tiles">
+        {courseList.map(id=>{
+          const status = courseStatus(data,id)
+          return <a key={id} href={'#/courses/'+id} className={'ac-tile'+(id===next?' is-next':'')}>
+            <div className="ac-crop">
+              <img src={cover(id)} alt=""/>
+              <span>{id==='exam' ? <Trophy/> : '0'+id}</span>
+            </div>
+            <div className="ac-name">{title(id)}
+              {status==='done' ? <CircleCheck aria-label="已完成"/> :
+                status==='locked' ? <LockKeyhole aria-label="尚未解锁"/> : <ChevronRight/>}
+            </div>
+          </a>
+        })}
+      </div>
+    </div>
+  </>
+}
+
+function CourseCenter({hash,data,launch}:Props) {
+  const current = courseList.find(id=>hash==='#/courses/'+id) ?? recommended(data)
+  const locked = courseStatus(data,current)==='locked'
+  const detail = courseInfo[current]
+  const photo = useRef<HTMLDialogElement>(null)
+  return <div className="ac-wrap ac-courses">
+    <div className="ac-heading">
+      <h1>课程中心</h1>
+      <CourseProgress completed={data.completed}/>
+      <a className="ac-more" href="#/hangar/c172"><Plane/>Cessna 172 · G1000<ChevronRight/></a>
+    </div>
+    <div className="ac-syllabus">
+      <div className="ac-lessons" role="navigation" aria-label="小课和考核">
+        {courseList.map(id=>{
+          const status = courseStatus(data,id)
+          return <a key={id} href={'#/courses/'+id} aria-current={current===id ? 'true' : undefined}>
+            <img src={cover(id)} alt=""/>
+            <div>
+              <span>{id==='exam' ? '无提示' : '第 0'+id+' 课'}</span>
+              <strong>{title(id)}</strong>
+            </div>
+            {status==='locked' ? <LockKeyhole aria-label="尚未解锁"/> :
+              status==='done' ? <CircleCheck aria-label="已完成"/> : <ChevronRight/>}
+          </a>
+        })}
+      </div>
+      <article key={current} className="ac-detail" aria-label="课程预览">
+        <button className="ac-preview" onClick={()=>photo.current?.showModal()} aria-label="放大座舱画面">
+          <img src={cover(current)} alt={title(current)+'的座舱预览'}/>
+          <Maximize2/>
+        </button>
+        <div className="ac-info">
+          <div className="ac-kicker">{current==='exam' ? '无提示 · 从冷舱开始' : '第 0'+current+' 课 · 跟随教练'}</div>
+          <h2>{title(current)}</h2>
+          <p>{detail.summary}</p>
+          <ul aria-label="学习目标">{detail.goals.map(item=><li key={item}>{item}</li>)}</ul>
+          <div className="ac-course-action">
+            {locked ? <><span><LockKeyhole/>完成第 0{Number(current)-1} 课后解锁</span>
+              <a href={'#/courses/'+(data.completed+1)} className="ac-more">查看可学课程<ArrowRight/></a></>
+              : <Launch data={data} course={current} launch={launch}/>}
+          </div>
+        </div>
+        <dialog ref={photo} className="ac-full-photo" aria-label="座舱画面">
+          <img src={cover(current)} alt={title(current)+'的座舱画面'}/>
+          <button onClick={()=>photo.current?.close()} aria-label="关闭画面"><X/></button>
+        </dialog>
+      </article>
+    </div>
+  </div>
+}
+
+const fleet = [
+  {id:'c172',name:'Cessna 172',model:'Skyhawk · G1000',type:'单发活塞教练机',length:'8.3',span:'11.0',height:'2.7'},
+  {id:'737',name:'Boeing 737',model:'MAX 8',type:'双发喷气客机',length:'39.5',span:'35.9',height:'12.3'},
+  {id:'a320',name:'Airbus A320neo',model:'',type:'双发喷气客机',length:'37.57',span:'35.80',height:'11.76'}
+]
+
+function Hangar({hash,launch}:Props) {
+  const selected = fleet.find(plane=>hash==='#/hangar/'+plane.id) ?? fleet[0]
+  const available = selected.id==='c172'
+  return <>
+    <div className="ac-stage ac-hangar">
+      <img key={selected.id} className="ac-photo" src={'/academy/'+selected.id+'.webp'} alt={selected.name+' 外观示意'}/>
+      <div className="ac-wrap">
+        <div className="ac-kicker">{selected.type}</div>
+        <h1>{selected.name}{selected.model && <small> {selected.model}</small>}</h1>
+        <dl className="ac-specs">
+          <div><dt>全长</dt><dd>{selected.length} <span>m</span></dd></div>
+          <div><dt>翼展</dt><dd>{selected.span} <span>m</span></dd></div>
+          <div><dt>机高</dt><dd>{selected.height} <span>m</span></dd></div>
+        </dl>
+        {available ? <div className="ac-actions">
+          <button className="ac-action" onClick={()=>launch('free')}><Gauge/>进入座舱</button>
+          <a href="#/courses" className="ac-outline"><BookOpen/>查看课程</a>
+        </div> : <p className="ac-planned"><LockKeyhole/>机型规划中，座舱和课程尚未开放</p>}
+      </div>
+    </div>
+    <div className="ac-wrap ac-fleet">
+      <div className="ac-heading"><h2>飞机机库</h2><span>1 架可用</span></div>
+      <div className="ac-planes">
+        {fleet.map(plane=><a key={plane.id} href={'#/hangar/'+plane.id} aria-current={selected.id===plane.id ? 'true' : undefined}>
+          <img src={'/academy/'+plane.id+'.webp'} alt=""/>
+          <div>
+            <strong>{plane.name}{plane.id==='737' && ' MAX 8'}</strong>
+            {plane.id==='c172' ? <span><CircleCheck/>可进入座舱</span> : <span><LockKeyhole/>规划中</span>}
+          </div>
+          <ChevronRight/>
+        </a>)}
+      </div>
+    </div>
+  </>
+}
+
+function PopUp({name,icon,children}:{name:string;icon:ReactNode;children:ReactNode}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  return <>
+    <button aria-label={name} title={name} onClick={()=>ref.current?.showModal()}>
+      {icon}{name==='学习记录' && name}
+    </button>
+    <dialog className="ac-popup" ref={ref} aria-label={name}>
+      <div className="ac-heading">
+        <h2>{name}</h2><button aria-label="关闭" onClick={()=>ref.current?.close()}><X/></button>
+      </div>
+      {children}
+    </dialog>
+  </>
+}
+
+function Logbook({data,warning}:Props) {
+  return <>
+    <p>Cessna 172 Skyhawk · G1000</p>
+    <dl className="ac-specs">
+      <div><dt>小课完成</dt><dd>{data.completed} / {lessons.length}</dd></div>
+      <div><dt>独立考核</dt><dd>{data.total} <span>次</span></dd></div>
+      <div><dt>考核通过</dt><dd>{data.passed} <span>次</span></dd></div>
+    </dl>
+    <h3>最近考核</h3>
+    {data.attempts.length===0 && <p>还没有交卷记录。交卷后可在这里回看最近十次的结果和错项。</p>}
+    {data.attempts.map((item,i)=><div key={i} className="ac-test">
+      <strong>{item.passed?'通过':'未通过'}</strong>
+      <time>{new Date(item.date).toLocaleString('zh-CN',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</time>
+      <span>用时 {timeLabel(item.duration)}</span>
+      {item.mistakes.length>0 && <p>待复习 · {item.mistakes.join('、')}</p>}
+    </div>)}
+    <p className="ac-note">{warning || '学习记录仅保存在当前浏览器。'}</p>
+  </>
+}
+
+export default function Academy(props:Props) {
+  const {page,warning} = props
+  return <div className="academy">
+    <div className="ac-bar" role="banner">
+      <div className="ac-wrap">
+        <a className="ac-brand" href="#/"><img src="/wing.svg" alt=""/>左座课堂</a>
+        <nav aria-label="主导航">
+          <a href="#/" aria-current={page==='home' ? 'page' : undefined}>学习首页</a>
+          <a href="#/courses" aria-current={page==='courses' ? 'page' : undefined}>课程中心</a>
+          <a href="#/hangar" aria-current={page==='hangar' ? 'page' : undefined}>飞机机库</a>
+        </nav>
+        <div className="ac-tools" key={page}>
+          <PopUp name="学习记录" icon={<History/>}><Logbook {...props}/></PopUp>
+          <PopUp name="入门指南" icon={<CircleHelp/>}>
+            <h3>第一次坐进驾驶舱</h3>
+            <p>点「开始学习」，跟随教练从断电的左座开始。找不到目标时，点「需要帮助」逐步查看提示。</p>
+            <h3>在座舱里看和操作</h3>
+            <p>按住鼠标右键拖动来转头，用滚轮靠近仪表，按 Home 回正。左键点开关，上下拖动旋钮和手柄。</p>
+            <h3>保存进度</h3>
+            <p>每课结束时保存，回来后从下一课的起点继续。独立考核从全新冷舱开始，交卷后才记成绩。</p>
+            <p className="ac-note">建议使用支持 WebGL 2 的桌面浏览器。仅供 MSFS 2024 模拟学习，不能用于真实飞行。</p>
+          </PopUp>
+        </div>
+      </div>
+    </div>
+    {warning && <div className="ac-warning" role="status">{warning}</div>}
+    <main className="ac-content">
+      {page==='home' ? <Home {...props}/> : page==='courses' ? <CourseCenter {...props}/> : <Hangar {...props}/>}
+    </main>
+  </div>
+}

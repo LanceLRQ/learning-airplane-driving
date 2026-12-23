@@ -61,7 +61,8 @@ header {
   padding: 0 22px 0 28px;
   border-bottom: 1px solid var(--line);
 }
-.brand { white-space: nowrap; font-size: 18px; font-weight: 600 }
+.brand { justify-self: start; white-space: nowrap; font-size: 18px; font-weight: 600 }
+.app .brand:hover { color: var(--accent) }
 .brand img { width: 38px }
 .model {
   font-size: 14px;
@@ -124,6 +125,8 @@ section:active { cursor: grabbing }
   color: var(--grey);
   padding: 26px;
 }
+#root > .placeholder { min-height: 100dvh; text-align: center }
+#root > .placeholder .primary { margin: 0; width: auto; padding-inline: 20px }
 footer { border-top: 1px solid var(--line); padding: 0 24px; font-size: 13px }
 footer .tools { gap: 25px }
 aside {
@@ -297,6 +300,7 @@ fieldset:disabled { opacity: .65 }
 }
 .notice { pointer-events: none }
 .pause { position: fixed; inset: 0; background: #0c10177a; display: grid; place-items: center }
+.pause .brand { position: absolute; top: 12px; left: 18px }
 .pause [role=alert] { max-width: 90%; padding: 20px; background: var(--side); border-radius: 8px }
 .pause .primary { width: 160px; margin: 0 }
 @media(max-height:940px) {

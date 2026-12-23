@@ -22,13 +22,16 @@ export type Run = {
 }
 type Mode = Run['lesson']|'free'|'inspect'
 type Action = Mode|'retry'|'submit'|'clear'
+type Storage = ReturnType<typeof readProgress>
+export type ProgressState = {storage:Storage;setStorage:(next:Storage)=>void}
 
-export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start:Start,p?:Panel,inspect?:boolean)=>void) {
+export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start:Start,p?:Panel,inspect?:boolean)=>void,
+  {storage,setStorage}:ProgressState) {
   const {p,session} = aircraft
-  const [storage,setStorage] = useState(readProgress)
   const {data,warning} = storage
   const [run,setRun] = useState<Run>()
-  const [pending,setPending] = useState<Action>()
+  const [decision,setDecision] = useState<{action:Action;onCancel?:()=>void}>()
+  const pending = decision?.action
   const [question,setQuestion] = useState<Topic>()
   const [picked,setPicked] = useState('')
   const [frame,setFrame] = useState<Moment>()
@@ -97,15 +100,15 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     setRun({...run,result,duration})
   }
 
-  function request(action:Action) {
+  function request(action:Action,onCancel?:()=>void) {
     if (action==='clear' || action==='submit' || action==='retry' || action==='exam' && !run?.result ||
         !run?.result && (run || aircraft.recorded)) {
       session.release()
-      setPending(action)
+      setDecision({action,onCancel})
     } else start(action)
   }
   function confirm() {
-    setPending(undefined)
+    setDecision(undefined)
     if (pending==='submit') finish()
     else if (pending==='clear') {
       const message = clearProgress()
@@ -114,6 +117,10 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     } else if (pending==='retry') {
       if (run) start(run.lesson,run.exercise)
     } else if (pending) start(pending)
+  }
+  function cancel() {
+    setDecision(undefined)
+    decision?.onCancel?.()
   }
 
   function mark() {
@@ -141,6 +148,6 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     if (run && topic) setRun({...run,answers:{...run.answers,[topic]:undefined}})
   }
   return {run,data,warning,save,exam,goal,topic,answer,read,choose,discard,setQuestion,frame,setFrame,
-    mark,find,picked,finish,pending,request,practice,confirm,cancel:()=>setPending(undefined)}
+    mark,find,picked,finish,pending,request,practice,confirm,cancel}
 }
 export type Study = ReturnType<typeof useTraining>

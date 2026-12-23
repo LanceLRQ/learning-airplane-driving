@@ -1,0 +1,328 @@
+.academy {
+  --deep: #0e1218;
+  --panel: #181d25;
+  --rule: #2a303a;
+  --muted: #acb5c2;
+  --gap: clamp(14px, 1.3vw, 24px);
+  --bar: clamp(64px, 5vw, 84px);
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--deep);
+  color: #f6f8fb;
+  font-size: clamp(14px, 1.07vw, 18px);
+}
+.academy a { color: inherit; text-decoration: none; transition: color .16s, border-color .16s, background-color .16s }
+.academy img { display: block; max-width: 100% }
+.academy :is(a,button):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+.ac-wrap { width: min(89.5%, 1880px); margin-inline: auto }
+.ac-bar { background: #0d1117; border-bottom: 1px solid #ffffff12 }
+.ac-bar .ac-wrap { height: var(--bar); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center }
+.ac-brand { display: flex; align-items: center; gap: 10px; justify-self: start; font-size: clamp(19px, 1.45vw, 24px); font-weight: 650; letter-spacing: .04em }
+.ac-brand img { width: 2em }
+.ac-bar nav { height: 100%; gap: clamp(36px, 4vw, 78px); grid-row: auto; grid-column: auto; font-size: inherit; font-weight: 500; color: var(--muted) }
+.ac-bar nav a { position: relative; display: flex; align-items: center; height: 100%; white-space: nowrap }
+.ac-bar nav a[aria-current] { color: var(--accent) }
+.ac-bar nav a[aria-current]::after { content: ""; position: absolute; inset: auto 0 -1px; height: 2px; background: currentColor }
+.ac-bar nav a:focus-visible { outline-offset: -2px }
+.ac-tools { justify-self: end; display: flex; align-items: center; gap: 20px; color: #d1d5dc }
+.ac-tools > button { min-height: 42px; font-size: .94em }
+.ac-tools > button:last-of-type { width: 42px; margin-right: -10px }
+.ac-tools > button:first-child::after { content: ""; height: 18px; margin-left: 17px; border-right: 1px solid #343b45 }
+.ac-tools > button .lucide { width: 20px; height: 20px }
+.ac-tools > button:hover, .ac-bar nav a:not([aria-current]):hover, a.ac-more:hover { color: white }
+.ac-warning { padding: 10px 20px; background: #302719; color: #ffcf89; text-align: center }
+.ac-content { display: flex; flex: 1; flex-direction: column }
+
+.ac-stage {
+  position: relative; isolation: isolate; display: grid; align-items: center;
+  flex: 1 0 auto; min-height: max(348px, min(28vw, 640px)); max-height: min(38vw, 840px);
+}
+.ac-photo, .ac-stage::after { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1 }
+.ac-photo {
+  object-fit: cover; object-position: right center; width: 91%; left: auto; height: auto; max-height: 100%;
+  mask-image: linear-gradient(90deg, transparent, black 25%); /* taste-skill-ignore · 融合照片左边缘 */
+}
+.ac-stage::after {
+  content: "";
+  background: linear-gradient(0deg, var(--deep) max(0px,100% - 34.2vw), transparent 29%), /* taste-skill-ignore · 照片边缘 */
+              linear-gradient(90deg, #091019b8, #09101970 28%, transparent 58%); /* taste-skill-ignore · 照片文字衬底 */
+}
+.ac-stage .ac-wrap { padding-block: 36px 58px }
+.ac-kicker { display: flex; align-items: center; gap: .62em; color: var(--accent); font-weight: 600; letter-spacing: .045em }
+.ac-kicker::before { content: ""; width: 2em; height: 2px; background: currentColor; margin-right: 3px }
+.ac-home h1 { font-weight: 650; font-size: clamp(46px, 4.5vw, 90px); letter-spacing: .018em; line-height: 1.2; margin: .32em 0 .3em }
+.ac-stage p { font-size: clamp(16px, 1.22vw, 22px); color: #d6dde7; letter-spacing: .02em; line-height: 1.7; text-wrap: balance }
+.ac-actions { display: flex; gap: 16px; margin-top: clamp(28px, 2.5vw, 48px) }
+.ac-action, .ac-outline {
+  display: inline-flex; justify-content: center; align-items: center; gap: 11px;
+  min-height: clamp(46px, 3.6vw, 60px); padding-inline: 1.8em; border-radius: 7px;
+  font-size: clamp(16px, 1.15vw, 20px); font-weight: 600; letter-spacing: .02em;
+}
+.ac-action { color: #231909; background: var(--accent) }
+.ac-action:hover { background: #ffd08d }
+.ac-action .lucide-play { width: 16px; height: 16px }
+.ac-outline { background: #0c131c80; border: 1px solid #ffffff70 }
+.ac-outline:hover { border-color: #ffffffae; background: #263340aa }
+.ac-outline .lucide, .ac-action .lucide-gauge { height: 1.25em; width: 1.25em }
+
+.ac-path, .ac-fleet { padding-block: 12px clamp(30px, 3vw, 72px) }
+.ac-heading { display: flex; gap: 24px; align-items: center; margin-bottom: clamp(16px, 1.5vw, 28px) }
+.ac-heading h2 { font-size: clamp(21px, 1.65vw, 30px); letter-spacing: .01em }
+.ac-heading > span, a.ac-more { font-size: .93em; color: var(--muted) }
+.ac-progress, .ac-progress > span, .ac-more { display: flex; align-items: center }
+.ac-progress { gap: 12px }
+.ac-progress > span { gap: 4px }
+.ac-progress i { height: 4px; width: clamp(14px, 1.18vw, 22px); background: #3d4551; border-radius: 1px }
+.ac-progress i.is-complete { background: var(--accent) }
+.ac-more { min-height: 38px; gap: 8px; margin-left: auto }
+.ac-more .lucide { width: 1.2em; height: 1.2em }
+
+/* 1440 下两侧各 75.6，六课 199.2 × 6 加五道 18.72 的间隔。 */
+.ac-tiles, .ac-planes { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: var(--gap) }
+.ac-tile, .ac-planes a { border-radius: 10px; background: var(--panel); border: 1px solid var(--rule); overflow: hidden }
+.ac-tile:hover, .ac-planes a:hover { background: #202731; border-color: #596473 }
+.ac-tile.is-next, .ac-planes a[aria-current] { border-color: var(--accent) }
+.ac-crop { overflow: hidden; position: relative; aspect-ratio: 1.72 }
+.ac-crop img { width: 100%; height: 100%; object-fit: cover; transition: transform .36s ease-out }
+.ac-tile:hover img { transform: scale(1.055) }
+.ac-crop span {
+  position: absolute; top: 10px; left: 10px; display: grid; place-content: center;
+  width: 32px; height: 25px; border-radius: 5px; font-size: 13px; font-weight: 650;
+  background: #090d15cf; color: #fff; letter-spacing: .035em;
+}
+.ac-crop .lucide { width: 16px; height: 16px }
+.is-next .ac-crop span { background: var(--accent); color: #231909 }
+.ac-name { display: flex; justify-content: space-between; align-items: center; min-height: clamp(52px, 4.25vw, 76px); padding: 0 1em; font-size: clamp(14px, 1.12vw, 20px); font-weight: 600 }
+.ac-name .lucide, .ac-lessons .lucide { color: var(--muted); width: 1.06em; height: 1.06em }
+.ac-name .lucide-circle-check, .is-next .ac-name, .is-next .ac-name .lucide, .ac-lessons .lucide-circle-check { color: var(--accent) }
+
+/* 机库 */
+.ac-hangar { background: #111214 }
+.ac-hangar::after {
+  background: linear-gradient(0deg, var(--deep) max(0px,100% - 34.2vw), transparent 27%), /* taste-skill-ignore · 照片边缘 */
+              linear-gradient(90deg, #090d12a3, #090d1230 38%, transparent 52%); /* taste-skill-ignore · 照片文字衬底 */
+}
+.ac-hangar h1 { font-size: clamp(35px, 3.4vw, 70px); font-weight: 650; line-height: 1.16; margin-top: .37em; letter-spacing: -.025em }
+.ac-hangar h1 small { display: block; font-size: .55em; margin-top: .25em; letter-spacing: .005em; font-weight: 500; color: #c5cbd3 }
+.ac-specs { display: flex; gap: clamp(22px, 2.4vw, 54px); margin-top: 1.65em }
+.ac-specs dt { font-size: .91em; color: var(--muted) }
+.ac-specs dd { color: var(--ink); text-align: left; margin-top: .1em; font-size: 1.43em; font-weight: 560 }
+.ac-specs dd span { color: #c7ced5; font-size: .75em; font-weight: 400 }
+.ac-planned { display: flex; gap: 10px; align-items: center; margin-top: clamp(28px, 2.5vw, 48px); min-height: clamp(46px, 3.6vw, 60px) }
+.ac-hangar p.ac-planned { font-size: 1em }
+.ac-planes { grid-template-columns: repeat(3,minmax(0,1fr)) }
+.ac-planes a { display: flex; align-items: center; gap: 1.16em; padding-right: 1em }
+.ac-planes img { width: 44%; aspect-ratio: 1.9; object-fit: cover; object-position: right }
+.ac-planes strong { font-size: 1.12em; font-weight: 600 }
+.ac-planes a > .lucide { margin-left: auto; color: var(--muted) }
+.ac-planes span { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .9em; margin-top: .45em }
+.ac-planes span .lucide { width: 1em; height: 1em }
+.ac-planes a[aria-current] > .lucide, .ac-planes .lucide-circle-check { color: var(--accent) }
+
+/* 课程目录 */
+.ac-courses { padding-block: clamp(30px, 3.4vw, 72px) }
+.ac-heading h1 { font-size: clamp(28px, 2.22vw, 42px); font-weight: 600; line-height: 1.25 }
+.ac-syllabus { display: grid; grid-template-columns: 35% 1fr; gap: clamp(26px, 2.8vw, 52px) }
+.ac-lessons { display: grid; gap: 10px }
+.ac-lessons a {
+  display: flex; align-items: center; gap: 1.35em; padding: .8em 1.35em .8em .8em;
+  border-radius: 9px; border: 1px solid transparent; background: var(--panel);
+}
+.ac-lessons a[aria-current] { border-color: var(--accent) }
+.ac-lessons a:hover { background: #222933 }
+.ac-lessons img { width: 31%; aspect-ratio: 1.73; object-fit: cover; border-radius: 5px }
+.ac-lessons a > .lucide { margin-left: auto; width: 1.13em; height: 1.13em }
+.ac-lessons div { display: grid; gap: .25em }
+.ac-lessons span { font-size: .87em; color: var(--muted) }
+.ac-lessons [aria-current] span, .ac-lessons [aria-current] > .lucide { color: var(--accent) }
+.ac-lessons strong { font-weight: 600; font-size: 1.11em }
+.ac-detail { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; display: flex; flex-direction: column; overflow: hidden }
+.ac-preview { position: relative; isolation: isolate; width: 100%; min-height: clamp(200px, 16vw, 340px); flex: 1 }
+.academy .ac-preview:focus-visible { outline-offset: -5px }
+.ac-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1 }
+.ac-preview .lucide, .ac-full-photo button {
+  position: absolute; top: 14px; right: 14px; border-radius: 6px; width: 40px; height: 40px; background: #0b111bd9;
+}
+.ac-preview .lucide { padding: 11px }
+.ac-preview:hover .lucide, .ac-full-photo button:hover { background: #293749 }
+.ac-info { padding: clamp(22px, 2.08vw, 42px) }
+.ac-info .ac-kicker { font-size: .9em }
+.ac-info h2 { font-size: 1.75em; margin-block: .28em .18em; letter-spacing: .01em }
+.ac-info p, .ac-info li { color: #c2c9d1 }
+.ac-info ul { display: grid; gap: .54em; padding: 0; margin-block: 1.4em 1.55em }
+.ac-info li { display: flex; align-items: center; gap: .72em }
+.ac-info li::before { content: ""; flex: none; width: 5px; height: 5px; margin-inline: 4px; border-radius: 50%; background: var(--accent) }
+.ac-course-action, .ac-course-action span { display: flex; align-items: center; gap: .6em }
+.ac-course-action { min-height: clamp(46px, 3.6vw, 60px) }
+.ac-course-action span { color: #ccd3db }
+.ac-course-action a.ac-more { color: var(--accent) }
+.ac-full-photo { width: min(94vw,1500px); border: 0; background: #0d1118; padding: 0 }
+.ac-full-photo img { max-height: 87dvh; width: 100%; object-fit: contain }
+.academy dialog::backdrop { background: #04070cc7 }
+
+/* 学习记录、入门指南 */
+.ac-popup { width: min(92vw, 520px); padding: 28px; max-height: 88dvh; font-size: 15px; background: var(--panel); border-color: #383e47 }
+.ac-popup .ac-heading { margin: 0; justify-content: space-between }
+.ac-popup .ac-heading h2 { font-size: 23px }
+.ac-popup .ac-heading button { width: 36px; height: 36px; margin-right: -8px; color: var(--muted) }
+.ac-popup .ac-heading button:hover { color: #fff }
+.ac-popup h3 { font-size: 16px; margin: 24px 0 0; font-weight: 580 }
+.ac-popup p { color: #c5ccd6; font-size: 14px; margin-top: 6px }
+.ac-popup .ac-specs { justify-content: space-between; border-block: 1px solid #333b48; padding: 20px 0; gap: 8px }
+.ac-popup p.ac-note { color: var(--muted); font-size: 13px; margin-top: 24px; border-top: 1px solid #333b48; padding-top: 16px }
+.ac-test { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; padding: 14px 0; font-size: 14px }
+.ac-test + .ac-test { border-top: 1px solid #333b48 }
+.ac-test time, .ac-test span { font-size: 13px; color: var(--muted) }
+.ac-test span { margin-left: auto }
+.ac-test p { width: 100% }
+
+@media(min-width: 2200px) {
+  .ac-stage { width: 2180px; align-self: center }
+  .ac-photo { mask-image: linear-gradient(90deg, transparent, black 24% 98%, transparent) } /* taste-skill-ignore · 柔化照片两端 */
+}
+@media(min-width: 980px) and (min-aspect-ratio: 2/1) {
+  .academy { --bar: clamp(58px, 8vh, 78px) }
+  .ac-stage { min-height: clamp(308px, 23.6vw, 516px) }
+  .ac-stage .ac-wrap { padding-block: 22px 36px }
+  .ac-photo { width: 86%; object-position: right 60% }
+  .ac-path, .ac-fleet { padding-block: 6px 3vh }
+  .ac-heading { margin-bottom: 1.8vh }
+  .ac-crop { aspect-ratio: 2.06 }
+  .ac-name { min-height: clamp(46px, 7vh, 68px) }
+}
+@media(min-width: 980px) and (max-height: 850px), (min-width: 980px) and (min-aspect-ratio: 5/3) {
+  .ac-courses { padding-block: clamp(18px, 3.4vh, 40px) }
+  .ac-courses .ac-heading { margin-bottom: 18px }
+  .ac-lessons { gap: 8px }
+  .ac-lessons a { padding-block: .55em }
+  .ac-lessons img { width: min(31%, 16vh) }
+  .ac-preview { min-height: clamp(170px, 25vh, 310px) }
+  .ac-info { padding-block: clamp(18px, 2.35vh, 32px) }
+  .ac-info ul { margin-block: 1em 1.25em }
+}
+@media(max-width: 1280px) {
+  .ac-planes a { gap: .8em; padding-right: .8em }
+  .ac-planes strong { font-size: 1.06em }
+}
+@media(max-width: 1140px) {
+  .ac-wrap { width: 92% }
+  .ac-name { padding-inline: .68em }
+  .ac-hangar .ac-actions { gap: 12px }
+  .ac-hangar .ac-actions > * { padding-inline: 1.24em }
+  .ac-planes a > .lucide { display: none }
+  .ac-lessons a { gap: 1em; padding-inline: .75em }
+  .ac-lessons strong { font-size: 1.04em }
+  .ac-syllabus { gap: 20px }
+}
+@media(max-width: 979px) {
+  .ac-stage { min-height: auto; max-height: none; flex: none }
+  .ac-stage .ac-wrap { padding-block: 36px 44px }
+  .ac-home h1 { font-size: 4.7vw }
+  .ac-stage .ac-kicker { font-size: 13px }
+  .ac-kicker::before { width: 1.3em }
+  .ac-stage p { max-width: 42%; font-size: 15px }
+  .ac-stage .ac-actions { gap: 12px; margin-top: 22px }
+  .ac-stage .ac-actions > * { font-size: 14px; padding-inline: 1.25em; min-height: 43px }
+  .ac-hangar h1 { font-size: 3.9vw }
+  .ac-hangar .ac-wrap { padding-block: 28px 32px }
+  .ac-hangar .ac-specs { margin-top: 1em; gap: 18px; font-size: 13px }
+  .ac-hangar .ac-planned { margin-top: 18px; font-size: 13px }
+  .ac-heading { gap: 16px }
+  .ac-tiles { grid-template-columns: repeat(3,minmax(0,1fr)) }
+  .ac-name { padding-inline: 1em; font-size: 16px }
+  .ac-planes a { padding: 0; flex-direction: column; align-items: stretch; gap: 0 }
+  .ac-planes img { width: 100% }
+  .ac-planes div { padding: 14px 16px }
+  .ac-syllabus { grid-template-columns: 1fr }
+  .ac-lessons { grid-template-columns: repeat(3,minmax(0,1fr)) }
+  .ac-lessons img { display: none }
+  .ac-lessons a { padding: 12px 16px }
+  .ac-preview { min-height: 34vw }
+}
+@media(max-width: 859px) {
+  .ac-bar nav { gap: 26px }
+  .ac-tools { gap: 6px }
+  .ac-tools > button:first-child::after { margin-left: 7px }
+}
+@media(max-width: 740px), (max-width: 979px) and (orientation: portrait) {
+  .ac-stage { background: var(--deep) }
+  .ac-photo { width: 100%; height: 51vw; object-position: right center; mask-image: none }
+  .ac-stage::after { height: 51vw; background: linear-gradient(0deg, var(--deep), transparent 30%) } /* taste-skill-ignore · 照片底部 */
+  .ac-stage .ac-wrap { padding-block: 52vw 34px }
+  .ac-stage p { max-width: none }
+}
+@media(min-width: 741px) and (max-width: 979px) and (orientation: portrait) {
+  .ac-stage .ac-wrap { display: grid; grid-template-columns: 1fr auto; align-items: center }
+  .ac-stage h1, .ac-stage .ac-kicker { grid-column: 1 }
+  .ac-stage .ac-actions, .ac-stage .ac-planned { grid-column: 2; grid-row: 1 / 4; margin-top: 0 }
+  .ac-hangar h1 small { display: inline; margin-left: 10px }
+  .ac-hangar .ac-specs { gap: 38px }
+  .ac-hangar .ac-specs dd { font-size: 21px }
+  .ac-hangar .ac-actions > * { min-height: 48px }
+}
+@media(max-width: 740px) {
+  .academy { --gap: 12px }
+  .ac-wrap { width: calc(100% - 40px) }
+  .ac-bar .ac-wrap { height: auto; grid-template-columns: 1fr auto; grid-template-rows: 58px 44px }
+  .ac-brand { font-size: 18px; gap: 8px }
+  .ac-brand img { width: 35px }
+  .ac-bar nav { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; overflow: visible; font-size: 15px; gap: 12px }
+  .ac-tools > button { font-size: 14px; gap: 7px }
+  .ac-tools > button .lucide { width: 18px; height: 18px }
+  .ac-home h1 { font-size: clamp(34px, 8.8vw, 48px); margin-block: .3em }
+  .ac-stage .ac-actions { margin-top: 20px }
+  .ac-stage .ac-actions > * { flex: 1; font-size: 16px; min-height: 46px; padding-inline: 4px; gap: .5em }
+  .ac-hangar h1 { font-size: 30px }
+  .ac-hangar h1 small { display: inline; margin-left: 10px }
+  .ac-hangar .ac-specs { justify-content: space-between; font-size: 14px; margin-top: 1.2em }
+  .ac-heading { flex-wrap: wrap; gap: 10px; margin-bottom: 16px }
+  .ac-heading h2 { font-size: 20px }
+  .ac-progress > span { display: none }
+  .ac-tiles { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .ac-crop span { top: 7px; left: 7px }
+  .ac-name { min-height: 46px; padding-inline: 10px; font-size: 14px }
+  .ac-planes { grid-template-columns: 1fr }
+  .ac-planes a { flex-direction: row; align-items: center; padding-right: 12px }
+  .ac-planes img { width: 41% }
+  .ac-planes a > .lucide { display: block }
+  .ac-planes div { padding: 9px 10px }
+  .ac-planes strong { font-size: 15px }
+  .ac-courses { padding-block: 24px 36px }
+  .ac-courses h1 { font-size: 24px }
+  .ac-courses .ac-heading .ac-more { display: none }
+  .ac-courses .ac-progress { margin-left: auto }
+  .ac-lessons { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
+  .ac-lessons a { padding: 8px 10px; gap: 3px }
+  .ac-lessons div { gap: 2px }
+  .ac-lessons span { font-size: 12px }
+  .ac-lessons strong { font-size: 14px }
+  .ac-preview { min-height: 46vw }
+  .ac-info { padding: 18px }
+  .ac-info h2 { font-size: 21px }
+  .ac-course-action { flex-wrap: wrap }
+  .ac-course-action .ac-action { width: 100% }
+  .ac-course-action a.ac-more { margin-left: 0 }
+  .ac-popup { padding: 20px }
+}
+@media(max-width: 379px) {
+  .ac-wrap { width: calc(100% - 32px) }
+  .ac-tools > button:first-child::after, .ac-planes a > .lucide { display: none }
+  .ac-name { font-size: 13px; padding-inline: 6px }
+  .ac-name .lucide { width: 13px }
+  .ac-lessons strong { font-size: 13px }
+  .ac-heading { gap: 7px }
+  .ac-heading > span, a.ac-more { font-size: 12px }
+  .ac-hangar h1 { font-size: 26px }
+  .ac-planes strong { font-size: 14px }
+}
+@media(prefers-reduced-motion: no-preference) {
+  .ac-photo, .ac-detail { animation: ac-appear .32s ease-out }
+}
+@keyframes ac-appear {
+  from { opacity: .45 }
+}
+@media(prefers-reduced-motion: reduce) {
+  .academy a, .ac-crop img { transition: none }
+  .ac-tile:hover img { transform: none }
+}

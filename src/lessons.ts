@@ -1,11 +1,9 @@
 import { assess, capture, questions, type Answers, type Checks, type Topic } from './assessment'
+import type { Lesson } from './courses'
 import { details, devices, explain, resolveDevice, type Device } from './guide'
 import { greenOil, lowVoltage, readings, readyPrime, supplied, throttleOpen, type Control, type Panel } from './panel'
 
-export type Lesson = 1|2|3|4|5
-export const lessonTitles:Record<Lesson,string> = {
-  1:'找到自己',2:'读冷舱',3:'理解电源',4:'理解供油和点火',5:'启动后检查'
-}
+export { lessonTitles, type Lesson } from './courses'
 export type Goal = {
   id:string
   title:string

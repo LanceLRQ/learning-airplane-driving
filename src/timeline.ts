@@ -6,10 +6,7 @@ export type Moment = {at:number; title:string; detail:string; lesson:2|3|4|5; im
 type Drag = {id:Control; before:Panel; both?:boolean}
 const yoke = (id:Control) => id==='Roll' || id==='Pitch'
 
-export function timeLabel(tick:number):string {
-  const seconds = Math.floor(tick/10)%60
-  return Math.floor(tick/600)+':'+String(seconds).padStart(2,'0')+'.'+tick%10
-}
+export { timeLabel } from './timeLabel'
 
 export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,input?:Extract<Command,{type:'SET'|'RELEASE'}>):Moment[] {
   const a = before.controls, c = after.controls

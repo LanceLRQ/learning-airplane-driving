@@ -6,7 +6,7 @@ const click = (page:Page,name:string) => button(page,name).click()
 const canvas = (page:Page) => page.getByLabel('C172 三维座舱')
 
 async function open(page:Page) {
-  await page.goto('/')
+  await page.goto('/#/cockpit')
   await expect(canvas(page)).toBeVisible({timeout:15000})
 }
 
@@ -420,7 +420,7 @@ test('已有成绩时写入失败保留旧档，坏档也不会被偏好覆盖',
 
 test('资源缺失时禁用带练和考核，重试成功才允许进入',async({page})=>{
   await page.route('**/cockpit.glb',route=>route.abort(),{times:1})
-  await page.goto('/')
+  await page.goto('/#/cockpit')
   await expect(page.getByRole('alert')).toContainText('cockpit.glb')
   await expect(button(page,'跟随教练')).toBeDisabled()
   await expect(button(page,'独立考核')).toBeDisabled()

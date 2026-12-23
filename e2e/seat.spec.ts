@@ -7,7 +7,7 @@ const button = (page: Page,name:string) => page.getByRole('button',{name,exact:t
 async function cockpit(page: Page) {
   const errors: string[] = []
   page.on('pageerror',error=>errors.push(error.message))
-  await page.goto('/')
+  await page.goto('/#/cockpit')
   const canvas = page.getByLabel('C172 三维座舱')
   await expect(canvas).toBeVisible({timeout:15000})
   await expect(canvas).toHaveCSS('width','1600px')
@@ -311,7 +311,7 @@ test('测量中切换光照会使本轮作废',async ({page})=>{
 for (const [url,asset] of [['**/cockpit.glb','座舱模型'],['**/airfield.hdr','环境贴图']]) {
   test(asset+'缺失时给出具体原因，恢复后重新加载',async ({page})=>{
     await page.route(url,route=>route.abort())
-    await page.goto('/')
+    await page.goto('/#/cockpit')
     await expect(page.getByRole('alert')).toContainText('无法加载'+asset)
     await page.unroute(url)
     await button(page,'重试').click()

@@ -87,9 +87,9 @@ test('同设备恢复复核段、图、疑问和夜读，重开不影响课堂�
   s=changeSession(s,{type:'view',index:1})
   s=changeSession(s,{type:'remember',issueId:'low-oil'})
   s=changeSession(s,{type:'night'})
-  expect(saveSession(s)).toBe('')
+  expect(saveSession(s,freshSession())).toBe('')
   expect(readSession()).toEqual({session:s,warning:''})
-  expect(saveSession(changeSession(s,{type:'reset'}))).toBe('')
+  expect(saveSession(changeSession(s,{type:'reset'}),s)).toBe('')
   expect(readSession().session).toEqual({...freshSession(),night:true})
   expect(storage.get(classroom)).toBe('课堂')
   expect(storage.get(knowledge)).toBe('知识')
@@ -111,6 +111,20 @@ test('拒绝损坏数据、越界位置、错误状态和不属于本段的疑�
     storage.set(sessionKey,raw)
     expect(readSession(),raw).toEqual({session:s,warning:expect.stringContaining('损坏')})
   }
+  const next=changeSession(s,{type:'done'})
+  expect(saveSession(next,s)).toBe('')
+  expect(readSession().session).toEqual(next)
+})
+
+test('其他页面清档后，旧页即使回到相同进度也只在内存中核对',()=>{
+  const start=freshSession()
+  const done=changeSession(start,{type:'done'})
+  expect(saveSession(done,start)).toBe('')
+  storage.delete(sessionKey)
+  const warning=saveSession(start,done)
+  expect(warning).toContain('其他页面')
+  expect(saveSession(done,start,warning)).toBe(warning)
+  expect(storage.has(sessionKey)).toBe(false)
 })
 
 test('拒绝读写时仍能开始和核对，告知进度仅本次有效',()=>{
@@ -119,6 +133,6 @@ test('拒绝读写时仍能开始和核对，告知进度仅本次有效',()=>{
   const {session,warning}=readSession()
   expect(warning).toContain('仅本次有效')
   const next=changeSession(session,{type:'done'})
-  expect(saveSession(next)).toContain('仅本次有效')
+  expect(saveSession(next,session)).toContain('仅本次有效')
   expect(next.marks[0]).toEqual({state:'done'})
 })

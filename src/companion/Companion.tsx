@@ -11,6 +11,7 @@ import { spotName } from './figures'
 import Tools from './Tools'
 import Handbook from './Handbook'
 import { issueTopic } from './topics'
+import { consumeSegmentLink } from './sharing'
 
 type Sheet = 'menu'|'problems'|'restart'|'about'|{image:Spot}|{step:Instruction}|{issue:Issue}
 const markNames={todo:'未核对',done:'已核对',later:'待回看'}
@@ -64,10 +65,20 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
     else window.scrollTo(0,0)
   },[expanded,index,screen])
 
-  function change(action:Action) {
-    const updated=changeSession(session,action)
+  useLayoutEffect(()=>{
+    function followLink() {
+      const target=consumeSegmentLink()
+      if (target===undefined || (target===index && screen==='guide')) return
+      change({type:'jump',index:target},true)
+    }
+    window.addEventListener('hashchange',followLink)
+    return ()=>window.removeEventListener('hashchange',followLink)
+  },[session,warning])
+
+  function change(action:Action,fromLink=false) {
+    const updated=changeSession(fromLink?{...session,screen:'guide'}:session,action)
     setSession(updated)
-    setWarning(saveSession(updated))
+    setWarning(saveSession(updated,session,warning))
     show(undefined)
     if (['done','later','jump','summary','reset'].includes(action.type)) {
       setExpanded(false)

@@ -1,15 +1,15 @@
 import { createRoot } from 'react-dom/client'
 import Companion from './Companion'
 import { changeSession, readSession, saveSession } from './session'
+import { consumeSegmentLink } from './sharing'
 import './companion.css'
 
 const initial = readSession()
-const linked=/^#[1-5]$/.test(location.hash)
-// 分享链接只指定本次的落点，消费后清掉锚点，刷新时继续实际练到的段落。
-if (linked) {
-  initial.session=changeSession({...initial.session,screen:'guide'},{type:'jump',index:Number(location.hash.slice(1))-1})
-  initial.warning=saveSession(initial.session) || initial.warning
-  history.replaceState(null,'',location.pathname)
+const index=consumeSegmentLink()
+if (index!==undefined) {
+  const base=initial.session
+  initial.session=changeSession({...base,screen:'guide'},{type:'jump',index})
+  initial.warning=saveSession(initial.session,base,initial.warning) || initial.warning
 }
 
-createRoot(document.getElementById('root')!).render(<Companion initial={initial} linked={linked}/>)
+createRoot(document.getElementById('root')!).render(<Companion initial={initial} linked={index!==undefined}/>)

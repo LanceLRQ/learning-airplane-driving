@@ -57,6 +57,8 @@ function restore(value:unknown):Session|undefined {
   return {index,view,marks:restored,screen,night}
 }
 
+const damaged='伴学记录损坏，已从第一段重新开始。'
+
 export function readSession():{session:Session; warning:string} {
   let raw
   try {
@@ -67,10 +69,16 @@ export function readSession():{session:Session; warning:string} {
   } catch {
     if (raw===undefined) return {session:freshSession(),warning:'本机存储不可用，伴学进度仅本次有效。'}
   }
-  return {session:freshSession(),warning:'伴学记录损坏，已从第一段重新开始。'}
+  return {session:freshSession(),warning:damaged}
 }
 
-export function saveSession(session:Session):string {
+export function saveSession(session:Session,base:Session,warning=''):string {
+  // 坏档允许从头保存。旧页或存储受限时只更新页内进度，直到刷新。
+  if (warning && warning!==damaged) return warning
+  const current=readSession()
+  if (current.warning && current.warning!==damaged) return current.warning
+  if (JSON.stringify(current.session)!==JSON.stringify(base))
+    return '其他页面已更改伴学记录。本页新进度仅本次有效，刷新可读取最新记录。'
   try {
     localStorage.setItem(sessionKey,JSON.stringify(session))
     return ''

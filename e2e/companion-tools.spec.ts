@@ -131,6 +131,12 @@ test('局域网 HTTP 也能显示正确段落的二维码，不能访问剪贴�
   await button(page,'复制链接').click()
   await expect(dialog).toContainText('手动复制')
   await expect(dialog).toContainText('仅支持在线阅读')
+  await dialog.getByRole('link').click()
+  await button(page,'关闭').click()
+  await button(page,'这段已核对').click()
+  await expect(button(page,/第 4 段/)).toHaveAttribute('aria-current','step')
+  await page.reload()
+  await expect(button(page,/第 4 段/)).toHaveAttribute('aria-current','step')
 })
 
 test('清掉缓存后重开伴学能识别旧注册已不完整',async({page})=>{

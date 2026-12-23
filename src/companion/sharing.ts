@@ -1,3 +1,11 @@
+// 分享链接只指定本次的落点，刷新时继续实际练到的段落。
+export function consumeSegmentLink() {
+  if (!/^#[1-5]$/.test(location.hash)) return
+  const index=Number(location.hash.slice(1))-1
+  history.replaceState(null,'',location.pathname)
+  return index
+}
+
 export function shareLink(url:URL,index:number):string|undefined {
   if (url.protocol!=='https:' && url.protocol!=='http:') return
   const host=url.hostname.replace(/\.$/,'')

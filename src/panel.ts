@@ -1,4 +1,6 @@
 import { assign, setup } from 'xstate'
+import { ranges } from './catalog'
+export { ranges }
 
 // 机械行程与仪表状态共用同一个输入边界。连续控制量用 0..1，操纵轴用 −1..1。
 export const initial = {
@@ -46,7 +48,6 @@ export function initialPanel(input: Start): Panel {
 }
 
 const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n))
-export const ranges = [1, 2, 5, 10, 20, 35, 50]
 export function constrain(id: Control, value: number) {
   switch (id) {
     case 'Roll': case 'Pitch': case 'Rudder': case 'TrimWheel':

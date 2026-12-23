@@ -1,0 +1,67 @@
+import { expect, test } from 'vitest'
+import { searchAtlas } from './atlas'
+import { details, devices } from '../devices'
+import { figures } from './figures'
+
+test('图鉴与座舱共用 34 组和 60 个细项，图号、名称、铭牌和别名都能找到原设备',()=>{
+  const all=searchAtlas('  ')
+  expect(devices).toHaveLength(34)
+  expect(details).toHaveLength(60)
+  expect(all.map(entry=>entry.device)).toEqual([...devices,...details])
+  for (const {device,position,purpose,feedback} of all) {
+    for (const query of [device.no,device.name,device.mark,...(device.aliases?.split(' ') ?? [])])
+      expect(searchAtlas(query).some(entry=>entry.device===device),query).toBe(true)
+    expect(position,device.name).toBeTruthy()
+    expect(purpose,device.name).toBeTruthy()
+    expect(position+purpose+feedback,device.name).not.toMatch(/Shift|单击|拖动|网页/)
+  }
+  expect(searchAtlas('05').every(entry=>entry.device.no==='05')).toBe(true)
+  expect(searchAtlas(' pitot heat ')[0].device.name).toBe('空速管加温')
+  expect(searchAtlas('不存在的设备')).toEqual([])
+})
+
+test('红色手柄、电瓶和油压优先列出需要区分的两项，图和读数对应',()=>{
+  for (const query of ['红色那个','红把手','红色手柄','红钮']) {
+    const [mix,valve]=searchAtlas(query)
+    expect(mix).toMatchObject({device:{name:'混合比'},spot:'mix'})
+    expect(valve).toMatchObject({device:{name:'燃油切断阀'},spot:'shutoff'})
+  }
+  expect(searchAtlas('电瓶').slice(0,2).map(e=>e.device.name)).toEqual(['主电池','备用电池'])
+  const [oil,flow]=searchAtlas('油压')
+  expect(oil).toMatchObject({device:{name:'滑油压力'},spot:'oil'})
+  expect(flow).toMatchObject({device:{name:'燃油流量'},spot:'flow'})
+  expect(oil.purpose).toContain('润滑')
+  expect(flow.purpose).toContain('燃油')
+})
+
+test('冷舱步骤里大红柄的叫法都优先找到混合比',()=>{
+  for (const query of ['大红柄','红色大手柄','混合比手柄','红色混合比手柄'])
+    expect.soft(searchAtlas(query)[0],query).toMatchObject({device:{name:'混合比'},spot:'mix'})
+})
+
+test('按口语、开关组铭牌和图号找到对应设备，优先显示目标本身',()=>{
+  for (const [query,name] of Object.entries({
+    红色的那个:'混合比',大红杆:'混合比',小红钮:'燃油切断阀',断油手柄:'燃油切断阀',断油阀:'燃油切断阀',
+    主电瓶:'主电池',备用电瓶:'备用电池',avionics:'航电电源',图1:'主电源',断路器:'断路器'
+  })) expect(searchAtlas(query)[0]?.device.name,query).toBe(name)
+})
+
+test('启动要用的设备和读数有图、有观察依据，未装的选装件无定位和反馈',()=>{
+  for (const [name,spot] of Object.entries({
+    主电源:'battery',主电池:'battery',发电机:'battery',备用电池:'standby',测试指示灯:'standby',
+    航电电源:'avionics',主飞行显示器:'pfd',多功能显示器:'two',点火钥匙:'key',停车刹车:'brake',
+    油门:'throttle',混合比:'mix',燃油切断阀:'shutoff',选油器:'selector',电动燃油泵:'pump',
+    发动机转速:'revs',燃油流量:'flow',滑油压力:'oil',母线电压:'power',电池电流:'power'
+  })) {
+    const entry=searchAtlas(name)[0]
+    expect(entry.device.name).toBe(name)
+    expect(entry.spot).toBe(spot)
+    expect(figures[entry.spot!]).toBeDefined()
+    expect(entry.feedback,name).toBeTruthy()
+  }
+  const option=searchAtlas('kr 87')[0]
+  expect(option.device.view).toBeUndefined()
+  expect(option.spot).toBeUndefined()
+  expect(option.feedback).toBe('')
+  expect(option.purpose).toContain('未安装')
+})

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleHelp,
-  Eye, Image as ImageIcon, Info, List, ListOrdered, Maximize2, Monitor, Moon, RotateCcw, Sun, X
+  Eye, Image as ImageIcon, Info, List, ListOrdered, Maximize2, Monitor, Moon, RotateCcw, Search, Sun, X
 } from 'lucide-react'
 import { lessonTitles } from '../courses'
 import { segments, reviewLesson, type Instruction, type Issue, type Spot } from './course'
@@ -9,6 +9,7 @@ import { changeSession, saveSession, type Action, type Session } from './session
 import Figure, { Inspection } from './Figure'
 import { spotName } from './figures'
 import Tools from './Tools'
+import Handbook from './Handbook'
 
 type Sheet = 'menu'|'problems'|'restart'|'about'|{image:Spot}|{step:Instruction}|{issue:Issue}
 const markNames={todo:'未核对',done:'已核对',later:'待回看'}
@@ -98,6 +99,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
         <span className="product">游戏伴学</span>
         <div className="settings">
           <span>MSFS 2024</span>
+          <a href="#atlas" aria-label="控件图鉴"><Search/><span>控件图鉴</span></a>
           <button aria-label="夜读" aria-pressed={night} onClick={()=>change({type:'night'})}>
             {night?<Sun/>:<Moon/>}<span>{night?'退出夜读':'夜读'}</span>
           </button>
@@ -167,6 +169,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
           <div className="step-heading">
             <h2 ref={steps} tabIndex={-1} id="steps-title">{segment.name} · {segment.steps.length} 步</h2>
             <button onClick={()=>show('problems')}><CircleHelp/>按现象求助</button>
+            <a href="#atlas" aria-label="步骤中查控件"><Search/><span>查控件</span></a>
             <button onClick={()=>{setExpanded(false); toggle.current?.focus({preventScroll:true})}}>回概览<ChevronUp/></button>
           </div>
           {index===2 && <p className="caution">先看完整段，再回游戏连续操作。松手后立即看转速和滑油压力，观察完再回来。</p>}
@@ -209,6 +212,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
       </>}
     </main>
 
+    <Handbook/>
     <dialog ref={dialog} aria-labelledby="sheet-title" className={'sheet'+(zoom||detail?' wide':'')}
       onCancel={()=>show(undefined)}>
       <div className="sheet-heading">

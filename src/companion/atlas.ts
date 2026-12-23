@@ -1,0 +1,89 @@
+import { devices, details, findDevices, type Device } from '../devices'
+import type { DetailSpot } from './figures'
+
+export type AtlasEntry = {
+  device:Device
+  spot?:DetailSpot
+  position:string
+  purpose:string
+  feedback:string
+}
+
+// 与冷舱伴学共用定位图。图框可能覆盖一组开关，文字再指出具体哪一片。
+const startup:Record<string,[DetailSpot,string,string,string]> = {
+  主电源:['battery','左屏左下方，备用电池拨杆下方的红色双联开关。','左片 ALT 控制发电机，右片 BAT 接通主电池。','核对两片的位置。接通 BAT 后，主母线 M 应有电压。'],
+  主电池:['battery','红色 MASTER 的右半片 BAT。','给主母线、起动机和电泵供电。','接通后看 VOLTS 左列 M。左屏也能靠备用电池点亮。'],
+  发电机:['battery','红色 MASTER 的左半片 ALT。','发动机运转后，发电机才能供电并给电池充电。','对照启动前后的 VOLTS、AMPS 和 LOW VOLTS 告警。'],
+  备用电池:['standby','红色 MASTER 正上方的 STBY BATT 小拨杆。','ARM 允许备用电池单独给必要设备供电。','主电源关闭时，拨到 ARM 后左屏可点亮。看必要母线 E 电压和备用电池 S 电流。'],
+  测试指示灯:['standby','STBY BATT 拨杆右侧的小圆灯。','显示备用电池测试的结果。','保持 TEST 时观察绿灯能否持续点亮，松开后拨杆回到 OFF。'],
+  航电电源:['avionics','红色 MASTER 右边的白色双联开关。','BUS 1 和 BUS 2 分别给两路航电设备供电。','核对两片位置。两路接通后观察右屏自检。'],
+  '航电汇流条 1':['avionics','白色 AVIONICS 开关的左半片。','接通第一路航电设备。','看左片是否拨到 ON，右片单独检查。'],
+  '航电汇流条 2':['avionics','白色 AVIONICS 开关的右半片。','接通第二路航电设备。','两路接通后，看右屏自检和发动机栏的位置。'],
+  主飞行显示器:['pfd','左座驾驶盘正上方的大屏。','显示姿态、空速和高度。单屏启动时左侧还显示发动机仪表。','自检完成后查找 RPM。黑屏、空白或红叉都不能当作零。'],
+  多功能显示器:['two','音频面板右侧的大屏。','显示地图，正常双屏布局下也显示发动机仪表。','右屏就绪后，在地图左边找 RPM 和 OIL PRES。'],
+  停车刹车:['brake','左座驾驶盘下方、脚蹬上方的黑色手柄。','松开脚刹后仍保持飞机静止。','看手柄是否拉出后朝下，或游戏是否提示已锁定。'],
+  断路器:['breakers','点火钥匙右边的多排黑色圆帽。','保护对应设备的电路。','检查是否有单独突出的圆帽。'],
+  点火钥匙:['key','仪表板左下方，断路器左侧。','选择点火档位，START 让起动机带转。','松开后看钥匙是否回到 BOTH，转速能否持续。'],
+  混合比:['mix','面板下沿，黑色油门右侧的大红柄。','调节燃油与空气的比例。推入调富，拉到底切断供油。','冷机预注时，开泵推富后看 FFLOW 上升，拉到底后看流量回落。'],
+  燃油切断阀:['shutoff','中央台下部，白色选油器上方的小红钮。','控制燃油通路的通断。推入打开，拉出关闭。','看小红钮是否推到底。面板上的大红柄另管混合比。'],
+  选油器:['selector','两座之间的地板上，小红钮下方的白色旋柄。','选择左油箱、双油箱或右油箱供油。','核对指向 LEFT、BOTH 还是 RIGHT。冷舱练习使用 BOTH。'],
+  油门:['throttle','面板下沿，红色混合比左侧的大黑柄。','调节发动机进气量。','发动机运转后，微调黑柄并观察 RPM 的变化。'],
+  电动燃油泵:['pump','灯光开关下排，绿色加温开关左侧的白色拨杆。','冷机预注时将燃油送往发动机。','开泵后还要看油路和混合比。推富时观察 FFLOW 是否上升。'],
+  防撞信标灯:['beacon','灯光开关上排最左侧。','提示周围人员发动机即将启动。','BCN 接通后可从游戏外部视角查看机尾红灯。'],
+  航行灯:['nav','灯光开关上排，TAXI 与 STROBE 之间。','显示飞机的位置和方向。','接通后从机外看左红右绿的翼尖灯。'],
+  空速管加温:['heat','燃油泵右侧的绿色开关。','控制空速管加温。','看拨杆指向 ON 还是 OFF。'],
+  发动机转速:['revs','发动机栏顶部。单屏时看左屏，正常双屏时看右屏。','RPM 表示发动机每分钟的转数。起动机带转也会让它上升。','松开钥匙后看转速能否持续，随后还要核对滑油压力。'],
+  燃油流量:['flow','发动机栏 RPM 下方、OIL PRES 上方。','FFLOW 显示每小时流过的燃油量，单位 GPH。它不能说明润滑压力。','预注时流量可上升，此时转速仍为零。'],
+  滑油压力:['oil','发动机栏 FFLOW 下方、OIL TEMP 上方。','OIL PRES 显示发动机的润滑油压力，单位 PSI。燃油流量另看 FFLOW。','点火后看压力是否上升并进入绿区。异常或读不清就停止本轮游戏。'],
+  母线电压:['power','发动机栏下方的 VOLTS，左列 M、右列 E。','M 表示主母线电压，E 表示必要母线电压。','对比启动前后的两列电压，再核对电池电流和低压告警。'],
+  电池电流:['power','发动机栏 VOLTS 下方的 AMPS，左列 M、右列 S。','M 表示主电池电流，S 表示备用电池电流。','正值表示充电，负值表示放电，接近零时净电流很小。']
+}
+
+const areas:Partial<Record<NonNullable<Device['view']>,string>> = {
+  home:'左座前方',power:'左屏左下方',display:'左屏边框',lower:'左屏下方',ignition:'左座仪表板下方',
+  map:'左座驾驶盘下缘',air:'副驾驶位前方',center:'两块大屏之间',engine:'中央面板下部',
+  console:'两座之间的中央台',pedals:'左座脚舱',copilot:'副驾驶位',mfd:'右屏边框',overhead:'前排上方',dome:'后排上方'
+}
+
+// 跳过仅适用于网页三维座舱的鼠标动作。
+const descriptions:Record<string,string> = {
+  暖风:'成对拉钮的左侧，控制暖风开度。',
+  座舱进气:'暖风右侧的黑色拉钮，调节舱外进气。',
+  升降舵配平:'左侧带凹槽的竖轮。看旁边指针与 NOSE UP 和 DOWN 的相对位置。',
+  左座驾驶盘:'转动和推拉分别控制滚转与俯仰。',
+  右座驾驶盘:'与左座驾驶盘相连，两侧同步运动。',
+  通信音量:'右上角的 VOL 旋钮控制通信音量。'
+}
+
+const atlas=[...devices,...details].map((device):AtlasEntry=>{
+  const info=startup[device.name]
+  if (info) {
+    const [spot,position,purpose,feedback]=info
+    return {device,spot,position,purpose,feedback}
+  }
+  const position=device.view ? areas[device.view]! : '本机未安装'
+  return {device,position,purpose:descriptions[device.name] ?? device.note,feedback:''}
+})
+
+const candidates=new Map([
+  ['红钮',['混合比','燃油切断阀']],['油压',['滑油压力','燃油流量']],['电瓶',['主电池','备用电池']],
+  ['大红杆',['混合比']],['大红柄',['混合比']],['红色大手柄',['混合比']],
+  ['混合比手柄',['混合比']],['红色混合比手柄',['混合比']],
+  ['小红钮',['燃油切断阀']],['断油手柄',['燃油切断阀']],['断油阀',['燃油切断阀']],
+  ['主电瓶',['主电池']],['备用电瓶',['备用电池']],['AVIONICS',['航电电源']]
+])
+
+export function searchAtlas(query:string):AtlasEntry[] {
+  const term=query.trim().toUpperCase().replace(/^图\s*(\d{1,2})$/,(_,n:string)=>n.padStart(2,'0'))
+  if (!term) return atlas
+  const alias=/^红色?的?(那个|把手|手柄|杆|柄|钮|旋钮)?$/.test(term) ? '红钮' : term
+  const priority=candidates.get(alias) ?? []
+  const matches=findDevices(term)
+  const first=priority.map(name=>atlas.find(entry=>entry.device.name===name)!)
+  const rest=atlas.filter(entry=>matches.includes(entry.device) && !first.includes(entry))
+  if (!/^\d\d$/.test(term)) {
+    const rank=({device}:AtlasEntry)=>device.name===term || device.mark===term ? 0 : details.includes(device) ? 1 : 2
+    rest.sort((a,b)=>rank(a)-rank(b))
+  }
+  return [...first,...rest]
+}

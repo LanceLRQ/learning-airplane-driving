@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useRef, type ReactNode } from 'react'
 import {
   ArrowRight, BookOpen, Box, ChevronRight, CircleCheck, CircleHelp, Gauge, History, LockKeyhole,
-  Maximize2, Plane, Play, RotateCcw, Scan, TabletSmartphone, Trophy, X
+  Maximize2, Plane, Play, RotateCcw, Scan, Search, TabletSmartphone, Trophy, X
 } from 'lucide-react'
 import { courseInfo, courseStatus, lessons, lessonTitles, recommended, type Course } from './courses'
 import { measure, type StudyBook } from './studyBook'
@@ -136,6 +136,11 @@ function CourseCenter({hash,data,launch}:Props) {
         </dialog>
       </article>
     </div>
+    <nav className="ac-topics" aria-label="实用专题">
+      <a href="/companion/#atlas" aria-label="控件图鉴">
+        <Search/><span>控件图鉴<small>按中文、铭牌或外观找位置</small></span><ChevronRight/>
+      </a>
+    </nav>
   </div>
 }
 

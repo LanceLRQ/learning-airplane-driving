@@ -1,6 +1,7 @@
-import { ranges, type Control } from './panel'
+import type { Control } from './panel'
 import type { View } from './Seat'
 
+export const ranges = [1, 2, 5, 10, 20, 35, 50]
 type Item = {
   name: string
   mark: string

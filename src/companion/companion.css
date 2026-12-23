@@ -145,7 +145,8 @@ footer .back { padding-left:0; font-size:15px; gap:4px }
   border-bottom:1px solid var(--line);
 }
 .step-heading h2,.sheet-heading h2 { flex:1; font-size:22px; line-height:1.35; font-weight:600 }
-.step-heading button { font-size:15px; color:var(--muted) }
+.step-heading :is(button,a) { font-size:15px; color:var(--muted) }
+.step-heading a:hover { color:var(--gold) }
 .step-heading button:last-child { color:var(--gold); padding-right:0 }
 .step-heading svg { width:18px; height:18px }
 .steps ol { list-style:none; padding:0 }
@@ -257,7 +258,7 @@ body:has(dialog[open]) { overflow:hidden }
   .brand img { width:32px }
   .product { font-size:14px; margin-left:12px; padding-left:12px }
   .settings { gap:1px }
-  .settings>span,.settings>button>span { display:none }
+  .settings>span,.settings>button>span,.settings>a>span,.step-heading a span { display:none }
   .settings>button { padding-inline:6px }
   .context { margin:10px 0; gap:10px }
   .context strong { font-size:19px }
@@ -319,7 +320,7 @@ body:has(dialog[open]) { overflow:hidden }
   .cue span,.track button,.captions button { font-size:17px }
   .guide { gap:17px }
   .guide-actions .outlined,.primary { min-height:56px; font-size:18px }
-  .settings>span,.settings>button>span { display:inline }
+  .settings>span,.settings>button>span,.settings>a>span { display:inline }
   .settings { gap:14px }
   .sheet,.sheet.wide { width:min(94vw,860px); margin:auto; border-radius:18px }
 }
@@ -334,6 +335,10 @@ body:has(dialog[open]) { overflow:hidden }
   .guide { gap:12px }
 }
 @media(max-width:375px) {
+  .masthead .product { display:none }
+  .step-heading h2 { font-size:15px }
+  .step-heading :is(button,a) { padding-inline:2px }
+  .step-heading { gap:1px }
   .wrap { width:calc(100% - 24px) }
   .product { font-size:12px; padding-left:9px; margin-left:9px }
   .track button,.captions button { font-size:13px }

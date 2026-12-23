@@ -32,7 +32,7 @@ class CockpitBoundary extends Component<{children:ReactNode}> {
 function pageFor(hash:string) {
   if (hash==='#/path' || routePractice(hash)) return 'path'
   if (hash==='#/basics' || chapters.some(topic=>hash==='#/basics/'+topic)) return 'basics'
-  if (hash==='#/cockpit') return 'cockpit'
+  if (hash==='#/cockpit' || /^#\/cockpit\/locate\/[^/]+$/.test(hash)) return 'cockpit'
   if (/^#\/courses(?:\/(?:[1-5]|exam))?$/.test(hash)) return 'courses'
   if (/^#\/hangar(?:\/(?:c172(?:\/3d)?|737|a320))?$/.test(hash)) return 'hangar'
   return 'home'
@@ -77,7 +77,7 @@ function Entry() {
   if (page!=='cockpit') return <Academy page={page} hash={hash} {...storage} book={book} setBook={setBook} launch={launch}/>
   return <CockpitBoundary>
     <Suspense fallback={<div className="placeholder" role="status">正在加载座舱</div>}>
-      <Cockpit storage={storage} setStorage={setStorage} mode={mode} leave={leave}/>
+      <Cockpit key={hash} locate={hash.split('/')[3]} storage={storage} setStorage={setStorage} mode={mode} leave={leave}/>
     </Suspense>
   </CockpitBoundary>
 }

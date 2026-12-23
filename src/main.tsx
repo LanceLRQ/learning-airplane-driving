@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import { cue, type Guidance } from './coach'
 import { groups, items, format } from './catalog'
-import { resolveDevice, type Device } from './guide'
+import { findDevices, resolveDevice, type Device } from './guide'
 import { controls } from './parts'
 import type { Command, Control, Panel, Start } from './panel'
 import { Cabin } from './Cabin'
@@ -76,7 +76,7 @@ function Locator({ seat }: { seat: ReturnType<typeof useSeat> }) {
   </button>
 }
 
-type Props = ProgressState & {mode:Course|'free';leave:RefObject<string>}
+type Props = ProgressState & {mode:Course|'free';leave:RefObject<string>;locate?:string}
 
 export default function Cockpit(props:Props) {
   const aircraft = useAircraft()
@@ -165,6 +165,11 @@ export default function Cockpit(props:Props) {
     setHover(undefined)
     if (device?.view) seat.focus(resolveDevice(device,p).view!)
   }
+  useLayoutEffect(()=>{
+    if (!props.locate || props.mode!=='free') return
+    const target=findDevices('').find(d=>d.view && encodeURIComponent(d.name)===props.locate)
+    if (target) select(target)
+  },[props.locate])
   const focus = (view:View) => {
     setDevice(undefined)
     setHover(undefined)

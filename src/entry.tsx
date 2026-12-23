@@ -30,7 +30,7 @@ class CockpitBoundary extends Component<{children:ReactNode}> {
 function pageFor(hash:string) {
   if (hash==='#/cockpit') return 'cockpit'
   if (/^#\/courses(?:\/(?:[1-5]|exam))?$/.test(hash)) return 'courses'
-  if (/^#\/hangar(?:\/(?:c172|737|a320))?$/.test(hash)) return 'hangar'
+  if (/^#\/hangar(?:\/(?:c172(?:\/3d)?|737|a320))?$/.test(hash)) return 'hangar'
   return 'home'
 }
 

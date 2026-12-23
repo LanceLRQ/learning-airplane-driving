@@ -1,0 +1,52 @@
+.showroom {
+  position: relative; flex: 1; display: grid; grid-template-rows: auto 1fr auto;
+  background: radial-gradient(ellipse 75% 59% at 50% 53%, #3b495b, #1b242f 54%, #0e1218 95%);
+}
+.showroom-head, .showroom-foot { display: flex; align-items: center; gap: 24px }
+.showroom-head { margin-top: clamp(18px,2.3vw,42px) }
+.showroom-head h1 { font-size: clamp(22px,1.92vw,36px); font-weight: 600; line-height: 1.22 }
+.showroom-head h1 span { color: var(--muted); font-size: .69em; font-weight: 500; margin-left: 6px }
+.showroom-head .ac-action { margin-left: auto }
+.showroom-head .ac-more { margin-left: 0; padding: 8px 22px 8px 0; border-right: 1px solid #ffffff25 }
+.showroom-view { position: relative; min-height: min(345px,45vh); margin-block: 12px; background: transparent }
+.showroom-view:focus-visible { outline-color: #ffc16b99; outline-offset: -4px }
+.showroom-view>div:first-child { position: absolute !important; inset: 0 }
+.showroom-view canvas { cursor: grab; touch-action: none }
+.showroom-view canvas:active { cursor: grabbing }
+.plane-loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted) }
+.showroom-zoom, .showroom-views {
+  display: flex; gap: 3px; padding: 5px; color: #d6dce4;
+  border: 1px solid #ffffff21; border-radius: 11px; background: #0e141ec9;
+}
+.showroom-zoom { position: absolute; right: 2.2%; top: 50%; transform: translateY(-50%); flex-direction: column }
+.showroom-zoom button, .showroom-views button { min-width: 38px; min-height: 38px; border-radius: 6px }
+.showroom-zoom button:hover, .showroom-views button:hover { background: #ffffff12; color: white }
+.showroom-zoom button:last-child { border-top: 1px solid #ffffff21 }
+.showroom-foot { position: relative; justify-content: center; padding-bottom: clamp(22px,3vw,60px) }
+.showroom-foot span { position: absolute; right: 0; color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 7px }
+.showroom-views button { min-width: clamp(64px,5.7vw,102px); padding: 6px 10px }
+.showroom-views button[aria-pressed=true] { background: #ffc16b1c; color: var(--accent); font-weight: 550 }
+@media(max-width:1120px) {
+  .showroom-foot { flex-direction: column; gap: 12px }
+  .showroom-foot span { position: static }
+}
+@media(max-width:980px) {
+  .showroom-view { min-height: 248px }
+  .showroom-view>div:first-child { height: calc(100% - 56px) !important }
+  .showroom-zoom { top: auto; bottom: 0; right: 50%; transform: translateX(50%); flex-direction: row }
+  .showroom-zoom button:last-child { border: none }
+}
+@media(max-width:790px) {
+  .showroom-head { gap: 14px }
+  .showroom-head h1 span, .showroom-foot span { display: none }
+  .showroom-head .ac-more { border: 0; padding-right: 0 }
+  .showroom-head .ac-action { min-height: 40px; font-size: 14px; padding-inline: 15px }
+  .showroom-views { width: 100%; justify-content: space-around }
+  .showroom-views button { flex: 1; min-width: 0; padding-inline: 2px }
+}
+@media(max-width:540px) {
+  .showroom-head { display: grid; grid-template-columns: 1fr auto; gap: 12px }
+  .showroom-head .ac-more { justify-self: start }
+  .showroom-head h1 { grid-column: 1/-1; grid-row: 2 }
+  .showroom-head h1 span { display: inline }
+}

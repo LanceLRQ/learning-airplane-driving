@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run src",
     "e2e": "playwright test",
-    "check:model": "node scripts/check-model.mjs"
+    "check:model": "node scripts/check-model.mjs && node scripts/check-exterior.mjs"
   },
   "dependencies": {
     "@react-three/drei": "10.7.9",

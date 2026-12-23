@@ -1,6 +1,6 @@
-import { useRef, type ReactNode } from 'react'
+import { Component, lazy, Suspense, useRef, type ReactNode } from 'react'
 import {
-  ArrowRight, BookOpen, ChevronRight, CircleCheck, CircleHelp, Gauge, History, LockKeyhole,
+  ArrowRight, BookOpen, Box, ChevronRight, CircleCheck, CircleHelp, Gauge, History, LockKeyhole,
   Maximize2, Plane, Play, RotateCcw, Scan, Trophy, X
 } from 'lucide-react'
 import { courseInfo, courseStatus, lessons, lessonTitles, recommended, type Course } from './courses'
@@ -138,12 +138,34 @@ const fleet = [
   {id:'a320',name:'Airbus A320neo',model:'',type:'双发喷气客机',length:'37.57',span:'35.80',height:'11.76'}
 ]
 
+const Showroom=lazy(()=>import('./Showroom'))
+
+class ShowroomBoundary extends Component<{children:ReactNode}> {
+  state={ failed:false }
+  static getDerivedStateFromError() { return {failed:true} }
+  render() {
+    if (!this.state.failed) return this.props.children
+    return <div className="placeholder" role="alert">
+      <h2>整机加载失败</h2>
+      <p>请检查网络和浏览器的图形加速设置。</p>
+      <div className="inline"><a href="#/hangar/c172">返回机库</a>
+        <button className="primary" onClick={()=>location.reload()}>重新加载</button></div>
+    </div>
+  }
+}
+
 function Hangar({hash,launch}:Props) {
+  if (hash==='#/hangar/c172/3d') return <ShowroomBoundary>
+    <Suspense fallback={<div className="placeholder" role="status">正在打开三维看机</div>}>
+      <Showroom enter={()=>launch('free')}/>
+    </Suspense>
+  </ShowroomBoundary>
   const selected = fleet.find(plane=>hash==='#/hangar/'+plane.id) ?? fleet[0]
   const available = selected.id==='c172'
   return <>
     <div className="ac-stage ac-hangar">
       <img key={selected.id} className="ac-photo" src={'/academy/'+selected.id+'.webp'} alt={selected.name+' 外观示意'}/>
+      {available && <a href="#/hangar/c172/3d" className="ac-inspect"><Box/>三维看机</a>}
       <div className="ac-wrap">
         <div className="ac-kicker">{selected.type}</div>
         <h1>{selected.name}{selected.model && <small> {selected.model}</small>}</h1>

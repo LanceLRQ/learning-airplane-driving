@@ -75,3 +75,22 @@ npm test
 | G1000 面板 | [gfreundl](https://github.com/gfreundl/AVR_G1000) | 未确认 STP 文件的分发条件 |
 | 面板开孔图 | [SP Laser](https://www.splaser.ca/product/cessna-172-g1000-panel-dxf) | 商业图纸，未取得分发授权 |
 | 航电实现 | Microsoft [MSFS Avionics Mirror](https://github.com/microsoft/msfs-avionics-mirror/blob/main/LICENSE) | 仓库附有使用范围限制，未采用其中的代码、屏幕资源或声音 |
+
+## C172S 整机外观
+
+[可编辑的整机](skyhawk.blend)和[网页整机](../../public/c172/skyhawk.glb)由本项目在 Blender 5.2.3 LTS 生成。机库单独加载这一套 21 个网格对象。外部可见的座椅、仪表板和驾驶盘使用简化几何，进入左座后使用前文的完整座舱。两者共用网页端的机坪环境光来源。模型用程序自建网格和材质，没有从游戏或第三方模型提取零件。蓝金涂装和 LS172 侧号为教学展示设计。
+
+| 参考 | 核对范围 |
+|---|---|
+| [Textron Aviation · Skyhawk](https://cessna.txtav.com/en/piston/cessna-skyhawk) | 核对翼展 11.00 米、机长约 8.3 米和机高约 2.7 米。照片供轮廓和表面特征参考 |
+| [Cessna 172S NAV III，GFC 700，图 1-1](https://wayman.edu/files/C172S-G1000-POH.pdf#page=12) | 三视图第 1-3、1-4 页。按标注对照 27 英尺 2 英寸的机长、11 英尺 4 英寸的平尾展长、65 英寸的前后轮轴距和桨尖回转范围 |
+| [同一手册，第 7 节](https://wayman.edu/files/C172S-G1000-POH.pdf#page=211) | 图 7-1、7-3，核对驾驶盘和操纵面、襟翼位置。第 7-59、7-74 页辅助核对灯具与天线 |
+
+[exterior.py](exterior.py) 构造机身曲面、桨叶、进气格栅、起落架、门窗、座椅、涂装、摄影棚预览和导出。[wings.py](wings.py) 构造机翼、翼撑、平尾、垂尾和各操纵面。运行下列命令会覆盖同名整机文件，手工修改前请另存。
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python art/c172/exterior.py
+node scripts/check-exterior.mjs
+```
+
+建模坐标以米为单位，三元组依次为飞行员右方、从桨帽尖向机尾的距离、离地高度。GLB 的 XYZ 依次指向右方、上方、机尾。两片副翼、两片襟翼、两片升降舵、方向舵和螺旋桨各有独立原点，节点的 `extras.axis` 保存单位转轴。轮廓截面、开口、配色、翼型、灯罩和铰链均按资料估算，襟翼后移以低置转轴近似。仅用于识别与动作示意。

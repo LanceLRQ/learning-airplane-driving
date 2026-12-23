@@ -57,7 +57,7 @@ test('仅缓存伴学，关闭原页后可断网重开并查看未读段落图',
     return {cached,assets}
   })
   const images=readdirSync('public/companion').filter(f=>f.endsWith('.webp')).map(f=>'/companion/'+f)
-  expect(cached.sort()).toEqual(['/companion/index.html',...assets,...images].sort())
+  expect(cached.sort()).toEqual(['/companion/index.html','/academy/skyhawk.webp','/academy/home.webp',...assets,...images].sort())
   await page.close()
   await context.setOffline(true)
   const offline=await context.newPage()

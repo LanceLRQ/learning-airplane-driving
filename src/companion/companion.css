@@ -39,6 +39,10 @@ header { border-bottom:1px solid var(--line) }
 .settings { margin-left:auto; color:var(--muted); gap:12px; font-size:15px }
 .settings>span { margin-right:10px; font-size:14px; font-weight:560; letter-spacing:.03em }
 .settings>button:last-child { margin-right:-8px }
+@media(max-width:510px) {
+  .companion .masthead .product { display:none }
+  .masthead .settings a { padding-inline:4px }
+}
 .settings>button[aria-pressed=true] { color:var(--gold) }
 .context { gap:15px; margin:clamp(14px,3.1svh,38px) 0 clamp(14px,2.3svh,26px) }
 .context strong { font-size:clamp(21px,2vw,29px); font-weight:620; letter-spacing:.018em }

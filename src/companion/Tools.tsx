@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Copy, SlidersHorizontal, Square, Sun, Volume2, X } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { createNarrator, type NarrationState } from '../narration'
-import { shareLink } from './sharing'
+import { shareLink, type ShareTarget } from './sharing'
 import './tools.css'
 
 const ready='本任务可离线阅读'
@@ -30,7 +30,7 @@ async function prepareOffline():Promise<ServiceWorkerRegistration|string> {
   })
 }
 
-export default function Tools({index,text}:{index:number;text:string}):React.JSX.Element {
+export default function Tools({index,text}:{index:ShareTarget;text:string}):React.JSX.Element {
   const dialog=useRef<HTMLDialogElement>(null)
   const installation=useRef<Promise<ServiceWorkerRegistration|string>>(null)
   const [offline,setOffline]=useState('')
@@ -136,7 +136,7 @@ export default function Tools({index,text}:{index:number;text:string}):React.JSX
       {link ? <div className="tools-share">
         <QRCodeSVG className="tools-qr" value={link} marginSize={4} role="img" title="本段链接二维码"/>
         <div>
-          <p>扫码打开第 {index+1} 段，进度各自保存。</p>
+          <p>扫码打开{typeof index==='number'?'第 '+(index+1)+' 段':'飞行任务'}，进度各自保存。</p>
           <a href={link}>{link}</a>
           <button onClick={async()=>{
             try {

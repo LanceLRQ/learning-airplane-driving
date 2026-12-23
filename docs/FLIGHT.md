@@ -1,0 +1,18 @@
+# 第一次飞行 · C172 G1000
+
+在课程中心、学习路线和游戏伴学中打开「飞行任务」，或收藏 `/companion/#flight`。选择默认 Cessna 172 Skyhawk (G1000)。本页只用于 MSFS 2024 游戏学习。教学图与当前游戏的外观、绑定和辅助可能不同，以当前机型的机内检查单、场景和许可为准。
+
+## 飞行准备
+
+先在停机位打开 `/companion/#flight/setup`。选择键鼠、手柄或摇杆，对照座舱找到驾驶盘。点「查看操作详解」，按设备核对输入方向、回中、刹车、视角和暂停方式。图里两块屏幕已经点亮，只用来定位。每台设备都有自己的控制配置，辅助选项也会影响练习反馈，见[微软的 Controls 与 Assistance Presets 说明](https://www.flightsimulator.com/accessibility-msfs-2024/)。
+
+- 简报里先读完操作与反馈。点「去游戏练习」，把网页放在副屏。连续操纵时只看游戏，无需点网页。伴学工具里可选本机中文朗读。
+- 在游戏里停稳、暂停或结束本段后再复盘。点一种现象可看到可能原因和下次要观察的证据，再点一次取消选择。保留疑问后可从任务中心回看。重新练习只重开这项任务。
+- [冷舱启动](COMPANION.md)保留原网址、原段落链接与五段记录。每项新任务分别保存阶段、疑问和夜读设置。任务记录仅在当前浏览器和站点生效，无法保存会提示。自查不会增加考核成绩或代替游戏验证。
+- 在有网络时打开伴学工具，看到「本任务可离线阅读」后可断网重开当前任务。离线范围包含伴学、任务和专题。学院首页与三维座舱需要联网。任务分享只携带地址和任务标识，回环地址不提供扫码。
+
+## 只读观测接口
+
+默认使用 `independentSource`。网页不安装连接器，不向 MSFS 发请求。任务中心接收可选的 `FlightSource`，订阅返回退订函数，页面退出时释放订阅。当前入口不传入外部来源。收到空值时显示「独立伴学」。有值只显示构建标识，不保存观测，不切换阶段、不评分、不向飞机写入。
+
+[接口与解析](../src/companion/flight/observation.ts)采用应用内部格式。机型 `c172-g1000`、模拟器 `msfs2024`、构建标识 `build` 和 Unix 毫秒 `capturedAtMs` 必填。可选读数是指示空速 `airspeedKt`、指示高度 `altitudeFt`、磁航向 `headingDeg`（0 至小于 360）、垂直速度 `verticalSpeedFpm` 及 `onGround`。缺项用 `null`，保留零与否。无效观测整体丢弃。未来对接 [SimConnect](https://docs.flightsimulator.com/msfs2024/flighting/programming-apis/simconnect/api-reference/events-and-data/simconnect_requestdataonsimobject/) 时，需要按游戏版本和机型核对单位、采样和失联处理。

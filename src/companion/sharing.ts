@@ -1,3 +1,7 @@
+import type { TaskId } from './flight/progress'
+
+export type ShareTarget=number|'flight'|`flight/${TaskId}`
+
 // 分享链接只指定本次的落点，刷新时继续实际练到的段落。
 export function consumeSegmentLink() {
   if (!/^#[1-5]$/.test(location.hash)) return
@@ -6,10 +10,10 @@ export function consumeSegmentLink() {
   return index
 }
 
-export function shareLink(url:URL,index:number):string|undefined {
+export function shareLink(url:URL,index:ShareTarget):string|undefined {
   if (url.protocol!=='https:' && url.protocol!=='http:') return
   const host=url.hostname.replace(/\.$/,'')
   if (host==='localhost' || host.endsWith('.localhost') || host.startsWith('127.') ||
     host==='0.0.0.0' || host==='[::]' || host==='[::1]' || /^\[::ffff:(7f..:|0:0\])/.test(host)) return
-  return url.origin+'/companion/#'+(index+1)
+  return url.origin+'/companion/#'+(typeof index==='number'?index+1:index)
 }

@@ -98,6 +98,7 @@ function CourseCenter({hash,data,launch}:Props) {
       <CourseProgress completed={data.completed}/>
       <a className="basics-access" href="#/basics"><BookOpen/>航空基础课</a>
       <a className="basics-access" href="/companion/"><TabletSmartphone/>游戏伴学</a>
+      <a className="basics-access" href="/companion/#flight"><Plane/>飞行任务</a>
       <a className="ac-more" href="#/hangar/c172"><Plane/>Cessna 172 · G1000<ChevronRight/></a>
     </div>
     <nav className="ac-topics" aria-label="实用专题">

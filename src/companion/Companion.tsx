@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleHelp,
-  Eye, Image as ImageIcon, Info, List, ListOrdered, Maximize2, Monitor, Moon, RotateCcw, Search, Sun, X
+  Eye, Image as ImageIcon, Info, List, ListOrdered, Maximize2, Monitor, Moon, Plane, RotateCcw, Search, Sun, X
 } from 'lucide-react'
 import NextPractice from '../NextPractice'
 import { segments, type Instruction, type Issue, type Spot } from './course'
-import { changeSession, pendingIndex, saveSession, type Action, type Session } from './session'
+import { changeSession, pendingIndex, type Action, type Session } from './session'
+import { updateSession } from './currentSession'
 import Figure, { Inspection } from './Figure'
 import { spotName } from './figures'
 import Tools from './Tools'
@@ -78,7 +79,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
   function change(action:Action,fromLink=false) {
     const updated=changeSession(fromLink?{...session,screen:'guide'}:session,action)
     setSession(updated)
-    setWarning(saveSession(updated,session,warning))
+    setWarning(updateSession(updated,session,warning))
     show(undefined)
     if (['done','later','jump','summary','reset'].includes(action.type)) {
       setExpanded(false)
@@ -109,6 +110,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
         <span className="product">游戏伴学</span>
         <div className="settings">
           <span>MSFS 2024</span>
+          <a href="#flight" aria-label="飞行任务"><Plane/><span>飞行任务</span></a>
           <a href="#atlas" aria-label="控件图鉴"><Search/><span>控件图鉴</span></a>
           <button aria-label="夜读" aria-pressed={night} onClick={()=>change({type:'night'})}>
             {night?<Sun/>:<Moon/>}<span>{night?'退出夜读':'夜读'}</span>

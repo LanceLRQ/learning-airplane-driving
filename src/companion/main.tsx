@@ -1,15 +1,33 @@
 import { createRoot } from 'react-dom/client'
 import Companion from './Companion'
-import { changeSession, readSession, saveSession } from './session'
+import { changeSession } from './session'
+import { currentSession, updateSession } from './currentSession'
 import { consumeSegmentLink } from './sharing'
 import './companion.css'
+import Flights from './flight/Flights'
 
-const initial = readSession()
-const index=consumeSegmentLink()
-if (index!==undefined) {
-  const base=initial.session
-  initial.session=changeSession({...base,screen:'guide'},{type:'jump',index})
-  initial.warning=saveSession(initial.session,base,initial.warning) || initial.warning
+const root=createRoot(document.getElementById('root')!)
+let inStartup=false
+
+function openPage() {
+  const match=/^#flight(?:\/(.*))?$/.exec(location.hash)
+  if (match) {
+    inStartup=false
+    root.render(<Flights task={match[1]}/>)
+    return
+  }
+  // 冷舱内的换段和专题由原页面处理，保留展开位置。
+  if (inStartup) return
+  inStartup=true
+  const initial=currentSession()
+  const index=consumeSegmentLink()
+  if (index!==undefined) {
+    const base=initial.session
+    initial.session=changeSession({...base,screen:'guide'},{type:'jump',index})
+    initial.warning=updateSession(initial.session,base,initial.warning) || initial.warning
+  }
+  root.render(<Companion initial={initial} linked={index!==undefined}/>)
 }
 
-createRoot(document.getElementById('root')!).render(<Companion initial={initial} linked={index!==undefined}/>)
+openPage()
+window.addEventListener('hashchange',openPage)

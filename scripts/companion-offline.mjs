@@ -4,7 +4,7 @@ import { build } from 'vite'
 
 const manifest=JSON.parse(readFileSync('dist/.vite/manifest.json','utf8'))
 const entry='companion/index.html'
-const files=new Set([entry,'wing.svg'])
+const files=new Set([entry,'wing.svg','academy/skyhawk.webp','academy/home.webp'])
 const chunks=new Set([entry])
 for (const key of chunks) {
   const chunk=manifest[key]

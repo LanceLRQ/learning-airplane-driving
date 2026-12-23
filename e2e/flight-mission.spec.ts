@@ -10,6 +10,7 @@ test('直接开综合课，按飞行顺序补练，改标记和重练不碰冷�
   await page.goto('/companion/')
   await b('这段已核对').click()
   await link('飞行任务').click()
+  await expect(link('冷舱启动')).toHaveAccessibleDescription('1 / 5 段')
   await link('地面滑行').click()
   await b('去游戏练习').click()
   const before=await otherRecords()
@@ -65,6 +66,7 @@ test('主线平飞后直接进入综合任务，最后一项仍可独立选练',
   const steps=page.getByRole('list',{name:'操作详解'})
   expect(await steps.getByRole('listitem').count()).toBeGreaterThanOrEqual(6)
   const first=steps.getByRole('listitem').first()
+  await expect(first.getByText(/如有操纵锁，先按游戏提示解除.*左滚转.*向后拉/)).toBeVisible()
   const columns=()=>first.evaluate(row=>{
     const text=row.querySelector('p')!.getBoundingClientRect()
     const photo=row.querySelector('.figure')!.getBoundingClientRect()

@@ -19,10 +19,11 @@ function Source({source}:{source:FlightSource}) {
 function Startup() {
   const {marks}=currentSession().session
   const count=marks.filter(m=>m.state==='done').length
-  return <a href="#" aria-label="冷舱启动">
+  const status=`${count} / ${marks.length} 段`
+  return <a href="#" aria-label="冷舱启动" aria-description={status}>
     <span className="fl-number">{count===marks.length?<Check/>:'02'}</span>
     <span>冷舱启动<small>从断电座舱到读懂启动后的仪表</small></span>
-    <span className="fl-status">{count} / {marks.length} 段</span><ChevronRight/>
+    <span className="fl-status">{status}</span><ChevronRight/>
   </a>
 }
 

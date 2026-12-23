@@ -14,6 +14,12 @@ type Figure = {
 
 // 标记框为原图百分比。取景保留参照物，依次为水平中心、垂直中心和相对宽度。
 export const figures:Record<DetailSpot,Figure> = {
+  height:{file:'display-detail',name:'指示高度',mark:'指示高度',alt:'主屏右侧高度带的黑色读数窗，青色预选高度在带子上方',
+    box:[73.3,20.5,10.2,34.6],focus:[63.6,45.3,1.35],side:'left'},
+  vsi:{file:'display-detail',name:'升降率',mark:'VSI',alt:'高度带紧右侧的窄刻度是升降率指示，零线在中间，上正下负',
+    box:[82.95,22.1,5.2,33.65],focus:[73,44,1.9]},
+  hsi:{file:'display-detail',name:'航向指示',mark:'HSI',alt:'主屏下方罗盘及正上方的当前航向读数窗，左上角另有青色预选航向',
+    box:[39.4,51.1,19.8,34.9],focus:[50,56,1.14],side:'above'},
   ias:{file:'display-detail',name:'指示空速',mark:'KIAS',alt:'主屏左边竖向空速带和黑色读数窗，图中是停机示例',
     box:[15.4,15.6,9.9,39.6],focus:[36,46,1.3]},
   attitude:{file:'display-detail',name:'姿态指示',mark:'姿态',alt:'主屏中央蓝天和棕色地面之间的地平线、飞机符号和俯仰刻度',
@@ -97,6 +103,7 @@ export const spotName=(spot:Spot)=>spot==='pair'?'两处位置':figures[spot].na
 // 读表使用点亮的双屏全景，其余全景隐藏驾驶盘。地板和机外等不在图内的部位只显示周边。
 const key:Box=[20.5,76,5.1,7], mix:Box=[58.5,73,7.6,14]
 export const panelAreas:Partial<Record<Spot,Box[]>>={
+  height:[[46.6,36.7,3.7,10.1]],vsi:[[49.5,37,1.55,9.2]],hsi:[[37.7,45.2,5.9,9.7]],
   ias:[[30.4,35.5,3.5,11]],attitude:[[34,35.4,12.8,10.3]],
   flaps:[[63.5,71,6.1,7.7]],
   keyOff:[key],key:[key],mix:[mix],pair:[key,mix],throttle:[[54,73,6,14]],

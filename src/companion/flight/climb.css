@@ -1,0 +1,22 @@
+.fl-climb-tools { display:flex; align-items:center; gap:9px; margin-bottom:10px }
+.fl-climb-tools .fl-pick { flex:1; margin:0 }
+.fl-climb-tools>button { padding:0 5px; gap:4px; color:var(--muted) }
+.fl-climb-tools>button:hover { color:var(--gold) }
+.fl-climb-view { display:block; width:100%; height:auto; border-radius:14px }
+.fl-climb-buttons { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:12px 0 10px }
+.fl-climb-buttons button {
+  flex-direction:column; gap:0; min-height:56px; padding:3px 0;
+  color:var(--mint); border:1px solid var(--mint); font-weight:550;
+}
+.fl-climb-buttons small { font-size:12px; letter-spacing:.03em }
+.fl-climb-buttons button:last-child { color:var(--gold); border-color:var(--gold); background:#ffb2450d }
+.fl-climb-buttons button:enabled:hover { background:var(--surface) }
+.fl-climb p { padding:0 3px; color:var(--muted) }
+@media(prefers-reduced-motion:no-preference) {
+  .fl-climb-plane { transition:transform .38s ease-in-out }
+}
+@media(max-width:370px) {
+  .fl-climb-buttons { gap:5px }
+  .fl-climb-buttons button { font-size:15px }
+  .fl-climb-buttons small { letter-spacing:0 }
+}

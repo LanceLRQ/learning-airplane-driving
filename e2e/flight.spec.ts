@@ -152,6 +152,7 @@ test('任务中心可直接准备离线内容，断网进入飞行准备，原�
 for (const [from,title,firstMark,secondMark] of [
   ['taxi','起飞前简报','WING FLAPS','ELEV TRIM'],
   ['briefing','第一次起飞','THROTTLE','KIAS'],
+  ['takeoff','爬升与平飞','ELEV TRIM','指示高度'],
 ]) test('完成上一项后可进入'+title+'并核对图示，读图不改存档',async({page})=>{
   await page.setViewportSize({width:390,height:844})
   await page.goto('/companion/#flight/'+from)

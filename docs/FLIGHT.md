@@ -33,6 +33,14 @@
 
 按当前游戏构型和机内清单找参考速度。空速带与姿态定位图取自停机画面，读数不作目标。参考 [C172S 手册第 4 节](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=136)、[FAA 飞行手册第 6 章](https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/07_afh_ch6.pdf#page=3)与 [Garmin Cessna NAV III G1000 NXi 手册 190-02177-03 Rev. A 第 2 节](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=64)。
 
+## 爬升与平飞
+
+打开 `/companion/#flight/climb`。先比较窗外地平线、姿态、空速、高度与升降率的连续变化，区分还在爬升、正改平和已经稳定。在图中体会保持姿态所需的持续手力，再试配平，比较轻放驾驶盘后的趋势。配平练习只说明方向关系，不能预测游戏里具体的推拉量或圈数。
+
+试一轮反向或过量配平。比较稳住时手上的力和模拟松手后的机头趋势，再把练习复位。没有力反馈的设备可观察自己是否一直把杆偏在一边。查图时，把高度带读数窗和紧挨它的升降率刻度（VSI）分开看，再到下方罗盘（HSI）核对航向。
+
+依据 [FAA 飞行手册第 3 章](https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/04_afh_ch3.pdf)的配平、爬升和直线平飞，[C172S 手册第 7 节](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=221)的配平机构，以及 [G1000 NXi 高度与升降率显示](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=71)。
+
 ## 只读观测接口
 
 默认使用 `independentSource`。网页不安装连接器，不向 MSFS 发请求。任务中心接收可选的 `FlightSource`，订阅返回退订函数，页面退出时释放订阅。当前入口不传入外部来源。收到空值时显示「独立伴学」。有值只显示构建标识，不保存观测，不切换阶段、不评分、不向飞机写入。

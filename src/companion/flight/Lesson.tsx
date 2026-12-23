@@ -89,6 +89,8 @@ export default function Lesson({lesson,number,progress,change,next}:Props) {
         {next&&!issue?<a className="primary" href={next.href}>{next.title}<ArrowRight/></a>:
           <a className="primary" href="#flight">返回任务中心<ArrowRight/></a>}
       </div>}
+      {mode==='done' && lesson.id==='climb' && !issue &&
+        <a className="course-link" href="#flight/turns" aria-label="基础机动">选练基础机动<ArrowRight/></a>}
       <p className="fl-note">只记录本次自查，不读取游戏或更新考核成绩。</p>
     </>}
   </section>

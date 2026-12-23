@@ -30,9 +30,10 @@ export default function Flights({task,source=independentSource}:{task?:string;so
   const [records,setRecords]=useState(()=>lessons.map(item=>temporary.get(item.id) ?? readLesson(item)))
   const active=lessons.findIndex(item=>item.id===task)
   const lesson=lessons[active]
+  const following=lessons[active+1]
   const record=records[active]
   const progress=record?.progress
-  const number=active===0?'01':String(active+2).padStart(2,'0')
+  const number=(i:number)=>lessons[i].id==='turns'?'选练':i===0?'01':String(i+2).padStart(2,'0')
 
   useLayoutEffect(()=>{
     const title=document.title
@@ -65,9 +66,9 @@ export default function Flights({task,source=independentSource}:{task?:string;so
     <main className="wrap">
       {lesson?<>
         {record.warning && <p className="warning" role="status">{record.warning}</p>}
-        <Lesson key={lesson.id} lesson={lesson} number={number} progress={progress} change={change}
-          next={active===0?{title:'冷舱启动',href:'#'}:lessons[active+1] && {
-            title:lessons[active+1].title,href:'#flight/'+lessons[active+1].id}}/>
+        <Lesson key={lesson.id} lesson={lesson} number={number(active)} progress={progress} change={change}
+          next={active===0?{title:'冷舱启动',href:'#'}:following && following.id!=='turns'?
+            {title:following.title,href:'#flight/'+following.id}:undefined}/>
       </>:<>
         <section className="fl-cover">
           <img src="/academy/skyhawk.webp" alt=""/>
@@ -80,11 +81,13 @@ export default function Flights({task,source=independentSource}:{task?:string;so
           {lessons.map((item,i)=>{
             const {mode,issue}=records[i].progress
             const checked=mode==='done' && !issue
+            const status=checked?'已核对':issue?'待回看':mode==='brief'?'简报':'继续'
             return <div key={item.id}>
-              <a href={'#flight/'+item.id} aria-label={item.title}>
-                <span className="fl-number">{checked?<Check/>:i===0?'01':String(i+2).padStart(2,'0')}</span>
+              <a href={'#flight/'+item.id} aria-label={item.title}
+                aria-description={item.id==='turns'?'选练，'+status:status}>
+                <span className="fl-number">{checked&&item.id!=='turns'?<Check/>:number(i)}</span>
                 <span>{item.title}<small>{item.goal}</small></span>
-                <span className={'fl-status'+(checked?' checked':'')}>{checked?'已核对':issue?'待回看':mode==='brief'?'简报':'继续'}</span>
+                <span className={'fl-status'+(checked?' checked':'')}>{status}</span>
                 {mode==='brief'&&!issue?<ArrowRight/>:<ChevronRight/>}
               </a>
               {i===0 && <Startup/>}

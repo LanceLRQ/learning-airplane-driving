@@ -4,5 +4,6 @@ import { taxi } from './taxi'
 import { briefing } from './briefing'
 import { takeoff } from './takeoff'
 import { climb } from './climb'
+import { turns } from './turns'
 
-export const lessons:FlightLesson[]=[setup,taxi,briefing,takeoff,climb]
+export const lessons:FlightLesson[]=[setup,taxi,briefing,takeoff,climb,turns]

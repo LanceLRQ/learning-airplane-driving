@@ -46,7 +46,7 @@ export function trimInput(state:TrimState,input:Input):TrimState {
   const force=required>0?'向前推':'向后拉'
   const feedback=!required?'转过头了。现在反而要朝另一边用力，往回转一点。':
     required===step?'无需持续用力。模拟松手，看看机头和空速能否保持稳定。':
-    required*step<0?`更费力了。要更用力${force}才能稳住，换个方向试试。`:
+    required*step<0?`更费力了。继续${force}驾驶盘稳住姿态，试着反向转配平轮。`:
     `${force}的力减轻了。稳住姿态，再沿这个方向转一点。`
   return {...state,wheel,feedback}
 }

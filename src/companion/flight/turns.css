@@ -1,0 +1,14 @@
+.fl-turns-view { display:block; width:100%; height:auto; border-radius:14px }
+.fl-turns-tools,.fl-turns-answers { display:flex; gap:8px; align-items:center; margin:10px 0 }
+.fl-turns-tools { margin-top:0 }
+.fl-turns-tools .fl-pick { flex:1; margin:0 }
+.fl-turns-tools>button { padding:0 5px; gap:4px; color:var(--muted) }
+.fl-turns-tools>button:first-of-type { color:var(--gold) }
+.fl-turns-answers button { flex:1; padding:0 3px; color:var(--mint); border:1px solid currentColor }
+.fl-turns button:hover:not([aria-pressed=true]) { background:var(--line) }
+.fl-turns p { margin-top:12px; padding:0 3px }
+.fl-turns [role=status] { color:var(--muted) }
+@media(max-width:370px) {
+  .fl-turns-tools,.fl-turns-answers { gap:4px }
+  .fl-turns button { font-size:15px }
+}

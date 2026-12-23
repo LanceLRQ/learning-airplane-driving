@@ -41,6 +41,12 @@
 
 依据 [FAA 飞行手册第 3 章](https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/04_afh_ch3.pdf)的配平、爬升和直线平飞，[C172S 手册第 7 节](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=221)的配平机构，以及 [G1000 NXi 高度与升降率显示](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=71)。
 
+## 基础机动 · 选练
+
+可单独打开 `/companion/#flight/turns`。对照左右浅转弯时的坡度、航向变化和高度趋势，练习读懂越过北向的航向变化，判断什么时候改平。对比转弯中无意掉高与有意下降。HSI 罗盘正上方是当前航向，另看预选值和地面航迹。改动预选值不等于飞机已经转向。
+
+参考 [FAA 飞行手册第 3 章](https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/04_afh_ch3.pdf)和 [G1000 NXi 手册的 HSI 图](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=81)。
+
 ## 只读观测接口
 
 默认使用 `independentSource`。网页不安装连接器，不向 MSFS 发请求。任务中心接收可选的 `FlightSource`，订阅返回退订函数，页面退出时释放订阅。当前入口不传入外部来源。收到空值时显示「独立伴学」。有值只显示构建标识，不保存观测，不切换阶段、不评分、不向飞机写入。

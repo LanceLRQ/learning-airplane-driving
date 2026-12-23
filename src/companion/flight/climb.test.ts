@@ -38,6 +38,7 @@ test('后拉稳住时松手会低头，向前转更费力，向后转才能卸�
   expect(trimView(trimInput(pull,'模拟松手'))).toMatchObject(falling)
   const wrong=trimInput(pull,'向前转')
   expect(wrong.feedback).toContain('更费力')
+  expect(wrong.feedback).toContain('反向转配平轮')
   expect(Math.abs(trimView(wrong).effort)).toBeGreaterThan(Math.abs(trimView(pull).effort))
   expect(trimView(wrong)).toMatchObject(level)
   const lighter=trimInput(pull,'向后转')
@@ -48,7 +49,7 @@ test('后拉稳住时松手会低头，向前转更费力，向后转才能卸�
 })
 
 test('反向和过量都有反馈，过量后所需力反向，换情景或复位清除旧操作',()=>{
-  expect(trimInput(initialTrim,'向后转').feedback).toContain('更费力')
+  expect(trimInput(initialTrim,'向后转').feedback).toMatch(/更费力.*反向转配平轮/)
   const balanced=trimInput(trimInput(initialTrim,'向前转'),'向前转')
   const over=trimInput(balanced,'向前转')
   expect(over.feedback).toContain('转过头')

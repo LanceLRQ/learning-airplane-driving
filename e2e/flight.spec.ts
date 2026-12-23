@@ -19,6 +19,7 @@ test('飞行任务从课表、路线和原伴学进入，不连接游戏、不�
     await expect(page.getByText('独立伴学',{exact:true})).toBeVisible()
     await expect(link(page,'冷舱启动')).toBeVisible()
     await expect(link(page,'飞行准备')).toBeVisible()
+    await expect(link(page,'飞行准备')).toHaveAccessibleDescription('简报')
   }
   expect(await page.evaluate(()=>Object.keys(localStorage))).toEqual([])
   expect(requests).toEqual([])
@@ -153,6 +154,7 @@ for (const [from,title,firstMark,secondMark] of [
   ['taxi','起飞前简报','WING FLAPS','ELEV TRIM'],
   ['briefing','第一次起飞','THROTTLE','KIAS'],
   ['takeoff','爬升与平飞','ELEV TRIM','指示高度'],
+  ['climb','基础机动','HSI','姿态'],
 ]) test('完成上一项后可进入'+title+'并核对图示，读图不改存档',async({page})=>{
   await page.setViewportSize({width:390,height:844})
   await page.goto('/companion/#flight/'+from)

@@ -34,6 +34,12 @@ test('红色手柄、电瓶和油压优先列出需要区分的两项，图和�
   expect(flow.purpose).toContain('燃油')
 })
 
+test('按冷舱档位和黑油门查图，BOTH 同时列出选油器和点火钥匙',()=>{
+  expect.soft(searchAtlas(' both ').map(e=>e.device.name)).toEqual(['选油器','点火钥匙'])
+  expect.soft(searchAtlas('ARM')[0]?.device.name).toBe('备用电池')
+  expect.soft(searchAtlas('黑油门')[0]?.device.name).toBe('油门')
+})
+
 test('冷舱步骤里大红柄的叫法都优先找到混合比',()=>{
   for (const query of ['大红柄','红色大手柄','混合比手柄','红色混合比手柄'])
     expect.soft(searchAtlas(query)[0],query).toMatchObject({device:{name:'混合比'},spot:'mix'})

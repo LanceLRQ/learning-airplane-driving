@@ -36,7 +36,7 @@ export type Panel = {
 }
 
 const boot = 24
-function start(input: Start): Panel {
+export function initialPanel(input: Start): Panel {
   const powered = input === 'powered'
   return {
     controls: powered ? { ...initial, Bat: 1, Bus1: 1, Bus2: 1, ParkBrake: 1 } : { ...initial },
@@ -84,7 +84,7 @@ const oilPressure = (rpm:number) => Math.min(76,Math.round(rpm*.077))
 const settled = (p:Panel,c:typeof initial) => p.engine==='running' && c.Key>0 && supplied(c) &&
   p.rpm===runningRpm(c) && p.oil===oilPressure(p.rpm)
 
-function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Panel {
+export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Panel {
   const id = event.id
   const c = { ...p.controls, [id]: constrain(id, event.value) }
   // MASTER 两片联锁。BAT 可以单独使用，ALT 不能独立留在接通位。
@@ -168,10 +168,10 @@ export function readings(p: Panel, night = false) {
 export const panel = setup({
   types: { input: {} as Start, context: {} as Panel, events: {} as Command }
 }).createMachine({
-  context: ({ input }) => start(input),
+  context: ({ input }) => initialPanel(input),
   on: {
     SET: { actions: assign(({context, event}) => setControl(context, event)) },
-    RESET: { actions: assign(({event}) => start(event.input)) },
+    RESET: { actions: assign(({event}) => initialPanel(event.input)) },
     RESTORE: { actions: assign(({event}) => event.state) },
     TICK: { actions: assign(({context,event}) => advance(context,event.ticks)) },
     RELEASE: { actions: assign(({context}) => {

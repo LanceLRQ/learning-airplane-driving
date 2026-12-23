@@ -271,7 +271,7 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   shape(white, [961, 300, 983, 287, 983, 313])
   box(left+18, 447, 120, 38)
   box(828, 447, 130, 38)
-  label('GS  0 KT', left+78, 467, 24)
+  label('TAS 0 KT', left+78, 467, 24)
   label(d.baro + ' IN', 893, 467, 25, cyan)
 
   // 用 VOR1 表示可手调航道。未模拟电台信号，不绘制偏差杆和向背台指示。

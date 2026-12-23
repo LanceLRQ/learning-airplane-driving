@@ -1,5 +1,7 @@
 import { ChevronDown, Crosshair, Play, RefreshCw, Square, Timer, X } from 'lucide-react'
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { Aircraft } from './LazyPlane'
+import { Deflections } from './FlightLab'
 import { DeviceIndex } from './DeviceIndex'
 import type { Device } from './guide'
 import { readings, type Command, type Control, type Panel, type Start } from './panel'
@@ -159,6 +161,7 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled}:Opera
 }
 
 export function Controls({ aircraft,device,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
+  const [observe,setObserve]=useState(false)
   const metrics = useRef<HTMLDialogElement>(null)
   const { p,start,playing,recorded,replay,send } = aircraft
   const active = groups[group]
@@ -185,6 +188,13 @@ export function Controls({ aircraft,device,inspecting,select,group,onGroup,focus
         <button className="tool" aria-label="重新开始" title="重新开始" onClick={()=>reset(start)}><RefreshCw/></button>
       </div>
       <Status p={p}/>
+      <button className="observe" aria-expanded={observe} onClick={()=>setObserve(!observe)}>
+        观察外部舵面<ChevronDown/>
+      </button>
+      {observe && !measuring && <div className="observer">
+        <Aircraft initial="尾部" compact inputs={{...p.controls,flapAngle:p.flapAngle}}/>
+        <Deflections value={{...p.controls,flapAngle:p.flapAngle}}/>
+      </div>}
       {device && <div className="selected">
         <div className="row">
           <span className="inline"><span className="number">{device.no}</span><h2>{device.name}</h2></span>

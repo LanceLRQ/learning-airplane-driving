@@ -1,0 +1,150 @@
+.academy a.basics-access {
+  display: inline-flex; align-items: center; gap: 7px; color: var(--accent); font-size: .96em;
+  min-height: 36px; white-space: nowrap;
+}
+.academy a.basics-access:hover { color: #ffdfa9 }
+.basics {
+  --space: clamp(18px,2vw,38px);
+  width: min(93%,1860px); flex: 1; margin: 0 auto; display: grid;
+  grid-template-columns: clamp(154px,13vw,224px) minmax(0,1fr);
+  padding-block: clamp(24px,3.8vh,52px); gap: var(--space);
+}
+.basic-index { border-right: 1px solid var(--rule); padding-right: clamp(12px,1.3vw,22px) }
+.basic-index h2 { margin: 5px 0 22px 10px; font-weight: 590; font-size: 1.23em }
+.basic-index nav { display: grid; align-content: start; height: auto; gap: 4px }
+.basic-index nav a {
+  display: flex; align-items: center; gap: .8em; min-height: clamp(40px,5.6vh,56px);
+  color: #c7ced7; padding: 4px .72em; border-radius: 7px; white-space: nowrap;
+}
+.basic-index nav a span { font-size: .85em; color: #9aa5b5 }
+.basic-index nav a:hover { background: #ffffff09; color: white }
+.basic-index nav a[aria-current] { background: #ffc16b14; color: var(--accent) }
+.basic-index a[aria-current] span { color: var(--accent) }
+.basic-index a svg { margin-left: auto }
+.basic-index select { display: none; padding: 8px 12px; border: 1px solid #435061; border-radius: 6px; background: var(--panel) }
+.basic-lesson {
+  display: grid; gap: var(--space); row-gap: clamp(16px,2.6vh,28px); align-items: start;
+  align-content: start; grid-template-columns: minmax(0,1fr) clamp(310px,26vw,455px);
+}
+.basic-title { grid-column: 1/-1 }
+.basic-title h1 { font-size: clamp(26px,2.08vw,42px); font-weight: 600; line-height: 1.22 }
+.basic-title p { color: #c5cfda; margin-top: 8px }
+.lesson-copy { display: grid; gap: clamp(12px,1.8vh,24px); line-height: 1.66 }
+.lesson-copy h2, .part-info h2 { font-size: 1.27em; font-weight: 580; line-height: 1.4 }
+.lesson-copy .row a { display: inline-flex; align-items: center; color: var(--muted); min-height: 30px; font-size: .91em; gap: .22em }
+.lesson-copy .row a:hover { color: var(--accent) }
+.lesson-copy h3 { margin: 0 0 3px; font-weight: 570; font-size: 1.04em }
+.lesson-copy p { color: #b7c2cf }
+.lesson-copy .lab-trap { border-left: 2px solid #f5b15b; padding-left: 1em }
+.lab-trap h3 { color: var(--accent) }
+.lesson-copy .ac-action { color: #231909; justify-self: start; margin-top: 5px }
+.lab {
+  --inset: clamp(16px,1.64vw,32px);
+  min-width: 0; background: #161f2a; border-radius: 14px; border: 1px solid #303e4e; overflow: hidden;
+}
+.lab-picture, .lab-electric svg:not(.lucide) {
+  display: block; width: 100%; background: radial-gradient(ellipse at 50% 44%,#203246,#101924);
+  font-size: 20px; fill: #f1f5f9;
+}
+.lab-instruments .lab-picture { font-family: ui-monospace,Menlo,Consolas,monospace }
+.lab-flow { stroke-dasharray: 9 15; animation: lab-wind 1.3s linear infinite }
+@keyframes lab-wind { to { stroke-dashoffset: -48 } }
+@media(prefers-reduced-motion:reduce) { .lab-flow { animation: none } }
+.part-info { padding: var(--inset); background: var(--panel); border-top: 1px solid var(--rule) }
+.part-info h2 small { display: inline-block; color: #acbbcc; font-weight: 400; font-size: .78em; padding-left: .33em }
+.part-info p { margin: 12px 0 18px; line-height: 1.68; color: #d4dce6 }
+.part-info .lab-note, .lab-bottom p { font-size: .94em; color: #abb9c9; line-height: 1.65; margin-bottom: 0 }
+.lab-options,.part-buttons,.lab-view-mode,.lab-bottom,.cable-key {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.lab-ghost,.lab-options button,.part-buttons button {
+  min-height: 36px; border: 1px solid #3c4857; border-radius: 6px; padding: 4px .94em;
+  color: #d1dbe6; background: #ffffff03; flex-shrink: 0; gap: 6px;
+}
+.lab-ghost:hover,.lab-options button:hover,.part-buttons button:hover { color: #fff; border-color: #738197 }
+.lab-ghost[aria-pressed=true],.lab-options [aria-pressed=true],.part-buttons [aria-pressed=true] {
+  background: #ffc16b15; border-color: #ffc16b75; color: var(--accent);
+}
+.lab-tabs { padding: 15px var(--inset) }
+.lab-slider { display: grid; align-items: center; gap: 18px; grid-template-columns: 4em 1fr 4.6em; min-height: 44px }
+.lab-slider b { text-align: end; font-weight: 520; color: var(--accent) }
+.part-info input[type=range] { margin: 0; min-width: 0; accent-color: var(--accent); background: #576578 }
+.part-info input[type=range]::-webkit-slider-thumb { background: var(--accent) }
+.converter-title { margin: 1em 0 .55em; padding-top: 1em; border-top: 1px solid #ffffff19 }
+.unit-entry,.unit-entry label { display: flex; align-items: center; gap: 12px }
+.unit-entry { margin-top: 14px; font-size: 1.15em }
+.unit-entry label { color: #dbe8f4; width: 44% }
+.unit-entry input { min-width: 0; width: 70%; padding: 8px; color: white; cursor: text; background: #101923; border: 1px solid #52606e; border-radius: 6px }
+.unit-entry output { color: #8edaf7; overflow-wrap: anywhere }
+.lab-structure,.lab-controls { background: radial-gradient(ellipse 76% 53% at 50% 28%,#394d62,#1b2634 55%,#0f171f) }
+.lab .showroom-view { height: clamp(264px,min(35vw,43vh),550px); min-height: 0; margin: 0 }
+.lab-controls .showroom-view { height: clamp(226px,min(29vw,35vh),420px) }
+.lab .showroom-foot { width: 94%; padding-bottom: 14px }
+.lab .showroom-foot span { display: none }
+.lab .showroom-views { justify-content: space-around; width: min(100%,470px) }
+.lab .showroom-views button { flex: 1; min-width: 0; min-height: 32px; padding: 3px 2px }
+.plane-note { padding: 24px; color: var(--muted); text-align: center }
+.cable-key { margin-top: 12px; font-size: .93em; color: var(--muted) }
+.cable-key b { font-weight: 500; color: #ffbe54 }
+.cable-key b:nth-of-type(2) { color: #62d4ff }
+.cable-key b:last-child { color: #ff8485 }
+.lab-view-mode { justify-content: space-between; padding: 14px var(--inset) 0 }
+.deflections { color: #ffd89c; display: flex; gap: 3px 1em; flex-wrap: wrap }
+.control-lesson { display: grid; grid-template-columns: 31% 1fr; gap: 4%; align-items: center; margin-block: 12px }
+.lab-yoke { cursor: grab; touch-action: none; user-select: none; text-align: center; color: var(--muted); font-size: .92em }
+.lab-yoke:active { cursor: grabbing }
+.lab-yoke svg { display: block; width: 100%; margin-bottom: 4px; overflow: visible }
+.lab-range { display: grid; grid-template-columns: 5.5em auto 1fr auto; align-items: center; gap: .8em; min-height: 38px }
+.lab-range span { color: var(--muted) }
+.control-lesson .lab-options { margin-top: 6px }
+.control-lesson .lab-options span { margin-right: 4px }
+.control-lesson .lab-options button { flex: 1; padding-inline: .32em; min-height: 33px }
+.lab-bottom { flex-wrap: nowrap; justify-content: space-between; gap: 1em }
+.lab-bottom p { margin: 0 }
+.observe { color: var(--accent); width: 100%; min-height: 40px }
+.observe[aria-expanded=true] .lucide { transform: rotate(180deg) }
+.observer { margin-bottom: 10px; border: 1px solid #37414e; border-radius: 9px; background: radial-gradient(ellipse at center,#3b4b60,#121c28); overflow: hidden }
+.observer .showroom-view { height: 154px; min-height: 0; margin: 0 }
+.observer .showroom-view>div:first-child { height: 100% !important }
+.observer .deflections { font-size: 13px; justify-content: center; padding: 5px 9px 9px }
+@media(max-width:1220px) {
+  .basics { width: 95%; --space: 16px }
+  .basic-index nav a { padding-inline: .55em; gap: .6em }
+  .basic-lesson { grid-template-columns: minmax(0,1fr) 290px }
+  .ac-bar nav { gap: 2.65vw }
+}
+@media(max-width:1060px) {
+  .basics { display: block; width: 92% }
+  .basic-index { border-right: 0; padding: 0 0 14px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; border-bottom: 1px solid var(--rule) }
+  .basic-index select { display: block }
+  .basic-index h2 { margin: 0 }
+  .basic-index nav { display: none }
+}
+@media(max-width:880px) {
+  .basic-lesson { grid-template-columns: minmax(0,1fr) }
+  .lesson-copy { gap: 18px; padding-bottom: 10px }
+  .lab .showroom-view { height: clamp(240px,61vw,420px) }
+  .ac-bar nav { gap: 14px }
+}
+@media(max-width:660px) {
+  .showroom-head { display: grid; grid-template-columns: 1fr auto auto; gap: 10px }
+  .showroom-head h1 { grid-column: 1/-1; grid-row: 2 }
+  .showroom-head .ac-action { padding-inline: 10px }
+  .basics { padding-block: 17px }
+  .basic-index { padding-bottom: 12px }
+  .basic-title h1 { font-size: 24px }
+  .part-info .row { flex-wrap: wrap }
+  .control-lesson { grid-template-columns: 1fr; gap: 8px }
+  .lab-yoke { width: 174px; margin-inline: auto }
+  .lab-ghost,.part-buttons button,.lab-options button { padding-inline: .64em; min-height: 38px }
+  .unit-entry { font-size: 1em; gap: 5px }
+  .unit-entry label { gap: 5px; width: 45% }
+  .lab-bottom { flex-wrap: wrap }
+  .ac-bar nav { gap: 6px; font-size: clamp(13px,3.85vw,15px) }
+  .lab .showroom-views button { min-height: 36px }
+}
+@media(max-width:380px) {
+  .lab-view-mode { padding-inline: 8px; gap: 6px }
+  .lab-ghost,.part-buttons button,.lab-options button { padding-inline: .48em }
+  .showroom-head .ac-action svg { display: none }
+}

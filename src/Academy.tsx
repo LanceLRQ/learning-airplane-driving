@@ -7,9 +7,10 @@ import { courseInfo, courseStatus, lessons, lessonTitles, recommended, type Cour
 import type { Progress } from './progress'
 import { timeLabel } from './timeLabel'
 import './academy.css'
+import './basics.css'
 
 type Props = {
-  page:'home'|'courses'|'hangar'
+  page:'home'|'courses'|'hangar'|'basics'
   hash:string
   data:Progress
   warning:string
@@ -90,6 +91,7 @@ function CourseCenter({hash,data,launch}:Props) {
     <div className="ac-heading">
       <h1>课程中心</h1>
       <CourseProgress completed={data.completed}/>
+      <a className="basics-access" href="#/basics"><BookOpen/>航空基础课</a>
       <a className="ac-more" href="#/hangar/c172"><Plane/>Cessna 172 · G1000<ChevronRight/></a>
     </div>
     <div className="ac-syllabus">
@@ -140,26 +142,28 @@ const fleet = [
 
 const Showroom=lazy(()=>import('./Showroom'))
 
-class ShowroomBoundary extends Component<{children:ReactNode}> {
+const Basics=lazy(()=>import('./AcademyLessons'))
+
+class AcademyBoundary extends Component<{children:ReactNode;lessons?:boolean}> {
   state={ failed:false }
   static getDerivedStateFromError() { return {failed:true} }
   render() {
     if (!this.state.failed) return this.props.children
     return <div className="placeholder" role="alert">
-      <h2>整机加载失败</h2>
-      <p>请检查网络和浏览器的图形加速设置。</p>
-      <div className="inline"><a href="#/hangar/c172">返回机库</a>
+      <h2>{this.props.lessons?'航空基础加载失败':'整机加载失败'}</h2>
+      <p>{this.props.lessons?'请检查网络后重新加载。':'请检查网络和浏览器的图形加速设置。'}</p>
+      <div className="inline">{this.props.lessons?<a href="#/courses">返回课程中心</a>:<a href="#/hangar/c172">返回机库</a>}
         <button className="primary" onClick={()=>location.reload()}>重新加载</button></div>
     </div>
   }
 }
 
 function Hangar({hash,launch}:Props) {
-  if (hash==='#/hangar/c172/3d') return <ShowroomBoundary>
+  if (hash==='#/hangar/c172/3d') return <AcademyBoundary>
     <Suspense fallback={<div className="placeholder" role="status">正在打开三维看机</div>}>
       <Showroom enter={()=>launch('free')}/>
     </Suspense>
-  </ShowroomBoundary>
+  </AcademyBoundary>
   const selected = fleet.find(plane=>hash==='#/hangar/'+plane.id) ?? fleet[0]
   const available = selected.id==='c172'
   return <>
@@ -240,6 +244,7 @@ export default function Academy(props:Props) {
         <nav aria-label="主导航">
           <a href="#/" aria-current={page==='home' ? 'page' : undefined}>学习首页</a>
           <a href="#/courses" aria-current={page==='courses' ? 'page' : undefined}>课程中心</a>
+          <a href="#/basics" aria-current={page==='basics' ? 'page' : undefined}>航空基础</a>
           <a href="#/hangar" aria-current={page==='hangar' ? 'page' : undefined}>飞机机库</a>
         </nav>
         <div className="ac-tools" key={page}>
@@ -258,7 +263,12 @@ export default function Academy(props:Props) {
     </div>
     {warning && <div className="ac-warning" role="status">{warning}</div>}
     <main className="ac-content">
-      {page==='home' ? <Home {...props}/> : page==='courses' ? <CourseCenter {...props}/> : <Hangar {...props}/>}
+      {page==='home' ? <Home {...props}/> : page==='courses' ? <CourseCenter {...props}/> : page==='basics' ?
+        <AcademyBoundary lessons>
+          <Suspense fallback={<div className="placeholder" role="status">正在打开航空基础</div>}>
+            <Basics hash={props.hash}/>
+          </Suspense>
+        </AcademyBoundary> : <Hangar {...props}/>}
     </main>
   </div>
 }

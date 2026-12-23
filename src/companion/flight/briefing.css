@@ -1,0 +1,8 @@
+.fl-departure-map { display:block; width:100%; height:auto; border-radius:14px }
+.fl-departure .fl-pick { margin:12px 0 6px }
+.fl-departure .fl-pick button { color:var(--text) }
+.fl-departure .fl-pick button:is(:hover,[aria-pressed=true]) { color:var(--mint) }
+.fl-departure-tools { display:flex; gap:8px; color:var(--muted) }
+.fl-departure-tools button:first-child { flex:1; border:1px solid currentColor; color:var(--gold) }
+.fl-departure-tools button:hover { background:var(--surface) }
+.fl-departure p { color:var(--muted); margin-top:10px; padding:0 3px }

@@ -116,6 +116,13 @@
   .fl-pick button { font-size:14px; gap:4px }
   .fl-actions>button svg { display:none }
 }
+@media(orientation:portrait) and (max-height:560px) {
+  .fl-practice { padding:10px 0 }
+  .fl-practice h1 { margin:3px 0 9px }
+  .fl-practice ol { margin:12px 0 }
+  .fl-practice li { padding:.45em 0 }
+  .fl-practice .fl-actions { margin-top:12px }
+}
 @media(orientation:landscape) and (max-height:670px) {
   .fl-practice { display:grid; grid-template-columns:auto 1fr; padding:8px 0 }
   .fl-practice :is(.kicker,ol,.fl-actions) { grid-column:1/-1 }

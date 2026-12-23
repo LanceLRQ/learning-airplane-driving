@@ -17,6 +17,14 @@
 
 转向及制动参考 [C172S NAV III GFC 700 手册](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf)第 4、7 节和 [FAA 飞行手册第 2 章](https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/03_afh_ch2.pdf#page=19)。等待位置按[美式场地标线示例](https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap2_section_3.html)辨认。图解不能提供滑行路线或通行许可。
 
+## 起飞前简报
+
+在滑行课核对后进入，或打开 `/companion/#flight/briefing`。停在游戏指定的检查位置。展开详解，在中央台找升降舵配平轮，沿面板下缘找襟翼手柄和实际位置指针。示例图只标位置。用当前机型的机内清单完成操纵、燃油、发动机、航电和起飞构型检查。按自己的场景说出准备使用的跑道、航向、参考值和暂停练习的条件。
+
+练习图用同一方向基准简化风和跑道的比较。先看风从哪里来，再从入口处的号码沿跑道向前看。练习结果只解释图上情景。游戏中的跑道、等待点和进入许可另行核对。
+
+对照 [C172S 手册第 4 节](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=133)、[FAA 跑道标记](https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap2_section_3.html)和[风向指示物](https://www.faa.gov/Air_traffic/publications/atpubs/aip_html/part2_enr_section_1.1.html)。
+
 ## 只读观测接口
 
 默认使用 `independentSource`。网页不安装连接器，不向 MSFS 发请求。任务中心接收可选的 `FlightSource`，订阅返回退订函数，页面退出时释放订阅。当前入口不传入外部来源。收到空值时显示「独立伴学」。有值只显示构建标识，不保存观测，不切换阶段、不评分、不向飞机写入。

@@ -14,6 +14,10 @@ type Figure = {
 
 // 标记框为原图百分比。取景保留参照物，依次为水平中心、垂直中心和相对宽度。
 export const figures:Record<DetailSpot,Figure> = {
+  trim:{file:'trim-detail',name:'升降舵配平轮',mark:'ELEV TRIM',alt:'脚舱右侧中央台的黑色竖轮，左边刻度旁有 TAKEOFF 标记',
+    box:[42.7,32.2,11.1,17.3],focus:[50,49,1.01],side:'left'},
+  flaps:{file:'flap-detail',name:'襟翼手柄',mark:'WING FLAPS',alt:'红色混合比手柄右侧的白色襟翼手柄和左边的位置指示',
+    box:[35.7,38.1,25.5,44.8],focus:[49,51,1.02],side:'above'},
   cold:{file:'cold',name:'驾驶位',mark:'G1000',alt:'冷舱左座前方，两块并排的大屏都未点亮',
     box:[27,30,56,28],focus:[50,46,1.03],side:'above'},
   nose:{file:'nose',name:'机头',mark:'进气口',alt:'从机头正前方观察，螺旋桨两侧是没有装罩的黑色进气口',
@@ -89,6 +93,7 @@ export const spotName=(spot:Spot)=>spot==='pair'?'两处位置':figures[spot].na
 // 左座全景隐藏了驾驶盘。地板、舱门和机外等不在图内的部位只显示各自的周边图。
 const key:Box=[20.5,76,5.1,7], mix:Box=[58.5,73,7.6,14]
 export const panelAreas:Partial<Record<Spot,Box[]>>={
+  flaps:[[63.5,71,6.1,7.7]],
   keyOff:[key],key:[key],mix:[mix],pair:[key,mix],throttle:[[54,73,6,14]],
   standby:[[18.3,46.8,5.8,6.8]],battery:[[19,53.2,3.9,7.6]],avionics:[[22.9,53.2,3.9,7.6]],
   lights:[[26.9,59.4,9.6,7.7]],beacon:[[26.4,60,3.3,6.8]],nav:[[31.8,60,3.2,6.8]],

@@ -31,6 +31,11 @@ test('脚蹬与脚刹能在同一张图按位置区分，驻车手柄在脚蹬�
   expect(brake.box[1]).toBeLessThan(toe.box[1])
 })
 
+test('按起飞构型查图，襟翼指针和中央台配平轮分别定位',()=>{
+  expect(searchAtlas('WING FLAPS')[0]).toMatchObject({spot:'flaps',feedback:expect.stringContaining('指针')})
+  expect(searchAtlas('ELEV TRIM')[0]).toMatchObject({spot:'trim',position:expect.stringContaining('中央台')})
+})
+
 test('红色手柄、电瓶和油压优先列出需要区分的两项，图和读数对应',()=>{
   for (const query of ['红色那个','红把手','红色手柄','红钮']) {
     const [mix,valve]=searchAtlas(query)

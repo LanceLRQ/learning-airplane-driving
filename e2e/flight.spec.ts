@@ -148,3 +148,26 @@ test('任务中心可直接准备离线内容，断网进入飞行准备，原�
   await page.goto('/companion/#4')
   await expect(button(page,/第 4 段/)).toHaveAttribute('aria-current','step')
 })
+
+for (const [from,title,firstMark,secondMark] of [
+  ['taxi','起飞前简报','WING FLAPS','ELEV TRIM'],
+]) test('完成上一项后可进入'+title+'并核对图示，读图不改存档',async({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('/companion/#flight/'+from)
+  await button(page,'去游戏练习').click()
+  await button(page,'已暂停，去复盘').click()
+  await button(page,'本段已核对').click()
+  const before=await page.evaluate(()=>Object.entries(localStorage))
+  await link(page,title).click()
+  await expect(page.getByRole('heading',{name:title,level:1})).toBeVisible()
+  await button(page,'查看操作详解').click()
+  const steps=page.getByRole('list',{name:'操作详解'})
+  for (const mark of [firstMark,secondMark]) {
+    const step=steps.getByRole('listitem').filter({has:page.getByText(mark,{exact:true})}).first()
+    await step.getByRole('button',{name:'查看周围位置'}).click()
+    await expect(step.locator('.target b')).toHaveText(mark)
+    await expect(step.locator('dd')).toHaveCount(3)
+  }
+  await button(page,'回到简报').click()
+  expect(await page.evaluate(()=>Object.entries(localStorage))).toEqual(before)
+})

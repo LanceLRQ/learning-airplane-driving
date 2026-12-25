@@ -9,9 +9,10 @@ import { mission } from './mission'
 import { pattern } from './pattern'
 import { final } from './final'
 import { goaround } from './goaround'
+import { landing } from './landing'
 
 const firstLessons:FlightLesson[]=[setup,taxi,briefing,takeoff,climb,mission,turns]
-const localLessons:FlightLesson[]=[pattern,final,goaround]
+const localLessons:FlightLesson[]=[pattern,final,goaround,landing]
 
 export const lessonGroups=[
   {title:'分段飞行任务',items:firstLessons},

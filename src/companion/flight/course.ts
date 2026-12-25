@@ -10,6 +10,6 @@ export type FlightLesson = {
   cues:[string,string,string]
   question:string
   steps:{title:string;action:string;where:string;why:string;check:string;spot?:DetailSpot}[]
-  issues:{id:string;symptom:string;explain:string;next:string}[]
+  issues:{id:string;symptom:string;explain:string;next:string;revisit?:TaskId}[]
   Practice:ComponentType
 }

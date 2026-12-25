@@ -62,7 +62,7 @@ export default function Lesson({lesson,number,progress,change,next}:Props) {
   const selected=lesson.issues.filter(item=>marked.includes(item.id))
   // 选择时解释刚点的现象，结束后从飞行顺序最早的疑问补起。
   const issue=mode==='done'?selected[0]:selected.find(item=>item.id===progress.issue)
-  const target=mission && issue && lessons.find(item=>item.id===issue.id)
+  const target=issue && lessons.find(item=>item.id===(mission?issue.id:issue.revisit))
   const label={brief:'课前简报',practice:'游戏练习',review:'练后回顾',done:issue?'待回看':'已核对'}
   function toggle(id:string) {
     if (!mission) return change({issue:id===progress.issue?'':id})
@@ -92,7 +92,7 @@ export default function Lesson({lesson,number,progress,change,next}:Props) {
         <h2>{issue.symptom}</h2>
         <p>{issue.explain}</p>
         <p><strong>下次观察</strong>{issue.next}</p>
-        {mission && mode==='done' && <>
+        {((mission && mode==='done') || issue.revisit) && <>
           <a className="course-link" href={target?'#flight/'+target.id:'#'}>
             补练{target?target.title:'冷舱启动'}<ArrowRight/>
           </a>

@@ -1,0 +1,18 @@
+.fl-landing { font-size:15px }
+.fl-landing-top,.fl-landing-answers,.fl-landing-actions { display:flex; align-items:center; gap:6px }
+.fl-landing-top { justify-content:space-between; color:var(--muted); margin-bottom:8px }
+.fl-landing strong { color:var(--gold); scroll-margin-top:12px }
+.fl-landing svg { display:block; width:100%; height:auto }
+.fl-landing>svg { border-radius:12px 12px 0 0 }
+.fl-landing-frames { display:grid; grid-template-columns:repeat(4,1fr) }
+.fl-landing button { flex:1; padding:3px 1px; border:1px solid var(--line); color:var(--muted) }
+.fl-landing-frames button { flex-direction:column; gap:0; border:0; border-radius:0; padding:0 0 7px; background:var(--surface) }
+.fl-landing button:hover:enabled { background:var(--line) }
+.fl-landing-frames button[aria-pressed=true] { color:var(--gold); background:#344251; box-shadow:inset 0 -3px }
+.fl-landing-frames button:focus-visible { z-index:1 }
+.fl-landing p { margin:8px 0; color:var(--muted) }
+.fl-landing p[aria-live] { min-height:3.1em; color:var(--text) }
+.fl-landing p strong { margin-right:10px; color:var(--mint) }
+.fl-landing-answers button[aria-pressed=true],.fl-landing-actions button:first-child { color:var(--mint); border-color:currentColor; background:#83dfbc0e }
+.fl-landing-actions { margin-top:10px }
+.fl-landing [role=status]:not(:empty) { margin-top:14px; border-top:1px solid var(--line); padding-top:12px }

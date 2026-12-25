@@ -42,8 +42,12 @@ test('换出口和指令，分别判断整机位置与滑回许可，读图不�
   for (const name of ['已脱离','左转','核对答案']) await b(name).click()
   await expect(result).toHaveText(/判断正确.*左转.*南停机坪/)
   await expect(view).toHaveAccessibleName(/靠北出口.*左转.*南停机坪/)
+  const taxiRoute=view.locator('path[d$="H41"]')
+  await expect(taxiRoute).toBeVisible()
   for (const name of ['第 2 帧','未脱离','左转','核对答案']) await b(name).click()
   await expect(result).toHaveText(/判断正确.*先.*机尾.*脱离后.*左转/)
+  await expect(view).not.toHaveAccessibleName(/整机脱离后/)
+  await expect(taxiRoute).toHaveCount(0)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   expect(await page.locator('.fl-exercise button').evaluateAll(items=>items.every(item=>{
     const {width,height}=item.getBoundingClientRect()

@@ -42,7 +42,7 @@ export function CircuitPractice() {
       <rect x="201" y="85" width="32" height="139" fill="#314650" stroke="#e7f0f1"/>
       <path d="M205 88V96M229 88V96M205 213V221M229 213V221" stroke="white" strokeWidth="4"/>
       <path d="M217 124V187" stroke="white" strokeDasharray="8 6" strokeWidth="2"/>
-      <text transform="rotate(180 217 104)" x="217" y="108">18</text>
+      <text x="217" y="114">18</text>
       <text x="217" y="207">36</text>
       <path d="M217 85V67Q217 38 188 38H84Q55 38 55 67V232Q55 261 84 261H188Q217 261 217 232V224" stroke="#77c8bb" fill="none" strokeWidth="2.6"/>
       <g fill="#9fe7da">

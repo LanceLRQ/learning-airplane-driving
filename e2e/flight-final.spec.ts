@@ -1,0 +1,113 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true})
+const path='/companion/#flight/final'
+
+test('窄屏键盘比较两帧，先判断后揭示依据，重做和换题不写档',async({page})=>{
+  await page.setViewportSize({width:320,height:640})
+  await page.goto('/companion/#flight')
+  const entry=page.getByRole('navigation',{name:'本场起落'}).getByRole('link',{name:'最后进近'})
+  await expect(entry).toContainText('02')
+  await entry.press('Enter')
+  await expect(page).toHaveURL(/#flight\/final$/)
+  const b=(name:string)=>button(page,name)
+  const first=page.getByRole('img',{name:/第一次扫视/})
+  const second=page.getByRole('img',{name:/第二次扫视/})
+  const result=page.getByRole('status',{name:'进近判读'})
+  await expect(first).toHaveAccessibleName(/正中.*2 白 2 红.*68 KIAS/)
+  await expect(second).toHaveAccessibleName(/正中.*2 白 2 红.*68 KIAS/)
+  await b('换一组').press('Enter')
+  await expect(second).toHaveAccessibleName(/正中.*2 白 2 红.*63 KIAS/)
+  await b('居中').press('Space')
+  await b('线上').press('Enter')
+  await expect(b('核对答案')).toBeDisabled()
+  await b('不变').press('Enter')
+  await expect(result).toBeEmpty()
+  await b('核对答案').press('Enter')
+  await expect(result).toContainText('再看空速')
+  await expect(result).toContainText(/68.*63.*减小/)
+  await b('减小').click()
+  await expect(result).toBeEmpty()
+  await b('核对答案').click()
+  await expect(result).toContainText('判断正确')
+  await b('重做本组').press('Enter')
+  await expect(first).toBeInViewport()
+  await expect(result).toBeEmpty()
+  await expect(b('减小')).toHaveAttribute('aria-pressed','false')
+  const white='rgb(255, 254, 243)',red='rgb(255, 86, 82)',unknown='rgb(153, 165, 168)'
+  for (const [evidence,path,colors] of [
+    ['3 白 1 红','偏高',[white,white,white,red]],
+    ['1 白 3 红','偏低',[white,red,red,red]],
+    ['灯色不清','未知',[unknown,unknown,unknown,unknown]]
+  ] as const) {
+    await b('换一组').click()
+    await expect(second).toHaveAccessibleName(new RegExp(evidence))
+    expect(await second.locator('circle').evaluateAll(lamps=>lamps
+      .sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left)
+      .map(lamp=>getComputedStyle(lamp).fill))).toEqual(colors)
+    await expect(result).toBeEmpty()
+    await expect(b('核对答案')).toBeDisabled()
+    for (const choice of ['居中',path,'不变']) await b(choice).click()
+    await b('核对答案').click()
+    await expect(result).toContainText('判断正确')
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  }
+  await expect(result).toContainText('无法判断')
+  expect(await page.locator('.fl-exercise button').evaluateAll(items=>items.every(item=>{
+    const {width,height}=item.getBoundingClientRect()
+    return width>=44 && height>=44
+  }))).toBe(true)
+  for (const [position,movement] of [['黄线右侧','右移'],['黄线左侧','左移']]) {
+    await b('换一组').click()
+    await expect(second).toHaveAccessibleName(new RegExp(position))
+    for (const choice of [movement,'线上','不变']) await b(choice).click()
+    await b('核对答案').click()
+    await expect(result).toContainText('判断正确')
+  }
+  expect(await page.evaluate(()=>Object.keys(localStorage))).toEqual([])
+})
+
+test('离线夜读、构型图与补练，保留本课疑问并能重新开始',async({page,context})=>{
+  await page.goto(path)
+  const b=(name:string)=>button(page,name)
+  await b('伴学工具').click()
+  await expect(page.getByText('本任务可离线阅读')).toBeVisible()
+  await b('关闭').click()
+  await b('夜读').click()
+  await context.setOffline(true)
+  await page.reload()
+  await expect(b('夜读')).toHaveAttribute('aria-pressed','true')
+  await b('查看操作详解').click()
+  const steps=page.getByRole('list',{name:'操作详解'})
+  await expect(steps).toContainText('WING FLAPS')
+  await expect(steps).toContainText('下风边')
+  await expect(steps).toContainText('PAPI')
+  await expect(steps).toContainText('复飞')
+  await b('回到简报').click()
+  await b('去游戏练习').click()
+  await expect(page.getByRole('listitem')).toHaveCount(3)
+  await expect(b('核对答案')).toHaveCount(0)
+  await b('已暂停，去复盘').click()
+  await b('没看清坡度灯').click()
+  await b('保留疑问').click()
+  await page.reload()
+  await expect(page.getByRole('heading',{name:'没看清坡度灯'})).toBeVisible()
+  await b('重新练习').click()
+  await expect(b('核对答案')).toBeDisabled()
+  expect(await page.evaluate(()=>Object.keys(localStorage))).toEqual(['learning-airplane-driving:companion:c172-g1000:flight:final:v1'])
+})
+
+test('拒存仍能判读和复盘，返回任务中心后保留本次进度',async({page})=>{
+  await page.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new DOMException('blocked','SecurityError')}}))
+  await page.goto(path)
+  await expect(page.getByText(/仅本次有效/)).toBeVisible()
+  const b=(name:string)=>button(page,name)
+  for (const choice of ['居中','线上','不变']) await b(choice).click()
+  await b('核对答案').click()
+  await expect(page.getByRole('status',{name:'进近判读'})).toContainText('判断正确')
+  await b('去游戏练习').click()
+  await b('已暂停，去复盘').click()
+  await b('本段已核对').click()
+  await page.getByRole('link',{name:'任务中心',exact:true}).click()
+  await expect(page.getByRole('link',{name:'最后进近'})).toContainText('已核对')
+})

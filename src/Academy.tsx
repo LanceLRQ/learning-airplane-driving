@@ -52,9 +52,9 @@ function Home({data,launch}:Props) {
       <div className="ac-wrap">
         <div className="ac-kicker">Cessna 172 Skyhawk <span>·</span> G1000</div>
         <h1>从冷舱到启动</h1>
-        <p>{next==='exam' ? '已完成全部带练，试试不看提示独立启动。'
+        <p>{next==='exam' ? '已完成五节座舱课，试试不看提示独立启动。'
           : data.completed ? '第 0'+next+' 课 · '+lessonTitles[next]
-          : '跟随教练认识座舱，启动发动机，读懂仪表。'}</p>
+          : '跟教练学启动和读表，再到游戏伴学练本场起落。'}</p>
         <div className="ac-actions">
           <Launch data={data} launch={launch} course={next}/>
           <button className="ac-outline" onClick={()=>launch('free')}><Scan/>自由练习</button>

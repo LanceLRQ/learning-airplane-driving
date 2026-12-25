@@ -122,7 +122,7 @@ export default function LearningPath({hash,data,book,setBook}:Props) {
             <TabletSmartphone/><span>游戏伴学</span><span>在 MSFS 2024 中练习</span><ChevronRight/>
           </a>
           <a className="route-destination" href="/companion/#flight" aria-label="飞行任务">
-            <ListChecks/><span>飞行任务</span><span>设备准备与分段练习</span><ChevronRight/>
+            <ListChecks/><span>飞行任务</span><span>分段练习与本场起落</span><ChevronRight/>
           </a>
         </div>
         <div className="route-stage">

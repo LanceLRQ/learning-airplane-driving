@@ -1,0 +1,17 @@
+.fl-circuit>svg { display:block; width:100%; height:auto }
+.fl-circuit .fl-pick { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:10px }
+.fl-circuit p,.fl-circuit-report p,.fl-circuit-summary p { color:var(--muted); line-height:1.65 }
+.fl-circuit-report,.fl-circuit-summary { border-bottom:1px solid var(--line); padding-bottom:22px; margin-bottom:22px }
+.fl-circuit-summary h2,.fl-circuit-report h2 { margin-bottom:8px }
+.fl-circuit-summary h2 { color:var(--mint) }
+.fl-circuit-options { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px }
+.fl-circuit-options h3 { width:100%; font-size:17px; font-weight:530 }
+.fl-circuit-options button { background:var(--surface); border:1px solid var(--line); padding:8px 15px }
+.fl-circuit-options button[aria-pressed=true] { color:var(--gold); border-color:currentColor; box-shadow:inset 0 -3px }
+.fl-circuit-options button:hover { border-color:currentColor }
+.fl-circuit-report+h2+.fl-note { margin-top:8px }
+.fl-circuit-summary+.fl-evidence li+li { border-top:1px solid var(--line); padding-top:12px }
+@media(max-width:420px) {
+  .fl-circuit-options button { padding:7px 9px; font-size:15px }
+  .fl-circuit .fl-pick { gap:3px }
+}

@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Moon, Sun } from 'lucide-react'
 import { currentSession } from '../currentSession'
 import Tools from '../Tools'
 import { independentSource, parseObservation, type FlightObservation, type FlightSource } from './observation'
 import { readLesson, saveFlight, type FlightProgress, type TaskId } from './progress'
 import { lessonGroups, lessons } from './lessons'
+import { circuitStatus } from './circuitModel'
 import Lesson from './Lesson'
 import './flight.css'
 
@@ -29,6 +30,7 @@ function Startup() {
 
 export default function Flights({task,source=independentSource}:{task?:string;source?:FlightSource}) {
   const [records,setRecords]=useState(()=>lessons.map(item=>temporary.get(item.id) ?? readLesson(item)))
+  const local=useRef<HTMLElement>(null)
   const active=lessons.findIndex(item=>item.id===task)
   const lesson=lessons[active]
   const record=records[active]
@@ -74,12 +76,22 @@ export default function Flights({task,source=independentSource}:{task?:string;so
             <Source source={source}/>
           </div>
         </section>
-        {lessonGroups.map(group=><nav key={group.title} className="fl-list" aria-label={group.title}>
+        <nav className="fl-shortcuts" aria-label="本场起落快捷入口">
+          <h2>本场起落 <small>KHQZ · 36</small></h2>
+          <button className="outlined" onClick={()=>{
+            local.current?.querySelector('a')?.focus({preventScroll:true})
+            local.current?.scrollIntoView({block:'start'})
+          }}>分项练习<ArrowRight/></button>
+          <a className="primary" href="#flight/circuit" aria-label="直接进入完整飞一圈">完整飞一圈<ArrowRight/></a>
+        </nav>
+        {lessonGroups.map(group=><nav key={group.title} className="fl-list" aria-label={group.title}
+          ref={group.title==='本场起落'?local:undefined}>
           <h2>{group.title}</h2>
           {group.items.map(item=>{
-            const {mode,issue}=records[lessons.indexOf(item)].progress
-            const checked=mode==='done' && !issue
-            const status=checked?'已核对':issue?'待回看':mode==='brief'?'简报':'继续'
+            const {mode,issue,circuit}=records[lessons.indexOf(item)].progress
+            const result=mode==='done' && circuit && circuitStatus(circuit)
+            const checked=mode==='done' && !issue && (!circuit||circuit.shutdown==='yes')
+            const status=issue?'待回看':result||(checked?'已核对':mode==='brief'?'简报':'继续')
             return <div key={item.id}>
               <a href={'#flight/'+item.id} aria-label={item.title}
                 aria-description={item.id==='turns'?'选练，'+status:status}>

@@ -4,6 +4,8 @@ import { Inspection } from '../Figure'
 import type { FlightLesson } from './course'
 import { markedIssues, type FlightProgress } from './progress'
 import { lessons } from './lessons'
+import { initialCircuit } from './circuitModel'
+import CircuitReport from './CircuitReport'
 
 type Props={
   lesson:FlightLesson
@@ -55,17 +57,24 @@ function Instructions({lesson,practice}:{lesson:FlightLesson;practice?:()=>void}
   </>
 }
 
+function PracticeLink({id}:{id:string}) {
+  const target=lessons.find(item=>item.id===id)
+  return <a className="course-link" href={target?'#flight/'+target.id:'#'}>
+    补练{target?target.title:'冷舱启动'}<ArrowRight/>
+  </a>
+}
+
 export default function Lesson({lesson,number,progress,change,next}:Props) {
-  const {mode}=progress
+  const {mode,circuit}=progress
   const mission=lesson.id==='mission'
   const marked=markedIssues(progress)
   const selected=lesson.issues.filter(item=>marked.includes(item.id))
   // 选择时解释刚点的现象，结束后从飞行顺序最早的疑问补起。
   const issue=mode==='done'?selected[0]:selected.find(item=>item.id===progress.issue)
-  const target=issue && lessons.find(item=>item.id===(mission?issue.id:issue.revisit))
-  const label={brief:'课前简报',practice:'游戏练习',review:'练后回顾',done:issue?'待回看':'已核对'}
+  const multiple=mission||!!circuit
+  const label={brief:'课前简报',practice:'游戏练习',review:'练后回顾',done:circuit?'本趟复盘':issue?'待回看':'已核对'}
   function toggle(id:string) {
-    if (!mission) return change({issue:id===progress.issue?'':id})
+    if (!multiple) return change({issue:id===progress.issue?'':id})
     const [first='',...others]=marked.includes(id)?marked.filter(item=>item!==id):[id,...marked]
     change({issue:first,others:others.length?others:undefined})
   }
@@ -80,9 +89,10 @@ export default function Lesson({lesson,number,progress,change,next}:Props) {
         <button className="primary" onClick={()=>change({mode:'review'})}>已暂停，去复盘<ArrowRight/></button>
       </div>
     </>:<>
+      {circuit && <CircuitReport record={circuit} edit={mode==='review'?circuit=>change({circuit}):undefined}/>}
       {mode==='review' && <>
         <h2>{lesson.question}</h2>
-        {mission && <p className="fl-note">可选多段。再点一次取消，复盘时先看最早需要补练的一段。</p>}
+        {multiple && <p className="fl-note">可选多段。再点一次取消，复盘时先看最早需要补练的一段。</p>}
         <div className="fl-symptoms">{lesson.issues.map(option=>
           <button key={option.id} aria-pressed={marked.includes(option.id)} onClick={()=>toggle(option.id)}>
             <CircleHelp/>{option.symptom}
@@ -92,26 +102,26 @@ export default function Lesson({lesson,number,progress,change,next}:Props) {
         <h2>{issue.symptom}</h2>
         <p>{issue.explain}</p>
         <p><strong>下次观察</strong>{issue.next}</p>
-        {((mission && mode==='done') || issue.revisit) && <>
-          <a className="course-link" href={target?'#flight/'+target.id:'#'}>
-            补练{target?target.title:'冷舱启动'}<ArrowRight/>
-          </a>
+        {((multiple && mode==='done') || issue.revisit) && <>
+          <PracticeLink id={issue.revisit??issue.id}/>
           {selected.length>1 && <ul aria-label="其他待补练项目">
-            {selected.slice(1).map(item=><li key={item.id}>{item.symptom}</li>)}
+            {selected.slice(1).map(item=><li key={item.id}>{item.symptom}
+              {circuit && <><p>{item.next}</p><PracticeLink id={item.id}/></>}
+            </li>)}
           </ul>}
         </>}
-      </div>:mode==='done' && <div className="fl-evidence">
+      </div>:mode==='done' && !circuit && <div className="fl-evidence">
         <h2><Check/>本段已核对</h2><p>{lesson.question}</p>
         <p>能用自己的话说出判断依据，再继续下一项。</p>
       </div>}
       {mode==='review'?<div className="fl-actions">
         {goBack}
         <button className="primary" onClick={()=>change({mode:'done'})}>
-          {issue?'保留疑问':'本段已核对'}<Check/>
+          {circuit?'保存复盘':issue?'保留疑问':'本段已核对'}<Check/>
         </button>
       </div>:<div className="fl-actions">
-        <button className="outlined" onClick={()=>change({mode:'brief',issue:'',others:undefined})}><RotateCcw/>重新练习</button>
-        {mission && <button className="outlined" onClick={()=>change({mode:'review'})}>调整标记</button>}
+        <button className="outlined" onClick={()=>change({mode:'brief',issue:'',others:undefined,circuit:circuit&&initialCircuit})}><RotateCcw/>重新练习</button>
+        {multiple && <button className="outlined" onClick={()=>change({mode:'review'})}>调整标记</button>}
         {next&&!issue?<a className="primary" href={next.href}>{next.title}<ArrowRight/></a>:
           <a className="primary" href="#flight">返回任务中心<ArrowRight/></a>}
       </div>}

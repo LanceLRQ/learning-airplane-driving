@@ -144,3 +144,12 @@
   .fl-practice li { padding:.35em 0; font-size:clamp(20px,min(6.5vh,4vw),28px); line-height:1.35 }
   .fl-practice .fl-actions { margin-top:0 }
 }
+.fl-shortcuts { display:flex; align-items:center; gap:12px; padding:12px 0 18px; border-bottom:1px solid var(--line) }
+.fl-shortcuts h2 { margin-right:auto; font-size:21px }
+.fl-shortcuts small { color:var(--muted); margin-left:8px; font-size:14px; font-weight:400 }
+.fl-shortcuts :is(a,button) { min-height:48px; min-width:156px; padding:0 12px; font-size:16px }
+@media(max-width:600px) {
+  .fl-shortcuts { flex-wrap:wrap; gap:10px }
+  .fl-shortcuts h2 { flex-basis:100%; font-size:19px }
+  .fl-shortcuts :is(a,button) { flex:1; padding:0 4px; font-size:15px; min-width:0 }
+}

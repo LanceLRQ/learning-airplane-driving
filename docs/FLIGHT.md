@@ -1,6 +1,8 @@
-# 第一次飞行 · C172 G1000
+# 第一次飞行与本场起落 · C172 G1000
 
 在课程中心、学习路线和游戏伴学中打开「飞行任务」，或收藏 `/companion/#flight`。选择默认 Cessna 172 Skyhawk (G1000)。本页只用于 MSFS 2024 游戏学习。教学图与当前游戏的外观、绑定和辅助可能不同，以当前机型的机内检查单、场景和许可为准。
+
+初次飞行可从设备准备开始。想飞回原机场，直接看[本场起落](#本场起落)。
 
 滑行和起飞课假设你在游戏里选择了塔台正在提供管制的机场。练习中的许可提示只适用于这个场景。需要跟练时，先核对游戏中是否有管制服务，未提供时可换到符合条件的场地。
 
@@ -53,7 +55,43 @@
 
 按亲眼看到的现象勾选需补练的段落。可以多选或取消，保存后先推荐飞行顺序里最早的一段。「调整标记」可改本次记录。补练链接打开对应的原课并保留它的进度。结束的分课也能直接展开操作详解。重新练习综合飞行只重开综合任务。独立的基础机动选练不影响主线。
 
-这里止于稳定平飞，没有进近、着陆或全航程评分。所有图示、参考读数和复盘均为游戏学习示例。
+「综合飞行」止于稳定平飞。下面的「完整飞一圈」另存一趟，接着起飞爬升练本场航线，无需先完成平飞课。
+
+## 本场起落
+
+在「飞行任务」顶部点「分项练习」跳到课程列表，任选一项。第一次建议先认跑道。也可以直接进「完整飞一圈」，无需先完成其他课程。
+
+在 MSFS 2024 自由飞行地图里搜索美国得克萨斯州的 Mesquite Metro（KHQZ）。选默认 Cessna 172 Skyhawk（G1000），白天、晴朗、弱风，常温冷机，普通停机位。确认能手动操纵，游戏塔台正在提供管制。先看本局天气、使用跑道与指令。完整练习采用 **36 左航线**，18 仅作反向辨认。若机场布局、使用跑道或航线不符，停用图上的示意路线，暂停游戏核对。
+
+| 课程和直达地址 | 可以先试什么 |
+|---|---|
+| 认跑道与起落航线 `/companion/#flight/pattern` | 俯视图北朝上。从南端的 36 向北起飞，侧风边向西，下风边向南，基线向东，最后进近向北。切到驾驶位看左窗，换成 18 判断下风边为什么换了侧 |
+| 最后进近 `/companion/#flight/final` | 比较连续画面。分开看中线、PAPI 进近坡度指示灯和空速带，灯光看不清就保留疑问。游戏里无法重复同一起点，可从熟悉的下风边接入 |
+| 继续进近还是复飞 `/companion/#flight/goaround` | 固定跑道画面，只换一条塔台指令，再选依据。接到 Go around、出现冲突或无法稳定着陆就复飞，按本局指令重新加入并再核对着陆许可 |
+| 拉平、接地与滑跑 `/companion/#flight/landing` | 回放飘浮、弹跳和偏离中线，找到最早的异常。分清空中、主轮接地和前轮落稳。严重失稳回看复飞 |
+| 脱离跑道与关车 `/companion/#flight/parking` | 从跑道向外先看两条虚线，再看两条实线。机尾和翼尖也要过线。另核对滑回许可，停妥后按本机清单逐项确认关车 |
+| 完整飞一圈 `/companion/#flight/circuit` | 切换航程图，比较直接着陆和复飞再来的路径。飞前展开操作详解，核对操纵位置和反馈。开始游戏后副屏只留三条提醒，无需逐段点击 |
+
+### 整圈复盘
+
+停妥或暂停后选「已暂停，去复盘」。先记录实际结果，再标出要重练的段落。只有从冷舱出发、飞完航线，选择着陆结果并确认「已回停机位并关车」，才记作整圈完成。
+
+- **一次进近就着陆**　选「直接着陆」，另行核对回位与关车。只着陆还有后续地面步骤。
+- **只练到复飞**　选「复飞后结束」，记下主动复飞或听从塔台的主要依据。只练到这里也能保存。
+- **复飞后又飞回来**　选「复飞后再进近并着陆」，保留复飞依据，再核对关车。若先前已选「复飞后结束」，改选后仍保留原依据。
+- **中途退出或没看清**　可选择相应结果，也可留空。未确认的项目保持未核对。重开本页能接着看简报或复盘，游戏中的飞机位置需自行核实。
+
+待练项可以多选，再点一次取消。「保存复盘」按飞行顺序列出所选原课，优先回看最早的疑问。补练后可用浏览器返回。「调整标记」能修正本次记录，改选着陆结果后要重新核对关车。「重新练习」只清空本趟自查，保留夜读和其他课程记录。
+
+网页不连接游戏。自查、读图和独立考核互相分开。记录只在当前浏览器与站点保存。存储受限时先在本页完成，刷新可能丢失本轮进度。另一页已改过记录时，本页会提示，刷新读取较新的存档。
+
+### 本场资料与适用范围
+
+- [KHQZ 机场方资料](https://www.cityofmesquite.com/651/Pilot-Information)用于辨认 18/36 和左航线。[FAA 机场图（2026-02-19 至 03-19）](https://aeronav.faa.gov/d-tpp/2602/06444AD.PDF#page=1)用于机场相对布局。[FAA Chart Supplement 得州第 391 页（2026-10-29 至 12-24）](https://aeronav.faa.gov/afd/29OCT2026/sc_391_29OCT2026.pdf#page=1)列出两端的左侧四灯 PAPI。以上为教学参考存档，不提供现行航行资料。
+- FAA《Airplane Flying Handbook》[第 8 章](https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/09_afh_ch8.pdf)讲起落航线，[第 9 章](https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/10_afh_ch9.pdf?pubDate=20260325#page=6)讲稳定进近、复飞、拉平和接地。[GO AROUND](https://www.faa.gov/air_traffic/publications/atpubs/pcg_html/chap1_section_8.html)用于理解复飞指令，如何重新加入要听本局后续要求。
+- [FAA AIM 2-1-2](https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap2_section_1.html)和 [EASA 目视助航灯光说明](https://www.easa.europa.eu/en/document-library/easy-access-rules/online-publications/easy-access-rules-aerodromes-regulation-eu?erules-id=ERULES-1963177438-2468)用于 PAPI 高低与灯序。[FAA AIM 2-3-5](https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap2_section_3.html)与 [4-3-21](https://www.faa.gov/air_traffic/publications/atpubs/aim_html/chap4_section_3.html)用于脱离跑道、等待位置标线与滑行许可的区分。
+- Cessna 172S NAV III GFC 700 手册 172SPHBUS-02 修订 2（2010-11-18）[4-22](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=140)和 [4-44](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=162)用于复飞、落地后检查及停机示例。[Garmin G1000 NXi 190-02177-03 Rev. A 第 2 节](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=64)与[图 3-2](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=120)用于读空速、高度、升降率及发动机指示。
+- [微软电子飞行包（EFB）说明](https://flightsimulator.zendesk.com/hc/en-us/articles/16959472213916-Electronic-Flight-Bag-EFB-introduction)用于查机场信息与本机检查单。[微软检查单说明](https://docs.flightsimulator.com/msfs2024/retail/content-configuration/modular-simobjects/aircraft/checklists/checklists/)说明机型、变体和活动可能影响内容。以上示意未按同一游戏构建、默认机与航电逐项实测。灯光、速度、键位、动作时机、航线、出口、许可和检查单差异均不扣分，不能用作真实飞行依据。
 
 ## 只读观测接口
 

@@ -1,0 +1,18 @@
+.fl-parking { font-size:15px }
+.fl-parking svg { width:100%; height:auto; display:block; border-radius:12px }
+.fl-parking .fl-pick { margin:0 0 8px }
+.fl-parking svg+.fl-pick { margin:8px 0 }
+.fl-parking p { color:var(--muted); margin:8px 0 }
+.fl-parking-order,.fl-parking-choices,.fl-parking-actions { display:flex; align-items:center; gap:6px }
+.fl-parking-order { background:var(--surface); padding:8px; border-left:3px solid var(--gold); gap:12px }
+.fl-parking-order strong { color:var(--gold); margin-right:8px }
+.fl-parking-order span { flex:1 }
+.fl-parking-order button { color:var(--gold); padding:0 5px }
+.fl-parking-choices { margin-top:8px }
+.fl-parking-choices strong { width:4.5em; font-weight:550 }
+.fl-parking-choices button,.fl-parking-actions button { border:1px solid var(--line); color:var(--muted); flex:1; padding:2px }
+.fl-parking button:hover:enabled { background:var(--line) }
+.fl-parking-choices button[aria-pressed=true],.fl-parking-actions button:first-child { color:var(--mint); border-color:currentColor; background:#83dfbc0e }
+.fl-parking-actions { margin-top:12px }
+.fl-parking [role=status]:not(:empty) { border-top:1px solid var(--line); padding-top:12px; margin-top:14px }
+.fl-parking [role=status] strong { color:var(--gold) }

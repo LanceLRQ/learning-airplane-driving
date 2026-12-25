@@ -1,6 +1,6 @@
 import type { FlightLesson } from './course'
 
-export type TaskId='setup'|'taxi'|'briefing'|'takeoff'|'climb'|'turns'|'mission'|'pattern'|'final'|'goaround'|'landing'
+export type TaskId='setup'|'taxi'|'briefing'|'takeoff'|'climb'|'turns'|'mission'|'pattern'|'final'|'goaround'|'landing'|'parking'
 export type FlightProgress={mode:'brief'|'practice'|'review'|'done';issue:string;night:boolean;others?:string[]}
 
 // issue 保留单课存档的格式。只有综合复盘会同时标记多段，最近选择的留在首位。

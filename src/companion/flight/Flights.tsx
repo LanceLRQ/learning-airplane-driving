@@ -4,7 +4,7 @@ import { currentSession } from '../currentSession'
 import Tools from '../Tools'
 import { independentSource, parseObservation, type FlightObservation, type FlightSource } from './observation'
 import { readLesson, saveFlight, type FlightProgress, type TaskId } from './progress'
-import { lessons } from './lessons'
+import { lessonGroups, lessons } from './lessons'
 import Lesson from './Lesson'
 import './flight.css'
 
@@ -31,10 +31,8 @@ export default function Flights({task,source=independentSource}:{task?:string;so
   const [records,setRecords]=useState(()=>lessons.map(item=>temporary.get(item.id) ?? readLesson(item)))
   const active=lessons.findIndex(item=>item.id===task)
   const lesson=lessons[active]
-  const following=lessons[active+1]
   const record=records[active]
   const progress=record?.progress
-  const number=(i:number)=>lessons[i].id==='turns'?'选练':i===0?'01':String(i+2).padStart(2,'0')
 
   useLayoutEffect(()=>{
     const title=document.title
@@ -67,9 +65,7 @@ export default function Flights({task,source=independentSource}:{task?:string;so
     <main className="wrap">
       {lesson?<>
         {record.warning && <p className="warning" role="status">{record.warning}</p>}
-        <Lesson key={lesson.id} lesson={lesson} number={number(active)} progress={progress} change={change}
-          next={active===0?{title:'冷舱启动',href:'#'}:following && following.id!=='turns'?
-            {title:following.title,href:'#flight/'+following.id}:undefined}/>
+        <Lesson key={lesson.id} lesson={lesson} number={lesson.number} progress={progress} change={change} next={lesson.next}/>
       </>:<>
         <section className="fl-cover">
           <img src="/academy/skyhawk.webp" alt=""/>
@@ -78,23 +74,24 @@ export default function Flights({task,source=independentSource}:{task?:string;so
             <Source source={source}/>
           </div>
         </section>
-        <nav className="fl-list" aria-label="分段飞行任务">
-          {lessons.map((item,i)=>{
-            const {mode,issue}=records[i].progress
+        {lessonGroups.map(group=><nav key={group.title} className="fl-list" aria-label={group.title}>
+          <h2>{group.title}</h2>
+          {group.items.map(item=>{
+            const {mode,issue}=records[lessons.indexOf(item)].progress
             const checked=mode==='done' && !issue
             const status=checked?'已核对':issue?'待回看':mode==='brief'?'简报':'继续'
             return <div key={item.id}>
               <a href={'#flight/'+item.id} aria-label={item.title}
                 aria-description={item.id==='turns'?'选练，'+status:status}>
-                <span className="fl-number">{checked&&item.id!=='turns'?<Check/>:number(i)}</span>
+                <span className="fl-number">{checked&&item.id!=='turns'?<Check/>:item.number}</span>
                 <span>{item.title}<small>{item.goal}</small></span>
                 <span className={'fl-status'+(checked?' checked':'')}>{status}</span>
                 {mode==='brief'&&!issue?<ArrowRight/>:<ChevronRight/>}
               </a>
-              {i===0 && <Startup/>}
+              {item.id==='setup' && <Startup/>}
             </div>
           })}
-        </nav>
+        </nav>)}
         <p className="fl-note">仅供游戏学习 · 各任务独立保存，自查不计入考核。</p>
       </>}
     </main>

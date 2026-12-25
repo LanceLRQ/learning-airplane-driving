@@ -1,0 +1,42 @@
+.fl-pattern { container-type:inline-size }
+.fl-pattern svg { width:100%; height:auto; display:block; border-radius:12px }
+.fl-pattern .fl-pick { margin:0 }
+.fl-pattern-tools,.fl-pattern-actions,.fl-pattern-legs,.fl-pattern-answers [role=group]>div {
+  display:flex; align-items:center; gap:6px;
+}
+.fl-pattern-tools { justify-content:space-between; margin-bottom:10px }
+.fl-pattern-tools strong { scroll-margin-top:28px }
+.fl-pattern-tools .fl-pick { flex:1; max-width:265px; margin-right:6px }
+.fl-pattern-tools strong,.fl-pattern-why strong,.fl-pattern-result strong { color:var(--gold); font-weight:600 }
+.fl-pattern-legs { margin:0 0 12px }
+.fl-pattern-legs button,.fl-pattern-answers button,.fl-pattern-actions button {
+  flex:auto; padding:0 3px; font-size:15px; border:1px solid var(--line); color:var(--muted);
+}
+.fl-pattern button:hover:not([aria-pressed=true]) { background:var(--line) }
+.fl-pattern button[aria-pressed=true]:not(.fl-pick button),.fl-pattern-actions button:first-child {
+  color:var(--mint); border-color:currentColor; background:#83dfbc0e;
+}
+.fl-pattern-pair,.fl-pattern-result:has(svg) {
+  display:grid; grid-template-columns:1.08fr 1fr; gap:14px; align-items:center;
+}
+.fl-pattern-question { max-width:400px; margin-inline:auto }
+.fl-pattern-window { margin-top:8px }
+.fl-pattern p { margin-top:5px; color:var(--muted); line-height:1.55 }
+.fl-pattern-window p { font-size:15px }
+.fl-pattern-why,.fl-pattern-answers { margin-top:14px }
+.fl-pattern-why,.fl-pattern-result:has(svg) { border-top:1px solid var(--line); padding:12px 0 0 }
+.fl-pattern-answers [role=group] { display:grid; grid-template-columns:6em 1fr; align-items:center; margin-bottom:10px }
+.fl-pattern-answers strong { font-size:15px; font-weight:550 }
+.fl-pattern-answers button,.fl-pattern-actions button { flex:1 }
+.fl-pattern-actions { margin:14px 0 }
+@container (max-width:555px) {
+  .fl-pattern-pair,.fl-pattern-result:has(svg) { grid-template-columns:1fr }
+  .fl-pattern-answers [role=group] { grid-template-columns:1fr; gap:4px }
+  .fl-pattern-legs,.fl-pattern-answers [role=group]>div { gap:4px }
+  .fl-pattern-legs button,.fl-pattern-tools strong,.fl-pattern-answers button { font-size:14px; padding:0 1px }
+}
+@container (max-width:360px) {
+  .fl-pattern-tools .fl-pick { gap:2px; margin-right:0 }
+  .fl-pattern-tools strong { font-size:13px }
+  .fl-pattern-answers [role=group]:first-child>div { display:grid; grid-template-columns:1fr 1fr }
+}

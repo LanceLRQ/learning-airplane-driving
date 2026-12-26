@@ -178,13 +178,18 @@ function FlightPanel({actual,selected}:Flight) {
   </svg>
 }
 
-const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频','右屏与地图','气压与高度','导航源','发动机与油量','航电考核','列表直飞']
+const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频','右屏与地图','气压与高度','导航源','发动机与油量','航电考核','列表直飞','输入航点']
 const counts=[engineCases.length,radios.length,flights.length,navQuestions.length]
 
 export default function ReadG1000() {
   const [lesson,setLesson]=useState(0)
   const [index,setIndex]=useState(0)
   const [answer,setAnswer]=useState('')
+  const [checks,setChecks]=useState<Record<string,boolean>>({})
+  function check(label:string) {
+    const id=lesson+'-'+label
+    return <label><input type="checkbox" checked={!!checks[id]} onChange={e=>setChecks({...checks,[id]:e.currentTarget.checked})}/>{label}</label>
+  }
   const [adjusted,setAdjusted]=useState<Flight>()
   const content=useRef<HTMLDivElement>(null)
 
@@ -206,7 +211,36 @@ export default function ReadG1000() {
         if (i!==lesson) { setLesson(i); reset(0) }
       }}>{name}</button>)}
     </div>
-  if (lesson===10) return <div className="g1000">
+  if (lesson===11) return <div className="g1000" key="waypoint">
+    {tabs}
+    <div className="g-practice" ref={content} tabIndex={-1}>
+      <Figure spot="fms"/>
+      <div className="g-task g-direct">
+        <div className="kicker">C172 · G1000 · 固定机位</div>
+        <h2>同名的两个地方，选哪一个？</h2>
+        <p>游戏中用本局能找到的目标。ABC 和 ACD 是课堂中两处同名城市 ADA 的示例，图只看位置。</p>
+        <details>
+          <summary>选输入栏，试转一位</summary>
+          <p>按任一屏 RANGE 下方的 D→，找右下角 FMS。外圈选标识、设施或城市，顺时针转小旋钮开始选字。看不到高亮时，按中心 PUSH CRSR 开光标。</p>
+          <p>还没输入就反向转小旋钮会打开候选菜单，按 CLR 退回。机内候选随计划和数据库变化。</p>
+          {check('已找到光标和输入栏')}
+        </details>
+        <details>
+          <summary>改错字，比较同名城市</summary>
+          <p>大旋钮移到下一位，小旋钮选字。没有匹配就退回错位重选。课堂可把 ABD 改成 ABC。</p>
+          <p>用城市名找到同名记录后，继续转小旋钮比较。课堂 ADA 的 ABC 在西北，ACD 在东南。对照标识、设施、方位 BRG 和距离 DIS。两处标识不同，不会弹出重复标识窗口。</p>
+          {check('已按地点核对标识')}
+        </details>
+        <details>
+          <summary>确认前后看两屏</summary>
+          <p>一次 ENT 停在 Activate?，顶栏仍指向原目标。选错可按 CLR 退出。核对无误再按 ENT，左屏看新目标，右屏看品红路线。</p>
+          <p>路线不完整时，先收起窗口，回到地图，按 RANGE 退出平移并转动调量程。顶栏已变但罗盘仍在 VOR 时核对 CDI 来源。</p>
+          {check('已核对新目标与路线')}
+        </details>
+      </div>
+    </div>
+  </div>
+  if (lesson===10) return <div className="g1000" key="direct">
     {tabs}
     <div className="g-practice" ref={content} tabIndex={-1}>
       <Figure spot="direct"/>
@@ -217,20 +251,20 @@ export default function ReadG1000() {
         <details>
           <summary>选机场，先看预览</summary>
           <p>左屏下沿按 NRST，转右下角 FMS 选机场标识。右屏复练时用外圈转至 NRST，内圈找 Nearest Airports，按中心开光标，转内圈选机场。</p>
-          <p>按 RANGE 下方左键 D→，再按一次 ENT。Activate? 高亮时还没改目标，按 CLR 退出。若出现频率，按 CLR 回到机场栏，核对光标没有选中 COM 数字。</p>
-          <label><input type="checkbox"/>已退出预览，目标没变</label>
+          <p>按 RANGE 下方左键 D→，再按一次 ENT。Activate? 高亮时还没改目标，按 CLR 退出。若误选频率导致直飞窗空白，按 CLR 退出。左屏转回机场标识，右屏按 APT 选机场栏，再按 D→。</p>
+          {check('已退出预览，目标没变')}
         </details>
         <details>
           <summary>激活并核对两块屏</summary>
           <p>重新选中标识，按 D→，核对方位和距离。按两次 ENT。左屏顶栏看目标、距离 DIS 和方位 BRG。右屏回地图找品红线，路线通向这个机场。</p>
           <p>若目标在画面外，转 RANGE 扩大量程。罗盘还显示 VOR 时检查 CDI。停机不产生航迹，选目标不会接通自动驾驶。</p>
-          <label><input type="checkbox"/>已核对目标和路线</label>
+          {check('已核对目标和路线')}
         </details>
         <details>
           <summary>区分关窗与取消</summary>
           <p>按 D→ 再按 CLR，查看原目标仍在。重新按 D→，用旁边的 MENU 选 Cancel Direct-To NAV，按 ENT 取消。</p>
           <p>无活动计划时直飞引导消失，课堂显示 NO LEG。若有计划，取消后可能恢复某个航段，重新看目标和地图。</p>
-          <label><input type="checkbox"/>已核对取消结果</label>
+          {check('已核对取消结果')}
         </details>
       </div>
     </div>

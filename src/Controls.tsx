@@ -1,3 +1,4 @@
+import { isWaypointScene } from './waypoint'
 import { ChevronDown, Crosshair, Pause, Play, RefreshCw, Square, Timer, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { eisAvailable, engineKeys, isEisScene } from './eis'
@@ -268,14 +269,14 @@ function Softkeys({p,send}:Operate) {
       <div className="segments">
         <button onClick={()=>fms('clr')}>CLR</button>
         <button onClick={()=>fms('ent')}>ENT</button>
-        {!draft && <button className="cursor-key" aria-pressed={p.nearest.list?.cursor} onClick={()=>fms('push')}>FMS PUSH CRSR</button>}
+        <button className="cursor-key" aria-pressed={draft?.cursor??p.nearest.list?.cursor} onClick={()=>fms('push')}>FMS PUSH CRSR</button>
       </div>
-      {!draft && <div className="segments">
+      <div className="segments">
         <button aria-label="FMS 外圈减" onClick={()=>fms('outer',-1)}>外圈 −</button>
         <button aria-label="FMS 外圈加" onClick={()=>fms('outer')}>外圈 +</button>
         <button aria-label="FMS 内圈减" onClick={()=>fms('inner',-1)}>内圈 −</button>
         <button aria-label="FMS 内圈加" onClick={()=>fms('inner')}>内圈 +</button>
-      </div>}
+      </div>
     </div>}
   </div>
 }
@@ -295,13 +296,12 @@ function RightKeys({p,send}:Operate) {
       <button onClick={()=>f('ent')}>ENT</button>
       <button onClick={()=>f('clr')}>CLR</button>
     </div>
-    {!draft && <>
     <div className="segments">
-      <button className="cursor-key" aria-pressed={!!m.cursor} onClick={()=>f('push')}>FMS PUSH CRSR</button>
-      {m.page==='airports'?<>
+      <button className="cursor-key" aria-pressed={draft?.cursor??!!m.cursor} onClick={()=>f('push')}>FMS PUSH CRSR</button>
+      {!draft && (m.page==='airports'?<>
         <button disabled={!enabled} aria-pressed={enabled && m.cursor==='apt'} onClick={()=>f('apt')}>APT</button>
         <button disabled={!enabled} aria-pressed={enabled && m.cursor==='freq'} onClick={()=>f('freq')}>FREQ</button>
-      </>:<button className="cursor-key" disabled={!enabled} onClick={()=>f('detail')}>Detail</button>}
+      </>:<button className="cursor-key" disabled={!enabled} onClick={()=>f('detail')}>Detail</button>)}
     </div>
     <div className="segments">
       <button aria-label="右屏 FMS 外圈减" onClick={()=>f('outer',-1)}>外圈 −</button>
@@ -309,6 +309,7 @@ function RightKeys({p,send}:Operate) {
       <button aria-label="右屏 FMS 内圈减" onClick={()=>f('inner',-1)}>内圈 −</button>
       <button aria-label="右屏 FMS 内圈加" onClick={()=>f('inner')}>内圈 +</button>
     </div>
+    {!draft && <>
     <div className="segments">
       <button onClick={()=>f('home')}>长按 CLR</button>
       <button disabled={!map} aria-pressed={!!m.pointer} aria-label="RANGE PUSH PAN" onClick={()=>f('pointer')}>PAN</button>
@@ -364,7 +365,8 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
   const cdi=isCdiScene(start)
   const eis=isEisScene(start)
   const direct=isDirectScene(start)
-  const avionicsTopic=direct?'direct':eis?'eis':cdi?'cdi':altitude?'altimeter':right?'map':'nearest'
+  const waypoint=isWaypointScene(start)
+  const avionicsTopic=waypoint?'waypoint':direct?'direct':eis?'eis':cdi?'cdi':altitude?'altimeter':right?'map':'nearest'
   const nav=start==='nav'
   const xpdr=start==='xpdr'
   const audio=start==='monitor' || start==='transmit'
@@ -424,6 +426,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
           <button aria-pressed={cdi} onClick={()=>reset(cdi?start:'cdi')}>导航源</button>
           <button aria-pressed={eis} onClick={()=>reset(eis?start:'eis')}>发动机与油量</button>
           <button aria-pressed={direct} onClick={()=>reset(direct?start:'direct')}>列表直飞</button>
+          <button aria-pressed={waypoint} onClick={()=>reset(waypoint?start:'waypoint')}>输入航点</button>
         </div>
         <div className="row">
           {start!=='map-start' && <button className="text" onClick={()=>reset(alternate?avionicsTopic:`${avionicsTopic}-alt`)}>换组初值</button>}

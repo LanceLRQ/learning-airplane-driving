@@ -1,3 +1,4 @@
+import { airportPoints, isWaypointScene, type WaypointScene } from './waypoint'
 import { emptyDirect, isDirectScene, type DirectScene, type DirectTo } from './directTo'
 import { defaultEis, isEisScene, sampleThrottle, type EisScene } from './eis'
 import { altimeterCases, defaultAltimeter, isAltimeterScene, type Altimeter, type AltimeterScene } from './altimeter'
@@ -34,9 +35,9 @@ export type MfdScene='map'|'map-alt'|'map-start'
 export function isMfdScene(input:Start):input is MfdScene {
   return input==='map' || input==='map-alt' || input==='map-start'
 }
-export type AvionicsScene = DirectScene | 'nearest' | 'nearest-alt' | MfdScene | AltimeterScene | CdiScene | EisScene
+export type AvionicsScene = WaypointScene | DirectScene | 'nearest' | 'nearest-alt' | MfdScene | AltimeterScene | CdiScene | EisScene
 export function isAvionicsScene(input:Start):input is AvionicsScene {
-  return isDirectScene(input) || isEisScene(input) || isCdiScene(input) || isAltimeterScene(input) || isMfdScene(input) || input==='nearest' || input==='nearest-alt'
+  return isWaypointScene(input) || isDirectScene(input) || isEisScene(input) || isCdiScene(input) || isAltimeterScene(input) || isMfdScene(input) || input==='nearest' || input==='nearest-alt'
 }
 export type Ground = AvionicsScene | RadioScene | 'mfd-off' | 'mfd-boot' | 'standby' | 'lights' | 'configuration' | EngineScene
 export type Start = 'cold' | 'powered' | Ground
@@ -124,9 +125,10 @@ export function initialPanel(input: Start): Panel {
   }
   if (isRadioScene(input) || isAvionicsScene(input)) {
     p.mfdTicks=boot
-    if (isDirectScene(input)) {
+    if (isDirectScene(input) || isWaypointScene(input)) {
       p.navSource=0
-      controls.Range=input==='direct'?3:4
+      controls.Range=input.endsWith('-alt')?4:3
+      if (isWaypointScene(input)) p.direct.active=airportPoints[input==='waypoint'?1:2]
     }
     else if (isEisScene(input)) p.eis.sample=input
     else if (isCdiScene(input)) {

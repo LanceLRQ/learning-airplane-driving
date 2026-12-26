@@ -1,3 +1,5 @@
+import { isWaypointScene } from './waypoint'
+import { waypointTask } from './waypointGround'
 import { isDirectScene } from './directTo'
 import { directTarget } from './directToGround'
 import { Crosshair } from 'lucide-react'
@@ -31,7 +33,8 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
   const cdi=isCdiScene(scene)
   const eis=isEisScene(scene)
   const direct=isDirectScene(scene)
-  const nearest=!direct && !eis && avionics && !right && !altitude && !cdi?nearestTarget(scene):null
+  const waypoint=isWaypointScene(scene)
+  const nearest=!waypoint && !direct && !eis && avionics && !right && !altitude && !cdi?nearestTarget(scene):null
   const audio=round.scene==='monitor' || round.scene==='transmit'
   const xpdr=round.scene==='xpdr'
   const nav=round.scene==='nav'
@@ -56,7 +59,7 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
       <span>MFD · {mfd==='off'?'无电':mfd==='boot'?'自检中':backup?'备份':p.mfdPage.page==='map'?'地图':p.mfdPage.page==='startup'?'启动':'NRST'}</span>
     </div>}
     {!step?<p>正在回放本轮操作，暂停取证。</p>:independent?<p>
-      {direct?'从 SIMA 直飞 '+directTarget(scene)+'。预览退出后激活，点左屏目标、右屏路线。再开窗退出，取消直飞并点左屏无引导状态。':eis?eisTask:cdi?cdiTask(scene):altitude?altimeterTask(scene):right==='map-start'?'确认右屏启动，切到显示备份再恢复地图。':
+      {waypoint?waypointTask(scene):direct?'从 SIMA 直飞 '+directTarget(scene)+'。预览退出后激活，点左屏目标、右屏路线。再开窗退出，取消直飞并点左屏无引导状态。':eis?eisTask:cdi?cdiTask(scene):altitude?altimeterTask(scene):right==='map-start'?'确认右屏启动，切到显示备份再恢复地图。':
         right?'从右屏最近机场查 '+mapAirport(right)+'，装入并读回 COM2 待用。保留 COM1 两栏、COM2 现用和 MIC 1 发话。返回地图，缩放、平移、回中，最后调整细节。':
         nearest?'从左屏最近机场查 '+nearest.id+'，用 COM'+nearest.radio+' 收听，保留 MIC 1 和另一台频率。请在屏上读回待用和 RX。':xpdr?'设置 0421 和 ALT，短按 Ident，再点主屏有效读数。':nav?(round.navFind!==undefined?step.title:'将 NAV1 换到 113.95，点选待用、现用，开启监听与 ID 后点台标。用同样设置核对 NAV2 现用 112.20。'):audio?(round.scene==='monitor'?'保持 COM1 发话，加听 COM2 的 120.825，按住并松开 PTT。':'改用 COM2 发话，按住并松开 PTT，恢复 120.825 接收。'):<>
       {round.scene.startsWith('com1')?'交换 COM1 后换回原值。':'把 COM2 换到 120.825，保留 COM1。'}
@@ -72,11 +75,18 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
     {lights && <LightWatch p={p}/>}
     {children}
     {step && !(avionics && independent) && <>
-      {(engine || lights || altitude || cdi || eis || direct) && samples.length>0 && <small>本轮取样 · 历史读数</small>}
+      {(engine || lights || altitude || cdi || eis || direct || waypoint) && samples.length>0 && <small>本轮取样 · 历史读数</small>}
       {eis && samples.length>0 ? <div ref={history} className="eis-history" role="log" aria-label="本轮仪表读数" tabIndex={0}>
         {samples}
       </div>:samples}
     </>}
+    {waypoint && !quiet && <details>
+      <summary>FMS 双圈与同名地点</summary>
+      <p>{waypointTask(scene)} 按 D→，外圈选 IDENT 标识、FACILITY 设施或 CITY 城市。内圈上拖从 A 开始，外圈移位，错字可退回改。点中心开关光标。</p>
+      <p>未输入时下拖内圈打开候选菜单，CLR 退出。NO MATCH 表示没有匹配。城市 ADA 有两处记录，在末位转内圈，比较 WEST 和 EAST 的标识、方位和距离。</p>
+      <p>按 ENT 停在 Activate?，再按 ENT 激活。按 CLR 放弃。键盘在「飞行仪表」分区选按键，聚焦视区后用方向键和 Shift 微调，Enter 读回。</p>
+      <a href="/companion/#g1000" target="_blank" rel="noopener">打开 G1000 读屏伴学</a>
+    </details>}
     {direct && !quiet && <details>
       <summary>选机场、开窗与取消</summary>
       <p>从 SIMA 直飞 {directTarget(scene)}。左屏用 NRST，右屏用 FMS 外圈换组，点中心开光标。选机场标识，按 D→ 和一次 ENT 后先按 CLR 退出。再开窗按两次 ENT，点左屏目标和右屏品红线。</p>

@@ -1,11 +1,7 @@
+import { airportPoints } from './waypoint'
 import { operateRadio, readings, type Command, type Panel } from './panelState'
 
-// 地图上同一停机位的三个虚构机场，按距离排列。两组交替使用同一段本地天气。
-export const airportPoints = [
-  {id:'SIMA',x:0,y:0,frequency:122700},
-  {id:'SIMB',x:-5,y:3.9,frequency:120825},
-  {id:'SIMC',x:14,y:-9,frequency:124850}
-].map(point=>({...point,nm:Math.hypot(point.x,point.y).toFixed(1)}))
+// 两组交替使用同一段本地天气。
 const a=airportPoints
 const b = [a[0],{...a[1],frequency:124850},{...a[2],frequency:120825}]
 export type Nearest = {
@@ -47,7 +43,7 @@ export function operateFms(p:Panel,{action,steps,screen}:FmsInput):Panel {
 }
 
 export function loadedAirport(p:Panel,after:Panel,input?:Command) {
-  if (input?.type!=='FMS' || input.screen!=='display' || input.action!=='ent') return
+  if (input?.type!=='FMS' || input.screen!=='display' || input.action!=='ent' || p.direct.display) return
   const {list}=p.nearest
   if (list?.cursor && !list.info && list.cell%2 && !after.nearest.list)
     return airports(p.nearest)[Math.floor(list.cell/2)]

@@ -39,7 +39,7 @@ export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,in
     if (before.direct!==after.direct) {
       const draft=after.direct[input.screen]
       const title=(input.screen==='mfd'?'MFD':'PFD')+' · D→ '+(input.action==='direct'?'':input.action.toUpperCase())
-      const detail=draft?directStatus(draft):directLabel(after.direct.active)
+      const detail=(draft?directStatus(draft)+' · 当前引导 ':'')+directLabel(after.direct.active)
       return [...list,{at,title,detail,lesson:5,important:false,snapshot:after}]
     }
     if (input.screen==='mfd') {

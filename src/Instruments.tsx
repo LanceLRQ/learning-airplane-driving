@@ -1,3 +1,4 @@
+import { fields, fieldLabels, matchLabel, waypoints } from './waypoint'
 import { useLayoutEffect, useMemo } from 'react'
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Mesh } from 'three'
 import { altimeterData, bearing } from './altimeter'
@@ -480,22 +481,47 @@ function directWindow(g:CanvasRenderingContext2D,d:Data,screen:'display'|'mfd') 
   const draft=d.direct[screen]
   if (!draft) return
   const {box,label}=brushes(g)
-  const {target,phase}=draft
+  const {target,phase,menu,cursor,field,slot,text}=draft
   const cancel=phase==='cancel'
   const point=cancel?d.direct.active:target
-  box(470,307,536,294,grey)
-  box(473,310,530,288)
-  box(475,312,526,52,'#213449')
-  label(cancel?'Page Menu':'DIRECT-TO',738,339,28)
-  if (phase==='preview') box(505,384,156,52,cyan)
-  label(point?.id??'____',583,411,34,phase==='preview'?black:cyan)
+  box(470,202,536,402,grey)
+  box(473,205,530,396)
+  box(475,207,526,47,'#213449')
+  label(cancel?'Page Menu':menu!==null?'SELECT WAYPOINT':'DIRECT-TO',738,231,28)
+  if (menu!==null) {
+    const first=Math.min(Math.max(0,menu-2),waypoints.length-6)
+    waypoints.slice(first,first+6).forEach((w,i)=>{
+      const y=284+44*i,selected=cursor && menu===first+i
+      if (selected) box(490,y-20,496,40,cyan)
+      label(w.id,572,y,28,selected?black:cyan)
+      label(w.facility,741,y,24,selected?black:white)
+      label(w.nm+' NM',895,y,25,selected?black:white)
+    })
+    label(cursor?'FMS   '+(menu+1)+' / '+waypoints.length+'       CLR   Back':'CRSR OFF',738,563,24,grey)
+    return
+  }
+  fields.forEach((key,i)=>{
+    const y=288+47*i,selected=phase==='preview' && field===i && cursor
+    label(fieldLabels[i],584,y,24,selected?cyan:grey)
+    if (selected && text) {
+      const x=766
+      box(x+slot*30-15,y-21,30,42,cyan)
+      for (let n=0;n<5;n++) label(text[n]?.trim()||'_',x+n*30,y,32,n===slot?black:cyan)
+    } else {
+      if (selected) box(732,y-21,188,42,cyan)
+      label((!cancel && field===i && text) || point?.[key] || '—',826,y,30,selected?black:cyan)
+    }
+  })
   if (point) {
-    label('DIS   '+point.nm+' NM',826,407,26)
-    label('BRG   '+(point.nm==='0.0'?'---°':bearing(directBearing(point))),826,444,25)
-  } else label('NRST    •    APT',824,411,24,grey)
-  if (phase!=='preview') box(504,478,468,50,cyan)
-  label(cancel?cancelLabel:!target?'Select Airport':target.nm==='0.0'?'Present Position':'Activate?',738,504,29,phase==='preview'?grey:black)
-  label('ENT    Select         CLR    Close',738,562,23,grey)
+    label('DIS   '+point.nm+' NM',608,440,26)
+    label('BRG   '+(point.nm==='0.0'?'---°':bearing(directBearing(point))),864,440,26)
+  } else {
+    const match=matchLabel(draft)
+    label(match||'Select Waypoint',738,440,26,match==='NO MATCH'?yellow:grey)
+  }
+  if (phase!=='preview') box(504,474,468,50,cyan)
+  label(cancel?cancelLabel:!cursor?'CRSR OFF':!point?'':point.nm==='0.0'?'Present Position':'Activate?',738,500,29,phase==='preview'?grey:black)
+  label(phase==='preview' && point && matchLabel(draft)?'FMS    '+matchLabel(draft)+'      ENT   Select':'ENT    Select         CLR    Close',738,562,23,grey)
 }
 
 function rightPage(g:CanvasRenderingContext2D,d:Data) {

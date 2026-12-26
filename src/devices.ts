@@ -27,7 +27,7 @@ const entries: Entry[] = [
     note:'MASTER 右侧的白色双联开关。断开 BUS 2，观察发动机仪表移到哪块屏幕。',scope:'BUS 1 给主屏另一路电源并带动前部风扇。仅演示供电，不模拟风扇声音。' },
   { name:'主飞行显示器',mark:'PFD',aliases:'G1000 主屏 主飞显',view:'display',point:[0,-100,-620],
     controls:['Heading','Course','Baro','Altitude','NAV','COM','NAVVolume','COMVolume'],
-    note:'左侧大屏右边的高度带，中间白字随 BARO 变化。顶部青字是预选高度。转 HDG 看青色航向标记。副屏不可用时，左边缘显示发动机数据。',scope:'两屏共用电台与飞行仪表设置。左屏可按 NRST 查机场，用 FMS 选频或选标识直飞。自动驾驶键未接入。游戏中键组分布待核对。' },
+    note:'左侧大屏右边的高度带，中间白字随 BARO 变化。顶部青字是预选高度。转 HDG 看青色航向标记。副屏不可用时，左边缘显示发动机数据。',scope:'两屏共用电台与飞行仪表设置。左屏可按 NRST 查机场，用 FMS 选频、输入航点或选标识直飞。自动驾驶键未接入。游戏中键组分布待核对。' },
   { name:'备用空速表',mark:'AIRSPEED · KNOTS',view:'engine',point:[89,-249,-616],
     note:'三个圆表中最左边的一个。刻度单位是节，表示飞机相对空气的速度。',scope:'停机时空速指针固定，背光可调。游戏仪表配置待核对。' },
   { name:'音频面板',mark:'AUDIO · DISPLAY BACKUP',view:'center',point:[173,-181,-608],controls:['Backup','Mic1','Listen1','Mic2','Listen2','NavListen1','NavListen2'],
@@ -38,7 +38,7 @@ const entries: Entry[] = [
     note:'右侧圆表独立设压。转左下旋钮，读右侧气压窗。短针指千英尺，长针指百英尺，每小格 20 英尺。',scope:'停电时仍可看指针。课堂用 NEG 提示负值，游戏仪表配置待核对。' },
   { name:'多功能显示器',mark:'MFD · EIS',aliases:'G1000 副屏 转速 RPM 燃油流量 机油 滑油压力 油压 OIL 电压 电流 发动机',
     view:'mfd',point:[346,-100,-620],controls:['Range'],
-    note:'右屏左侧显示转速、流量、油压和电气读数。转 RANGE 调整虚构航图量程。在「发动机与油量」对照两箱指示和 Engine → System 的计算余量。',scope:'两屏共用电台与飞行仪表设置。右屏 FMS 可选 NRST 页查频或直飞。自动驾驶键仅辨认，游戏布局待核对。' },
+    note:'右屏左侧显示转速、流量、油压和电气读数。转 RANGE 调整虚构航图量程。在「发动机与油量」对照两箱指示和 Engine → System 的计算余量。',scope:'两屏共用电台与飞行仪表设置。右屏 FMS 可选 NRST 页查频，在直飞窗口输入航点。自动驾驶键仅辨认，游戏布局待核对。' },
   { name:'应急定位发射机',mark:'ELT',view:'copilot',point:[519,-45,-612],
     note:'副屏右上侧的红色遥控件，用于应急定位设备。这里仅供辨认。' },
   { name:'小时计',mark:'HOURS · HOBBS',aliases:'计时器',view:'copilot',point:[561,-52,-619],
@@ -186,13 +186,13 @@ export const details:Device[] = [
   key('FLC','高度改变模式',-119,-148,'在改变高度时以空速为目标。'),
   key('NOSE +','抬头调整',-134,-158,'调整当前垂直模式下的目标值。'),
   key('NOSE −','低头调整',-119,-158,'与左侧键成对使用，作用取决于垂直模式。'),
-  key('D→ · DIRECT-TO','直飞',119,-134,'左屏 RANGE 下方第一排左键。选 NRST 机场标识后打开直飞窗口，ENT 停在 Activate?，再按 ENT 激活。CLR 只关窗。'),
+  key('D→ · DIRECT-TO','直飞',119,-134,'左屏 RANGE 下方第一排左键。可带入 NRST 机场标识或用 FMS 手输航点。ENT 停在 Activate?，再按 ENT 激活。CLR 只关窗。'),
   key('MENU','页面菜单',133,-134,'左屏 D→ 旁。直飞生效后，在直飞窗口内按 MENU，再按 ENT 确认取消引导。'),
   key('FPL','飞行计划',119,-145,'查看或编辑飞行计划。'),
   key('PROC','飞行程序',133,-145,'查看离场、进场和进近程序。'),
   key('CLR','清除',119,-156,'左屏 FMS 上方左键。机场资料中按下回到列表，列表中按下关闭窗口，电台不变。'),
   key('ENT','确认',133,-156,'左屏 FMS 上方右键。确认机场标识可查资料，确认频率只装入青框所在台的待用栏。'),
-  key('FMS','飞行管理旋钮',126,-180,'左屏右下角双层旋钮。最近机场窗口中，转动内外圈逐格选标识或频率，按中心切换光标。','PUSH CRSR 光标'),
+  key('FMS','飞行管理旋钮',126,-180,'左屏右下角双层旋钮。最近机场窗口中，转动内外圈逐格选标识或频率，按中心切换光标。直飞窗内圈选字，外圈移位，城市同名时转内圈核对。','PUSH CRSR 光标 输入航点 同名 IDENT CITY FACILITY'),
   key('SOFTKEY','屏幕软键',25.275,-187,'主屏下沿第 8 键 XPDR 打开应答机菜单，再按 Code 输入四位码。按屏底标签选模式、退格或返回。Ident 短时识别。左屏第 11 键可查最近机场。','应答机 XPDR Code IDENT STBY BKSP'),
   {no:'10',view:'mfd',readout:170,name:'发动机转速',mark:'RPM',aliases:'航电考核 发动机读数 单屏转速',note:'看指针和数字。起动机也能让读数离开零，松开钥匙后再看能否维持。'},
   {no:'10',view:'mfd',readout:281,name:'燃油流量',mark:'FFLOW · GPH',note:'表示每小时通过的燃油量。与油箱里还剩多少燃油分开看。'},
@@ -218,8 +218,8 @@ export const details:Device[] = [
     note:'左屏首页下沿第 4 键。按 ALT Units 选择 IN 或 HPA，按 STD Baro 设标准气压，自动返回首页。'},
   key('CDI','导航源',-8.425,-186.7,'左屏首页下沿第 6 键。循环选 GPS、VOR1、VOR2。核对罗盘右侧来源，再看偏差。选到 VOR 时青框跟到对应行。','HSI GPS VOR1 VOR2 偏差 选源 向台归中 航电考核'),
   key('NRST','最近机场',75.825,-186.7,'左屏下沿第 11 键。按下打开最近机场，再按收起。转 FMS 选中 COM 频率，按 ENT 装入待用。','Nearest 左屏查频 查台 航电考核'),
-  {no:'10',view:'mfd',mark:'FMS',name:'右屏飞行管理旋钮',aliases:'PUSH CRSR NRST 右屏查频 航电考核',point:[472,-180,-598],
-    note:'右屏右下角。外圈换 MAP 或 NRST 组，内圈翻页，按中心开关光标。有光标时内圈选机场，外圈换栏。'},
+  {no:'10',view:'mfd',mark:'FMS',name:'右屏飞行管理旋钮',aliases:'PUSH CRSR NRST 右屏查频 航电考核 输入航点 同名 IDENT CITY FACILITY',point:[472,-180,-598],
+    note:'右屏右下角。外圈换 MAP 或 NRST 组，内圈翻页，按中心开关光标。有光标时内圈选机场，外圈换栏。直飞窗内圈选字，外圈移位，城市同名时转内圈核对。'},
   {no:'10',view:'mfd',mark:'MENU',name:'右屏页面菜单',point:[479,-134,-610],
     note:'RANGE 下方第一排右键。直飞窗可取消引导，地图页可选 Declutter，机场页可选机场栏或频率栏。转 FMS 选择，按 ENT 确认。'},
   {no:'10',view:'mfd',mark:'ENT',name:'右屏确认',point:[479,-156,-610],
@@ -244,7 +244,7 @@ export const details:Device[] = [
   {no:'10',view:'mfd',readout:396,name:'累计已用油量',mark:'GAL Used',aliases:'Fuel Calc',note:'按 Engine → System，在 Fuel Calc 下读已用量。按流量随时间累计。'},
   {no:'10',view:'mfd',readout:430,name:'计算剩余油量',mark:'GAL REM',aliases:'计算余量 Fuel Calc 航电考核',note:'按 Engine → System，在 GAL Used 下读余量。它取决于累计器起始量，不能代替分箱指示。'},
   {no:'10',view:'mfd',mark:'D→ · DIRECT-TO',name:'右屏直飞',point:[465,-134,-610],
-    note:'右屏 RANGE 下方第一排左键。高亮 NRST 机场标识后按 D→。ENT 停在 Activate?，再按 ENT 激活。用 D→、MENU、ENT 取消。'}
+    note:'右屏 RANGE 下方第一排左键。可带入 NRST 机场标识或用 FMS 手输航点。ENT 停在 Activate?，再按 ENT 激活。用 D→、MENU、ENT 取消。'}
 ]
 
 // 按可完成的基础动作分级。一个图号可包含反馈不同的多个输入。

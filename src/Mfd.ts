@@ -1,5 +1,4 @@
-import type { Waypoint } from './directTo'
-import { airportPoints } from './pfdNearest'
+import { waypoints, type Waypoint } from './waypoint'
 import { mapPoint, type MfdPage } from './mfdPages'
 
 // 虚构的停机位与周边地形。局部坐标单位为海里，原点在停机坪，正上方为北。
@@ -139,12 +138,7 @@ export function drawMap(g: CanvasRenderingContext2D, left: number, range: number
     g.restore()
   }
   // 保持航点和机场符号的像素大小，放大时只改变它们的相对位置。
-  for (const [id, x, y, airport] of [
-    ...airportPoints.map(({id,x,y})=>[id,x,y,true] as const),
-    ['VIDRA',-4.6,-3.4], ['SILON',3,-3.5], ['KEMUR',4,4.3], ['DELVA',-7,-18], ['SIMD',-19,11,true],
-    ['MABIX',11,15], ['SIME',-39,-28,true], ['CELAN',-42,34], ['SIMF',43,26,true],
-    ['PEMOR',28,-31], ['VADIN',-3,-58]
-  ] as const) {
+  for (const {id,x,y,airport} of waypoints) {
     const selected=id===active?.id
     if (!selected && (m.detail===1 || m.detail===2 && !airport)) continue
     const px = (x-dx)*scale, py = (y-dy)*scale

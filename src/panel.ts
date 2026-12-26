@@ -1,3 +1,4 @@
+import { operateProcedure } from './procedures'
 import { operatePlan } from './flightPlan'
 import { canOpenDirect, operateDirect } from './directTo'
 import { assign, setup } from 'xstate'
@@ -7,8 +8,36 @@ import { pressEis } from './eis'
 import { operateMfd } from './mfdPages'
 import { operateFms } from './pfdNearest'
 import { pressKey } from './transponder'
-import { readings, advance, initialPanel, operateRadio, setControl, type Command, type Panel, type Start } from './panelState'
+import { readings, advance, initialPanel, operateRadio, setControl, type Command, type FmsInput, type Panel, type Start } from './panelState'
 export * from './panelState'
+
+function navigate(p:Panel,input:FmsInput):Partial<Panel> {
+  const {screen,action}=input
+  if (p.eis[screen]!=='home') return {}
+  let change:Partial<Panel>
+  if (p.proc[screen]) change=operateProcedure(p,input)
+  else if (p.direct[screen]) change=operateDirect(p,input)
+  else if (p.plan[screen]) change=operatePlan(p,input)
+  else if (action==='proc' || action==='fpl') {
+    if (!canOpenDirect(p,screen)) return {}
+    change=action==='proc'?operateProcedure(p,input):operatePlan(p,input)
+  } else if (action==='direct') return operateDirect(p,input)
+  else return screen==='mfd'?operateMfd(p,input):operateFms(p,input)
+
+  // 改动共享计划或引导才撤销另一屏的旧确认。普通浏览和未确认的独立输入保留。
+  const plan=change.plan??p.plan,direct=change.direct??p.direct
+  const newProcedure=!!p.proc[screen] && plan.approach!==p.plan.approach
+  const newLeg=p.plan[screen]?.activate==='confirm' && action==='ent'
+  const newDirect=p.direct[screen]?.phase==='activate' && action==='ent' && !direct[screen]
+  if (!newProcedure && !newLeg && !newDirect && plan.points===p.plan.points && direct.active===p.direct.active) return change
+  const other=screen==='mfd'?'display':'mfd'
+  const proc=p.proc[other],w=plan[other],d=direct[other]
+  if (proc) change.proc={...change.proc??p.proc,[other]:{...proc,phase:'modified'}}
+  if (newProcedure && (w?.activate || w?.entry || w?.remove))
+    change.plan={...plan,[other]:{cursor:w.cursor,row:w.row,modified:true}}
+  if (newProcedure && d && d.phase!=='preview') change.direct={...direct,[other]:null}
+  return change
+}
 
 export const panel = setup({
   types: { input: {} as Start, context: {} as Panel, events: {} as Command }
@@ -16,14 +45,9 @@ export const panel = setup({
   context: ({ input }) => initialPanel(input),
   on: {
     EIS: { actions: assign(({context,event}) => pressEis(context,event.screen,event.key)) },
-    FMS: { actions: assign(({context,event}) => context.eis[event.screen]!=='home'?{}:
-      context.direct[event.screen]?operateDirect(context,event):
-      context.plan[event.screen]?operatePlan(context,event):
-      event.action==='fpl'?canOpenDirect(context,event.screen)?operatePlan(context,event):{}:
-      event.action==='direct'?operateDirect(context,event):
-      event.screen==='mfd'?operateMfd(context,event):operateFms(context,event)) },
+    FMS: { actions: assign(({context,event}) => navigate(context,event)) },
     PFD: { actions: assign(({context,event}) => {
-      if (context.plan.display || context.direct.display || context.eis.display!=='home' || readings(context).pfd!=='on' || context.xpdr.page!=='home') return {}
+      if (context.proc.display || context.plan.display || context.direct.display || context.eis.display!=='home' || readings(context).pfd!=='on' || context.xpdr.page!=='home') return {}
       return !context.altimeter.menu && event.key===6?cycleSource(context):pressOption(context,event.key)
     }) },
     CRS: { actions: assign(({context,event}) => {
@@ -32,7 +56,7 @@ export const panel = setup({
     }) },
     HDG: { actions: assign(({context,event}) => setControl(context,{type:'SET',id:'Heading',value:actualHeading(context.altimeter),screen:event.screen})) },
     XPDR: { actions: assign(({context,event}) => {
-      if (context.plan.display || context.direct.display || context.eis.display!=='home' || context.altimeter.menu || !readings(context).xpdr) return {}
+      if (context.proc.display || context.plan.display || context.direct.display || context.eis.display!=='home' || context.altimeter.menu || !readings(context).xpdr) return {}
       const xpdr=pressKey(context.xpdr,event.key)
       return xpdr.page!=='home' && context.nearest.list ? {xpdr,nearest:{...context.nearest,list:null}} : {xpdr}
     }) },

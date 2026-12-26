@@ -1,3 +1,4 @@
+import { guidance } from './flightPlan'
 import { ranges, readings, type Command, type Panel } from './panelState'
 import { airports, type FmsInput } from './pfdNearest'
 
@@ -107,8 +108,9 @@ export function mapPoint(m:MfdPage,range:number,x:number,y:number,full=m.page===
 }
 
 export function visibleRoute(p:Panel) {
-  const {mfdPage:m,direct:{active}}=p
-  if (!active || p.plan.mfd || p.direct.mfd || readings(p).backup || m.page!=='map' || m.pointer || m.menu!==null) return
+  const {mfdPage:m}=p
+  const {leg,target:active}=guidance(p)
+  if (!active || leg!==null || p.proc.mfd || p.plan.mfd || p.direct.mfd || readings(p).backup || m.page!=='map' || m.pointer || m.menu!==null) return
   const end=mapPoint(m,ranges[p.controls.Range],active.x,active.y)
   const dx=end.x-608,dy=end.y-415
   if (Math.abs(dx)>380 || Math.abs(dy)>268 || Math.hypot(dx,dy)<64) return

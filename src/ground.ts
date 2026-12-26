@@ -1,3 +1,5 @@
+import { isProcScene } from './procedures'
+import { closeProc, procReadRow, procStep, procTransition } from './proceduresGround'
 import { isLegScene } from './activeLeg'
 import { legReadRow, legStep, legTransition } from './activeLegGround'
 import { isPlanScene } from './flightPlan'
@@ -23,6 +25,7 @@ import { lightStep, lightTransition } from './lightGround'
 import { engineStep, engineTransition, type EngineStop } from './engineGround'
 
 export const groundScenes:Record<Ground,string> = {
+  proc:'程序辨认','proc-alt':'程序辨认 · B 组',
   leg:'恢复航段','leg-alt':'恢复航段 · B 组',
   fpl:'飞行计划','fpl-alt':'飞行计划 · B 组',
   waypoint:'输入航点','waypoint-alt':'输入航点 · B 组',
@@ -49,6 +52,8 @@ export const groundScenes:Record<Ground,string> = {
 export type GroundRound = {
   scene:Ground
   picks:Pick[]
+  procPhase?:'departure'|'arrival'|'preview'|'loaded'|'active'
+  procSide?:Screen
   legConfirm?:Partial<Record<Screen,boolean>>
   legPhase?:'diverted'|'closed'|'restored'|'kept'|'activated'
   planPhase?:'inserted'|'kept'|'done'
@@ -80,10 +85,13 @@ export type GroundStep = {
 
 export function groundStep(round:GroundRound,p:Panel):GroundStep {
   const {scene,picks,restored}=round
-  if (!isLegScene(scene) && !isPlanScene(scene) && (p.plan.display || p.plan.mfd)) return closePlan(p.plan.display?'display':'mfd')
-  if (isLegScene(scene) || isDirectScene(scene) || isWaypointScene(scene) || isPlanScene(scene)) {
+  if (!isProcScene(scene) && (p.proc.display || p.proc.mfd)) return closeProc(p.proc.display?'display':'mfd')
+  if (!isProcScene(scene) && !isLegScene(scene) && !isPlanScene(scene) && (p.plan.display || p.plan.mfd)) return closePlan(p.plan.display?'display':'mfd')
+  if (isProcScene(scene) || isLegScene(scene) || isDirectScene(scene) || isWaypointScene(scene) || isPlanScene(scene)) {
     if (p.eis.mfd!=='home') return eisBack('mfd')
     if (p.eis.display!=='home') return eisBack('display')
+    if (isProcScene(scene)) return navigationBlocker(p) ?? procStep(scene,round,p)
+    if (p.plan.approach) return {title:'恢复本组初值',help:'程序组只读。点「重新开始」清除进近，恢复本组计划和引导。'}
     if (isDirectScene(scene) && p.plan.leg!==null) return {title:'恢复无计划初值',help:'本题取消直飞后应无引导。点「重新开始」清除额外计划，或在 FPL 中删除多余点。'}
     return navigationBlocker(p) ?? (isLegScene(scene)?legStep(scene,round,p):isPlanScene(scene)?planStep(scene,round,p):isWaypointScene(scene)?waypointStep(scene,round,p):directStep(scene,round,p))
   }
@@ -140,6 +148,8 @@ export function groundStep(round:GroundRound,p:Panel):GroundStep {
 }
 
 export function groundRead(round:GroundRound,p:Panel,screen:Screen,row:number,at:number):GroundRound {
+  if (isProcScene(round.scene)) return directRead(round,p,procReadRow(round.scene,round,p),screen,row,at)
+  if (p.plan.approach && (isLegScene(round.scene) || isPlanScene(round.scene))) return round
   if (isLegScene(round.scene)) return directRead(round,p,legReadRow(round.scene,round,p),screen,row,at)
   if (isPlanScene(round.scene)) return directRead(round,p,planReadRow(round,p),screen,row,at)
   const step=groundStep(round,p)
@@ -160,6 +170,8 @@ export function groundRead(round:GroundRound,p:Panel,screen:Screen,row:number,at
 // 只有在当前两份证据仍有效时，紧随其后的恢复动作才能完成比较。复电不能复用旧读数。
 export function groundTransition(round:GroundRound,before:Panel,after:Panel,input?:Command):GroundRound {
   const {scene,picks}=round
+  if (isProcScene(scene)) return procTransition(scene,round,before,after,input)
+  if (after.plan.approach && (isLegScene(scene) || isPlanScene(scene) || isDirectScene(scene) || isWaypointScene(scene))) return {scene,picks:[]}
   if (isLegScene(scene)) return legTransition(scene,round,before,after,input)
   if (isPlanScene(scene)) return planTransition(scene,round,before,after,input)
   if ((isWaypointScene(scene) || isDirectScene(scene)) && input?.type==='FMS' && before.plan[input.screen]?.activate==='confirm' && input.action==='ent')

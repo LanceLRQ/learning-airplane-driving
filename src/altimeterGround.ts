@@ -10,7 +10,7 @@ export function captureAltitude(p:Panel,screen:Screen,row:number,at:number):Pick
   const d=altimeterData(p)
   if (row===17) return {screen,row,at,label:'备用高度表',value:d.standbyAltitude+' ft · '+(p.controls.StandbyBaro/100).toFixed(2)+' inHg'}
   const w=altitudeWindows.find(w=>w.row===row)
-  if (!w || readings(p).pfd!=='on' || p.plan.display || p.direct.display || row===14 && p.nearest.list) return
+  if (!w || readings(p).pfd!=='on' || p.proc.display || p.plan.display || p.direct.display || row===14 && p.nearest.list) return
   const value=row===14?(d.standard?'STD ':'')+d.baro+' '+d.unit:(row===15?d.indicated:p.controls.Altitude)+' ft'
   return {screen,row,at,label:w.label,value}
 }

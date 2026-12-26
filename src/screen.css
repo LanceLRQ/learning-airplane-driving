@@ -335,8 +335,10 @@ fieldset:disabled { opacity: .65 }
 .xpdr .segments { display: grid; grid-template-columns: repeat(4,1fr) }
 .xpdr .segments:not(:has(:nth-child(3),.cursor-key)) { grid-template-columns: repeat(2,1fr) }
 .xpdr .cursor-key { grid-column: span 2 }
-.flight-lessons { display:grid; grid-template-columns:repeat(2,1fr) }
-.flight-lessons button:last-child:nth-child(odd) { grid-column:1/-1 }
+.mfd-fms button:nth-child(n+4) { grid-column: span 2 }
+.mfd-fms button:nth-child(4):last-child { grid-column: 1/-1 }
+.flight-lessons { display:grid; grid-template-columns:repeat(3,1fr) }
+.flight-lessons button:last-child:nth-child(3n+2) { grid-column: span 2 }
 .xpdr button[aria-pressed=true] { opacity: 1 }
 .radio-keys button[aria-pressed=true] { color: #91efb1; background: #203d34 }
 .radio-dock { display: contents }

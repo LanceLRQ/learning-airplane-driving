@@ -3,6 +3,7 @@ import { defaultAltimeter } from './altimeter'
 import { standby } from './transponder'
 import type { Checks } from './assessment'
 import type { Lesson } from './lessons'
+import { emptyProc } from './procedures'
 import { emptyPlan } from './flightPlan'
 import { emptyDirect } from './directTo'
 import { audioKeys, constrain, defaultCom, defaultNav, defaultNearest, defaultMfd, navKeys, initial, readings, supplied, type Control, type Panel } from './panelState'
@@ -37,7 +38,7 @@ export function finishLesson(data:Progress,lesson:Lesson,checkpoint:Checkpoint):
   if (lesson>data.completed+1 || !stable(checkpoint.p)) return data
   const current = Math.min(5,lesson+1) as Lesson
   const {p,checks} = checkpoint
-  const starts = lesson===5 ? data.starts : {...data.starts,[current]:structuredClone({p:{...p,plan:emptyPlan,direct:{...emptyDirect},eis:{...defaultEis},altimeter:{...p.altimeter,menu:null},mfdPage:{...defaultMfd},nearest:{...defaultNearest},xpdr:{...standby,code:p.xpdr.code,mode:p.xpdr.mode}},checks})}
+  const starts = lesson===5 ? data.starts : {...data.starts,[current]:structuredClone({p:{...p,proc:emptyProc,plan:emptyPlan,direct:{...emptyDirect},eis:{...defaultEis},altimeter:{...p.altimeter,menu:null},mfdPage:{...defaultMfd},nearest:{...defaultNearest},xpdr:{...standby,code:p.xpdr.code,mode:p.xpdr.mode}},checks})}
   return {...data,completed:Math.max(data.completed,lesson),current,starts}
 }
 
@@ -68,14 +69,15 @@ function validPanel(p:unknown):p is Panel {
   if (!('eis' in p)) Object.assign(p,{eis:{...defaultEis}})
   if (!('direct' in p)) Object.assign(p,{direct:{...emptyDirect}})
   if (!('plan' in p)) Object.assign(p,{plan:{...emptyPlan,points:[]}})
-  if (record(p,19) && !('com' in p)) p.com={...defaultCom}
-  if (record(p,20) && !('nav' in p)) {
+  if (!('proc' in p)) Object.assign(p,{proc:{...emptyProc}})
+  if (record(p,20) && !('com' in p)) p.com={...defaultCom}
+  if (record(p,21) && !('nav' in p)) {
     p.nav={...defaultNav}
     if (record(p.controls,controls.length-Object.keys(audioKeys).length)) p.controls={...audioKeys,...p.controls}
     else if (record(p.controls,controls.length-Object.keys(navKeys).length)) p.controls={...navKeys,...p.controls}
     else return false
   }
-  if (!record(p,21) || !count(p.navSource,2)) return false
+  if (!record(p,22) || !record(p.proc,2) || p.proc.display!==null || p.proc.mfd!==null || !count(p.navSource,2)) return false
   const plan=p.plan
   if (!record(plan,4) || plan.display!==null || plan.mfd!==null || plan.leg!==null || !Array.isArray(plan.points) || plan.points.length) return false
   const direct=p.direct

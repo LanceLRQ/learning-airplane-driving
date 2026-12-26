@@ -178,7 +178,7 @@ function FlightPanel({actual,selected}:Flight) {
   </svg>
 }
 
-const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频','右屏与地图','气压与高度','导航源','发动机与油量','航电考核','列表直飞','输入航点','飞行计划','恢复航段']
+const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频','右屏与地图','气压与高度','导航源','发动机与油量','航电考核','列表直飞','输入航点','飞行计划','恢复航段','程序辨认']
 const counts=[engineCases.length,radios.length,flights.length,navQuestions.length]
 
 export default function ReadG1000() {
@@ -211,6 +211,35 @@ export default function ReadG1000() {
         if (i!==lesson) { setLesson(i); reset(0) }
       }}>{name}</button>)}
     </div>
+  if (lesson===14) return <div className="g1000" key="proc">
+    {tabs}
+    <div className="g-practice" ref={content} tabIndex={-1}>
+      <Figure spot="mfdProc"/>
+      <div className="g-task g-direct">
+        <div className="kicker">C172 · G1000 · 固定机位</div>
+        <h2>已经装入，为什么目标没变？</h2>
+        <p>两屏 PROC 都在 FPL 右侧、MENU 下方。停机练习，游戏中用本局可用的程序。DEMO A、B 和示例点仅供课堂辨认。</p>
+        <details>
+          <summary>分清离场、进场和进近</summary>
+          <p>按 PROC，用 FMS 依次高亮 Select Departure、Select Arrival、Select Approach。离场从起飞机场接入航路，进场从航路进入目的地区域，进近从过渡点引向跑道。</p>
+          <p>前两项只辨认。选错可按 CLR 退出重来。若在 FPL，先按 FPL 收起。</p>
+          {check('已分清三处入口')}
+        </details>
+        <details>
+          <summary>预览与仅加载</summary>
+          <p>选 Select Approach，按 ENT 进入。用 FMS 选 Airport、Approach、Transition，每项按 ENT。课堂 A 组选 SIMC、DEMO A、ACD。Minimums 按 ENT 跳过。</p>
+          <p>看到 Load?，先点左屏顶部原航段。按 ENT 只把程序接在原目的地后。点 FPL 的原机场，跳过 ADD WPT 空行，点 APR 首点，再点左屏原航段。品红箭头仍指向 SIMC。</p>
+          {check('已核对列表变化和原引导')}
+        </details>
+        <details>
+          <summary>激活后核对首点</summary>
+          <p>按 FPL 收起。按 PROC，选 Activate Approach，按 ENT。另一种做法是 B 组选 SIMB、DEMO B、ABC，跳过最低值，点左屏原航段，再从 Load? 转大旋钮到 Activate?，按 ENT 同时装入和激活。</p>
+          <p>点左屏顶部的新目标。收起右屏 FPL，点飞机连向 ACD 或 ABC 的品红线。看不到时，退出菜单或平移，检查 GPS 来源和地图量程。</p>
+          {check('已核对引导和地图')}
+        </details>
+      </div>
+    </div>
+  </div>
   if (lesson===13) return <div className="g1000" key="leg">
     {tabs}
     <div className="g-practice" ref={content} tabIndex={-1}>

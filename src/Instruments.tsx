@@ -1,5 +1,6 @@
+import { previewApproach, procedureMenu, procChoice } from './procedures'
 import { canActivate, legLabel } from './activeLeg'
-import { firstPlanRow, guidance, planY } from './flightPlan'
+import { firstPlanRow, guidance, planRows, planY } from './flightPlan'
 import { fields, fieldLabels, matchLabel, waypoints } from './waypoint'
 import { useLayoutEffect, useMemo } from 'react'
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Mesh } from 'three'
@@ -25,7 +26,7 @@ export function instrumentData(p: Panel, night = false) {
   const mfd: Page = r.mfd !== 'on' ? r.mfd : backup ? 'backup' : p.mfdPage.page==='startup'?'startup':'map'
   const { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps } = r
   return {
-    pfd, mfd, plan:p.plan, gps:guidance(p), direct:p.direct, mfdPage:p.mfdPage, nearest:p.nearest, brightness:r.avionics, secondary:power.nav2 && power.com2 && r.mfd === 'on',
+    pfd, mfd, proc:p.proc, plan:p.plan, gps:guidance(p), direct:p.direct, mfdPage:p.mfdPage, nearest:p.nearest, brightness:r.avionics, secondary:power.nav2 && power.com2 && r.mfd === 'on',
     xpdr:r.xpdr, mode:p.xpdr.mode, code:p.xpdr.code, keys:p.altimeter.menu ?? p.xpdr.page, draft:p.xpdr.draft, ident:p.xpdr.ident>0,
     alert:r.pfd!=='on' ? null : lowVoltage(mainVolts) ? 'LOW VOLTS' :
       standbyAmps!==null && standbyAmps<0 ? 'STBY BATT' : null,
@@ -144,9 +145,11 @@ function frame(g: CanvasRenderingContext2D, page: Page, d: Data, main:boolean) {
   }
   for (const x of [355,700]) line(x,5,x,66,2,grey)
   const {target:active,from}=d.gps
-  if (main || active || d.direct.mfd || d.plan.mfd) {
-    label('SIM',389,18,17,yellow)
-    label(d.gps.label,436,48,from?19:28,magenta)
+  if (main || active || d.proc.mfd || d.direct.mfd || d.plan.mfd) {
+    const a=d.plan.approach
+    if (a) label(a.name+(a.active?' · ACT':' · LD'),436,18,17,yellow)
+    else label('SIM',389,18,17,yellow)
+    label(d.gps.label,436,48,from?19:d.plan.approach?.active?23:28,magenta)
     label('DIS',553,19,18,grey)
     label(active?active.nm+' NM':'– –',553,48,22,magenta)
     label('BRG',650,19,18,grey)
@@ -481,15 +484,54 @@ function nearestWindow(g:CanvasRenderingContext2D,nearest:Panel['nearest']) {
 }
 
 function navigationWindow(g:CanvasRenderingContext2D,d:Data,screen:'display'|'mfd') {
+  const procedure=d.proc[screen],a=d.plan.approach
+  if (procedure) {
+    const {box,label,line}=brushes(g)
+    const {phase,menu}=procedure
+    const selected=previewApproach(procedure)
+    const option=(name:string,y:number,on:boolean,enabled=true,x=830,width=340)=>{
+      if (on) box(x-width/2,y-20,width,40,cyan)
+      label(name,x,y,25,on?black:enabled?white:grey)
+    }
+    box(638,118,383,562,grey)
+    box(641,121,377,556)
+    box(644,124,371,44,'#213449')
+    if (phase==='modified') {
+      label('Procedures',830,146,26,cyan)
+      label('Flight Plan Modified',830,305,27)
+      label('By Other User',830,349,24)
+      label('ENT   OK',830,420,26,cyan)
+    } else if (phase==='menu') {
+      label('Procedures',830,146,26,cyan)
+      procedureMenu.forEach((name,i)=>option(name,209+i*54,menu===i,i===1 || i===0 && !!a))
+      label(menu===2?'Arrival · 进场   航路至目的地区域':menu===3?'Departure · 离场   起飞接入航路':'Approach · 进近   引向跑道',830,433,20,yellow)
+      line(655,462,1004,462,2,grey)
+      label('Loaded Approach',830,498,22,grey)
+      label(a?a.airport.id+'   '+a.name+'   '+a.transition.id:'– –',830,543,25,cyan)
+      label(menu>1?'仅辨认   ·   FMS 换行':'ENT   Select     CLR   Close',830,635,22)
+    } else {
+      label('PROC – Approach Loading',830,146,25,cyan)
+      const fields=[['Airport',selected.airport.id],['Approach',selected.name],['Transition',selected.transition.id],['Minimums','OFF']]
+      fields.forEach(([field,value],i)=>{
+        const y=209+i*60
+        label(field,726,y,21,grey)
+        option(value,y,phase===field.toLowerCase(),true,912,171)
+      })
+      line(655,432,1004,432,2,grey)
+      label('PREVIEW   ·   SIM ONLY',830,461,22,yellow)
+      label([selected.transition,selected.final,selected.airport].map(p=>p.id).join(' → '),830,507,24)
+      option('Load?',571,phase==='load' && !a?.active,procChoice(procedure) && !a?.active,743,141)
+      option('Activate?',571,phase==='activate',procChoice(procedure),914,164)
+      label(a?.active?'Active APR   ·   Activate only':'ENT   Select     CLR   Close',830,635,22,grey)
+    }
+    return
+  }
   const w=d.plan[screen]
   if (w) {
     const {box,label,line,shape}=brushes(g)
-    const {points}=d.plan
+    const points=planRows(d.plan),start=d.plan.points.length+1
     const first=firstPlanRow(w),right=screen==='mfd'
-    if (right) {
-      box(638,72,386,648,'#101921')
-      label('FPL – Active Flight Plan',415,89,24,cyan)
-    }
+    if (right && !a) label('FPL – Active Flight Plan',415,89,24,cyan)
     box(638,122,383,496,grey)
     box(641,125,377,490)
     box(644,128,371,44,'#213449')
@@ -497,24 +539,29 @@ function navigationWindow(g:CanvasRenderingContext2D,d:Data,screen:'display'|'mf
     label('WPT',770,193,21,grey)
     label('LEG NM',938,193,21,grey)
     line(654,209,1002,209,2,grey)
-    for (let i=0;i<6 && i+first<=points.length;i++) {
+    for (let i=0;i<6 && i+first<points.length;i++) {
       const index=i+first,point=points[index],prev=points[index-1],y=planY(i)
-      const selected=w.cursor && w.row===index,active=index===d.gps.leg
+      const selected=w.cursor && w.row===index,program=!!a && index>=start
+      const active=index===d.gps.leg || a?.active && index===start
       if (active) {
-        line(662,y-48,662,y,4,magenta)
+        if (!program) line(662,y-48,662,y,4,magenta)
         line(662,y,684,y,4,magenta)
         shape(magenta,[691,y,677,y-9,677,y+9])
       }
       if (selected) {
-        shape(cyan,[697,y-25,711,y-25,704,y-15])
+        if (!program) shape(cyan,[697,y-25,711,y-25,704,y-15])
         box(709,y-20,122,41,cyan)
       }
       label(point?.id??'_____ ',770,y,28,selected?black:active?magenta:cyan)
       const nm=prev && point?Math.hypot(point.x-prev.x,point.y-prev.y).toFixed(1):'– –'
-      label(nm,938,y,26,active?magenta:white)
+      if (program) label(['APR  1','APR  2','APR  END'][index-start],938,y,22,active?magenta:cyan)
+      else label(!point && a?'ADD WPT':nm,938,y,!point && a?21:26,active?magenta:white)
     }
     line(654,540,1002,540,2,grey)
-    label(w.cursor?'CRSR   '+(w.row+1)+' / '+(points.length+1):'CRSR OFF',830,577,24,grey)
+    if (a) {
+      label(a.airport.id+'   '+a.name+'   '+(a.active?'ACTIVE':'LOADED'),830,564,22,a.active?magenta:cyan)
+      label(w.row>=start?'APR · READ ONLY':w.cursor?'CRSR   '+(w.row+1)+' / '+points.length:'CRSR OFF',830,597,19,grey)
+    } else label(w.cursor?'CRSR   '+(w.row+1)+' / '+(points.length+1):'CRSR OFF',830,577,24,grey)
     if (w.activate) {
       const menu=w.activate==='menu',cancel=w.activate==='cancel'
       box(544,270,464,194,grey)
@@ -531,7 +578,7 @@ function navigationWindow(g:CanvasRenderingContext2D,d:Data,screen:'display'|'mf
     if (w.remove || w.modified) {
       box(538,291,472,163,grey)
       box(541,294,466,157)
-      label(w.modified?'Flight Plan Modified':'Remove '+points[w.row].id+'?',774,332,29)
+      label(w.modified?'Flight Plan Modified':'Remove '+d.plan.points[w.row].id+'?',774,332,29)
       label(w.modified?'By Other User':'ENT   OK       CLR   Cancel',774,385,25,cyan)
       if (w.modified) label('ENT   OK',774,423,23)
     }
@@ -596,15 +643,15 @@ function rightPage(g:CanvasRenderingContext2D,d:Data) {
     label('Press ENT to continue',608,614,34)
     return
   }
-  drawMap(g,strip,d.range,m,d.actualHeading,d.gps.target,d.plan,d.gps.leg)
-  if (d.plan.mfd) return
+  drawMap(g,strip,d.range,m,d.actualHeading,d.gps.target,d.plan,d.gps.leg,d.proc.mfd)
+  if (d.plan.mfd || d.proc.mfd || m.page!=='map') box(638,72,386,648,'#101921')
+  if (d.plan.mfd || d.proc.mfd) return
   const option=(title:string,x:number,y:number,width:number,active:boolean)=>{
     if (active) box(x-width/2,y-21,width,42,cyan)
     label(title,x,y,26,active?black:white)
   }
   if (m.page!=='map') {
     const apt=m.page==='airports'
-    box(638,72,386,648,'#101921')
     box(strip,72,1024-strip,34,'#101921')
     label('NRST  –  '+(apt?'Nearest Airports':'Nearest Intersections'),608,89,24,cyan)
     box(651,134,360,245,black)
@@ -662,7 +709,7 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
   }, [screen, display])
 
   // 各区域只依赖实际绘出的量，转速更新不重画地图，背光只改材质。
-  const draft=d.direct[main?'display':'mfd'] ?? d.plan[main?'display':'mfd']
+  const draft=d.proc[main?'display':'mfd'] ?? d.direct[main?'display':'mfd'] ?? d.plan[main?'display':'mfd']
   const nearest=main?d.nearest:null
   const right=main?null:d.mfdPage
   const menu=d.eisPage[main?'display':'mfd']
@@ -670,20 +717,20 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
   useLayoutEffect(() => {
     frame(display.g, page, d, main)
     display.map.needsUpdate = true
-  }, [display, page, main, menu, draft, d.plan.points, d.plan.leg, d.direct.active, d.engineKey.display, d.engineKey.mfd, d.mfdPageKeys, right?.page, right?.cursor, right?.detail, !!nearest?.list, d.keys, d.unit, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navSource, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
+  }, [display, page, main, menu, draft, d.plan.points, d.plan.leg, d.plan.approach, d.direct.active, d.engineKey.display, d.engineKey.mfd, d.mfdPageKeys, right?.page, right?.cursor, right?.detail, !!nearest?.list, d.keys, d.unit, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navSource, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
   useLayoutEffect(() => {
     if (page !== 'map' && page!=='startup') return
     rightPage(display.g,d)
     navigationWindow(display.g,d,'mfd')
     display.map.needsUpdate = true
-  }, [display, page, draft, d.plan.points, d.plan.leg, d.direct.active, d.range, d.actualHeading, right, d.nearest.alternate])
+  }, [display, page, draft, d.plan.points, d.plan.leg, d.plan.approach, d.direct.active, d.range, d.actualHeading, right, d.nearest.alternate])
   useLayoutEffect(() => {
     if (page !== 'primary' && page !== 'backup') return
     flight(display.g, page === 'backup' ? strip : 0, d, c)
     if (nearest && !draft) nearestWindow(display.g,nearest)
     if (main) navigationWindow(display.g,d,'display')
     display.map.needsUpdate = true
-  }, [display, page, draft, d.plan.points, d.plan.leg, d.direct.active, nearest, d.heading, d.actualHeading, d.course, d.navSource, d.cdi.feedback, d.cdi.deviation, d.altitude, d.indicated, d.baro, d.unit, d.standard, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
+  }, [display, page, draft, d.plan.points, d.plan.leg, d.plan.approach, d.direct.active, nearest, d.heading, d.actualHeading, d.course, d.navSource, d.cdi.feedback, d.cdi.deviation, d.altitude, d.indicated, d.baro, d.unit, d.standard, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
   useLayoutEffect(() => {
     if (!e) return
     engine(display.g, e, menu==='system')

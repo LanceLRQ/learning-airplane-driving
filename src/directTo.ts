@@ -1,3 +1,4 @@
+import { approachLabel } from './procedures'
 import { legLabel } from './activeLeg'
 import { closestLeg, guidance, planOrder } from './flightPlan'
 import { readings, type Panel } from './panelState'
@@ -15,11 +16,12 @@ export const cancelLabel='Cancel Direct-To NAV'
 
 export function planStatus(p:Panel,screen:FmsInput['screen']) {
   const w=p.plan[screen]!
-  const order=planOrder(p.plan)||'空计划'
+  const a=p.plan.approach
+  const order=(planOrder(p.plan)||'空计划')+(a?' · APR '+approachLabel(a)+(a.active?' ACTIVE':' LOADED'):'')
   const row=p.plan.points[w.row]?.id??'追加'
   const status=w.activate?(w.activate==='menu'?'MENU · Activate Leg':w.activate==='cancel'?'Cancel':'Activate?')+' · '+legLabel(p.plan,w.row):
     w.modified?'另一屏已修改 · ENT':w.remove?'Remove '+row+'?':w.entry?directStatus({...w.entry,phase:'preview'},true):
-    w.cursor?'插入位置 · '+row:'CRSR OFF'
+    a && w.row>p.plan.points.length?'程序组只读':w.cursor?'插入位置 · '+row:'CRSR OFF'
   return 'FPL · '+order+' · '+status+' · GPS '+guidance(p).label
 }
 
@@ -76,6 +78,7 @@ export function operateDirect(p:Panel,{screen,action,steps}:FmsInput):Partial<Pa
   if (draft.phase==='preview') return show({...draft,phase:'activate'})
   return {
     direct:{...committed,active:draft.target},
+    ...(p.plan.approach?.active && {plan:{...p.plan,approach:{...p.plan.approach,active:false}}}),
     ...(left?{nearest:{...nearest,list:null}}:{mfdPage:{...m,page:'map',cursor:null,airport:0}})
   }
 }

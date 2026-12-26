@@ -1,3 +1,4 @@
+import type { Approach } from './procedures'
 import { operateLeg } from './activeLeg'
 import type { Panel } from './panelState'
 import type { FmsInput } from './pfdNearest'
@@ -6,9 +7,13 @@ import { turnWaypoint, waypointEntry, waypoints, type Waypoint, type WaypointEnt
 export type PlanScene='fpl'|'fpl-alt'
 export const isPlanScene=(scene:string):scene is PlanScene=>scene==='fpl' || scene==='fpl-alt'
 export type PlanWindow={activate?:'menu'|'confirm'|'cancel';cursor:boolean;row:number;entry?:WaypointEntry;remove?:boolean;modified?:boolean}
-export type FlightPlan={points:Waypoint[];leg:number|null;display:PlanWindow|null;mfd:PlanWindow|null}
+export type FlightPlan={approach?:Approach;points:Waypoint[];leg:number|null;display:PlanWindow|null;mfd:PlanWindow|null}
 export const emptyPlan:FlightPlan={points:[],leg:null,display:null,mfd:null}
 export const planOrder=(plan:FlightPlan)=>plan.points.map(w=>w.id).join(' → ')
+export function planRows({points,approach}:FlightPlan) {
+  // 空行始终留给普通航点追加，排在只读程序组之前。
+  return approach?[...points,undefined,approach.transition,approach.final,approach.airport]:[...points,undefined]
+}
 export const visiblePlanList=(w:PlanWindow|null)=>w && !w.entry && !w.remove && !w.modified && !w.activate?w:null
 export const firstPlanRow=(w:PlanWindow)=>Math.max(0,w.row-5)
 export const planY=(i:number)=>240+i*54
@@ -28,10 +33,11 @@ export function closestLeg(points:Waypoint[]) {
 }
 
 export function guidance({direct,plan}:Pick<Panel,'direct'|'plan'>) {
-  const leg=direct.active?null:plan.leg
+  const approach=plan.approach?.active?plan.approach.transition:null
+  const leg=direct.active || approach?null:plan.leg
   const from=leg===null?null:plan.points[leg-1]
-  const target=leg===null?direct.active:plan.points[leg]
-  const label=target?(from?from.id+' → ':'D→ ')+target.id:'NO LEG'
+  const target=leg===null?direct.active??approach:plan.points[leg]
+  const label=target?(from?from.id+' → ':approach?'APR ':'D→ ')+target.id:'NO LEG'
   const course=target?Math.round(Math.atan2(target.x-(from?.x??0),(from?.y??0)-target.y)*180/Math.PI+360)%360:null
   return {leg,from,target,label,course,status:target?label+' · '+target.nm+' NM':label}
 }
@@ -56,8 +62,9 @@ export function operatePlan(p:Panel,input:FmsInput):Partial<Panel> {
   if (!remove && (action==='inner' || action==='outer')) {
     const knob=left?p.nearest:p.mfdPage
     let next:PlanWindow
-    if (!entry && action==='outer') next={cursor,row:Math.max(0,Math.min(row+steps,plan.points.length))}
+    if (!entry && action==='outer') next={cursor,row:Math.max(0,Math.min(row+steps,planRows(plan).length-1))}
     else {
+      if (row>plan.points.length) return {}
       // 顺时针第一格只打开空白输入框，逆时针直接展开课堂候选。
       const draft=entry??waypointEntry(null,'input')
       next={cursor,row,entry:turnWaypoint(draft,action,!entry && steps>0?steps-1:steps)}

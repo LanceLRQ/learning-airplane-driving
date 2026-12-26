@@ -1,10 +1,13 @@
+import { previewApproach, type ProcedureWindow } from './procedures'
 import type { FlightPlan } from './flightPlan'
 import { airportPoints, waypoints, type Waypoint } from './waypoint'
 import { mapPoint, type MfdPage } from './mfdPages'
 
 // 虚构的停机位与周边地形。局部坐标单位为海里，原点在停机坪，正上方为北。
-export function drawMap(g: CanvasRenderingContext2D, left: number, range: number, m:MfdPage, heading:number, active:Waypoint|null,plan:FlightPlan,leg:number|null) {
-  const full=m.page==='map' && !plan.mfd
+export function drawMap(g: CanvasRenderingContext2D, left: number, range: number, m:MfdPage, heading:number, active:Waypoint|null,plan:FlightPlan,leg:number|null,proc?:ProcedureWindow|null) {
+  const full=m.page==='map' && !plan.mfd && !proc
+  const preview=proc && proc.phase!=='menu' && proc.phase!=='modified'
+  const approach=preview?previewApproach(proc):plan.approach
   const width = (full?1024:638)-left
   const radius = full?242:166, scale = radius/range
   const dx=m.pointer?.x ?? 0, dy=m.pointer?.y ?? 0
@@ -124,7 +127,7 @@ export function drawMap(g: CanvasRenderingContext2D, left: number, range: number
   }
   g.restore()
 
-  function route(a:Waypoint,b:Waypoint,guided:boolean) {
+  function route(a:Waypoint,b:Waypoint,guided:boolean,program=false) {
     const start=mapPoint(m,range,a.x,a.y,full),end=mapPoint(m,range,b.x,b.y,full)
     g.save()
     g.translate(-left-width/2,-415)
@@ -135,12 +138,16 @@ export function drawMap(g: CanvasRenderingContext2D, left: number, range: number
     g.strokeStyle=ink
     g.stroke()
     g.lineWidth=guided?7:4
-    g.strokeStyle=guided?'#ff54f2':light
+    g.strokeStyle=guided?'#ff54f2':program?preview?'#ffdc35':'#5de7ff':light
     g.stroke()
     g.restore()
   }
   const {points}=plan
   for (let i=1;i<points.length;i++) if (i!==leg) route(points[i-1],points[i],false)
+  if (approach) {
+    route(approach.transition,approach.final,false,true)
+    route(approach.final,approach.airport,false,true)
+  }
   if (active) route(leg===null?airportPoints[0]:points[leg-1],active,true)
   // 目标名放在航段延伸的一侧，边缘处折回。相邻符号和文字优先让出目标位置。
   const targetY=active?(active.y-dy)*scale:0
@@ -148,9 +155,10 @@ export function drawMap(g: CanvasRenderingContext2D, left: number, range: number
   const originOffset=range===1?65:40
   const targetOffset=active && !active.x && !active.y?Math.max(48,originOffset):targetY < -235 || targetY<230 && south?25:-24
   // 保持航点和机场符号的像素大小，放大时只改变它们的相对位置。
-  for (const {id,x,y,airport} of waypoints) {
+  for (const {id,x,y,airport} of approach?[...waypoints,approach.final]:waypoints) {
     const selected=id===active?.id
-    const planned=points.some(w=>w.id===id)
+    const program=approach && [approach.transition,approach.final,approach.airport].some(w=>w.id===id)
+    const planned=program || points.some(w=>w.id===id)
     if (!selected && !planned && (m.detail===1 || m.detail===2 && !airport)) continue
     const px = (x-dx)*scale, py = (y-dy)*scale
     if (Math.abs(px)>width/2-36 || Math.abs(py)>268 || (x && Math.hypot(x,y)*scale<(selected || planned?30:82))) continue
@@ -173,7 +181,7 @@ export function drawMap(g: CanvasRenderingContext2D, left: number, range: number
       fill('M0 -5L6 6H-6Z', '#eda5ff')
     }
     if (gap>8*id.length || Math.abs(py+offset-targetY-targetOffset)>29)
-      text(id, 0, offset, selected?26:airport ? 21 : 17, selected?'#ff9af4':airport ? light : '#f8bcff')
+      text(id, 0, offset, selected?26:airport ? 21 : 17, selected?'#ff9af4':program?preview?'#ffdc35':'#5de7ff':airport ? light : '#f8bcff')
     g.restore()
   }
 
@@ -216,7 +224,8 @@ export function drawMap(g: CanvasRenderingContext2D, left: number, range: number
   g.fillRect(-width/2,-343,width,34)
   g.fillRect(width/2-114,-309,114,30)
   g.fillRect(width/2-101,260,101,45)
-  if (full) text('MAP  –  NAVIGATION MAP', 0, -325, 21, '#79e1ff')
+  if (approach) text((preview?'PREVIEW':approach.active?'ACTIVE':'LOADED')+'  ·  '+approach.airport.id+'  '+approach.name,0,-325,21,preview?'#ffdc35':'#5de7ff')
+  else if (full) text('MAP  –  NAVIGATION MAP', 0, -325, 21, '#79e1ff')
   text('NORTH UP', width/2-57, -292, 17)
   text(range + ' NM', width/2-51, 284, 24, '#7ceaff')
   g.restore()

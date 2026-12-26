@@ -1,3 +1,4 @@
+import { emptyProc, isProcScene, type ProcScene } from './procedures'
 import { isLegScene, legRoute, type LegScene } from './activeLeg'
 import { emptyPlan, isPlanScene, type FlightPlan, type PlanScene } from './flightPlan'
 import { airportPoints, isWaypointScene, type WaypointScene } from './waypoint'
@@ -37,9 +38,9 @@ export type MfdScene='map'|'map-alt'|'map-start'
 export function isMfdScene(input:Start):input is MfdScene {
   return input==='map' || input==='map-alt' || input==='map-start'
 }
-export type AvionicsScene = LegScene | PlanScene | WaypointScene | DirectScene | 'nearest' | 'nearest-alt' | MfdScene | AltimeterScene | CdiScene | EisScene
+export type AvionicsScene = ProcScene | LegScene | PlanScene | WaypointScene | DirectScene | 'nearest' | 'nearest-alt' | MfdScene | AltimeterScene | CdiScene | EisScene
 export function isAvionicsScene(input:Start):input is AvionicsScene {
-  return isLegScene(input) || isPlanScene(input) || isWaypointScene(input) || isDirectScene(input) || isEisScene(input) || isCdiScene(input) || isAltimeterScene(input) || isMfdScene(input) || input==='nearest' || input==='nearest-alt'
+  return isProcScene(input) || isLegScene(input) || isPlanScene(input) || isWaypointScene(input) || isDirectScene(input) || isEisScene(input) || isCdiScene(input) || isAltimeterScene(input) || isMfdScene(input) || input==='nearest' || input==='nearest-alt'
 }
 export type Ground = AvionicsScene | RadioScene | 'mfd-off' | 'mfd-boot' | 'standby' | 'lights' | 'configuration' | EngineScene
 export type Start = 'cold' | 'powered' | Ground
@@ -65,6 +66,7 @@ export type Command =
 export type Panel = {
   controls: typeof initial
   eis:typeof defaultEis
+  proc:typeof emptyProc
   plan:FlightPlan
   direct:DirectTo
   navSource:0|1|2
@@ -120,7 +122,7 @@ export function initialPanel(input: Start): Panel {
     }
   }
   const p:Panel = {
-    plan:input==='fpl'?{...emptyPlan,points:[airportPoints[0],airportPoints[2]],leg:1}:{...emptyPlan,points:[]},
+    proc:{...emptyProc},plan:input==='fpl'?{...emptyPlan,points:[airportPoints[0],airportPoints[2]],leg:1}:{...emptyPlan,points:[]},
     direct:{...emptyDirect},eis:{...defaultEis},navSource:1,altimeter:{...defaultAltimeter},
     mfdPage:input==='map-start'?{...defaultMfd,page:'startup',startup:true}:{...defaultMfd},
     nearest:{...defaultNearest,alternate:input==='nearest-alt' || input==='map-alt'},
@@ -129,7 +131,8 @@ export function initialPanel(input: Start): Panel {
   }
   if (isRadioScene(input) || isAvionicsScene(input)) {
     p.mfdTicks=boot
-    if (isPlanScene(input) || isLegScene(input)) {
+    if (isProcScene(input) || isPlanScene(input) || isLegScene(input)) {
+      if (isProcScene(input)) p.plan={...emptyPlan,points:[airportPoints[0],airportPoints[input==='proc'?2:1]],leg:1}
       if (input==='leg') p.plan={...emptyPlan,points:legRoute.slice(),leg:1}
       p.navSource=0
       controls.Range=4
@@ -289,7 +292,7 @@ export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Pane
     const r=readings(p)
     if (r.pfd!=='on' || event.screen==='mfd' && r.mfd!=='on') return p
   }
-  if (id==='Range' && (p.plan.mfd || p.direct.mfd || readings(p).backup || p.mfdPage.page!=='map' || p.mfdPage.menu!==null)) return p
+  if (id==='Range' && (p.proc.mfd || p.plan.mfd || p.direct.mfd || readings(p).backup || p.mfdPage.page!=='map' || p.mfdPage.menu!==null)) return p
   const c = { ...p.controls, [id]: constrain(id, event.value) }
   if ((id==='NavListen1' || id==='NavListen2') && !electrical(c).audio) return p
   if (id==='Mic1' || id==='Mic2' || id==='Listen1' || id==='Listen2') {
@@ -317,6 +320,7 @@ export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Pane
       ? {...defaultEis,sample:p.eis.sample} : p.eis,
     altimeter:!power.pfd && p.altimeter.menu?{...p.altimeter,menu:null}:
       id==='Baro' && p.altimeter.standard?{...p.altimeter,standard:false}:p.altimeter,
+    proc:(!power.pfd || !power.mfd || c.Backup) && (p.proc.display || p.proc.mfd)?{...emptyProc}:p.proc,
     plan:!power.pfd ? {...emptyPlan} : (!power.mfd || c.Backup) && (p.plan.display || p.plan.mfd)
       ? {...p.plan,display:null,mfd:null} : p.plan,
     direct:!power.pfd ? {...emptyDirect} : (!power.mfd || c.Backup) && (p.direct.display || p.direct.mfd)

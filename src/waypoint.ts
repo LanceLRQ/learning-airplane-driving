@@ -2,7 +2,7 @@ export type WaypointScene='waypoint'|'waypoint-alt'
 export const isWaypointScene=(scene:string):scene is WaypointScene=>scene==='waypoint' || scene==='waypoint-alt'
 
 export type Waypoint={id:string;x:number;y:number;nm:string;facility:string;city:string;airport:boolean}
-function point(id:string,x:number,y:number,facility='',city='',airport=false):Waypoint {
+export function point(id:string,x:number,y:number,facility='',city='',airport=false):Waypoint {
   return {id,x,y,nm:Math.hypot(x,y).toFixed(1),facility,city,airport}
 }
 

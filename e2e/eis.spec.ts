@@ -30,6 +30,9 @@ test('发动机与油量能从左座操作，实物转移、读表、切页与�
     await hit()
     await expect(last).toContainText(value)
     await expect(last).toBeInViewport({ratio:1})
+    await expect(lesson.locator('.sample').nth(-2)).toBeInViewport({ratio:1})
+    await expect(lesson.locator('h2')).toBeInViewport({ratio:1})
+    await expect(button('找位置')).toBeInViewport({ratio:1})
     if (value==='16 GAL') await expect(lesson.locator('.sample').nth(6)).toBeInViewport({ratio:1})
   }
   await hit(); await hit()

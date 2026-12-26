@@ -50,8 +50,8 @@ export function controlValue(id:Control,p:Panel) {
   if (['Heading','Course','Baro','Altitude','NAV','NAVVolume','COM','COMVolume','Range'].includes(id)) {
     if (pfd!=='on' && mfd!=='on') return '屏幕未就绪'
     if (id==='Course' && !p.navSource) return guidance(p).target?guidance(p).status:'GPS 无活动航段'
-    if (id==='Course') return p.plan.display || p.direct.display || p.nearest.list?'航道窗被挡住':format(id,p.controls.Course)
-    if (id==='Baro') return p.plan.display || p.direct.display || p.nearest.list?'气压窗被挡住':pressureLabel(p)
+    if (id==='Course') return p.proc.display || p.plan.display || p.direct.display || p.nearest.list?'航道窗被挡住':format(id,p.controls.Course)
+    if (id==='Baro') return p.proc.display || p.plan.display || p.direct.display || p.nearest.list?'气压窗被挡住':pressureLabel(p)
     if (id==='NAV' || id==='NAVVolume') {
       const n=p.nav.selected
       if (n===2 && mfd!=='on') return mfd==='off'?'NAV2 无电':'NAV2 自检中'

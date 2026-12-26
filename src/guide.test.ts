@@ -43,11 +43,11 @@ test('图号、输入、仪表和选装件按课堂能力区分，COM 换频支�
     '01':'基础可操作','03':'动态读数','05':'部分可用','07':'部分可用','10':'部分可用',
     '13':'选装未装','14':'部分可用','27':'仅辨认','32':'部分可用','COM 换频':'基础可操作','PUSH 1–2':'基础可操作',
     'NAV 换频':'基础可操作','导航模式':'仅辨认','VOL/ID':'基础可操作','监听导航一台':'基础可操作',
-    'FPL':'部分可用','D→':'部分可用','MENU':'部分可用','FMS':'部分可用','NRST':'部分可用','CDI':'基础可操作','CLR':'部分可用','ENT':'部分可用','配平键':'仅辨认','STROBE':'部分可用','阅读灯':'部分可用','油压':'动态读数'
+    'PROC':'部分可用','FPL':'部分可用','D→':'部分可用','MENU':'部分可用','FMS':'部分可用','NRST':'部分可用','CDI':'基础可操作','CLR':'部分可用','ENT':'部分可用','配平键':'仅辨认','STROBE':'部分可用','阅读灯':'部分可用','油压':'动态读数'
   })) expect(capability(findDevices(term)[0]),term).toBe(level)
   expect(devices.filter(d=>capability(d)==='仅辨认')).toHaveLength(10)
   expect(details.filter(d=>capability(d)==='动态读数')).toHaveLength(12)
-  expect(details.filter(d=>d.no==='05' && capability(d)==='仅辨认')).toHaveLength(13)
+  expect(details.filter(d=>d.no==='05' && capability(d)==='仅辨认')).toHaveLength(12)
 })
 
 test('无电和自检中不标记油压，单屏转双屏时定位随仪表移动',()=>{

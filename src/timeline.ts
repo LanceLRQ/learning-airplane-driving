@@ -1,3 +1,4 @@
+import { procStatus } from './procedures'
 import { guidance } from './flightPlan'
 import { planStatus, directStatus } from './directTo'
 import type { Input } from './session'
@@ -37,6 +38,11 @@ export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,in
     return [...list,{at,title,detail,lesson:5,important:false,snapshot:after}]
   }
   if (input?.type==='FMS') {
+    if (before.proc[input.screen] || after.proc[input.screen]) {
+      const title=(input.screen==='mfd'?'MFD':'PFD')+' · PROC '+(input.action==='proc'?'':input.action.toUpperCase())
+      const detail=after.proc[input.screen]?procStatus(after,input.screen):after.plan[input.screen]?planStatus(after,input.screen):'关闭程序 · '+guidance(after).status
+      return [...list,{at,title,detail,lesson:5,important:false,snapshot:after}]
+    }
     if (before.direct!==after.direct && !before.plan[input.screen]) {
       const draft=after.direct[input.screen]
       const title=(input.screen==='mfd'?'MFD':'PFD')+' · D→ '+(input.action==='direct'?'':input.action.toUpperCase())

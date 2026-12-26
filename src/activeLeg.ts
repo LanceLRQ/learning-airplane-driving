@@ -32,6 +32,6 @@ export function operateLeg(p:Panel,{screen,action,steps}:FmsInput,w:PlanWindow):
   if (activate==='menu') return show('confirm')
   if (activate==='cancel') return show()
   const other=screen==='mfd'?'display':'mfd'
-  return {plan:{...show().plan,leg:row},
+  return {plan:{...show().plan,leg:row,...(plan.approach?.active && {approach:{...plan.approach,active:false}})},
     ...(direct.active && {direct:{...direct,active:null,[other]:direct[other]?.phase==='cancel'?null:direct[other]}})}
 }

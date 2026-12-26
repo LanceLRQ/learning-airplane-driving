@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo } from 'react'
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Mesh } from 'three'
 import { altimeterData, bearing } from './altimeter'
+import { cancelLabel, directBearing } from './directTo'
 import { cdiData, cdiWindows, cdiX } from './cdi'
 import { eisAvailable, eisSample, screenKeys } from './eis'
 import { format } from './catalog'
@@ -21,7 +22,7 @@ export function instrumentData(p: Panel, night = false) {
   const mfd: Page = r.mfd !== 'on' ? r.mfd : backup ? 'backup' : p.mfdPage.page==='startup'?'startup':'map'
   const { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps } = r
   return {
-    pfd, mfd, mfdPage:p.mfdPage, nearest:p.nearest, brightness:r.avionics, secondary:power.nav2 && power.com2 && r.mfd === 'on',
+    pfd, mfd, direct:p.direct, mfdPage:p.mfdPage, nearest:p.nearest, brightness:r.avionics, secondary:power.nav2 && power.com2 && r.mfd === 'on',
     xpdr:r.xpdr, mode:p.xpdr.mode, code:p.xpdr.code, keys:p.altimeter.menu ?? p.xpdr.page, draft:p.xpdr.draft, ident:p.xpdr.ident>0,
     alert:r.pfd!=='on' ? null : lowVoltage(mainVolts) ? 'LOW VOLTS' :
       standbyAmps!==null && standbyAmps<0 ? 'STBY BATT' : null,
@@ -139,13 +140,23 @@ function frame(g: CanvasRenderingContext2D, page: Page, d: Data, main:boolean) {
     }
   }
   for (const x of [355,700]) line(x,5,x,66,2,grey)
-  label('SIM',384,37,19,yellow)
-  label('GS', 440, 19, 18, grey)
-  label('0 KT', 440, 48, 22)
-  label('DTK', 537, 19, 18, grey)
-  label('– – –°', 537, 48, 22, magenta)
-  label('TRK', 640, 19, 18, grey)
-  label('– – –°', 640, 48, 22, magenta)
+  const {active}=d.direct
+  if (main || active || d.direct.mfd) {
+    label('SIM',389,18,17,yellow)
+    label(active?'D→ '+active.id:'NO LEG',440,48,28,magenta)
+    label('DIS',553,19,18,grey)
+    label(active?active.nm+' NM':'– –',553,48,22,magenta)
+    label('BRG',650,19,18,grey)
+    label(active?bearing(directBearing(active)):'– – –°',650,48,23,magenta)
+  } else {
+    label('SIM',384,37,19,yellow)
+    label('GS',440,19,18,grey)
+    label('0 KT',440,48,22)
+    label('DTK',537,19,18,grey)
+    label('– – –°',537,48,22,magenta)
+    label('TRK',640,19,18,grey)
+    label('– – –°',640,48,22,magenta)
+  }
 
   const m=d.mfdPage
   const screen=main?'display':'mfd'
@@ -373,6 +384,13 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   shape(cyan, [-19, -132, 19, -132, 19, -115, 0, -124, -19, -115])
   g.restore()
   const {source,deviation,direction,feedback}=d.cdi
+  if (!d.navSource && d.direct.active) {
+    g.save()
+    g.rotate((directBearing(d.direct.active)-d.actualHeading)*degree)
+    shape(magenta,[0,-78,15,-53,-15,-53])
+    line(0,-53,0,77,6,magenta)
+    g.restore()
+  }
   if (d.navSource) {
     g.save()
     g.rotate((c.Course-d.actualHeading)*degree)
@@ -404,7 +422,7 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   box(center+160, 523, 173, 38)
   label('HDG  ' + d.heading, center-244, 544, 26, cyan)
   const color=d.navSource?green:magenta
-  label('CRS  ' + (d.navSource?d.course:'---°'),center+246,544,26,color)
+  label('CRS  ' + (d.navSource?d.course:d.direct.active?bearing(directBearing(d.direct.active)):'---°'),center+246,544,26,color)
   const x=cdiX(!!left)
   box(x-61,565,122,68)
   label(source,x,cdiWindows[0].y,26,color)
@@ -458,6 +476,28 @@ function nearestWindow(g:CanvasRenderingContext2D,nearest:Panel['nearest']) {
   })
 }
 
+function directWindow(g:CanvasRenderingContext2D,d:Data,screen:'display'|'mfd') {
+  const draft=d.direct[screen]
+  if (!draft) return
+  const {box,label}=brushes(g)
+  const {target,phase}=draft
+  const cancel=phase==='cancel'
+  const point=cancel?d.direct.active:target
+  box(470,307,536,294,grey)
+  box(473,310,530,288)
+  box(475,312,526,52,'#213449')
+  label(cancel?'Page Menu':'DIRECT-TO',738,339,28)
+  if (phase==='preview') box(505,384,156,52,cyan)
+  label(point?.id??'____',583,411,34,phase==='preview'?black:cyan)
+  if (point) {
+    label('DIS   '+point.nm+' NM',826,407,26)
+    label('BRG   '+(point.nm==='0.0'?'---°':bearing(directBearing(point))),826,444,25)
+  } else label('NRST    •    APT',824,411,24,grey)
+  if (phase!=='preview') box(504,478,468,50,cyan)
+  label(cancel?cancelLabel:!target?'Select Airport':target.nm==='0.0'?'Present Position':'Activate?',738,504,29,phase==='preview'?grey:black)
+  label('ENT    Select         CLR    Close',738,562,23,grey)
+}
+
 function rightPage(g:CanvasRenderingContext2D,d:Data) {
   const {box,label,line}=brushes(g)
   const m=d.mfdPage
@@ -472,7 +512,7 @@ function rightPage(g:CanvasRenderingContext2D,d:Data) {
     label('Press ENT to continue',608,614,34)
     return
   }
-  drawMap(g,strip,d.range,m,d.actualHeading)
+  drawMap(g,strip,d.range,m,d.actualHeading,d.direct.active)
   const option=(title:string,x:number,y:number,width:number,active:boolean)=>{
     if (active) box(x-width/2,y-21,width,42,cyan)
     label(title,x,y,26,active?black:white)
@@ -537,6 +577,7 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
   }, [screen, display])
 
   // 各区域只依赖实际绘出的量，转速更新不重画地图，背光只改材质。
+  const draft=d.direct[main?'display':'mfd']
   const nearest=main?d.nearest:null
   const right=main?null:d.mfdPage
   const menu=d.eisPage[main?'display':'mfd']
@@ -544,18 +585,20 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
   useLayoutEffect(() => {
     frame(display.g, page, d, main)
     display.map.needsUpdate = true
-  }, [display, page, main, menu, d.engineKey.display, d.engineKey.mfd, d.mfdPageKeys, right?.page, right?.cursor, right?.detail, !!nearest?.list, d.keys, d.unit, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navSource, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
+  }, [display, page, main, menu, draft, d.direct.active, d.engineKey.display, d.engineKey.mfd, d.mfdPageKeys, right?.page, right?.cursor, right?.detail, !!nearest?.list, d.keys, d.unit, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navSource, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
   useLayoutEffect(() => {
     if (page !== 'map' && page!=='startup') return
     rightPage(display.g,d)
+    directWindow(display.g,d,'mfd')
     display.map.needsUpdate = true
-  }, [display, page, d.range, d.actualHeading, right, d.nearest.alternate])
+  }, [display, page, draft, d.direct.active, d.range, d.actualHeading, right, d.nearest.alternate])
   useLayoutEffect(() => {
     if (page !== 'primary' && page !== 'backup') return
     flight(display.g, page === 'backup' ? strip : 0, d, c)
-    if (nearest) nearestWindow(display.g,nearest)
+    if (nearest && !draft) nearestWindow(display.g,nearest)
+    if (main) directWindow(display.g,d,'display')
     display.map.needsUpdate = true
-  }, [display, page, nearest, d.heading, d.actualHeading, d.course, d.navSource, d.cdi.feedback, d.cdi.deviation, d.altitude, d.indicated, d.baro, d.unit, d.standard, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
+  }, [display, page, draft, d.direct.active, nearest, d.heading, d.actualHeading, d.course, d.navSource, d.cdi.feedback, d.cdi.deviation, d.altitude, d.indicated, d.baro, d.unit, d.standard, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
   useLayoutEffect(() => {
     if (!e) return
     engine(display.g, e, menu==='system')

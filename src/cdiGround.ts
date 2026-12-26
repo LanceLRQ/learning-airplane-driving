@@ -9,7 +9,7 @@ import { navTuneStep } from './radioGround'
 export function captureCdi(p:Panel,screen:Screen,row:number,at:number):Pick|undefined {
   const r=readings(p)
   const w=cdiWindows.find(w=>w.row===row)
-  if (!w || r.pfd!=='on' || (screen==='display'?p.nearest.list:!r.backup || r.mfd!=='on')) return
+  if (!w || r.pfd!=='on' || (screen==='display'?p.nearest.list || p.direct.display:!r.backup || r.mfd!=='on')) return
   const {source,feedback}=cdiData(p,r)
   const value=row===18?source:(p.navSource?format('Course',p.controls.Course)+' · ':'')+feedback
   return {screen,row,at,label:w.label,value}
@@ -35,7 +35,7 @@ export function cdiStep(scene:CdiScene,round:GroundRound,p:Panel):GroundStep {
   if (tune) return tune
   if (p.navSource!==wanted) return {
     title:'切到 '+sources[wanted],target:details.find(d=>d.mark==='CDI'),
-    help:(p.navSource?'罗盘当前选了 '+sources[p.navSource]+'。':'GPS 无活动航段，显示 NO LEG。')+
+    help:(p.navSource?'罗盘当前选了 '+sources[p.navSource]+'。':p.direct.active?'GPS 正直飞 '+p.direct.active.id+'。':'GPS 无活动航段，显示 NO LEG。')+
       '按左屏下沿第 6 键 CDI 循环选源。看罗盘右侧和左上角的绿色现用频率。'
   }
   function read(index:number,title:string,help:string):GroundStep {

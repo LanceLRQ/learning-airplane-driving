@@ -164,7 +164,10 @@ export function fmsKey(object:Object3D,point:Vector3) {
   if (object.name!=='Button' || Math.abs(point.z+.61)>.006) return
   const right=point.x>.2
   const x=point.x-(right ? .346 : 0)
-  if (right && Math.abs(point.y+.134)<.0035 && Math.abs(x-.133)<.006) return 'menu'
+  if (Math.abs(point.y+.134)<.0035) {
+    if (Math.abs(x-.119)<.006) return 'direct'
+    if (Math.abs(x-.133)<.006) return 'menu'
+  }
   if (Math.abs(point.y+.156)>.0035) return
   if (Math.abs(x-.119)<.006) return 'clr'
   if (Math.abs(x-.133)<.006) return 'ent'

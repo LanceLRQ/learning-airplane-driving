@@ -27,7 +27,7 @@ const entries: Entry[] = [
     note:'MASTER 右侧的白色双联开关。断开 BUS 2，观察发动机仪表移到哪块屏幕。',scope:'BUS 1 给主屏另一路电源并带动前部风扇。仅演示供电，不模拟风扇声音。' },
   { name:'主飞行显示器',mark:'PFD',aliases:'G1000 主屏 主飞显',view:'display',point:[0,-100,-620],
     controls:['Heading','Course','Baro','Altitude','NAV','COM','NAVVolume','COMVolume'],
-    note:'左侧大屏右边的高度带，中间白字随 BARO 变化。顶部青字是预选高度。转 HDG 看青色航向标记。副屏不可用时，左边缘显示发动机数据。',scope:'两屏共用电台与飞行仪表设置。左屏可按 NRST 查机场，用 FMS 选频。自动驾驶键未接入。游戏中键组分布待核对。' },
+    note:'左侧大屏右边的高度带，中间白字随 BARO 变化。顶部青字是预选高度。转 HDG 看青色航向标记。副屏不可用时，左边缘显示发动机数据。',scope:'两屏共用电台与飞行仪表设置。左屏可按 NRST 查机场，用 FMS 选频或选标识直飞。自动驾驶键未接入。游戏中键组分布待核对。' },
   { name:'备用空速表',mark:'AIRSPEED · KNOTS',view:'engine',point:[89,-249,-616],
     note:'三个圆表中最左边的一个。刻度单位是节，表示飞机相对空气的速度。',scope:'停机时空速指针固定，背光可调。游戏仪表配置待核对。' },
   { name:'音频面板',mark:'AUDIO · DISPLAY BACKUP',view:'center',point:[173,-181,-608],controls:['Backup','Mic1','Listen1','Mic2','Listen2','NavListen1','NavListen2'],
@@ -38,7 +38,7 @@ const entries: Entry[] = [
     note:'右侧圆表独立设压。转左下旋钮，读右侧气压窗。短针指千英尺，长针指百英尺，每小格 20 英尺。',scope:'停电时仍可看指针。课堂用 NEG 提示负值，游戏仪表配置待核对。' },
   { name:'多功能显示器',mark:'MFD · EIS',aliases:'G1000 副屏 转速 RPM 燃油流量 机油 滑油压力 油压 OIL 电压 电流 发动机',
     view:'mfd',point:[346,-100,-620],controls:['Range'],
-    note:'右屏左侧显示转速、流量、油压和电气读数。转 RANGE 调整虚构航图量程。在「发动机与油量」对照两箱指示和 Engine → System 的计算余量。',scope:'两屏共用电台与飞行仪表设置。右屏 FMS 可选 NRST 页。自动驾驶键仅辨认，游戏布局待核对。' },
+    note:'右屏左侧显示转速、流量、油压和电气读数。转 RANGE 调整虚构航图量程。在「发动机与油量」对照两箱指示和 Engine → System 的计算余量。',scope:'两屏共用电台与飞行仪表设置。右屏 FMS 可选 NRST 页查频或直飞。自动驾驶键仅辨认，游戏布局待核对。' },
   { name:'应急定位发射机',mark:'ELT',view:'copilot',point:[519,-45,-612],
     note:'副屏右上侧的红色遥控件，用于应急定位设备。这里仅供辨认。' },
   { name:'小时计',mark:'HOURS · HOBBS',aliases:'计时器',view:'copilot',point:[561,-52,-619],
@@ -186,8 +186,8 @@ export const details:Device[] = [
   key('FLC','高度改变模式',-119,-148,'在改变高度时以空速为目标。'),
   key('NOSE +','抬头调整',-134,-158,'调整当前垂直模式下的目标值。'),
   key('NOSE −','低头调整',-119,-158,'与左侧键成对使用，作用取决于垂直模式。'),
-  key('D→ · DIRECT-TO','直飞',119,-134,'用于选择直飞的目标航点。'),
-  key('MENU','页面菜单',133,-134,'查看当前页面的可用选项。'),
+  key('D→ · DIRECT-TO','直飞',119,-134,'左屏 RANGE 下方第一排左键。选 NRST 机场标识后打开直飞窗口，ENT 停在 Activate?，再按 ENT 激活。CLR 只关窗。'),
+  key('MENU','页面菜单',133,-134,'左屏 D→ 旁。直飞生效后，在直飞窗口内按 MENU，再按 ENT 确认取消引导。'),
   key('FPL','飞行计划',119,-145,'查看或编辑飞行计划。'),
   key('PROC','飞行程序',133,-145,'查看离场、进场和进近程序。'),
   key('CLR','清除',119,-156,'左屏 FMS 上方左键。机场资料中按下回到列表，列表中按下关闭窗口，电台不变。'),
@@ -221,7 +221,7 @@ export const details:Device[] = [
   {no:'10',view:'mfd',mark:'FMS',name:'右屏飞行管理旋钮',aliases:'PUSH CRSR NRST 右屏查频 航电考核',point:[472,-180,-598],
     note:'右屏右下角。外圈换 MAP 或 NRST 组，内圈翻页，按中心开关光标。有光标时内圈选机场，外圈换栏。'},
   {no:'10',view:'mfd',mark:'MENU',name:'右屏页面菜单',point:[479,-134,-610],
-    note:'RANGE 下方第一排右键。地图页可选 Declutter，机场页可选机场栏或频率栏。转 FMS 选择，按 ENT 确认。'},
+    note:'RANGE 下方第一排右键。直飞窗可取消引导，地图页可选 Declutter，机场页可选机场栏或频率栏。转 FMS 选择，按 ENT 确认。'},
   {no:'10',view:'mfd',mark:'ENT',name:'右屏确认',point:[479,-156,-610],
     note:'右屏 FMS 上方右键。确认频率后打开 Load Frequency，转 FMS 选电台与现用或待用，再按一次写入。'},
   {no:'10',view:'mfd',mark:'CLR',name:'右屏清除',point:[465,-156,-610],
@@ -242,7 +242,9 @@ export const details:Device[] = [
   {no:'10',view:'mfd',readout:499,name:'右油箱油量',mark:'FUEL QTY R',aliases:'右油量 GAL 分箱油量 右箱 航电考核',note:'在 FUEL QTY 下读 R，表示右箱油量。两箱指示与累计器独立。'},
   {no:'10',view:'mfd',readout:532,name:'发动机工时',mark:'ENG HRS',aliases:'小时',note:'常规栏的油量与电气区之间，单位为小时。'},
   {no:'10',view:'mfd',readout:396,name:'累计已用油量',mark:'GAL Used',aliases:'Fuel Calc',note:'按 Engine → System，在 Fuel Calc 下读已用量。按流量随时间累计。'},
-  {no:'10',view:'mfd',readout:430,name:'计算剩余油量',mark:'GAL REM',aliases:'计算余量 Fuel Calc 航电考核',note:'按 Engine → System，在 GAL Used 下读余量。它取决于累计器起始量，不能代替分箱指示。'}
+  {no:'10',view:'mfd',readout:430,name:'计算剩余油量',mark:'GAL REM',aliases:'计算余量 Fuel Calc 航电考核',note:'按 Engine → System，在 GAL Used 下读余量。它取决于累计器起始量，不能代替分箱指示。'},
+  {no:'10',view:'mfd',mark:'D→ · DIRECT-TO',name:'右屏直飞',point:[465,-134,-610],
+    note:'右屏 RANGE 下方第一排左键。高亮 NRST 机场标识后按 D→。ENT 停在 Activate?，再按 ENT 激活。用 D→、MENU、ENT 取消。'}
 ]
 
 // 按可完成的基础动作分级。一个图号可包含反馈不同的多个输入。
@@ -261,10 +263,11 @@ export const operation:Record<Control,'基础可操作'|'部分可用'|'仅行�
 export function capability(d:Device) {
   if (!d.view) return '选装未装'
   if (d.readout || d.no==='03') return '动态读数'
+  if (d.mark==='D→ · DIRECT-TO' || d.mark==='MENU') return '部分可用'
   if (d.mark==='CDI') return '基础可操作'
   if (['Engine','System','Back'].includes(d.mark)) return '部分可用'
   if (['SOFTKEY','PFD Opt','NRST','FMS','ENT','CLR'].includes(d.mark) && d.view==='display') return '部分可用'
-  if (d.no==='10' && ['FMS','MENU','ENT','CLR','APT','FREQ','Detail'].includes(d.mark)) return '部分可用'
+  if (d.no==='10' && ['FMS','ENT','CLR','APT','FREQ','Detail'].includes(d.mark)) return '部分可用'
   if (!d.controls) return '仅辨认'
   const first=operation[d.controls[0]]
   return d.mark==='AUDIO · DISPLAY BACKUP' || d.controls.some(id=>operation[id]!==first) ? '部分可用' : first

@@ -1,3 +1,5 @@
+import { isDirectScene } from './directTo'
+import { directTarget } from './directToGround'
 import { Crosshair } from 'lucide-react'
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import type { GroundRound, GroundStep } from './ground'
@@ -28,7 +30,8 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
   const altitude=isAltimeterScene(scene)
   const cdi=isCdiScene(scene)
   const eis=isEisScene(scene)
-  const nearest=!eis && avionics && !right && !altitude && !cdi?nearestTarget(scene):null
+  const direct=isDirectScene(scene)
+  const nearest=!direct && !eis && avionics && !right && !altitude && !cdi?nearestTarget(scene):null
   const audio=round.scene==='monitor' || round.scene==='transmit'
   const xpdr=round.scene==='xpdr'
   const nav=round.scene==='nav'
@@ -53,7 +56,7 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
       <span>MFD · {mfd==='off'?'无电':mfd==='boot'?'自检中':backup?'备份':p.mfdPage.page==='map'?'地图':p.mfdPage.page==='startup'?'启动':'NRST'}</span>
     </div>}
     {!step?<p>正在回放本轮操作，暂停取证。</p>:independent?<p>
-      {eis?eisTask:cdi?cdiTask(scene):altitude?altimeterTask(scene):right==='map-start'?'确认右屏启动，切到显示备份再恢复地图。':
+      {direct?'从 SIMA 直飞 '+directTarget(scene)+'。预览退出后激活，点左屏目标、右屏路线。再开窗退出，取消直飞并点左屏无引导状态。':eis?eisTask:cdi?cdiTask(scene):altitude?altimeterTask(scene):right==='map-start'?'确认右屏启动，切到显示备份再恢复地图。':
         right?'从右屏最近机场查 '+mapAirport(right)+'，装入并读回 COM2 待用。保留 COM1 两栏、COM2 现用和 MIC 1 发话。返回地图，缩放、平移、回中，最后调整细节。':
         nearest?'从左屏最近机场查 '+nearest.id+'，用 COM'+nearest.radio+' 收听，保留 MIC 1 和另一台频率。请在屏上读回待用和 RX。':xpdr?'设置 0421 和 ALT，短按 Ident，再点主屏有效读数。':nav?(round.navFind!==undefined?step.title:'将 NAV1 换到 113.95，点选待用、现用，开启监听与 ID 后点台标。用同样设置核对 NAV2 现用 112.20。'):audio?(round.scene==='monitor'?'保持 COM1 发话，加听 COM2 的 120.825，按住并松开 PTT。':'改用 COM2 发话，按住并松开 PTT，恢复 120.825 接收。'):<>
       {round.scene.startsWith('com1')?'交换 COM1 后换回原值。':'把 COM2 换到 120.825，保留 COM1。'}
@@ -69,11 +72,17 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
     {lights && <LightWatch p={p}/>}
     {children}
     {step && !(avionics && independent) && <>
-      {(engine || lights || altitude || cdi || eis) && samples.length>0 && <small>本轮取样 · 历史读数</small>}
+      {(engine || lights || altitude || cdi || eis || direct) && samples.length>0 && <small>本轮取样 · 历史读数</small>}
       {eis && samples.length>0 ? <div ref={history} className="eis-history" role="log" aria-label="本轮仪表读数" tabIndex={0}>
         {samples}
       </div>:samples}
     </>}
+    {direct && !quiet && <details>
+      <summary>选机场、开窗与取消</summary>
+      <p>从 SIMA 直飞 {directTarget(scene)}。左屏用 NRST，右屏用 FMS 外圈换组，点中心开光标。选机场标识，按 D→ 和一次 ENT 后先按 CLR 退出。再开窗按两次 ENT，点左屏目标和右屏品红线。</p>
+      <p>再按 D→、CLR 看目标保留。用 D→、MENU、ENT 取消，点 NO LEG。辅助按键在「飞行仪表」分区，视区按方向键配合 Shift 微调，Enter 取样。</p>
+      <a href="/companion/#g1000" target="_blank" rel="noopener">打开 G1000 读屏伴学</a>
+    </details>}
     {eis && !quiet && <details>
       <summary>分箱、流量与累计器</summary>
       <p>{eisTask}</p>
@@ -85,7 +94,7 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
     {cdi && !quiet && <details>
       <summary>选源、航道和偏差杆</summary>
       <p>{cdiTask(scene)}</p>
-      <p>青框选调谐行，音频板和 ID 管识别音。按左屏首页第 6 键 CDI，在品红 GPS、绿色 VOR1 单线和 VOR2 双线间循环。GPS 无活动航段，NO SIG 表示无台，两种情况都没有偏差杆。</p>
+      <p>青框选调谐行，音频板和 ID 管识别音。按左屏首页第 6 键 CDI，在品红 GPS、绿色 VOR1 单线和 VOR2 双线间循环。GPS 无活动航段时显示 NO LEG，NO SIG 表示无台，两种情况都没有偏差杆。</p>
       <p>转右框 CRS 内圈，每格约 9 像素。沿箭头看，偏差杆在左为 L，在右为 R。满偏约 10°，超出显示 MAX。TO 向台，FROM 背台，两者都可能居中。有效台按内圈向台归中。</p>
       <p>键盘在飞行仪表分区操作。视区用方向键和 Shift 微调，按 Enter 读数。机位与台站固定，课堂简写和手势不计分。</p>
       <a href="/companion/#g1000" target="_blank" rel="noopener">打开 G1000 读屏伴学</a>

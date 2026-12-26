@@ -1,11 +1,12 @@
 import { operateRadio, readings, type Command, type Panel } from './panelState'
 
 // 地图上同一停机位的三个虚构机场，按距离排列。两组交替使用同一段本地天气。
-const a = [
-  {id:'SIMA',nm:'0.0',frequency:122700},
-  {id:'SIMB',nm:'6.3',frequency:120825},
-  {id:'SIMC',nm:'16.6',frequency:124850}
-]
+export const airportPoints = [
+  {id:'SIMA',x:0,y:0,frequency:122700},
+  {id:'SIMB',x:-5,y:3.9,frequency:120825},
+  {id:'SIMC',x:14,y:-9,frequency:124850}
+].map(point=>({...point,nm:Math.hypot(point.x,point.y).toFixed(1)}))
+const a=airportPoints
 const b = [a[0],{...a[1],frequency:124850},{...a[2],frequency:120825}]
 export type Nearest = {
   alternate:boolean
@@ -14,7 +15,7 @@ export type Nearest = {
   list:{cell:number;cursor:boolean;info:boolean}|null
 }
 export type FmsInput = {
-  type:'FMS'; screen:'display'|'mfd'; action:'nrst'|'inner'|'outer'|'push'|'ent'|'clr'|'home'|'menu'|'apt'|'freq'|'detail'|'pointer'|'panX'|'panY'; steps:number
+  type:'FMS'; screen:'display'|'mfd'; action:'direct'|'nrst'|'inner'|'outer'|'push'|'ent'|'clr'|'home'|'menu'|'apt'|'freq'|'detail'|'pointer'|'panX'|'panY'; steps:number
 }
 export const airports=(nearest:Nearest)=>nearest.alternate?b:a
 

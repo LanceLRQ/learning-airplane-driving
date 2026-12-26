@@ -1,6 +1,7 @@
 import { ChevronDown, Crosshair, Pause, Play, RefreshCw, Square, Timer, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { eisAvailable, engineKeys, isEisScene } from './eis'
+import { canOpenDirect, directStatus, isDirectScene } from './directTo'
 import { isCdiScene, sources } from './cdi'
 import { isAltimeterScene } from './altimeter'
 import { FlightControls } from './FlightControls'
@@ -236,10 +237,11 @@ function EngineKeys({p,send,screen}:Operate & {screen:'display'|'mfd'}) {
 function Softkeys({p,send}:Operate) {
   const x=p.xpdr,{pfd,xpdr:ready}=readings(p)
   const page=p.altimeter.menu ?? x.page
-  const fms=(action:'push'|'inner'|'outer'|'clr'|'ent',steps=1)=>send({type:'FMS',screen:'display',action,steps})
-  return <div className="xpdr">
-    <output>{ready?'XPDR '+x.code+' '+x.mode+(x.ident?' · IDENT':'')+(x.page==='code'?' · Code '+x.draft.padEnd(4,'_'):''):'XPDR —'}</output>
-    <div className="segments radio-keys" role="group" aria-label="主屏软键" onKeyDown={e=>{
+  const draft=p.direct.display
+  const fms=(action:FmsInput['action'],steps=1)=>send({type:'FMS',screen:'display',action,steps})
+  return <div className="xpdr" role="group" aria-label="左屏操纵">
+    <small>PFD · </small><output>{draft?directStatus(draft):ready?'XPDR '+x.code+' '+x.mode+(x.ident?' · IDENT':'')+(x.page==='code'?' · Code '+x.draft.padEnd(4,'_'):''):'XPDR —'}</output>
+    {!draft && <div className="segments radio-keys" role="group" aria-label="主屏软键" onKeyDown={e=>{
       if (x.page!=='code' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
       const key=e.key==='Backspace'?10:/^[0-7]$/.test(e.key)?Number(e.key)+1:0
       if (key) {
@@ -257,19 +259,23 @@ function Softkeys({p,send}:Operate) {
         return <button key={i} disabled={!ready || name==='Ident' && x.mode==='STBY' || name==='BKSP' && !x.draft} aria-pressed={['STBY','ON','ALT'].includes(name)?name===x.mode:undefined}
           onClick={()=>send(pfdKey(x.page,i+1))}>{name}</button>
       })}
+    </div>}
+    <div className="segments">
+      <button disabled={!canOpenDirect(p,'display')} aria-pressed={!!draft} onClick={()=>fms('direct')}>D→</button>
+      {draft && <button disabled={!p.direct.active} onClick={()=>fms('menu')}>MENU</button>}
     </div>
-    {p.nearest.list && <div role="group" aria-label="左屏 FMS">
+    {(p.nearest.list || draft) && <div role="group" aria-label="左屏 FMS">
       <div className="segments">
         <button onClick={()=>fms('clr')}>CLR</button>
         <button onClick={()=>fms('ent')}>ENT</button>
-        <button className="cursor-key" aria-pressed={p.nearest.list.cursor} onClick={()=>fms('push')}>FMS PUSH CRSR</button>
+        {!draft && <button className="cursor-key" aria-pressed={p.nearest.list?.cursor} onClick={()=>fms('push')}>FMS PUSH CRSR</button>}
       </div>
-      <div className="segments">
+      {!draft && <div className="segments">
         <button aria-label="FMS 外圈减" onClick={()=>fms('outer',-1)}>外圈 −</button>
         <button aria-label="FMS 外圈加" onClick={()=>fms('outer')}>外圈 +</button>
         <button aria-label="FMS 内圈减" onClick={()=>fms('inner',-1)}>内圈 −</button>
         <button aria-label="FMS 内圈加" onClick={()=>fms('inner')}>内圈 +</button>
-      </div>
+      </div>}
     </div>}
   </div>
 }
@@ -277,17 +283,19 @@ function Softkeys({p,send}:Operate) {
 function RightKeys({p,send}:Operate) {
   const {backup,mfd}=readings(p)
   const m=p.mfdPage
-  const map=m.page==='map' && m.menu===null
-  const enabled=mfdPageKeysAvailable(m)
+  const draft=p.direct.mfd
+  const map=!draft && m.page==='map' && m.menu===null
+  const enabled=!draft && mfdPageKeysAvailable(m)
   const f=(action:FmsInput['action'],steps=1)=>send({type:'FMS',screen:'mfd',action,steps})
   return <fieldset className="xpdr" disabled={backup} role="group" aria-label="右屏操纵">
-    <output>{backup?(mfd==='off'?'MFD 无电':mfd==='boot'?'MFD 自检':'DISPLAY BACKUP'):mfdStatus(m)}</output>
+    <small>MFD · </small><output>{backup?(mfd==='off'?'无电':mfd==='boot'?'自检':'DISPLAY BACKUP'):draft?directStatus(draft):mfdStatus(m)}</output>
     <div className="segments">
-      <button onClick={()=>f('menu')}>MENU</button>
+      <button aria-label="右屏 D→" disabled={!canOpenDirect(p,'mfd')} aria-pressed={!!draft} onClick={()=>f('direct')}>D→</button>
+      <button disabled={!!draft && !p.direct.active} onClick={()=>f('menu')}>MENU</button>
       <button onClick={()=>f('ent')}>ENT</button>
       <button onClick={()=>f('clr')}>CLR</button>
-      <button onClick={()=>f('home')}>长按 CLR</button>
     </div>
+    {!draft && <>
     <div className="segments">
       <button className="cursor-key" aria-pressed={!!m.cursor} onClick={()=>f('push')}>FMS PUSH CRSR</button>
       {m.page==='airports'?<>
@@ -302,7 +310,8 @@ function RightKeys({p,send}:Operate) {
       <button aria-label="右屏 FMS 内圈加" onClick={()=>f('inner')}>内圈 +</button>
     </div>
     <div className="segments">
-      <button className="cursor-key" disabled={!map} aria-pressed={!!m.pointer} onClick={()=>f('pointer')}>RANGE PUSH PAN</button>
+      <button onClick={()=>f('home')}>长按 CLR</button>
+      <button disabled={!map} aria-pressed={!!m.pointer} aria-label="RANGE PUSH PAN" onClick={()=>f('pointer')}>PAN</button>
       <button disabled={!map} aria-label="RANGE 减" onClick={()=>send({type:'SET',id:'Range',value:p.controls.Range-1})}>量程 −</button>
       <button disabled={!map} aria-label="RANGE 加" onClick={()=>send({type:'SET',id:'Range',value:p.controls.Range+1})}>量程 +</button>
     </div>
@@ -312,6 +321,7 @@ function RightKeys({p,send}:Operate) {
       <button onClick={()=>f('panY')}>向南平移</button>
       <button onClick={()=>f('panX')}>向东平移</button>
     </div>}
+    </>}
   </fieldset>
 }
 
@@ -320,7 +330,7 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled,startP
   const active = groups[group]
   const ids = device ? device.controls ?? [] : active.ids
   const rightKeys=device?device.no==='10' && !device.readout && device.view==='mfd':ids.includes('Range')
-  const leftKeys=device?['SOFTKEY','Engine','System','Back','FMS','ENT','CLR','NRST','PFD','PFD Opt','BARO','CDI'].includes(device.mark) && device.view==='display':ids.includes('COM') || ids.includes('Baro')
+  const leftKeys=device?['SOFTKEY','Engine','System','Back','FMS','ENT','CLR','D→ · DIRECT-TO','MENU','NRST','PFD','PFD Opt','BARO','CDI'].includes(device.mark) && device.view==='display':ids.includes('COM') || ids.includes('Baro')
   return <>
     {!device && <div className="group-head row">
       <div className="selector">
@@ -353,7 +363,8 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
   const altitude=isAltimeterScene(start)
   const cdi=isCdiScene(start)
   const eis=isEisScene(start)
-  const avionicsTopic=eis?'eis':cdi?'cdi':altitude?'altimeter':right?'map':'nearest'
+  const direct=isDirectScene(start)
+  const avionicsTopic=direct?'direct':eis?'eis':cdi?'cdi':altitude?'altimeter':right?'map':'nearest'
   const nav=start==='nav'
   const xpdr=start==='xpdr'
   const audio=start==='monitor' || start==='transmit'
@@ -412,6 +423,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
           <button aria-pressed={altitude} onClick={()=>reset(altitude?start:'altimeter')}>气压与高度</button>
           <button aria-pressed={cdi} onClick={()=>reset(cdi?start:'cdi')}>导航源</button>
           <button aria-pressed={eis} onClick={()=>reset(eis?start:'eis')}>发动机与油量</button>
+          <button aria-pressed={direct} onClick={()=>reset(direct?start:'direct')}>列表直飞</button>
         </div>
         <div className="row">
           {start!=='map-start' && <button className="text" onClick={()=>reset(alternate?avionicsTopic:`${avionicsTopic}-alt`)}>换组初值</button>}

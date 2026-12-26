@@ -1,7 +1,9 @@
-import type { MfdPage } from './mfdPages'
+import type { Waypoint } from './directTo'
+import { airportPoints } from './pfdNearest'
+import { mapPoint, type MfdPage } from './mfdPages'
 
 // 虚构的停机位与周边地形。局部坐标单位为海里，原点在停机坪，正上方为北。
-export function drawMap(g: CanvasRenderingContext2D, left: number, range: number, m:MfdPage, heading:number) {
+export function drawMap(g: CanvasRenderingContext2D, left: number, range: number, m:MfdPage, heading:number, active:Waypoint|null) {
   const width = (m.page==='map'?1024:638)-left
   const radius = m.page==='map'?242:166, scale = radius/range
   const dx=m.pointer?.x ?? 0, dy=m.pointer?.y ?? 0
@@ -121,16 +123,32 @@ export function drawMap(g: CanvasRenderingContext2D, left: number, range: number
   }
   g.restore()
 
+  if (active) {
+    const start=mapPoint(m,range,0,0),end=mapPoint(m,range,active.x,active.y)
+    g.save()
+    g.translate(-left-width/2,-415)
+    g.beginPath()
+    g.moveTo(start.x,start.y)
+    g.lineTo(end.x,end.y)
+    g.lineWidth=11
+    g.strokeStyle=ink
+    g.stroke()
+    g.lineWidth=7
+    g.strokeStyle='#ff54f2'
+    g.stroke()
+    g.restore()
+  }
   // 保持航点和机场符号的像素大小，放大时只改变它们的相对位置。
   for (const [id, x, y, airport] of [
-    ['SIMA',0,0,true], ['VIDRA',-4.6,-3.4], ['SILON',3,-3.5], ['SIMB',-5,3.9,true],
-    ['KEMUR',4,4.3], ['SIMC',14,-9,true], ['DELVA',-7,-18], ['SIMD',-19,11,true],
+    ...airportPoints.map(({id,x,y})=>[id,x,y,true] as const),
+    ['VIDRA',-4.6,-3.4], ['SILON',3,-3.5], ['KEMUR',4,4.3], ['DELVA',-7,-18], ['SIMD',-19,11,true],
     ['MABIX',11,15], ['SIME',-39,-28,true], ['CELAN',-42,34], ['SIMF',43,26,true],
     ['PEMOR',28,-31], ['VADIN',-3,-58]
   ] as const) {
-    if (m.detail===1 || m.detail===2 && !airport) continue
+    const selected=id===active?.id
+    if (!selected && (m.detail===1 || m.detail===2 && !airport)) continue
     const px = (x-dx)*scale, py = (y-dy)*scale
-    if (Math.abs(px)>width/2-36 || Math.abs(py)>268 || (x && Math.hypot(x,y)*scale<82)) continue
+    if (Math.abs(px)>width/2-36 || Math.abs(py)>268 || (x && Math.hypot(x,y)*scale<(selected?32:82))) continue
     g.save()
     g.translate(px, py)
     if (airport && x) {
@@ -147,7 +165,7 @@ export function drawMap(g: CanvasRenderingContext2D, left: number, range: number
       fill('M0 -5L6 6H-6Z', '#eda5ff')
     }
     const offset = y > 0 && py < 100 ? 25 : -24
-    text(id, 0, x ? offset : range === 1 ? 65 : 40, airport ? 21 : 17, airport ? light : '#f8bcff')
+    text(id, 0, x ? offset : range === 1 ? 65 : 40, selected?26:airport ? 21 : 17, selected?'#ff9af4':airport ? light : '#f8bcff')
     g.restore()
   }
 

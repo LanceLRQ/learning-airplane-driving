@@ -1,3 +1,5 @@
+import { isDirectScene } from './directTo'
+import { closeDirect, directRead, directStep, directTransition } from './directToGround'
 import { isEisScene } from './eis'
 import { eisBack, eisStep, eisTransition } from './eisGround'
 import { isCdiScene } from './cdi'
@@ -15,6 +17,7 @@ import { lightStep, lightTransition } from './lightGround'
 import { engineStep, engineTransition, type EngineStop } from './engineGround'
 
 export const groundScenes:Record<Ground,string> = {
+  direct:'列表直飞','direct-alt':'列表直飞 · B 组',
   eis:'发动机与油量','eis-alt':'发动机与油量 · B 组',
   cdi:'导航源','cdi-alt':'导航源 · B 组',
   altimeter:'气压与高度','altimeter-alt':'气压与高度 · B 组',
@@ -37,6 +40,9 @@ export const groundScenes:Record<Ground,string> = {
 export type GroundRound = {
   scene:Ground
   picks:Pick[]
+  directPhase?:'previewed'|'guided'|'exited'|'canceled'
+  directSide?:Screen
+  directReopened?:Partial<Record<Screen,boolean>>
   courseAction?:'turned'|'centered'
   headingSynced?:boolean
   frequency?:'loaded'|'swapped'
@@ -62,6 +68,12 @@ export type GroundStep = {
 
 export function groundStep(round:GroundRound,p:Panel):GroundStep {
   const {scene,picks,restored}=round
+  if (isDirectScene(scene)) {
+    if (p.eis.mfd!=='home') return eisBack('mfd')
+    if (p.eis.display!=='home') return eisBack('display')
+    return directStep(scene,round,p)
+  }
+  if (p.direct.display || p.direct.mfd) return closeDirect(p.direct.display?'display':'mfd')
   if (isEisScene(scene)) return eisStep(round,p)
   if (p.eis.display!=='home' && (isAvionicsScene(scene) || isRadioScene(scene))) return eisBack('display')
   if (p.eis.mfd!=='home' && isMfdScene(scene)) return eisBack('mfd')
@@ -115,6 +127,7 @@ export function groundStep(round:GroundRound,p:Panel):GroundStep {
 
 export function groundRead(round:GroundRound,p:Panel,screen:Screen,row:number,at:number):GroundRound {
   const step=groundStep(round,p)
+  if (isDirectScene(round.scene)) return directRead(round,p,step,screen,row,at)
   if (isCdiScene(round.scene)) return cdiRead(round,p,step,screen,row,at)
   if (isAltimeterScene(round.scene)) return altimeterRead(round,p,step,screen,row,at)
   if (isAvionicsScene(round.scene) && !isEisScene(round.scene)) return nearestRead(round,p,step,screen,row,at)
@@ -131,6 +144,7 @@ export function groundRead(round:GroundRound,p:Panel,screen:Screen,row:number,at
 // 只有在当前两份证据仍有效时，紧随其后的恢复动作才能完成比较。复电不能复用旧读数。
 export function groundTransition(round:GroundRound,before:Panel,after:Panel,input?:Command):GroundRound {
   const {scene,picks}=round
+  if (isDirectScene(scene)) return directTransition(scene,round,before,after,input)
   if (isEisScene(scene)) return eisTransition(round,before,after)
   if (isCdiScene(scene)) return cdiTransition(round,before,after,input)
   if (isAltimeterScene(scene)) return altimeterTransition(scene,round,before,after,input)

@@ -1,6 +1,8 @@
 import { Raycaster, type Camera, type Object3D, type Vector3 } from 'three'
 import { altitudeCell, pressureLabel } from './altimeter'
 import { eisWindows, screenKeys } from './eis'
+import { visibleRoute } from './mfdPages'
+import { directLabel } from './directTo'
 import { cdiWindows, cdiX } from './cdi'
 import { format } from './catalog'
 import { breakers, devices, details, type Device } from './devices'
@@ -46,8 +48,9 @@ export function controlValue(id:Control,p:Panel) {
     return !power.audio?'音频板无电':p.controls[id]?'已选':'未选'
   if (['Heading','Course','Baro','Altitude','NAV','NAVVolume','COM','COMVolume','Range'].includes(id)) {
     if (pfd!=='on' && mfd!=='on') return '屏幕未就绪'
-    if (id==='Course') return !p.navSource?'GPS 无活动航段':p.nearest.list?'航道窗被挡住':format(id,p.controls.Course)
-    if (id==='Baro') return p.nearest.list?'气压窗被挡住':pressureLabel(p)
+    if (id==='Course' && !p.navSource) return p.direct.active?directLabel(p.direct.active):'GPS 无活动航段'
+    if (id==='Course') return p.direct.display || p.nearest.list?'航道窗被挡住':format(id,p.controls.Course)
+    if (id==='Baro') return p.direct.display || p.nearest.list?'气压窗被挡住':pressureLabel(p)
     if (id==='NAV' || id==='NAVVolume') {
       const n=p.nav.selected
       if (n===2 && mfd!=='on') return mfd==='off'?'NAV2 无电':'NAV2 自检中'
@@ -95,9 +98,18 @@ export function radioFeedback(input:RadioInput,p:Panel) {
 }
 
 // COM 两栏为 1–4。NAV 每行按待用、现用、台标排列，对应 5–7、8–10。
-export function radioCell(point:Vector3,screen:'display'|'mfd',backup=false) {
+export function radioCell(point:Vector3,screen:'display'|'mfd',backup=false,p?:Panel) {
   const x=512+(point.x*1000-(screen==='mfd'?346:0))*1024/211
   const y=384-(point.y*1000+100)*768/158
+  if (p && !backup && screen==='display' && Math.abs(x-440)<=70 && Math.abs(y-48)<=21) return 20
+  if (p && screen==='mfd') {
+    const line=visibleRoute(p)
+    if (line) {
+      const {dx,dy}=line
+      const along=((x-608)*dx+(y-415)*dy)/(dx*dx+dy*dy)
+      if (along>0 && along<=1 && Math.hypot(x-608-along*dx,y-415-along*dy)<19 && Math.hypot(x-608,y-415)>25) return 21
+    }
+  }
   if ((screen==='display' || backup) && Math.abs(x-cdiX(backup))<=60) {
     const window=cdiWindows.find(w=>Math.abs(y-w.y)<=16)
     if (window) return window.row

@@ -178,7 +178,7 @@ function FlightPanel({actual,selected}:Flight) {
   </svg>
 }
 
-const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频','右屏与地图','气压与高度','导航源','发动机与油量','航电考核']
+const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频','右屏与地图','气压与高度','导航源','发动机与油量','航电考核','列表直飞']
 const counts=[engineCases.length,radios.length,flights.length,navQuestions.length]
 
 export default function ReadG1000() {
@@ -206,6 +206,35 @@ export default function ReadG1000() {
         if (i!==lesson) { setLesson(i); reset(0) }
       }}>{name}</button>)}
     </div>
+  if (lesson===10) return <div className="g1000">
+    {tabs}
+    <div className="g-practice" ref={content} tabIndex={-1}>
+      <Figure spot="direct"/>
+      <div className="g-task g-direct">
+        <div className="kicker">C172 · G1000 · 固定机位</div>
+        <h2>GPS 指向哪里？</h2>
+        <p>游戏里先找一座附近机场，确认没有活动计划。SIMA、SIMB 和 SIMC 只在课堂使用。图只看位置。</p>
+        <details>
+          <summary>选机场，先看预览</summary>
+          <p>左屏下沿按 NRST，转右下角 FMS 选机场标识。右屏复练时用外圈转至 NRST，内圈找 Nearest Airports，按中心开光标，转内圈选机场。</p>
+          <p>按 RANGE 下方左键 D→，再按一次 ENT。Activate? 高亮时还没改目标，按 CLR 退出。若出现频率，按 CLR 回到机场栏，核对光标没有选中 COM 数字。</p>
+          <label><input type="checkbox"/>已退出预览，目标没变</label>
+        </details>
+        <details>
+          <summary>激活并核对两块屏</summary>
+          <p>重新选中标识，按 D→，核对方位和距离。按两次 ENT。左屏顶栏看目标、距离 DIS 和方位 BRG。右屏回地图找品红线，路线通向这个机场。</p>
+          <p>若目标在画面外，转 RANGE 扩大量程。罗盘还显示 VOR 时检查 CDI。停机不产生航迹，选目标不会接通自动驾驶。</p>
+          <label><input type="checkbox"/>已核对目标和路线</label>
+        </details>
+        <details>
+          <summary>区分关窗与取消</summary>
+          <p>按 D→ 再按 CLR，查看原目标仍在。重新按 D→，用旁边的 MENU 选 Cancel Direct-To NAV，按 ENT 取消。</p>
+          <p>无活动计划时直飞引导消失，课堂显示 NO LEG。若有计划，取消后可能恢复某个航段，重新看目标和地图。</p>
+          <label><input type="checkbox"/>已核对取消结果</label>
+        </details>
+      </div>
+    </div>
+  </div>
   if (lesson===9) return <div className="g1000">
     {tabs}
     <div className="g-practice" ref={content} tabIndex={-1}>

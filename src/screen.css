@@ -336,6 +336,7 @@ fieldset:disabled { opacity: .65 }
 .xpdr .segments:not(:has(:nth-child(3),.cursor-key)) { grid-template-columns: repeat(2,1fr) }
 .xpdr .cursor-key { grid-column: span 2 }
 .flight-lessons { display:grid; grid-template-columns:repeat(2,1fr) }
+.flight-lessons button:last-child:nth-child(odd) { grid-column:1/-1 }
 .xpdr button[aria-pressed=true] { opacity: 1 }
 .radio-keys button[aria-pressed=true] { color: #91efb1; background: #203d34 }
 .radio-dock { display: contents }

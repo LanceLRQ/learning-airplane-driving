@@ -1,0 +1,51 @@
+import { readings, type Panel } from './panelState'
+import { airports, type FmsInput } from './pfdNearest'
+
+export type DirectScene='direct'|'direct-alt'
+export const isDirectScene=(scene:string):scene is DirectScene=>scene==='direct' || scene==='direct-alt'
+export type Waypoint={id:string;x:number;y:number;nm:string}
+type Draft={target:Waypoint|null;phase:'preview'|'activate'|'cancel'}
+export type DirectTo={active:Waypoint|null;display:Draft|null;mfd:Draft|null}
+export const emptyDirect:DirectTo={active:null,display:null,mfd:null}
+export const directLabel=(target:Waypoint|null)=>target?'D→ '+target.id+' · '+target.nm+' NM':'NO LEG'
+export const directBearing=({x,y}:Waypoint)=>Math.round(Math.atan2(x,-y)*180/Math.PI+360)%360
+export const cancelLabel='Cancel Direct-To NAV'
+
+export function directStatus(draft:Draft) {
+  if (draft.phase==='cancel') return cancelLabel
+  return (draft.target?directLabel(draft.target):'D→ ____')+(draft.phase==='activate'?' · Activate?':'')
+}
+
+export function canOpenDirect(p:Panel,screen:FmsInput['screen']) {
+  const m=p.mfdPage
+  return !readings(p).backup && p.eis[screen]==='home' && (screen==='display'
+    ? !p.altimeter.menu && p.xpdr.page==='home' && !p.nearest.list?.info
+    : m.page!=='startup' && m.menu===null && m.load===null && !m.pointer)
+}
+
+// 窗口按屏独占输入。选中频率时给空白窗口，防止下一次 ENT 落到下层电台。
+export function operateDirect(p:Panel,{screen,action}:FmsInput):Partial<Panel> {
+  const {direct,mfdPage:m,nearest}=p
+  const draft=direct[screen],left=screen==='display'
+  const show=(next:Draft|null)=>({direct:{...direct,[screen]:next}})
+  if (!draft) {
+    if (!canOpenDirect(p,screen)) return {}
+    const {list}=nearest
+    let target=direct.active
+    if (left && list) target=list.cursor && list.cell%2===0?airports(nearest)[list.cell/2]:null
+    if (!left && m.page==='airports') target=m.cursor==='apt'?airports(nearest)[m.airport]:null
+    return show({target,phase:'preview'})
+  }
+  if (action==='clr' || action==='direct' || action==='home') return show(null)
+  if (action==='menu' && direct.active) return show({...draft,phase:draft.phase==='cancel'?'preview':'cancel'})
+  if (action!=='ent') return {}
+  const other=left?'mfd':'display'
+  const committed={...direct,[screen]:null,[other]:direct[other]?.phase==='cancel'?null:direct[other]}
+  if (draft.phase==='cancel') return {direct:{...committed,active:null}}
+  if (!draft.target || draft.target.nm==='0.0') return {}
+  if (draft.phase==='preview') return show({...draft,phase:'activate'})
+  return {
+    direct:{...committed,active:draft.target},
+    ...(left?{nearest:{...nearest,list:null}}:{mfdPage:{...m,page:'map',cursor:null,airport:0}})
+  }
+}

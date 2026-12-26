@@ -25,6 +25,11 @@
 .g-knobs button:hover { background:#ffc16b15 }
 .g-task h2 { margin:10px 0; font-size:clamp(22px,2.1vw,31px); font-weight:620; line-height:1.35 }
 .g-task p { color:var(--muted); font-size:clamp(16px,1.35vw,19px); line-height:1.65 }
+.g-direct details { padding-block:12px; border-bottom:1px solid var(--line) }
+.g-direct summary { font-size:17px; font-weight:600; cursor:pointer }
+.g-direct details p { margin-top:10px }
+.g-direct label { display:flex; align-items:center; gap:8px; min-height:44px; color:var(--gold) }
+.g-direct input { width:18px; height:18px; accent-color:var(--gold) }
 .g-answers { display:grid; gap:10px; margin-top:22px }
 .g-answers.compact { grid-template-columns:repeat(3,1fr) }
 .g-answers.compact:has(:nth-child(4)) { grid-template-columns:repeat(2,1fr) }

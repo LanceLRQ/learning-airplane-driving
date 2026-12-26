@@ -1,3 +1,4 @@
+import { directLabel, directStatus } from './directTo'
 import type { Input } from './session'
 import { engineKeys } from './eis'
 import { cdiData } from './cdi'
@@ -35,6 +36,12 @@ export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,in
     return [...list,{at,title,detail,lesson:5,important:false,snapshot:after}]
   }
   if (input?.type==='FMS') {
+    if (before.direct!==after.direct) {
+      const draft=after.direct[input.screen]
+      const title=(input.screen==='mfd'?'MFD':'PFD')+' · D→ '+(input.action==='direct'?'':input.action.toUpperCase())
+      const detail=draft?directStatus(draft):directLabel(after.direct.active)
+      return [...list,{at,title,detail,lesson:5,important:false,snapshot:after}]
+    }
     if (input.screen==='mfd') {
       const source=mfdLoad(before,after,input)
       const title=source?source.id+' 装入 COM'+(source.load<2?1:2)+(source.load%2?' 待用':' 现用'):'MFD · '+input.action.toUpperCase()

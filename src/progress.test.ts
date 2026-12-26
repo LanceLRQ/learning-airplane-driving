@@ -383,3 +383,23 @@ test('旧档补齐默认发动机栏，练习的累计器样例与未退出的�
   stored.set(key,JSON.stringify(old))
   expect(readProgress().warning).toContain('损坏')
 })
+
+test('直飞接入后可读旧检查点，继续冷舱课不带入活动目标和未完成的预览',()=>{
+  const point=cold()
+  point.p.controls.Course=102
+  const raw=JSON.stringify(finishLesson(emptyProgress(),1,point),(k,v)=>k==='direct'?undefined:v)
+  stored.set(key,raw)
+  const {data,warning}=readProgress()
+  expect(warning).toBe('')
+  expect(data.starts[2]?.p).toMatchObject({controls:{Course:102},direct:{active:null,display:null,mfd:null}})
+  expect(stored.get(key)).toBe(raw)
+  const actor=createActor(panel,{input:'powered'}).start()
+  for (const action of ['nrst','outer','direct','ent','ent','direct'] as const)
+    actor.send({type:'FMS',action,screen:'display',steps:2})
+  const p=actor.getSnapshot().context
+  expect(p.direct.active?.id).toBe('SIMB')
+  expect(p.direct.display?.phase).toBe('preview')
+  const next=finishLesson(data,2,{p,checks:point.checks})
+  expect(next.starts[3]?.p.direct).toEqual({active:null,display:null,mfd:null})
+  expect(writeProgress(next,data)).toBe('')
+})

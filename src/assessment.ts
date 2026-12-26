@@ -1,3 +1,5 @@
+import { directLabel } from './directTo'
+import { visibleRoute } from './mfdPages'
 import { eisWindows } from './eis'
 import { instrumentData } from './Instruments'
 import { greenOil, lowVoltage, oilBand, readyPrime, readings, supplied, type Panel } from './panel'
@@ -51,6 +53,14 @@ export function captureCom(p:Panel,screen:Screen,row:number,at:number):Pick|unde
   const signal=row===12?d.signal1:row===13?d.signal2:''
   if (signal==='RX')
     return {screen,row,at,label:'COM'+(row-11)+' 接收',value:(row===12?d.comActive:d.com2Active)+' RX'}
+}
+
+export function captureNavigation(p:Panel,screen:Screen,row:number,at:number):Pick|undefined {
+  if (readings(p).backup) return
+  const {active}=p.direct
+  if (screen==='display' && row===20) return {screen,row,at,label:'GPS',value:directLabel(active)}
+  if (screen==='mfd' && row===21 && active && visibleRoute(p))
+    return {screen,row,at,label:'地图',value:'SIMA → '+active.id}
 }
 
 export function capture(p:Panel, screen:Screen, row:number, at:number):Pick {

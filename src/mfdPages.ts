@@ -98,3 +98,19 @@ export function operateMfd(p:Panel,{action,steps}:FmsInput):Panel {
   if (action==='inner' && m.page!=='map') return update({...clear,page:steps>0?'intersections':'airports'})
   return p
 }
+
+// 右屏地图、读回命中和位置标记共用投影。平移时中心是指针，飞机仍停在原点。
+export function mapPoint(m:MfdPage,range:number,x:number,y:number) {
+  const full=m.page==='map'
+  const scale=(full?242:166)/range
+  return {x:(full?608:415)+(x-(m.pointer?.x??0))*scale,y:415+(y-(m.pointer?.y??0))*scale}
+}
+
+export function visibleRoute(p:Panel) {
+  const {mfdPage:m,direct:{active}}=p
+  if (!active || p.direct.mfd || readings(p).backup || m.page!=='map' || m.pointer || m.menu!==null) return
+  const end=mapPoint(m,ranges[p.controls.Range],active.x,active.y)
+  const dx=end.x-608,dy=end.y-415
+  if (Math.abs(dx)>380 || Math.abs(dy)>268 || Math.hypot(dx,dy)<64) return
+  return {dx,dy}
+}

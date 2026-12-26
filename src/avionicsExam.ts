@@ -88,7 +88,7 @@ export function readAvionics(round:AvionicsRound,p:Panel,screen:Screen,row:numbe
 
 function onMap(p:Panel) {
   const m=p.mfdPage
-  return !readings(p).backup && p.eis.mfd==='home' && m.page==='map' && m.menu===null && !m.pointer
+  return !readings(p).backup && !p.direct.mfd && p.eis.mfd==='home' && m.page==='map' && m.menu===null && !m.pointer
 }
 
 // 只在交卷或单项补练时读时间线。独立的读数分开失效，漏项回到交卷画面。

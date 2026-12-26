@@ -1,3 +1,4 @@
+import { emptyDirect, isDirectScene, type DirectScene, type DirectTo } from './directTo'
 import { defaultEis, isEisScene, sampleThrottle, type EisScene } from './eis'
 import { altimeterCases, defaultAltimeter, isAltimeterScene, type Altimeter, type AltimeterScene } from './altimeter'
 import { cdiCases, isCdiScene, type CdiScene } from './cdi'
@@ -33,9 +34,9 @@ export type MfdScene='map'|'map-alt'|'map-start'
 export function isMfdScene(input:Start):input is MfdScene {
   return input==='map' || input==='map-alt' || input==='map-start'
 }
-export type AvionicsScene = 'nearest' | 'nearest-alt' | MfdScene | AltimeterScene | CdiScene | EisScene
+export type AvionicsScene = DirectScene | 'nearest' | 'nearest-alt' | MfdScene | AltimeterScene | CdiScene | EisScene
 export function isAvionicsScene(input:Start):input is AvionicsScene {
-  return isEisScene(input) || isCdiScene(input) || isAltimeterScene(input) || isMfdScene(input) || input==='nearest' || input==='nearest-alt'
+  return isDirectScene(input) || isEisScene(input) || isCdiScene(input) || isAltimeterScene(input) || isMfdScene(input) || input==='nearest' || input==='nearest-alt'
 }
 export type Ground = AvionicsScene | RadioScene | 'mfd-off' | 'mfd-boot' | 'standby' | 'lights' | 'configuration' | EngineScene
 export type Start = 'cold' | 'powered' | Ground
@@ -61,6 +62,7 @@ export type Command =
 export type Panel = {
   controls: typeof initial
   eis:typeof defaultEis
+  direct:DirectTo
   navSource:0|1|2
   altimeter:Altimeter
   mfdPage:MfdPage
@@ -114,7 +116,7 @@ export function initialPanel(input: Start): Panel {
     }
   }
   const p:Panel = {
-    eis:{...defaultEis},navSource:1,altimeter:{...defaultAltimeter},
+    direct:{...emptyDirect},eis:{...defaultEis},navSource:1,altimeter:{...defaultAltimeter},
     mfdPage:input==='map-start'?{...defaultMfd,page:'startup',startup:true}:{...defaultMfd},
     nearest:{...defaultNearest,alternate:input==='nearest-alt' || input==='map-alt'},
     controls, xpdr:{...standby}, com:{...defaultCom}, nav:{...defaultNav}, engine: 'stopped', pfdTicks: electrical(controls).pfd ? boot : 0, mfdTicks: input === 'powered' ? boot : 0,
@@ -122,7 +124,11 @@ export function initialPanel(input: Start): Panel {
   }
   if (isRadioScene(input) || isAvionicsScene(input)) {
     p.mfdTicks=boot
-    if (isEisScene(input)) p.eis.sample=input
+    if (isDirectScene(input)) {
+      p.navSource=0
+      controls.Range=input==='direct'?3:4
+    }
+    else if (isEisScene(input)) p.eis.sample=input
     else if (isCdiScene(input)) {
       const {radio,initial,frequency}=cdiCases[input]
       p.navSource=p.nav.selected=radio===1?2:1
@@ -272,7 +278,7 @@ export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Pane
     const r=readings(p)
     if (r.pfd!=='on' || event.screen==='mfd' && r.mfd!=='on') return p
   }
-  if (id==='Range' && (readings(p).backup || p.mfdPage.page!=='map' || p.mfdPage.menu!==null)) return p
+  if (id==='Range' && (p.direct.mfd || readings(p).backup || p.mfdPage.page!=='map' || p.mfdPage.menu!==null)) return p
   const c = { ...p.controls, [id]: constrain(id, event.value) }
   if ((id==='NavListen1' || id==='NavListen2') && !electrical(c).audio) return p
   if (id==='Mic1' || id==='Mic2' || id==='Listen1' || id==='Listen2') {
@@ -300,6 +306,8 @@ export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Pane
       ? {...defaultEis,sample:p.eis.sample} : p.eis,
     altimeter:!power.pfd && p.altimeter.menu?{...p.altimeter,menu:null}:
       id==='Baro' && p.altimeter.standard?{...p.altimeter,standard:false}:p.altimeter,
+    direct:!power.pfd ? {...emptyDirect} : (!power.mfd || c.Backup) && (p.direct.display || p.direct.mfd)
+      ? {...emptyDirect,active:p.direct.active} : p.direct,
     nearest:power.pfd || !p.nearest.list?p.nearest:{...p.nearest,list:null},
     mfdPage:!power.mfd && electrical(p.controls).mfd ? {...defaultMfd,startup:p.mfdPage.startup,page:p.mfdPage.startup?'startup':'map'} :
       c.Backup && !p.controls.Backup ? {...p.mfdPage,cursor:null,menu:null,load:null,pointer:null} : p.mfdPage,

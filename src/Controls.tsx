@@ -1,5 +1,6 @@
 import { ChevronDown, Crosshair, Pause, Play, RefreshCw, Square, Timer, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
+import { softkeys } from './transponder'
 import { KnowledgeCard } from './Briefing'
 import { DeviceIndex } from './DeviceIndex'
 import { groundScenes, type GroundRound, type GroundStep } from './ground'
@@ -97,7 +98,7 @@ function Swap({radio,swap}:{radio:'COM'|'NAV';swap:()=>void}) {
     }}>{radio} ↔</button>
 }
 
-function ControlRow({p,id,send,focus}: Operate & {id:Control;focus?:(view:View)=>void}) {
+function ControlRow({p,id,send,focus,exam}: Operate & {id:Control;focus?:(view:View)=>void;exam?:boolean}) {
   const { name,mark,scale,options,view,min=0 } = items[id]
   const value = id==='COM'?comPair(p)[1]:id==='COMVolume'?comVolume(p):
     id==='NAV'?navPair(p)[1]:id==='NAVVolume'?navVolume(p):p.controls[id]
@@ -132,7 +133,7 @@ function ControlRow({p,id,send,focus}: Operate & {id:Control;focus?:(view:View)=
           <button aria-label={id+' 内圈加'} onClick={()=>tune('inner')}>内圈 +</button>
         </div>
       </div>}
-      {id==='NAV' && <div className="feedback" role="status">{navStatus(p)}</div>}
+      {id==='NAV' && !exam && <div className="feedback" role="status">{navStatus(p)}</div>}
       {id==='NAVVolume' && <div className="segments radio-keys">
         <button aria-pressed={p.nav.selected===1?p.nav.id1:p.nav.id2}
           onClick={()=>send({type:'NAV',action:'id',steps:1,screen:'display'})}>NAV VOL/ID</button>
@@ -193,18 +194,18 @@ function AudioKeys({p,send,ids}:Operate & {ids:Control[]}) {
     {!!seats.length && <div className="segments radio-keys" role="group" aria-label="按住发话">
       {seats.map(id=>{
         const set=(value:number)=>send({type:'SET',id,value})
-        const release=()=>set(0)
+        const cancel=()=>send({type:'RELEASE',id})
         return <button key={id} aria-pressed={!!c[id]} onPointerDown={e=>{
           if (e.button!==0) return
           e.currentTarget.setPointerCapture(e.pointerId)
           set(1)
-        }} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release} onBlur={release}
+        }} onPointerUp={()=>set(0)} onPointerCancel={cancel} onLostPointerCapture={cancel} onBlur={cancel}
           onKeyDown={e=>{
             if (e.key===' ' || e.key==='Enter') {
               e.preventDefault()
               if (!e.repeat) set(1)
             }
-          }} onKeyUp={e=>{if (e.key===' ' || e.key==='Enter') release()}}>
+          }} onKeyUp={e=>{if (e.key===' ' || e.key==='Enter') set(0)}}>
           {id==='PttL'?'左座':'右座'} PTT
         </button>
       })}
@@ -212,8 +213,29 @@ function AudioKeys({p,send,ids}:Operate & {ids:Control[]}) {
   </>
 }
 
-export function PanelControls({p,send,group,onGroup,device,focus,disabled,startPair}:Operate &
-  Pick<Props,'group'|'onGroup'|'device'> & {focus?:Props['focus']; disabled:boolean; startPair?:boolean}) {
+function Softkeys({p,send}:Operate) {
+  const x=p.xpdr,ready=readings(p).xpdr
+  return <div className="xpdr">
+    <output>{ready?'XPDR '+x.code+' '+x.mode+(x.ident?' · IDENT':'')+(x.page==='code'?' · Code '+x.draft.padEnd(4,'_'):''):'XPDR —'}</output>
+    <div className="segments radio-keys" role="group" aria-label="主屏软键" onKeyDown={e=>{
+      if (x.page!=='code' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
+      const key=e.key==='Backspace'?10:/^[0-7]$/.test(e.key)?Number(e.key)+1:0
+      if (key) {
+        e.preventDefault()
+        send({type:'XPDR',key})
+      }
+    }}>
+      {softkeys[x.page].map((name,i)=>{
+        if (!name || x.page==='home' && i!==7 && i!==8 || name==='Alerts' || name==='VFR') return null
+        return <button key={i} disabled={!ready || name==='Ident' && x.mode==='STBY' || name==='BKSP' && !x.draft} aria-pressed={['STBY','ON','ALT'].includes(name)?name===x.mode:undefined}
+          onClick={()=>send({type:'XPDR',key:i+1})}>{name}</button>
+      })}
+    </div>
+  </div>
+}
+
+export function PanelControls({p,send,group,onGroup,device,focus,disabled,startPair,exam}:Operate &
+  Pick<Props,'group'|'onGroup'|'device'> & {focus?:Props['focus']; disabled:boolean; startPair?:boolean;exam?:boolean}) {
   const active = groups[group]
   const ids = device ? device.controls ?? [] : active.ids
   return <>
@@ -228,9 +250,10 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled,startP
     </div>}
     <fieldset disabled={disabled}>
       {(ids.includes('Bat') || ids.includes('Alt')) && <Master p={p} send={send}/>}
+      {(device?device.mark==='SOFTKEY' && device.view==='display':ids.includes('COM')) && <Softkeys p={p} send={send}/>}
       <AudioKeys p={p} send={send} ids={ids}/>
       {ids.map(id=>!(id in audioKeys) && id !== 'Bat' && id !== 'Alt' && !(startPair && (id==='Key' || id==='Mixture')) &&
-        <ControlRow key={id} p={p} send={send} id={id} focus={focus}/>)}
+        <ControlRow exam={exam} key={id} p={p} send={send} id={id} focus={focus}/>)}
     </fieldset>
   </>
 }
@@ -240,6 +263,7 @@ export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,
   const [quiet,setQuiet]=useState(false)
   const radio=isRadioScene(start)
   const nav=start==='nav'
+  const xpdr=start==='xpdr'
   const audio=start==='monitor' || start==='transmit'
   const alternate=start.endsWith('-alt')
   const first=start.startsWith('com1')
@@ -289,18 +313,19 @@ export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,
       {radio && <>
         <div className="segments radio-lessons" role="group" aria-label="无线电带练">
           <button aria-pressed={first} onClick={()=>reset(alternate?'com1-alt':'com1')}>COM1 单台</button>
-          <button aria-pressed={!first && !audio && !nav} onClick={()=>reset(alternate?'com2-alt':'com2')}>COM2 双台</button>
+          <button aria-pressed={!first && !audio && !nav && !xpdr} onClick={()=>reset(alternate?'com2-alt':'com2')}>COM2 双台</button>
           <button aria-pressed={audio} onClick={()=>reset('monitor')}>监听与发话</button>
           <button aria-pressed={nav} onClick={()=>reset('nav')}>NAV 识别</button>
+          <button aria-pressed={xpdr} onClick={()=>reset('xpdr')}>XPDR 应答机</button>
         </div>
         <div className="row">
-          {nav?<span>课堂导航源 · VOR1</span>:audio?<button className="text" onClick={()=>reset('transmit',p)}>改用 COM2</button>:
+          {xpdr?<span>主屏 · 底部软键</span>:nav?<span>课堂导航源 · VOR1</span>:audio?<button className="text" onClick={()=>reset('transmit',p)}>改用 COM2</button>:
             <button className="text" onClick={()=>reset(first?alternate?'com1':'com1-alt':alternate?'com2':'com2-alt')}>换组初值</button>}
           <button className="text" onClick={()=>{select();setQuiet(!quiet)}}>{quiet?'显示提示':'关闭提示'}</button>
         </div>
       </>}
       {ground ? <GroundPractice round={ground} p={p} step={hint} locate={locate} quiet={quiet}>
-        {radio && !nav && !audio && !first && ground.picks.length===2 && !playing &&
+        {radio && !nav && !xpdr && !audio && !first && ground.picks.length===2 && !playing &&
           <button className="primary" onClick={()=>reset('monitor',p)}>接着练监听</button>}
         {configuration && <ConfigurationWatch p={p} phase={playing?undefined:ground.phase} measuring={measuring}/>}
         {startPair && <fieldset disabled={disabled}>

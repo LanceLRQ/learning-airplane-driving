@@ -285,3 +285,20 @@ test('9.2 个人频率、收发选择和成绩可续存，NAV 缺项或非法频
     expect(readProgress().warning).toContain('损坏')
   }
 })
+
+test('9.3 存档续读补待机码，检查点仅保留有效码和模式，非法码不覆盖',()=>{
+  const data=finishLesson(emptyProgress(),1,cold())
+  const raw=JSON.stringify(data,(k,v)=>k==='xpdr'?undefined:v)
+  stored.set(key,raw)
+  const old=readProgress()
+  expect(old.warning).toBe('')
+  expect(old.data.starts[2]!.p.xpdr).toMatchObject({code:'1200',mode:'STBY'})
+  expect(stored.get(key)).toBe(raw)
+  const point=cold()
+  Object.assign(point.p.xpdr,{code:'0123',mode:'ON',page:'code',draft:'1',timeout:100,ident:80})
+  const next=finishLesson(old.data,1,point)
+  expect(writeProgress(next,old.data)).toBe('')
+  expect(readProgress().data.starts[2]!.p.xpdr).toEqual({code:'0123',mode:'ON',page:'home',draft:'',timeout:0,ident:0})
+  stored.set(key,JSON.stringify(next,(k,v)=>k==='code'?'0189':v))
+  expect(readProgress().warning).toContain('损坏')
+})

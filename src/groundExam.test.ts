@@ -335,3 +335,19 @@ test('关车考核只核对本题准备条件，未收慢车等问题应指出�
     }
   }
 })
+
+test('恢复发电在误拨着陆灯的同一计时刻交卷，首错仍是找错控件，漏操作证据也要保留',()=>{
+  const s=seat('charge')
+  s.set('Landing',1)
+  expect(s.issues()[0]).toMatchObject({target:'Taxi',kind:'找错控件',at:1})
+  expect(s.issues()).toContainEqual(expect.objectContaining({target:'Alt',kind:'证据不足',at:1}))
+})
+
+test('正常关车空卷按题目顺序列出漏项，不把未操作 MIXTURE 归为操作错误',()=>{
+  const s=seat('stop')
+  s.tick(3)
+  const issues=s.issues()
+  expect(issues.map(f=>f.target)).toEqual(['Throttle','Bus1','Bus2','Mixture','Key','reading'])
+  expect(issues[0]).toMatchObject({at:3,kind:'证据不足',detail:'没有记录到 THROTTLE 的操作。'})
+  expect(issues[3]).toMatchObject({at:3,kind:'证据不足',detail:'没有记录到 MIXTURE 的操作。'})
+})

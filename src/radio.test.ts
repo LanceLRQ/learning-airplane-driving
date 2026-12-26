@@ -12,7 +12,7 @@ function practice(scene:Ground='com2') {
   const p=()=>actor.getSnapshot().context
   let round:GroundRound={scene,picks:[]}
   s.reset(scene)
-  s.listen((_,before,after)=>{round=groundTransition(round,before,after)})
+  s.listen((_,before,after,input)=>{round=groundTransition(round,before,after,input)})
   const com=(action:'push'|'swap'|'inner'|'outer',steps=1,screen:'display'|'mfd'='display')=>
     s.send({type:'COM',action,steps,screen})
   const nav=(action:'push'|'swap'|'inner'|'outer'|'id',steps=1,screen:'display'|'mfd'='display')=>
@@ -197,7 +197,7 @@ test('选 MIC 自动接收，PTT 不改变调谐框，错台松开不结课，�
   expect(s.goal().title).toContain('松开')
   s.step(10)
   const held=s.p()
-  s.release()
+  s.send({type:'SET',id:'PttL',value:0})
   expect(s.goal().title).toContain('完成')
   expect(audio().tx).toBeNull()
   s.replay()
@@ -400,4 +400,15 @@ test('键盘和实体反馈区分未监听、ID 关闭、音量为零和无信�
   expect(status()).toContain('音频板无电')
   s.nav('push')
   expect(status()).toContain('NAV2 无电')
+})
+
+test('带练中取消发话后仍需主动按住和松开 PTT',()=>{
+  const s=practice('monitor')
+  s.send({type:'SET',id:'Listen2',value:1})
+  s.send({type:'SET',id:'PttL',value:1})
+  s.release()
+  expect(s.goal().target?.mark).toBe('MIC / PTT')
+  s.send({type:'SET',id:'PttL',value:1})
+  s.send({type:'SET',id:'PttL',value:0})
+  expect(s.goal().title).toContain('完成')
 })

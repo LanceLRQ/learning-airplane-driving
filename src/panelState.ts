@@ -1,3 +1,4 @@
+import { advanceXpdr, standby, type Transponder } from './transponder'
 import { ranges } from './catalog'
 export { ranges }
 
@@ -18,9 +19,9 @@ export const initial = {
 }
 export type Control = keyof typeof initial
 export type EngineScene = 'dry-start' | 'primed-start' | 'fuel-cut' | 'magnetos' | 'shutdown'
-export type RadioScene = 'nav' | 'monitor' | 'transmit' | 'com1' | 'com2' | 'com1-alt' | 'com2-alt'
+export type RadioScene = 'xpdr' | 'nav' | 'monitor' | 'transmit' | 'com1' | 'com2' | 'com1-alt' | 'com2-alt'
 export function isRadioScene(input:Start):input is RadioScene {
-  return input==='nav' || input==='monitor' || input==='transmit' || input==='com1' || input==='com2' || input==='com1-alt' || input==='com2-alt'
+  return input==='xpdr' || input==='nav' || input==='monitor' || input==='transmit' || input==='com1' || input==='com2' || input==='com1-alt' || input==='com2-alt'
 }
 export type Ground = RadioScene | 'mfd-off' | 'mfd-boot' | 'standby' | 'lights' | 'configuration' | EngineScene
 export type Start = 'cold' | 'powered' | Ground
@@ -31,14 +32,16 @@ export type ComInput = {type:'COM'; action:'push'|'swap'|'inner'|'outer'; steps:
 export type RadioInput = ComInput | {type:'NAV'; action:ComInput['action']|'id'; steps:number; screen:'display'|'mfd'}
 export type Command =
   | RadioInput
+  | { type:'XPDR'; key:number }
   | { type: 'SET'; id: Control; value: number; screen?:'display'|'mfd' }
   | { type: 'TICK'; ticks: number }
   | { type: 'RESET'; input: Start }
-  | { type: 'RELEASE' }
+  | { type: 'RELEASE'; id?:'PttL'|'PttR' }
   | { type: 'RESTORE'; state: Panel }
 
 export type Panel = {
   controls: typeof initial
+  xpdr:Transponder
   // v1 的 controls.COM 始终是 COM1 待用值。
   com: {selected:1|2; active1:number; active2:number; standby2:number; volume2:number; vol1Ticks:number; vol2Ticks:number}
   nav: Panel['com'] & {id1:boolean; id2:boolean}
@@ -85,7 +88,7 @@ export function initialPanel(input: Start): Panel {
     }
   }
   const p:Panel = {
-    controls, com:{...defaultCom}, nav:{...defaultNav}, engine: 'stopped', pfdTicks: electrical(controls).pfd ? boot : 0, mfdTicks: input === 'powered' ? boot : 0,
+    controls, xpdr:{...standby}, com:{...defaultCom}, nav:{...defaultNav}, engine: 'stopped', pfdTicks: electrical(controls).pfd ? boot : 0, mfdTicks: input === 'powered' ? boot : 0,
     prime: 0, crankTicks: 0, flareTicks: 0, steadyTicks: 0, flapAngle: input === 'configuration' ? 12.5 : 0, rpm: 0, oil: 0
   }
   if (isRadioScene(input)) {
@@ -238,7 +241,7 @@ export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Pane
   const power = electrical(c)
   if (power.audio!==electrical(p.controls).audio || !power.com1) c.PttL=c.PttR=0
   return {
-    ...p, controls: c,
+    ...p, controls: c, xpdr:power.xpdr?p.xpdr:{...standby,code:p.xpdr.code},
     steadyTicks: settled(p,c) ? p.steadyTicks : 0,
     pfdTicks: power.pfd ? p.pfdTicks : 0,
     mfdTicks: power.mfd ? p.mfdTicks : 0,
@@ -249,7 +252,7 @@ export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Pane
 // 地面演示按 100 ms 推进，与渲染帧率解耦。数值只描述一架正常、各油箱均有油的教学机。
 // 秒数、压力、转速和充放电量是可视化近似值，不作实机或游戏检查单判据。
 export function advance(state: Panel, ticks: number) {
-  const p = { ...state }
+  const p = { ...state, xpdr:advanceXpdr(state.xpdr,ticks) }
   const c = p.controls
   const power = electrical(c)
   for (const key of ['com','nav'] as const) {
@@ -337,7 +340,7 @@ export function readings(p: Panel, night = false) {
     3*lights.Landing + 2*lights.Taxi + lights.Beacon + lights.NavLight + 2*lights.Strobe +
     lights.FloodLeft + lights.FloodRight + lights.DomeSwitch + Number(mapLight>0)
   return {
-    power, audio, nav1, nav2, pfd, mfd, backup, eis, charging, steady: p.steadyTicks===30 && settled(p,c), testLamp: c.Standby === -1,
+    power, audio, nav1, nav2, pfd, mfd, xpdr:power.xpdr && pfd==='on' && mfd==='on', backup, eis, charging, steady: p.steadyTicks===30 && settled(p,c), testLamp: c.Standby === -1,
     rpm: visible ? p.rpm : null, oil: visible ? p.oil : null, flow: visible ? flow : null,
     mainVolts: c.Bat ? voltage : null,
     // 备用供电示例沿用静态电池电压，M 无示例读数，不表示测得零伏。

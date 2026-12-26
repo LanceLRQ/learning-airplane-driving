@@ -159,13 +159,14 @@ export function controls(send: (command: Command) => void) {
     if (!drag || pointerId !== undefined && drag.pointerId !== pointerId) return
     const { held,id } = drag
     drag = undefined
-    if (id==='PttL' || id==='PttR') set(id,0)
+    if (id==='PttL' || id==='PttR') send({type:'RELEASE',id})
     else if (held) send({ type:'RELEASE' })
   }
 
   return {
     cancel,
     dragging:()=>!!drag,
+    softkey:(key:number)=>send({type:'XPDR',key}),
     down(e: Hit, c: Panel['controls'], volume=c.COMVolume,navVol=c.NAVVolume) {
       if (drag || e.button !== 0) return
       const hit = identify(e.object,e.point)
@@ -214,6 +215,11 @@ export function controls(send: (command: Command) => void) {
     up(e: Hit) {
       const from = drag
       if (!from || from.pointerId !== e.pointerId) return
+      if (from.id==='PttL' || from.id==='PttR') {
+        drag=undefined
+        set(from.id,0)
+        return
+      }
       cancel()
       const hit=identify(e.object,e.point)
       if (from.held || from.moved || e.button !== 0 || hit?.node !== from.node || hit.id!==from.id ||

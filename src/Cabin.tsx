@@ -32,6 +32,12 @@ type Props = {
   pin:RefObject<HTMLDivElement | null>
 }
 
+// 两块屏框共用 Button 网格，只接受左屏下沿命中的实体。
+function softkey(object:Object3D,point:Vector3) {
+  if (object.name!=='Button' || Math.abs(point.y+.1867)>.0035 || Math.abs(point.z+.61)>.006 || Math.abs(point.x)>.1) return 0
+  return Math.round(point.x*1000/16.85+6.5)
+}
+
 function prepare(scene: Object3D) {
   const root = scene.clone(true)
   const m = parts(root)
@@ -263,6 +269,11 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
       inspect(describeHit(hit?.node ?? object,point,p,hit?.id))
       return true
     }
+    const key=softkey(object,point)
+    if (key) {
+      input.softkey(key)
+      return true
+    }
     if (read && screenNodes.includes(object.name)) {
       const device = describeHit(object,point,p)
       const screen=object.name.startsWith('Mfd') ? 'mfd' : 'display'
@@ -301,6 +312,11 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     }
     if (inspect && !locked) {
       canvas.style.cursor = describeHit(hit?.node ?? e.object,e.point,p,id) ? 'help' : ''
+      return
+    }
+    if (!locked && softkey(e.object,e.point)) {
+      canvas.style.cursor='pointer'
+      hover()
       return
     }
     if (!locked && !hit && recognize) {

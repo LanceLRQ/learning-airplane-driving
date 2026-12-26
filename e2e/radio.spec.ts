@@ -175,6 +175,7 @@ test('音频板与驾驶盘实物切换收发，网页静音保留字幕，机�
   await expect(signal).toHaveCount(0)
   await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
   await expect(ptt).toHaveAttribute('aria-pressed','false')
+  await expect(lesson).toContainText('按住 PTT')
   await expect(signal).toContainText(text)
   await expect(player).toHaveJSProperty('paused',true)
   await page.keyboard.up('Space')

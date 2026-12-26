@@ -1,3 +1,4 @@
+import { standby } from './transponder'
 import type { Checks } from './assessment'
 import type { Lesson } from './lessons'
 import { audioKeys, constrain, defaultCom, defaultNav, navKeys, initial, readings, supplied, type Control, type Panel } from './panelState'
@@ -32,7 +33,7 @@ export function finishLesson(data:Progress,lesson:Lesson,checkpoint:Checkpoint):
   if (lesson>data.completed+1 || !stable(checkpoint.p)) return data
   const current = Math.min(5,lesson+1) as Lesson
   const {p,checks} = checkpoint
-  const starts = lesson===5 ? data.starts : {...data.starts,[current]:structuredClone({p,checks})}
+  const starts = lesson===5 ? data.starts : {...data.starts,[current]:structuredClone({p:{...p,xpdr:{...standby,code:p.xpdr.code,mode:p.xpdr.mode}},checks})}
   return {...data,completed:Math.max(data.completed,lesson),current,starts}
 }
 
@@ -51,14 +52,20 @@ function count(value:unknown,max=Number.MAX_SAFE_INTEGER):value is number {
 }
 
 function validPanel(p:unknown):p is Panel {
-  if (record(p,11) && !('com' in p)) p.com={...defaultCom}
-  if (record(p,12) && !('nav' in p)) {
+  if (!p || typeof p!=='object' || Array.isArray(p)) return false
+  if (!('xpdr' in p)) Object.assign(p,{xpdr:{...standby}})
+  if (record(p,12) && !('com' in p)) p.com={...defaultCom}
+  if (record(p,13) && !('nav' in p)) {
     p.nav={...defaultNav}
     if (record(p.controls,controls.length-Object.keys(audioKeys).length)) p.controls={...audioKeys,...p.controls}
     else if (record(p.controls,controls.length-Object.keys(navKeys).length)) p.controls={...navKeys,...p.controls}
     else return false
   }
-  if (!record(p,13)) return false
+  if (!record(p,14)) return false
+  const x=p.xpdr
+  if (!record(x,6) || typeof x.code!=='string' || !/^[0-7]{4}$/.test(x.code) ||
+    x.mode!=='STBY' && x.mode!=='ON' && x.mode!=='ALT' ||
+    x.page!=='home' || x.timeout!==0 || x.draft!=='' || x.ident!==0) return false
   const nav=p.nav
   if (!record(nav,9) || !count(nav.vol1Ticks,20) || !count(nav.vol2Ticks,20) ||
     typeof nav.volume2!=='number' || constrain('NAVVolume',nav.volume2)!==nav.volume2 ||

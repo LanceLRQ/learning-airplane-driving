@@ -1,13 +1,13 @@
 import { capture, invalidate, type Pick, type Screen } from './assessment'
 import { details, devices, explain, type Device } from './guide'
 import { radioRead, radioStep, radioTransition } from './radioGround'
-import { isRadioScene, isEngineScene, readings, type Control, type Ground, type Panel } from './panel'
+import { isRadioScene, isEngineScene, readings, type Command, type Control, type Ground, type Panel } from './panel'
 import { configurationStep, configurationTransition, type ConfigurationPhase } from './configurationGround'
 import { lightStep, lightTransition } from './lightGround'
 import { engineStep, engineTransition, type EngineStop } from './engineGround'
 
 export const groundScenes:Record<Ground,string> = {
-  nav:'NAV 识别',monitor:'监听与发话',transmit:'改用 COM2',
+  xpdr:'XPDR 应答机',nav:'NAV 识别',monitor:'监听与发话',transmit:'改用 COM2',
   com1:'COM1 单台',com2:'COM2 双台','com1-alt':'COM1 单台 · B 组','com2-alt':'COM2 双台 · B 组',
   'mfd-off':'右屏黑了',
   'mfd-boot':'右屏正在自检',
@@ -101,9 +101,9 @@ export function groundRead(round:GroundRound,p:Panel,screen:Screen,row:number,at
 }
 
 // 只有在当前两份证据仍有效时，紧随其后的恢复动作才能完成比较。复电不能复用旧读数。
-export function groundTransition(round:GroundRound,before:Panel,after:Panel):GroundRound {
+export function groundTransition(round:GroundRound,before:Panel,after:Panel,input?:Command):GroundRound {
   const {scene,picks}=round
-  if (isRadioScene(scene)) return radioTransition(scene,round,before,after)
+  if (isRadioScene(scene)) return radioTransition(scene,round,before,after,input)
   if (scene==='configuration') return configurationTransition(round,before,after)
   if (scene==='lights') return lightTransition(round,before,after)
   if (isEngineScene(scene)) return engineTransition(round,before,after)

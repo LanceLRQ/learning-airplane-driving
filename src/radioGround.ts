@@ -1,14 +1,16 @@
+import { softkeys } from './transponder'
 import type { Screen } from './assessment'
 import type { GroundRound, GroundStep } from './ground'
 import { details, explain, type Device } from './guide'
-import { comPair, initialPanel, mhz, navMHz, navPair, navVolume, readings, type Panel, type RadioScene } from './panel'
+import { comPair, initialPanel, mhz, navMHz, navPair, navVolume, readings, type Command, type Panel, type RadioScene } from './panel'
 
 export function radioStep(scene:RadioScene,round:GroundRound,p:Panel):GroundStep {
   const r=readings(p)
   if (!p.controls.Bat) return {title:'恢复主电池供电',help:'接通红色 MASTER 右半片 BAT。备用电池单独供电时，第二台仍无电。',target:explain('Bat')}
-  if (!p.controls.Bus2) return {title:scene==='nav'?'恢复 NAV2 供电':'恢复 COM2 供电',help:'打开白色 AVIONICS 右半片 BUS 2，等右屏自检后重新核对。',target:explain('Bus2')}
+  if (!p.controls.Bus2) return {title:scene==='xpdr'?'恢复应答机供电':scene==='nav'?'恢复 NAV2 供电':'恢复 COM2 供电',help:'打开白色 AVIONICS 右半片 BUS 2，等右屏自检后重新核对。',target:explain('Bus2')}
   if (r.pfd!=='on' || r.mfd!=='on') return {title:'等屏幕完成自检',help:'红叉处没有可用读数。等两行频率出现再操作。'}
 
+  if (scene==='xpdr') return xpdrStep(round,p)
   if (scene==='nav') return navStep(round,p)
   const start=initialPanel(scene)
   const [initial,spare]=comPair(start,1)
@@ -68,6 +70,10 @@ export function radioStep(scene:RadioScene,round:GroundRound,p:Panel):GroundStep
 
 export function radioRead(round:GroundRound,p:Panel,step:GroundStep,screen:Screen,row:number,at:number):GroundRound {
   if (!step.row) return round
+  if (round.scene==='xpdr') {
+    if (screen!=='display' || row!==11) return {...round,message:'点左屏右下的 XPDR 读数。'}
+    return {...round,message:undefined,picks:[{screen,row,at,label:'XPDR',value:p.xpdr.code+' '+p.xpdr.mode}]}
+  }
   if (row!==step.row) return {...round,message:step.row===7?'请点现用频率右侧的台标。':'请核对行号和栏位，点频率数字。'}
   const value=row===5?navMHz(p.controls.NAV):row===6?navMHz(p.nav.active1):
     row===7?readings(p).nav1.station:row===9?navMHz(p.nav.active2)+' · 无信号':
@@ -76,7 +82,13 @@ export function radioRead(round:GroundRound,p:Panel,step:GroundStep,screen:Scree
   return {...round,message:undefined,picks:[...round.picks,pick]}
 }
 
-export function radioTransition(scene:RadioScene,round:GroundRound,before:Panel,after:Panel):GroundRound {
+export function radioTransition(scene:RadioScene,round:GroundRound,before:Panel,after:Panel,input?:Command):GroundRound {
+  if (scene==='xpdr') {
+    const x=after.xpdr
+    if (x.mode!=='ALT' || x.code!=='0421' || x.page==='code' || !readings(after).xpdr)
+      return round.restored?{scene,picks:[]}:round
+    return x.ident>before.xpdr.ident?{...round,restored:true}:round
+  }
   if (scene==='nav') {
     const a=before.nav,b=after.nav
     if (!after.controls.Bat || !after.controls.Bus2 || a.active1!==b.active1 || before.controls.NAV!==after.controls.NAV)
@@ -89,7 +101,7 @@ export function radioTransition(scene:RadioScene,round:GroundRound,before:Panel,
     const {audio,mfd,pfd}=readings(after)
     if (audio.tx || audio.mic!==desired || mfd!=='on' || pfd!=='on' || !audio.rx2 || !after.controls.Listen2 || !after.com.volume2)
       return round.restored?{...round,restored:false}:round
-    return readings(before).audio.tx===desired ? {...round,restored:true} : round
+    return input?.type==='SET' && (input.id==='PttL' || input.id==='PttR') && readings(before).audio.tx===desired ? {...round,restored:true} : round
   }
   if (scene.startsWith('com1') && !round.restored) {
     const [initial,spare]=comPair(initialPanel(scene),1)
@@ -143,4 +155,26 @@ function navStep(round:GroundRound,p:Panel):GroundStep {
     help:count===3?'下排虽有 ID，右侧没有三字母台标。点现用 '+navMHz(active)+' 记录对照。':
       count===2?'听识别音或读字幕，再点上排现用右侧的三字母台标。':
       '点任一屏左上角上排'+(count?'右边的现用 '+navMHz(active):'左边的待用 '+navMHz(standby))+'。'}
+}
+
+function xpdrStep(round:GroundRound,p:Panel):GroundStep {
+  const {page,code,draft,mode,timeout}=p.xpdr
+  function button(key:number,title:string,help:string):GroundStep {
+    const mark=softkeys[page][key-1]
+    return {title,help,target:{no:'05',name:'屏幕软键',mark,view:'display',point:[(key-6.5)*16.85,-186.7,-609],note:''}}
+  }
+  if (page==='code') {
+    if (!'0421'.startsWith(draft)) return button(10,'用 BKSP 退一位','目标 0421。按第 10 键 BKSP 删除末位。想放弃可按第 11 键 Back，原代码保留。')
+    if (draft.length===4) return {title:'等待 0421 生效',help:'青色是编辑码。约 '+Math.ceil(timeout/10)+' 秒后回到顶层，核对白色有效码从 '+code+' 变成 0421。'}
+    const next=Number('0421'[draft.length])
+    return button(next+1,'输入 0421 · 第 '+(draft.length+1)+' 位','看屏底标签，按数字 '+next+' 下的实体键。第一键是 0，输错按 BKSP。相邻数字间停顿 10 秒会取消。')
+  }
+  if (page==='home' && (code!=='0421' || mode!=='ALT'))
+    return button(8,'找到 XPDR 应答机','左屏下方一排黑键叫软键，功能看屏底标签。从左数第 8 键 XPDR，按它打开应答机菜单。')
+  if (code!=='0421') return button(8,'打开 Code','仍是第 8 键，标签已变为 Code。按它输入课堂分配的四位码。')
+  if (mode!=='ALT') return button(5,'选 ALT 高度报告','第 3 键 STBY 待机，第 4 键 ON 应答，第 5 键 ALT 加报高度。按 ALT，右下角模式应变为白色 ALT。')
+  if (!round.restored) return button(9,'短按 Ident','第 9 键 Ident 模拟按要求突出识别。右下角会短显 IDENT。待机时无效，网页不会发射。')
+  if (!round.picks.length) return {title:'读回应答机',help:'点左屏右下角 XPDR 一栏的白色代码与模式。IDENT 熄灭后也能读回。',screen:'display',row:11,
+    target:{no:'05',name:'应答机读数',mark:'XPDR',view:'display',point:[80,-163,-619],note:''}}
+  return {title:'应答机核对完成',help:'0421 是有效代码，ALT 是当前模式。IDENT 仅短时显示，没有改变代码。'}
 }

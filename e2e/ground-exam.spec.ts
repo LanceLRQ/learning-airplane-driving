@@ -228,15 +228,25 @@ test('双击确认只计一次，判读补练可就近取证，回原题不带�
 test('窄屏学习入口两列对齐',async({page})=>{
   await page.setViewportSize({width:390,height:844})
   await page.goto('/')
-  for (const [container,count] of [['.ac-path',4],['.ac-courses',6]] as const) {
+  for (const [container,count] of [['.ac-path',4],['.ac-courses',7]] as const) {
     const heading=page.locator(container+' > .ac-heading')
     await expect(heading).toBeVisible()
     const entries=heading.locator(':scope > :visible')
     await expect(entries).toHaveCount(count)
     const boxes=await entries.evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect()))
     expect(boxes).toHaveLength(count)
-    for (let i=0;i<count;i+=2)
+    for (let i=0;i+1<count;i+=2)
       expect(Math.abs(boxes[i].y+boxes[i].height/2-boxes[i+1].y-boxes[i+1].height/2)).toBeLessThan(1)
     if (count===4) await page.getByRole('link',{name:'全部课程'}).click()
+    else {
+      await expect(entries.nth(2)).toHaveAccessibleName('地面考核')
+      await expect(entries.nth(3)).toHaveAccessibleName('无线电考核')
+      await expect(entries.nth(6)).toHaveAccessibleName('飞行任务')
+      expect(boxes[2].x).toBe(boxes[4].x)
+      expect(boxes[3].x).toBe(boxes[5].x)
+      expect(boxes[6].x).toBe(boxes[2].x)
+      expect(boxes[6].width).toBe(boxes[3].right-boxes[2].x)
+      expect(boxes[6].y).toBeGreaterThanOrEqual(boxes[5].bottom)
+    }
   }
 })

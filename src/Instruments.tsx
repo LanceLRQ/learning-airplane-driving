@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo } from 'react'
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Mesh } from 'three'
+import { softkeys } from './transponder'
 import { drawMap } from './Mfd'
 import { mhz, navMHz, lowVoltage, oilBand, ranges, readings, type Panel } from './panel'
 
@@ -17,7 +18,7 @@ export function instrumentData(p: Panel, night = false) {
   const { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps } = r
   return {
     pfd, mfd, brightness:r.avionics, secondary:power.nav2 && power.com2 && r.mfd === 'on',
-    xpdr:power.xpdr && r.mfd === 'on',
+    xpdr:r.xpdr, mode:p.xpdr.mode, code:p.xpdr.code, keys:p.xpdr.page, draft:p.xpdr.draft, ident:p.xpdr.ident>0,
     alert:r.pfd!=='on' ? null : lowVoltage(mainVolts) ? 'LOW VOLTS' :
       standbyAmps!==null && standbyAmps<0 ? 'STBY BATT' : null,
     eis: rpm === null || oil === null || flow === null ? null :
@@ -82,7 +83,7 @@ function brushes(g: CanvasRenderingContext2D) {
   return { label, box, line, shape }
 }
 
-function frame(g: CanvasRenderingContext2D, page: Page, d: Data) {
+function frame(g: CanvasRenderingContext2D, page: Page, d: Data, main:boolean) {
   const {nav,secondary,com,comActive,com2,com2Active,tuning,mic}=d
   const { box, label, line } = brushes(g)
   if (page === 'off' || page === 'boot') {
@@ -140,13 +141,17 @@ function frame(g: CanvasRenderingContext2D, page: Page, d: Data) {
 
   const keys = page === 'map'
     ? ['ENGINE', '', 'MAP', '', '', '', '', '', '', '', 'DCLTR', '']
-    : [page === 'backup' ? 'ENGINE' : '', 'INSET', '', 'PFD', 'OBS', 'CDI', 'DME', 'XPDR', 'IDENT', 'TMR', 'NRST', 'ALERTS']
+    : softkeys[main?d.keys:'home']
   box(0, 720, 1024, 48)
   line(0, 721, 1024, 721, 2, grey)
   keys.forEach((key, i) => {
     const x = i * 1024 / keys.length
     if (i) line(x, 721, x, 768, 2, grey)
-    label(key, x + 43, 745, 18)
+    const enabled=main && d.xpdr && (key==='XPDR' || key==='Code' || key==='Back' || key==='Ident' && d.mode!=='STBY' ||
+      d.keys==='mode' && ['STBY','ON','ALT'].includes(key) || d.keys==='code' && (i<8 || key==='BKSP'))
+    const title=!i && page==='backup' && (!main || d.keys==='home')?'ENGINE':key
+    label(title, x + 43, 745, enabled?22:18, enabled?white:grey)
+    if (enabled && key===d.mode) line(x+22,762,x+64,762,4,green)
   })
 }
 
@@ -344,10 +349,15 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   box(left, 669, 179, 43)
   box(775, 669, 249, 43)
   label('OAT   — °C', left+90, 692, 24)
-  label(d.xpdr ? 'XPDR   1200   STBY' : 'XPDR    —', 900, 692, 23)
+  label(d.xpdr ? 'XPDR   '+d.code+'   '+d.mode : 'XPDR    —', 900, 692, 24)
+  if (d.xpdr && (d.ident || d.keys==='code')) {
+    box(775,628,249,41)
+    if (d.ident) label('IDENT',823,649,21,cyan)
+    if (d.keys==='code') label('Code '+d.draft.padEnd(4,'_'),947,649,23,cyan)
+  }
 }
 
-function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls']) {
+function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main:boolean) {
   const display = useMemo(() => {
     const canvas = document.createElement('canvas')
     canvas.width = 1024
@@ -371,9 +381,9 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls']) {
   // 各区域只依赖实际绘出的量，转速更新不重画地图，背光只改材质。
   const e = page === 'map' || page === 'backup' ? d.eis : null
   useLayoutEffect(() => {
-    frame(display.g, page, d)
+    frame(display.g, page, d, main)
     display.map.needsUpdate = true
-  }, [display, page, d.nav, d.nav2, d.navActive, d.nav2Active, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
+  }, [display, page, main, d.keys, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
   useLayoutEffect(() => {
     if (page !== 'map') return
     drawMap(display.g, strip, d.range)
@@ -383,7 +393,7 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls']) {
     if (page !== 'primary' && page !== 'backup') return
     flight(display.g, page === 'backup' ? strip : 0, d, c)
     display.map.needsUpdate = true
-  }, [display, page, d.heading, d.course, d.altitude, d.baro, d.xpdr, d.alert])
+  }, [display, page, d.heading, d.course, d.altitude, d.baro, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
   useLayoutEffect(() => {
     if (!e) return
     engine(display.g, e)
@@ -397,7 +407,7 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls']) {
 type Inputs = { screen: Mesh; mfd: Mesh; p: Panel; night: boolean }
 export function Instruments({ screen, mfd, p, night }: Inputs) {
   const d = instrumentData(p, night)
-  useScreen(screen, d.pfd, d, p.controls)
-  useScreen(mfd, d.mfd, d, p.controls)
+  useScreen(screen, d.pfd, d, p.controls, true)
+  useScreen(mfd, d.mfd, d, p.controls, false)
   return null
 }

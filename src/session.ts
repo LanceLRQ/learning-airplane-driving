@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ActorRefFrom } from 'xstate'
 import { constrain, panel, type Command, type Panel, type Start } from './panel'
 
-type Input = Extract<Command,{type:'SET'|'RELEASE'|'COM'|'NAV'}>
+type Input = Extract<Command,{type:'SET'|'RELEASE'|'COM'|'NAV'|'XPDR'}>
 type Observer = (at:number, before:Panel, after:Panel, input?:Input)=>void
 
 // 只记录玩家输入和它在模拟时钟上的位置。回放复用同一状态机，不记录屏幕或摄像机。
@@ -43,10 +43,11 @@ export function recorder(actor: ActorRefFrom<typeof panel>) {
     if (input.type === 'SET') {
       if (!['COM','COMVolume','NAV','NAVVolume'].includes(input.id) && constrain(input.id,input.value) === c[input.id]) return
     } else if (input.type === 'RELEASE') {
+      if (input.id && !c[input.id]) return
       if (!c.PttL && !c.PttR && c.Key !== 4 && c.Standby !== -1 && !c.Roll && !c.Pitch && !c.Rudder && !c.BrakeL && !c.BrakeR) return
-    } else if (input.type!=='COM' && input.type!=='NAV') return
+    } else if (input.type!=='COM' && input.type!=='NAV' && input.type!=='XPDR') return
     actor.send(input)
-    if (before.controls===state().controls && before.com===state().com && before.nav===state().nav) return
+    if (before.controls===state().controls && before.com===state().com && before.nav===state().nav && before.xpdr===state().xpdr) return
     idle=false
     tape.push({at:clock,input})
     end = clock

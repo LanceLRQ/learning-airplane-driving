@@ -79,6 +79,7 @@ export function radioFeedback(input:RadioInput,p:Panel) {
 export function radioCell(point:Vector3,screen:'display'|'mfd') {
   const x=512+(point.x*1000-(screen==='mfd'?346:0))*1024/211
   const y=384-(point.y*1000+100)*768/158
+  if (screen==='display' && Math.abs(x-900)<124 && Math.abs(y-692)<22) return 11
   const row=Math.abs(y-20)<15?1:Math.abs(y-52)<15?3:0
   if (!row) return 0
   const index=row===1?5:8

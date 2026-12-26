@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { assess,capture,emptyChecks,invalidate,observe,
   type Answers,type Checks,type Screen,type Topic,type Verdict } from './assessment'
 import { assessGround, examPanel, examTransition, takeReading, type ExamRound } from './groundExam'
-import { updateGroundLog, type Paper, type GroundLog } from './groundProgress'
+import { assessRadio, radioPanel, radioTransition, readRadio, targets, type RadioRound, type RadioPaper } from './radioExam'
+import { updateGroundLog, updateRadioLog, type RadioLog, type Paper, type GroundLog } from './groundProgress'
 import { items } from './catalog'
 import { goalFor,matches,type Lesson } from './lessons'
 import { addAttempt,clearProgress,emptyProgress,finishLesson,readProgress,writeProgress,type Progress } from './progress'
@@ -24,17 +25,19 @@ export type Run = {
   exercise?:{p?:Panel;checks:Checks}
 }
 type Mode = Run['lesson']|'free'|'inspect'
-type Action = Mode|'ground'|'retry'|'submit'|'clear'
+type Action = Mode|'ground'|'radio'|'retry'|'submit'|'clear'
 type Storage = ReturnType<typeof readProgress>
 export type ProgressState = {
   storage:Storage;setStorage:(next:Storage)=>void
+  radioLog:RadioLog;setRadioLog:(next:RadioLog)=>void
   log:GroundLog;setLog:(next:GroundLog)=>void
 }
 
 export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start:Start,p?:Panel,inspect?:boolean)=>void,
-  {storage,setStorage,log,setLog}:ProgressState) {
+  {storage,setStorage,log,setLog,radioLog,setRadioLog}:ProgressState) {
   const {p,session} = aircraft
   const {data,warning} = storage
+  const [radio,setRadio]=useState<RadioRound>()
   const [round,setRound]=useState<ExamRound>()
   const [run,setRun] = useState<Run>()
   const [decision,setDecision] = useState<{action:Action;onCancel?:()=>void}>()
@@ -52,7 +55,34 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     setStorage({data:next,warning:source.warning || writeProgress(next,source.data)})
   }
 
+  function startRadio(paper:RadioPaper,drill?:RadioRound['drill']) {
+    setDecision(undefined)
+    setRun(undefined)
+    setRound(undefined)
+    setQuestion(undefined)
+    setFrame(undefined)
+    reset('powered',radioPanel(paper,drill))
+    setRadio({paper,drill})
+    session.listen((at,a,b,input)=>setRadio(r=>r && radioTransition(r,a,b,at,input)))
+  }
+  function finishRadio() {
+    if (!radio || radio.result || radio.drill || session.frozen() || aircraft.paused) return
+    session.freeze()
+    const result=assessRadio(radio,p,session.elapsed())
+    setRadio({...radio,result})
+    setRadioLog(updateRadioLog(radioLog,{paper:radio.paper,date:Date.now(),duration:result.duration,
+      passed:!result.issues.length,mistakes:result.issues.map(f=>targets[f.target])}))
+  }
+  function takeRadio(screen:Screen,row:number) {
+    const at=session.elapsed()
+    setRadio(r=>r && readRadio(r,p,screen,row,at))
+  }
+  function clearRadio() {
+    if (window.confirm('清除本机无线电考核记录？其他成绩、课程和偏好会保留。')) setRadioLog(updateRadioLog(radioLog))
+  }
+
   function startGround(paper:Paper,drill?:ExamRound['drill']) {
+    setRadio(undefined)
     setDecision(undefined)
     setRun(undefined)
     setQuestion(undefined)
@@ -84,6 +114,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   }
 
   function start(action:Mode,exercise?:Run['exercise']) {
+    setRadio(undefined)
     setRound(undefined)
     setFrame(undefined)
     setQuestion(undefined)
@@ -140,8 +171,8 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   }
 
   function request(action:Action,onCancel?:()=>void) {
-    const active=run ?? round
-    if (action==='ground' || action==='clear' || action==='submit' || action==='retry' ||
+    const active=run ?? round ?? radio
+    if (action==='radio' || action==='ground' || action==='clear' || action==='submit' || action==='retry' ||
         action==='exam' && !run?.result || !active?.result && (active || aircraft.recorded)) {
       session.release()
       setDecision({action,onCancel})
@@ -149,14 +180,15 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   }
   function confirm() {
     setDecision(undefined)
-    if (pending==='ground') return
-    if (pending==='submit') round ? finishGround() : finish()
+    if (pending==='radio' || pending==='ground') return
+    if (pending==='submit') radio ? finishRadio() : round ? finishGround() : finish()
     else if (pending==='clear') {
       const message = clearProgress()
       setStorage(message ? {data,warning:message} : {data:emptyProgress(),warning:''})
-      if (!message && (run || round)) start('free')
+      if (!message && (run || round || radio)) start('free')
     } else if (pending==='retry') {
-      if (round) startGround(round.paper,round.drill)
+      if (radio) startRadio(radio.paper,radio.drill)
+      else if (round) startGround(round.paper,round.drill)
       else if (run) start(run.lesson,run.exercise)
     } else if (pending) start(pending)
   }
@@ -189,7 +221,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   function discard() {
     if (run && topic) setRun({...run,answers:{...run.answers,[topic]:undefined}})
   }
-  return {round,log,startGround,readGround,chooseGround,clearGround,run,data,warning,save,exam,goal,topic,answer,read,choose,discard,setQuestion,frame,setFrame,
+  return {radio,setRadio,radioLog,startRadio,takeRadio,clearRadio,round,log,startGround,readGround,chooseGround,clearGround,run,data,warning,save,exam,goal,topic,answer,read,choose,discard,setQuestion,frame,setFrame,
     mark,find,picked,finish,pending,request,practice,confirm,cancel}
 }
 export type Study = ReturnType<typeof useTraining>

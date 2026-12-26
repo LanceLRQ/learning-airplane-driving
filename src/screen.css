@@ -325,8 +325,12 @@ fieldset:disabled { opacity: .65 }
 }
 .notice { pointer-events: none }
 .radio-lessons { flex-wrap: wrap }
-.radio-lessons button { flex: 1 0 74px; white-space: nowrap }
+.radio-lessons button { flex: 1 0 33%; white-space: nowrap }
 @media(max-width:1360px) { .radio-lessons button { flex-basis: 50% } }
+.xpdr { margin-top: 10px }
+.xpdr .segments { display: grid; grid-template-columns: repeat(4,1fr) }
+.xpdr .segments:not(:has(:nth-child(3))) { grid-template-columns: repeat(2,1fr) }
+.xpdr button[aria-pressed=true] { opacity: 1 }
 .radio-keys button[aria-pressed=true] { color: #91efb1; background: #203d34 }
 .radio-dock { display: contents }
 .broadcasts {

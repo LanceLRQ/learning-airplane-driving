@@ -1,3 +1,4 @@
+import { softkeys } from './transponder'
 import { capture, startIssues } from './assessment'
 import { format, items, momentary } from './catalog'
 import { comPair, comVolume, mhz, navPair, navVolume, navMHz, greenOil, readyPrime, readings, supplied, throttleOpen, type Command, type Control, type Panel } from './panel'
@@ -9,8 +10,13 @@ const setting = (p:Panel,id:Control) => id==='NAVVolume'?navVolume(p):id==='COMV
 
 export { timeLabel } from './timeLabel'
 
-export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,input?:Extract<Command,{type:'SET'|'RELEASE'|'COM'|'NAV'}>):Moment[] {
+export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,input?:Extract<Command,{type:'SET'|'RELEASE'|'COM'|'NAV'|'XPDR'}>):Moment[] {
   const a = before.controls, c = after.controls
+  if (input?.type==='XPDR' || before.xpdr.code!==after.xpdr.code) {
+    const {code,mode,draft}=after.xpdr
+    const action=input?.type==='XPDR'?softkeys[before.xpdr.page][input.key-1]:'代码生效'
+    return [...list,{at,title:'XPDR '+action,detail:code+' '+mode+(draft?' · 编辑 '+draft:''),lesson:5,important:false,snapshot:after}]
+  }
   if (input?.type==='NAV' || input?.type==='SET' && input.id==='NAV') {
     const title=input.type==='SET' ? '调谐待用' : {push:'选台',swap:'交换频率',inner:'调小数',outer:'调整数',id:'切换识别音'}[input.action]
     const [active,standby]=navPair(after)

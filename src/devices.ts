@@ -192,7 +192,7 @@ export const details:Device[] = [
   key('CLR','清除',119,-156,'取消输入或关闭菜单。'),
   key('ENT','确认',133,-156,'接受输入或选中当前条目。'),
   key('FMS','飞行管理旋钮',126,-180,'右下角双层旋钮用于翻页和输入，按下可切换光标。课堂未接入页面和光标。'),
-  key('SOFTKEY','屏幕软键',-9,-187,'底部十二个按键的作用取决于屏上相邻的标签。'),
+  key('SOFTKEY','屏幕软键',25.275,-187,'主屏下沿第 8 键 XPDR 打开应答机菜单，再按 Code 输入四位码。按屏底标签选模式、退格或返回。Ident 短时识别。副屏及其他功能只辨认。','应答机 XPDR Code IDENT STBY BKSP'),
   {no:'10',view:'mfd',readout:170,name:'发动机转速',mark:'RPM',note:'看指针和数字。起动机也能让读数离开零，松开钥匙后再看能否维持。'},
   {no:'10',view:'mfd',readout:281,name:'燃油流量',mark:'FFLOW · GPH',note:'表示每小时通过的燃油量。与油箱里还剩多少燃油分开看。'},
   {no:'10',view:'mfd',readout:366,name:'滑油压力',mark:'OIL PRES · PSI',aliases:'油压 机油',note:'这里是压力。下方 OIL TEMP 是温度，本练习没有模拟油温。'},
@@ -229,6 +229,7 @@ export const operation:Record<Control,'基础可操作'|'部分可用'|'仅行�
 export function capability(d:Device) {
   if (!d.view) return '选装未装'
   if (d.readout || d.no==='03') return '动态读数'
+  if (d.mark==='SOFTKEY' && d.view==='display') return '部分可用'
   if (!d.controls) return '仅辨认'
   const first=operation[d.controls[0]]
   return d.mark==='AUDIO · DISPLAY BACKUP' || d.controls.some(id=>operation[id]!==first) ? '部分可用' : first

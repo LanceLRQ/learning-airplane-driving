@@ -22,6 +22,7 @@ import { groundRead, groundStep, groundTransition, type GroundRound } from './gr
 import { Probe, type Measurement } from './Probe'
 import { useTraining, type ProgressState } from './useTraining'
 import type { Course } from './courses'
+import { RadioExam } from './RadioExamPanel'
 import { GroundExam } from './GroundExamPanel'
 import { Training } from './Training'
 import { Confirm, Records } from './StudyDialogs'
@@ -80,15 +81,15 @@ function Locator({ seat }: { seat: ReturnType<typeof useSeat> }) {
   </button>
 }
 
-type Props = ProgressState & {mode:Course|'free'|'ground';leave:RefObject<string>;locate?:string}
+type Props = ProgressState & {mode:Course|'free'|'ground'|'radio';leave:RefObject<string>;locate?:string}
 
 export default function Cockpit(props:Props) {
   const aircraft = useAircraft()
   const { p,send,pause,paused,playing } = aircraft
   const study = useTraining(aircraft,reset,props)
-  const {run,round,goal,data,frame,request} = study
-  const exam = study.exam || !!round && !round.result
-  const active = run || round
+  const {run,round,radio,goal,data,frame,request} = study
+  const exam = study.exam || !!radio && !radio.result || !!round && !round.result
+  const active = run || round || radio
   const night = data.night
   const review = !!active?.result
   const state = frame?.snapshot ?? p
@@ -100,7 +101,7 @@ export default function Cockpit(props:Props) {
   const [guidance,setGuidance] = useState<Guidance>('按需求助')
   const center = useRef<(()=>void) | null>(null)
   const find = goal?.kind==='find'
-  const assess = !!study.topic || !!round && !review && (!round.drill || round.drill==='reading')
+  const assess = !!study.topic || !!radio && !review || !!round && !review && (!round.drill || round.drill==='reading')
   const home = ()=>{
     seat.reset()
     if (goal?.kind==='home') study.mark()
@@ -113,6 +114,7 @@ export default function Cockpit(props:Props) {
   const opening = useRef(props.mode)
   const leave = props.leave
   const notice = review ? '离开后将无法再查看本轮复盘，已保存的成绩和进度会保留。确定离开座舱？'
+    : radio?.drill ? '离开将结束本轮补练，无线电考核成绩会保留。确定离开座舱？'
     : round?.drill ? '离开将结束本轮补练，地面考核成绩会保留。确定离开座舱？'
     : exam ? '本轮考核尚未提交，离开后将放弃本轮，不记成绩。确定离开座舱？'
     : run ? '本课尚未保存的操作将丢失，已保存的进度会保留。确定离开座舱？'
@@ -160,6 +162,12 @@ export default function Cockpit(props:Props) {
 
   const operate = useCallback((event:Command) => {
     send(event)
+    if (event.type==='XPDR') {
+      setDevice(undefined)
+      setHover(undefined)
+      setActed(undefined)
+      setGroup(8)
+    }
     if (event.type === 'SET' || event.type==='COM' || event.type==='NAV') {
       const id=event.type==='SET'?event.id:event.type
       setActed(event.type==='SET'?id:event)
@@ -203,7 +211,7 @@ export default function Cockpit(props:Props) {
       setGround({scene:start,picks:[],navFind:start==='nav'?0:undefined})
       aircraft.session.listen((_,before,after,input)=>{
         if (input) setMarker(undefined)
-        setGround(round=>round && groundTransition(round,before,after))
+        setGround(round=>round && groundTransition(round,before,after,input))
       })
     }
     setMarker(undefined)
@@ -212,10 +220,11 @@ export default function Cockpit(props:Props) {
     setInspecting(readOnly)
     setYoke(true)
     setDevice(undefined)
-    setGroup(isRadioScene(start)?8:start==='lights'?3:start==='configuration' || isEngineScene(start)?1:0)
+    const radioStart=isRadioScene(start) || start==='powered' && !!checkpoint
+    setGroup(radioStart?8:start==='lights'?3:start==='configuration' || isEngineScene(start)?1:0)
     setActed(undefined)
     setHover(undefined)
-    seat.focus(start==='monitor' || start==='transmit'?'center':isRadioScene(start)?'display':start==='configuration'?'engine':start==='lights'?'power':start==='mfd-boot'?'mfd':start==='standby'?'display':'home')
+    seat.focus(start==='monitor' || start==='transmit'?'center':radioStart?'display':start==='configuration'?'engine':start==='lights'?'power':start==='mfd-boot'?'mfd':start==='standby'?'display':'home')
   }
   function locate(move:boolean,demo=false) {
     if (!goal?.target) return
@@ -302,6 +311,10 @@ export default function Cockpit(props:Props) {
           if (round) return setSidebar(true)
           request('ground')
         }}>地面考核</button>
+        <button aria-pressed={!!radio} disabled={!ready || measuring} onClick={()=>{
+          if (radio) return setSidebar(true)
+          request('radio')
+        }}>无线电考核</button>
         <button disabled={exam || measuring || props.mode!=='free' && scene==='loading'} onClick={()=>setRecords(true)}><BookOpen/>学习记录</button>
       </nav>
       <div className="tools">
@@ -318,7 +331,7 @@ export default function Cockpit(props:Props) {
         <button className="tool" title="沉浸视图" aria-label="沉浸视图" onClick={()=>{setInspecting(false);setImmersive(true)}}><Expand/></button>
       </div>
     </header>
-    <main inert={paused} className={study.pending==='exam' || study.pending==='ground'?'awaiting-exam':undefined}>
+    <main inert={paused} className={study.pending==='exam' || study.pending==='radio' || study.pending==='ground'?'awaiting-exam':undefined}>
       <div className="viewport">
         <section aria-label="左座视区" {...seat.bind} onKeyDown={e=>{
           if (e.key==='Enter' && e.target===e.currentTarget && (assess || find || inspecting || ground)) center.current?.()
@@ -339,7 +352,7 @@ export default function Cockpit(props:Props) {
                 <Lighting night={night} p={state}/>
                 <Seat pose={seat.pose}/>
                 <Cabin p={state} night={night} input={input} ready={loaded} yoke={yoke} look={seat.look}
-                  device={device} guiding={!!goal || !!showHint} center={center} read={assess ? round ? study.readGround : study.read : ground ? (screen,row)=>{
+                  device={device} guiding={!!goal || !!showHint} center={center} read={assess ? radio ? study.takeRadio : round ? study.readGround : study.read : ground ? (screen,row)=>{
                     setMarker(undefined)
                     setDevice(undefined)
                     setSidebar(true)
@@ -414,15 +427,17 @@ export default function Cockpit(props:Props) {
       {sidebar && round && <GroundExam study={study} round={round} aircraft={aircraft} ready={ready} locate={locatePractice}
         group={group} onGroup={setGroup} close={()=>setSidebar(false)}/>}
       <div className="radio-dock">
+        {sidebar && radio && <RadioExam study={study} round={radio} aircraft={aircraft} ready={ready}
+          group={group} onGroup={setGroup} close={()=>setSidebar(false)}/>}
         {sidebar && !active && <Controls aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>seat.focus(view)}
           reset={reset} select={select} device={selected && device} inspecting={inspecting}
           ground={ground} hint={hint} locate={locatePractice}
           onClose={()=>{setDevice(undefined);setInspecting(false);setSidebar(false)}} ready={ready}
           measuring={measuring} measure={()=>{setReport(null);setMeasuring(!measuring)}} report={report}/>}
         <div className="broadcasts">
-          <Broadcast session={aircraft.start+playing} volume={paused || review?0:audio.volume}
+          <Broadcast session={(radio?.paper ?? aircraft.start)+playing} volume={paused || review?0:audio.volume}
             source={audio.source} enabled={sound.enabled}/>
-          {[nav1,nav2].map((nav,i)=><Broadcast key={i} session={aircraft.start+playing}
+          {[nav1,nav2].map((nav,i)=><Broadcast key={i} session={(radio?.paper ?? aircraft.start)+playing}
             volume={paused || review?0:nav.volume} station={nav.station} source={i+1} enabled={sound.enabled}/>)}
         </div>
       </div>
@@ -447,6 +462,7 @@ export default function Cockpit(props:Props) {
         <dt>旋钮与推拉杆</dt><dd>上下拖动，选油器左右拖动</dd>
         <dt>COM 通信</dt><dd>点小旋钮选台，上下拖外圈调整数、内圈调小数，短按 ↔ 换频</dd>
         <dt>NAV 导航</dt><dd>左待用，右现用。选音频板 NAV 1 或 NAV 2，再按左上角 VOL 监听识别音</dd>
+        <dt>XPDR 应答机</dt><dd>按主屏下沿第 8 键，再按 Code。数字 0 至 7 与 BKSP 随页面出现</dd>
         <dt>监听与发话</dt><dd>MIC 选发话台，COM 加听。按住驾驶盘 PTT 或聚焦右栏 PTT 按住空格，松开结束。</dd>
         <dt>驾驶盘与脚蹬</dt><dd>拖动驾驶盘，按住脚蹬或脚刹</dd>
         <dt>操作分区</dt><dd>点击右栏分区名切换，点定位查看</dd>

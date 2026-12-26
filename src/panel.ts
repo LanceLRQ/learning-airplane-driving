@@ -1,5 +1,6 @@
 import { assign, setup } from 'xstate'
-import { advance, initialPanel, operateRadio, setControl, type Command, type Panel, type Start } from './panelState'
+import { pressKey } from './transponder'
+import { readings, advance, initialPanel, operateRadio, setControl, type Command, type Panel, type Start } from './panelState'
 export * from './panelState'
 
 export const panel = setup({
@@ -7,13 +8,15 @@ export const panel = setup({
 }).createMachine({
   context: ({ input }) => initialPanel(input),
   on: {
+    XPDR: { actions: assign(({context,event}) => readings(context).xpdr ? {xpdr:pressKey(context.xpdr,event.key)} : {}) },
     COM: { actions: assign(({context,event}) => operateRadio(context,event)) },
     NAV: { actions: assign(({context,event}) => operateRadio(context,event)) },
     SET: { actions: assign(({context, event}) => setControl(context, event)) },
     RESET: { actions: assign(({event}) => initialPanel(event.input)) },
     RESTORE: { actions: assign(({event}) => ({...event.state,controls:{...event.state.controls,PttL:0,PttR:0}})) },
     TICK: { actions: assign(({context,event}) => advance(context,event.ticks)) },
-    RELEASE: { actions: assign(({context}) => {
+    RELEASE: { actions: assign(({context,event}) => {
+      if (event.id) return {controls:{...context.controls,[event.id]:0}}
       const c = { ...context.controls, PttL:0, PttR:0, Roll: 0, Pitch: 0, Rudder: 0, BrakeL: 0, BrakeR: 0 }
       if (c.Key === 4) c.Key = 3
       if (c.Standby === -1) c.Standby = 0

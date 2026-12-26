@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { readGroundLog, updateGroundLog } from './groundProgress'
+import { readGroundLog, updateGroundLog, readRadioLog, updateRadioLog } from './groundProgress'
 import { emptyProgress, readProgress, writeProgress } from './progress'
 
 const stored=new Map<string,string>()
@@ -64,4 +64,27 @@ test('损坏时临时交卷后仍可主动清除，但不能删除另一页刚�
   expect(stored.get(key)).toBe('new')
   expect(updateGroundLog(save()).warning).toBe('')
   expect(stored.has(key)).toBe(false)
+})
+
+test('无线电历史与地面考核分开保存、校验和清除，拒存仍能继续交卷',()=>{
+  const radioKey='learning-airplane-driving:c172-radio:v1'
+  const answer={...mark,paper:'xpdrB' as const,mistakes:['主屏读回']}
+  const ground=save()
+  const exam=updateRadioLog(readRadioLog(),answer)
+  expect(readRadioLog()).toEqual(exam)
+  expect(exam.data.attempts).toEqual([answer])
+  updateRadioLog(exam)
+  expect(readRadioLog().data.total).toBe(0)
+  expect(readGroundLog()).toEqual(ground)
+  const raw=JSON.stringify(ground.data)
+  stored.set(radioKey,raw)
+  const temp=updateRadioLog(readRadioLog(),answer)
+  expect(temp.warning).toContain('无线电考核记录损坏')
+  expect(stored.get(radioKey)).toBe(raw)
+  updateRadioLog(temp)
+  vi.spyOn(localStorage,'setItem').mockImplementation(()=>{throw Error()})
+  const rejected=updateRadioLog(readRadioLog(),answer)
+  expect(rejected.warning).toContain('无线电成绩仅本次有效')
+  expect(updateRadioLog(rejected,answer).data.total).toBe(2)
+  expect(readGroundLog()).toEqual(ground)
 })

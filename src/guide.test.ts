@@ -4,7 +4,7 @@ import { MeshStandardMaterial, Object3D, PerspectiveCamera, Raycaster, Vector2, 
 import { createActor } from 'xstate'
 import { test,expect } from 'vitest'
 import { items } from './catalog'
-import { controlValue, describeHit, devices, findDevices, location, details, explain, resolveDevice } from './guide'
+import { radioCell, controlValue, describeHit, devices, findDevices, location, details, explain, resolveDevice } from './guide'
 import { breakers, capability, operation } from './devices'
 import { initial, initialPanel, panel } from './panel'
 import { controls, identify, parts,positionParts } from './parts'
@@ -47,7 +47,7 @@ test('图号、输入、仪表和选装件按课堂能力区分，COM 换频支�
   })) expect(capability(findDevices(term)[0]),term).toBe(level)
   expect(devices.filter(d=>capability(d)==='仅辨认')).toHaveLength(11)
   expect(details.filter(d=>capability(d)==='动态读数')).toHaveLength(5)
-  expect(details.filter(d=>d.no==='05' && capability(d)==='仅辨认')).toHaveLength(20)
+  expect(details.filter(d=>d.no==='05' && capability(d)==='仅辨认')).toHaveLength(19)
 })
 
 test('无电和自检中不标记油压，单屏转双屏时定位随仪表移动',()=>{
@@ -238,4 +238,11 @@ test('断路器三排仅 21 处标字，空盖、未知缩写与未装选配不�
   expect(hit(-166+10*19.4,-355.6)?.note).toContain('未能唯一确认')
   expect(hit(-166+11*19.4,-355.6)?.note).toContain('未安装')
   expect(hit(-166+2*19.4,-330)).toBe(devices[30])
+})
+
+test('XPDR 能从图鉴找到主屏第八键，读数只认左屏右下角',()=>{
+  expect(findDevices('XPDR')[0]).toMatchObject({name:'屏幕软键',view:'display',point:[25.275,-187,-610]})
+  expect(capability(findDevices('XPDR')[0])).toBe('部分可用')
+  expect(radioCell(new Vector3(.08,-.163,-.619),'display')).toBe(11)
+  expect(radioCell(new Vector3(.426,-.163,-.619),'mfd')).toBe(0)
 })

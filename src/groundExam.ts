@@ -130,9 +130,11 @@ export function takeReading(round:ExamRound,p:Panel,screen:Screen,row:number,at:
 export function assessGround(round:ExamRound,p:Panel,duration:number) {
   const {paper,answer,drill,inputs}=round
   const task=tasks[paper], c=p.controls, r=readings(p)
-  const issues:Finding[]=[]
-  const fail=(target:Target,kind:ErrorKind,detail:string,at=duration)=>{
-    if (!drill || drill===target) issues.push({target,kind,detail,at})
+  const issues:Finding[]=[], onSubmit:Finding[]=[]
+  const fail=(target:Target,kind:ErrorKind,detail:string,at?:number)=>{
+    if (drill && drill!==target) return
+    if (at===undefined) onSubmit.push({target,kind,detail,at:duration})
+    else issues.push({target,kind,detail,at})
   }
   const initial=examPanel(paper,drill)
   const ids=Object.keys(task.settings) as Control[]
@@ -193,5 +195,8 @@ export function assessGround(round:ExamRound,p:Panel,duration:number) {
     fail('reading','证据不足','当前读数无法证明目标机况，请恢复目标条件后重新取证。')
   else if (choice!==task.options[task.answer])
     fail('reading','读错','所选结论与读数不符。',round.chosenAt)
-  return {duration,issues:issues.sort((a,b)=>a.at-b.at).filter((f,i,list)=>list.findIndex(other=>other.target===f.target)===i)}
+  // 即使同一时刻交卷，已有时间记录的操作也排在交卷检查前。检查结果保留题目顺序。
+  issues.sort((a,b)=>a.at-b.at)
+  issues.push(...onSubmit)
+  return {duration,issues:issues.filter((f,i,list)=>list.findIndex(other=>other.target===f.target)===i)}
 }

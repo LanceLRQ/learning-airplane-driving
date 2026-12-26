@@ -87,10 +87,10 @@ export function directStep(scene:DirectScene,round:GroundRound,p:Panel):GroundSt
   return action('FMS','选中 '+id+' 标识','向'+(m.airport<index?'上':'下')+'拖内圈，每格约 9 像素。核对机场行高亮。')
 }
 
-export function directRead(round:GroundRound,p:Panel,step:GroundStep,screen:Screen,row:number,at:number):GroundRound {
-  if (!step.row) return round
+export function directRead(round:GroundRound,p:Panel,expected:number|undefined,screen:Screen,row:number,at:number):GroundRound {
+  if (!expected) return round
   const pick=captureNavigation(p,screen,row,at)
-  if (!pick || step.row!==row) return {...round,message:'请核对屏幕位置。'}
+  if (!pick || expected!==row) return {...round,message:'请核对屏幕位置。'}
   return {...round,picks:[...round.picks,pick],message:undefined}
 }
 

@@ -1,3 +1,4 @@
+import { closestLeg, guidance, planOrder } from './flightPlan'
 import { readings, type Panel } from './panelState'
 import { airports, type FmsInput } from './pfdNearest'
 import { fieldLabels, matchLabel, turnWaypoint, waypointEntry, waypoints, type Waypoint, type WaypointEntry } from './waypoint'
@@ -11,10 +12,19 @@ export const directLabel=(target:Waypoint|null)=>target?'D→ '+target.id+' · '
 export const directBearing=({x,y}:Waypoint)=>Math.round(Math.atan2(x,-y)*180/Math.PI+360)%360
 export const cancelLabel='Cancel Direct-To NAV'
 
-export function directStatus(draft:Draft) {
+export function planStatus(p:Panel,screen:FmsInput['screen']) {
+  const w=p.plan[screen]!
+  const order=planOrder(p.plan)||'空计划'
+  const row=p.plan.points[w.row]?.id??'追加'
+  const status=w.modified?'另一屏已修改 · ENT':w.remove?'Remove '+row+'?':w.entry?directStatus({...w.entry,phase:'preview'},true):
+    w.cursor?'插入位置 · '+row:'CRSR OFF'
+  return 'FPL · '+order+' · '+status+' · GPS '+guidance(p).label
+}
+
+export function directStatus(draft:Draft,plan=false) {
   const {phase,field,target,text,slot,menu,cursor}=draft
   if (phase==='cancel') return cancelLabel
-  if (menu!==null) return 'WPT · '+directLabel(waypoints[menu])+(cursor?'':' · CRSR OFF')
+  if (menu!==null) return 'WPT · '+(plan?waypoints[menu].id:directLabel(waypoints[menu]))+(cursor?'':' · CRSR OFF')
   const name=target?[target.id,target.facility,target.city,target.nm+' NM',target.nm==='0.0'?'Present Position':'BRG '+directBearing(target)+'°'].filter(Boolean).join(' · '):''
   const edit=phase==='preview' && text?text.padEnd(slot+1,'_').replaceAll(' ','_')+' 第 '+(slot+1)+' 位':''
   return [phase==='preview'?fieldLabels[field]:'D→',edit,matchLabel(draft),name,phase==='activate'?'Activate?':'',cursor?'':'CRSR OFF'].filter(Boolean).join(' · ')
@@ -35,7 +45,7 @@ export function operateDirect(p:Panel,{screen,action,steps}:FmsInput):Partial<Pa
   if (!draft) {
     if (!canOpenDirect(p,screen)) return {}
     const {list}=nearest
-    let target=direct.active
+    let target=guidance(p).target
     if (left && list) target=list.cursor && list.cell%2===0?airports(nearest)[list.cell/2]:null
     if (!left && m.page==='airports') target=m.cursor==='apt'?airports(nearest)[m.airport]:null
     const fromList=target && (left?list:m.page==='airports')
@@ -59,7 +69,7 @@ export function operateDirect(p:Panel,{screen,action,steps}:FmsInput):Partial<Pa
   }
   const other=left?'mfd':'display'
   const committed={...direct,[screen]:null,[other]:direct[other]?.phase==='cancel'?null:direct[other]}
-  if (draft.phase==='cancel') return {direct:{...committed,active:null}}
+  if (draft.phase==='cancel') return {direct:{...committed,active:null},plan:{...p.plan,leg:closestLeg(p.plan.points)}}
   if (!draft.target || draft.target.nm==='0.0') return {}
   if (draft.phase==='preview') return show({...draft,phase:'activate'})
   return {

@@ -1,4 +1,5 @@
-import { directLabel, directStatus } from './directTo'
+import { guidance } from './flightPlan'
+import { planStatus, directStatus } from './directTo'
 import type { Input } from './session'
 import { engineKeys } from './eis'
 import { cdiData } from './cdi'
@@ -39,7 +40,12 @@ export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,in
     if (before.direct!==after.direct) {
       const draft=after.direct[input.screen]
       const title=(input.screen==='mfd'?'MFD':'PFD')+' · D→ '+(input.action==='direct'?'':input.action.toUpperCase())
-      const detail=(draft?directStatus(draft)+' · 当前引导 ':'')+directLabel(after.direct.active)
+      const detail=(draft?directStatus(draft)+' · 当前引导 ':'')+guidance(after).status
+      return [...list,{at,title,detail,lesson:5,important:false,snapshot:after}]
+    }
+    if (before.plan!==after.plan) {
+      const title=(input.screen==='mfd'?'MFD':'PFD')+' · FPL '+(input.action==='fpl'?'':input.action.toUpperCase())
+      const detail=after.plan[input.screen]?planStatus(after,input.screen):'关闭计划 · '+guidance(after).status
       return [...list,{at,title,detail,lesson:5,important:false,snapshot:after}]
     }
     if (input.screen==='mfd') {

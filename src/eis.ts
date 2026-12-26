@@ -29,7 +29,7 @@ export function eisSample(p:Panel,steady:boolean) {
 export const engineKeys=['Engine','','System','','','','','','','','Back',''] as const
 const backupKeys=['Engine',...softkeys.home.slice(1)]
 export function screenKeys(p:Panel,screen:Screen,r=readings(p)):readonly string[] {
-  if (p.direct[screen]) return []
+  if (p.plan[screen] || p.direct[screen]) return []
   if (p.eis[screen]!=='home') return engineKeys
   if (screen==='mfd' && !r.backup) return mfdKeys[p.mfdPage.page]
   const menu=screen==='display'?p.altimeter.menu ?? p.xpdr.page:'home'
@@ -38,7 +38,7 @@ export function screenKeys(p:Panel,screen:Screen,r=readings(p)):readonly string[
 
 export function eisAvailable(p:Panel,screen:Screen,r=readings(p)) {
   const m=p.mfdPage
-  return !p.direct[screen] && r.eis[screen] && (screen==='display'
+  return !p.plan[screen] && !p.direct[screen] && r.eis[screen] && (screen==='display'
     ? !p.altimeter.menu && p.xpdr.page==='home' && !p.nearest.list
     : r.backup || m.page!=='startup' && m.menu===null && m.load===null)
 }

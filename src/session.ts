@@ -47,7 +47,7 @@ export function recorder(actor: ActorRefFrom<typeof panel>) {
       if (!c.PttL && !c.PttR && c.Key !== 4 && c.Standby !== -1 && !c.Roll && !c.Pitch && !c.Rudder && !c.BrakeL && !c.BrakeR) return
     } else if (input.type==='RESET' || input.type==='RESTORE' || input.type==='TICK') return
     actor.send(input)
-    if (before.direct===state().direct && before.eis===state().eis && before.navSource===state().navSource && before.altimeter===state().altimeter && before.controls===state().controls && before.com===state().com && before.nav===state().nav && before.xpdr===state().xpdr && before.nearest===state().nearest && before.mfdPage===state().mfdPage) return
+    if (before.plan===state().plan && before.direct===state().direct && before.eis===state().eis && before.navSource===state().navSource && before.altimeter===state().altimeter && before.controls===state().controls && before.com===state().com && before.nav===state().nav && before.xpdr===state().xpdr && before.nearest===state().nearest && before.mfdPage===state().mfdPage) return
     idle=false
     tape.push({at:clock,input})
     end = clock

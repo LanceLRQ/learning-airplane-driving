@@ -1,3 +1,4 @@
+import { firstPlanRow, guidance, planY } from './flightPlan'
 import { fields, fieldLabels, matchLabel, waypoints } from './waypoint'
 import { useLayoutEffect, useMemo } from 'react'
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Mesh } from 'three'
@@ -23,7 +24,7 @@ export function instrumentData(p: Panel, night = false) {
   const mfd: Page = r.mfd !== 'on' ? r.mfd : backup ? 'backup' : p.mfdPage.page==='startup'?'startup':'map'
   const { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps } = r
   return {
-    pfd, mfd, direct:p.direct, mfdPage:p.mfdPage, nearest:p.nearest, brightness:r.avionics, secondary:power.nav2 && power.com2 && r.mfd === 'on',
+    pfd, mfd, plan:p.plan, gps:guidance(p), direct:p.direct, mfdPage:p.mfdPage, nearest:p.nearest, brightness:r.avionics, secondary:power.nav2 && power.com2 && r.mfd === 'on',
     xpdr:r.xpdr, mode:p.xpdr.mode, code:p.xpdr.code, keys:p.altimeter.menu ?? p.xpdr.page, draft:p.xpdr.draft, ident:p.xpdr.ident>0,
     alert:r.pfd!=='on' ? null : lowVoltage(mainVolts) ? 'LOW VOLTS' :
       standbyAmps!==null && standbyAmps<0 ? 'STBY BATT' : null,
@@ -141,14 +142,14 @@ function frame(g: CanvasRenderingContext2D, page: Page, d: Data, main:boolean) {
     }
   }
   for (const x of [355,700]) line(x,5,x,66,2,grey)
-  const {active}=d.direct
-  if (main || active || d.direct.mfd) {
+  const {target:active,from}=d.gps
+  if (main || active || d.direct.mfd || d.plan.mfd) {
     label('SIM',389,18,17,yellow)
-    label(active?'D→ '+active.id:'NO LEG',440,48,28,magenta)
+    label(d.gps.label,436,48,from?19:28,magenta)
     label('DIS',553,19,18,grey)
     label(active?active.nm+' NM':'– –',553,48,22,magenta)
     label('BRG',650,19,18,grey)
-    label(active?bearing(directBearing(active)):'– – –°',650,48,23,magenta)
+    label(active && active.nm!=='0.0'?bearing(directBearing(active)):'– – –°',650,48,23,magenta)
   } else {
     label('SIM',384,37,19,yellow)
     label('GS',440,19,18,grey)
@@ -385,9 +386,9 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   shape(cyan, [-19, -132, 19, -132, 19, -115, 0, -124, -19, -115])
   g.restore()
   const {source,deviation,direction,feedback}=d.cdi
-  if (!d.navSource && d.direct.active) {
+  if (!d.navSource && d.gps.course!==null) {
     g.save()
-    g.rotate((directBearing(d.direct.active)-d.actualHeading)*degree)
+    g.rotate((d.gps.course-d.actualHeading)*degree)
     shape(magenta,[0,-78,15,-53,-15,-53])
     line(0,-53,0,77,6,magenta)
     g.restore()
@@ -423,7 +424,7 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   box(center+160, 523, 173, 38)
   label('HDG  ' + d.heading, center-244, 544, 26, cyan)
   const color=d.navSource?green:magenta
-  label('CRS  ' + (d.navSource?d.course:d.direct.active?bearing(directBearing(d.direct.active)):'---°'),center+246,544,26,color)
+  label('CRS  ' + (d.navSource?d.course:d.gps.course!==null?bearing(d.gps.course):'---°'),center+246,544,26,color)
   const x=cdiX(!!left)
   box(x-61,565,122,68)
   label(source,x,cdiWindows[0].y,26,color)
@@ -477,8 +478,50 @@ function nearestWindow(g:CanvasRenderingContext2D,nearest:Panel['nearest']) {
   })
 }
 
-function directWindow(g:CanvasRenderingContext2D,d:Data,screen:'display'|'mfd') {
-  const draft=d.direct[screen]
+function navigationWindow(g:CanvasRenderingContext2D,d:Data,screen:'display'|'mfd') {
+  const w=d.plan[screen]
+  if (w) {
+    const {box,label,line,shape}=brushes(g)
+    const {points}=d.plan
+    const first=firstPlanRow(w),right=screen==='mfd'
+    if (right) {
+      box(638,72,386,648,'#101921')
+      label('FPL – Active Flight Plan',415,89,24,cyan)
+    }
+    box(638,122,383,496,grey)
+    box(641,125,377,490)
+    box(644,128,371,44,'#213449')
+    label(right?'Active Flight Plan':'Flight Plan',830,150,26,cyan)
+    label('WPT',770,193,21,grey)
+    label('LEG NM',938,193,21,grey)
+    line(654,209,1002,209,2,grey)
+    for (let i=0;i<6 && i+first<=points.length;i++) {
+      const index=i+first,point=points[index],prev=points[index-1],y=planY(i)
+      const selected=w.cursor && w.row===index,active=index===d.gps.leg
+      if (active) {
+        line(662,y-48,662,y,4,magenta)
+        line(662,y,684,y,4,magenta)
+        shape(magenta,[691,y,677,y-9,677,y+9])
+      }
+      if (selected) {
+        shape(cyan,[697,y-25,711,y-25,704,y-15])
+        box(709,y-20,122,41,cyan)
+      }
+      label(point?.id??'_____ ',770,y,28,selected?black:active?magenta:cyan)
+      const nm=prev && point?Math.hypot(point.x-prev.x,point.y-prev.y).toFixed(1):'– –'
+      label(nm,938,y,26,active?magenta:white)
+    }
+    line(654,540,1002,540,2,grey)
+    label(w.cursor?'CRSR   '+(w.row+1)+' / '+(points.length+1):'CRSR OFF',830,577,24,grey)
+    if (w.remove || w.modified) {
+      box(538,291,472,163,grey)
+      box(541,294,466,157)
+      label(w.modified?'Flight Plan Modified':'Remove '+points[w.row].id+'?',774,332,29)
+      label(w.modified?'By Other User':'ENT   OK       CLR   Cancel',774,385,25,cyan)
+      if (w.modified) label('ENT   OK',774,423,23)
+    }
+  }
+  const draft=w?.entry?{...w.entry,phase:'preview' as const}:d.direct[screen]
   if (!draft) return
   const {box,label}=brushes(g)
   const {target,phase,menu,cursor,field,slot,text}=draft
@@ -487,7 +530,7 @@ function directWindow(g:CanvasRenderingContext2D,d:Data,screen:'display'|'mfd') 
   box(470,202,536,402,grey)
   box(473,205,530,396)
   box(475,207,526,47,'#213449')
-  label(cancel?'Page Menu':menu!==null?'SELECT WAYPOINT':'DIRECT-TO',738,231,28)
+  label(cancel?'Page Menu':menu!==null?'SELECT WAYPOINT':w?'WAYPOINT INFORMATION':'DIRECT-TO',738,231,28)
   if (menu!==null) {
     const first=Math.min(Math.max(0,menu-2),waypoints.length-6)
     waypoints.slice(first,first+6).forEach((w,i)=>{
@@ -520,7 +563,7 @@ function directWindow(g:CanvasRenderingContext2D,d:Data,screen:'display'|'mfd') 
     label(match||'Select Waypoint',738,440,26,match==='NO MATCH'?yellow:grey)
   }
   if (phase!=='preview') box(504,474,468,50,cyan)
-  label(cancel?cancelLabel:!cursor?'CRSR OFF':!point?'':point.nm==='0.0'?'Present Position':'Activate?',738,500,29,phase==='preview'?grey:black)
+  label(cancel?cancelLabel:!cursor?'CRSR OFF':!point?'':w?'Insert '+point.id:point.nm==='0.0'?'Present Position':'Activate?',738,500,29,phase==='preview'?grey:black)
   label(phase==='preview' && point && matchLabel(draft)?'FMS    '+matchLabel(draft)+'      ENT   Select':'ENT    Select         CLR    Close',738,562,23,grey)
 }
 
@@ -538,7 +581,8 @@ function rightPage(g:CanvasRenderingContext2D,d:Data) {
     label('Press ENT to continue',608,614,34)
     return
   }
-  drawMap(g,strip,d.range,m,d.actualHeading,d.direct.active)
+  drawMap(g,strip,d.range,m,d.actualHeading,d.gps.target,d.plan,d.gps.leg)
+  if (d.plan.mfd) return
   const option=(title:string,x:number,y:number,width:number,active:boolean)=>{
     if (active) box(x-width/2,y-21,width,42,cyan)
     label(title,x,y,26,active?black:white)
@@ -603,7 +647,7 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
   }, [screen, display])
 
   // 各区域只依赖实际绘出的量，转速更新不重画地图，背光只改材质。
-  const draft=d.direct[main?'display':'mfd']
+  const draft=d.direct[main?'display':'mfd'] ?? d.plan[main?'display':'mfd']
   const nearest=main?d.nearest:null
   const right=main?null:d.mfdPage
   const menu=d.eisPage[main?'display':'mfd']
@@ -611,20 +655,20 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
   useLayoutEffect(() => {
     frame(display.g, page, d, main)
     display.map.needsUpdate = true
-  }, [display, page, main, menu, draft, d.direct.active, d.engineKey.display, d.engineKey.mfd, d.mfdPageKeys, right?.page, right?.cursor, right?.detail, !!nearest?.list, d.keys, d.unit, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navSource, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
+  }, [display, page, main, menu, draft, d.plan.points, d.plan.leg, d.direct.active, d.engineKey.display, d.engineKey.mfd, d.mfdPageKeys, right?.page, right?.cursor, right?.detail, !!nearest?.list, d.keys, d.unit, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navSource, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
   useLayoutEffect(() => {
     if (page !== 'map' && page!=='startup') return
     rightPage(display.g,d)
-    directWindow(display.g,d,'mfd')
+    navigationWindow(display.g,d,'mfd')
     display.map.needsUpdate = true
-  }, [display, page, draft, d.direct.active, d.range, d.actualHeading, right, d.nearest.alternate])
+  }, [display, page, draft, d.plan.points, d.plan.leg, d.direct.active, d.range, d.actualHeading, right, d.nearest.alternate])
   useLayoutEffect(() => {
     if (page !== 'primary' && page !== 'backup') return
     flight(display.g, page === 'backup' ? strip : 0, d, c)
     if (nearest && !draft) nearestWindow(display.g,nearest)
-    if (main) directWindow(display.g,d,'display')
+    if (main) navigationWindow(display.g,d,'display')
     display.map.needsUpdate = true
-  }, [display, page, draft, d.direct.active, nearest, d.heading, d.actualHeading, d.course, d.navSource, d.cdi.feedback, d.cdi.deviation, d.altitude, d.indicated, d.baro, d.unit, d.standard, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
+  }, [display, page, draft, d.plan.points, d.plan.leg, d.direct.active, nearest, d.heading, d.actualHeading, d.course, d.navSource, d.cdi.feedback, d.cdi.deviation, d.altitude, d.indicated, d.baro, d.unit, d.standard, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
   useLayoutEffect(() => {
     if (!e) return
     engine(display.g, e, menu==='system')

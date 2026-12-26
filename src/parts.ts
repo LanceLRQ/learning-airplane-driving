@@ -168,6 +168,7 @@ export function fmsKey(object:Object3D,point:Vector3) {
     if (Math.abs(x-.119)<.006) return 'direct'
     if (Math.abs(x-.133)<.006) return 'menu'
   }
+  if (Math.abs(point.y+.145)<.0035 && Math.abs(x-.119)<.006) return 'fpl'
   if (Math.abs(point.y+.156)>.0035) return
   if (Math.abs(x-.119)<.006) return 'clr'
   if (Math.abs(x-.133)<.006) return 'ent'

@@ -278,6 +278,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     if (key) {
       const screen=right?'mfd':'display'
       const name=screenKeys(p,screen)[key-1]
+      if (p.plan[screen] || p.direct[screen]) return true
       if (p.eis[screen]!=='home' || name==='Engine') input.eis(screen,key)
       else if (!right) input.softkey(p.altimeter.menu ?? p.xpdr.page,key)
       else {

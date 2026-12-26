@@ -1,4 +1,4 @@
-import { directLabel } from './directTo'
+import { firstPlanRow, guidance, visiblePlanList } from './flightPlan'
 import { visibleRoute } from './mfdPages'
 import { eisWindows } from './eis'
 import { instrumentData } from './Instruments'
@@ -58,7 +58,13 @@ export function captureCom(p:Panel,screen:Screen,row:number,at:number):Pick|unde
 export function captureNavigation(p:Panel,screen:Screen,row:number,at:number):Pick|undefined {
   if (readings(p).backup) return
   const {active}=p.direct
-  if (screen==='display' && row===20) return {screen,row,at,label:'GPS',value:directLabel(active)}
+  if (screen==='display' && row===20) return {screen,row,at,label:'GPS',value:guidance(p).status}
+  const w=visiblePlanList(p.plan[screen])
+  if (w && row>=22 && row<28) {
+    const index=firstPlanRow(w)+row-22
+    const point=p.plan.points[index]
+    if (point) return {screen,row,at,label:'FPL '+(index+1),value:point.id}
+  }
   if (screen==='mfd' && row===21 && active && visibleRoute(p))
     return {screen,row,at,label:'地图',value:'SIMA → '+active.id}
 }

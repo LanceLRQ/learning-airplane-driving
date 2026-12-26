@@ -1,3 +1,4 @@
+import { isPlanScene } from './flightPlan'
 import { isWaypointScene } from './waypoint'
 import { Component, createRef, Suspense, useCallback, useMemo, useRef, useState, useEffect, useLayoutEffect, type ReactNode, type RefObject } from 'react'
 import { Canvas } from '@react-three/fiber'
@@ -174,7 +175,7 @@ export default function Cockpit(props:Props) {
       setDevice(undefined)
       setHover(undefined)
       setActed(undefined)
-      setGroup(isDirectScene(aircraft.start) || isWaypointScene(aircraft.start) || event.type==='EIS' || event.type==='PFD' || event.type==='CRS' || event.type==='HDG' || event.type==='FMS' && event.screen==='mfd'?7:8)
+      setGroup(isPlanScene(aircraft.start) || isDirectScene(aircraft.start) || isWaypointScene(aircraft.start) || event.type==='EIS' || event.type==='PFD' || event.type==='CRS' || event.type==='HDG' || event.type==='FMS' && event.screen==='mfd'?7:8)
     }
     if (event.type === 'SET' || event.type==='COM' || event.type==='NAV') {
       const id=event.type==='SET'?event.id:event.type
@@ -229,10 +230,10 @@ export default function Cockpit(props:Props) {
     setYoke(true)
     setDevice(undefined)
     const radioStart=isAvionicsScene(start) || isRadioScene(start) || start==='powered' && !!checkpoint
-    setGroup(isDirectScene(start) || isWaypointScene(start) || isEisScene(start) || isMfdScene(start) || isAltimeterScene(start) || isCdiScene(start)?7:radioStart?8:start==='lights'?3:start==='configuration' || isEngineScene(start)?1:0)
+    setGroup(isPlanScene(start) || isDirectScene(start) || isWaypointScene(start) || isEisScene(start) || isMfdScene(start) || isAltimeterScene(start) || isCdiScene(start)?7:radioStart?8:start==='lights'?3:start==='configuration' || isEngineScene(start)?1:0)
     setActed(undefined)
     setHover(undefined)
-    seat.focus(isMfdScene(start) || start==='direct-alt' || start==='waypoint-alt'?'mfd':start==='monitor' || start==='transmit'?'center':radioStart?'display':start==='configuration'?'engine':start==='lights'?'power':start==='mfd-boot'?'mfd':start==='standby'?'display':'home')
+    seat.focus(isMfdScene(start) || start==='fpl-alt' || start==='direct-alt' || start==='waypoint-alt'?'mfd':start==='monitor' || start==='transmit'?'center':radioStart?'display':start==='configuration'?'engine':start==='lights'?'power':start==='mfd-boot'?'mfd':start==='standby'?'display':'home')
   }
   function locate(move:boolean,demo=false) {
     if (!goal?.target) return
@@ -249,8 +250,8 @@ export default function Cockpit(props:Props) {
     setMarker({id,demo:false})
     const control=practiceTarget.controls?.[0]
     if ((drill || ground?.scene==='configuration' || ground && (isRadioScene(ground.scene) || isAvionicsScene(ground.scene))) && control) setGroup(groups.findIndex(g=>g.ids.includes(control)))
-    if (!control && ground && isAvionicsScene(ground.scene) && practiceTarget.view==='display') setGroup(isDirectScene(ground.scene) || isWaypointScene(ground.scene) || isEisScene(ground.scene) || isAltimeterScene(ground.scene) || isCdiScene(ground.scene)?7:8)
-    if (ground && (isDirectScene(ground.scene) || isWaypointScene(ground.scene) || isEisScene(ground.scene) || isMfdScene(ground.scene)) && practiceTarget.view==='mfd') setGroup(7)
+    if (!control && ground && isAvionicsScene(ground.scene) && practiceTarget.view==='display') setGroup(isPlanScene(ground.scene) || isDirectScene(ground.scene) || isWaypointScene(ground.scene) || isEisScene(ground.scene) || isAltimeterScene(ground.scene) || isCdiScene(ground.scene)?7:8)
+    if (ground && (isPlanScene(ground.scene) || isDirectScene(ground.scene) || isWaypointScene(ground.scene) || isEisScene(ground.scene) || isMfdScene(ground.scene)) && practiceTarget.view==='mfd') setGroup(7)
     if (practiceTarget.node==='Yoke') setYoke(true)
     seat.focus(practiceTarget.view)
   }
@@ -483,6 +484,7 @@ export default function Cockpit(props:Props) {
         <dt>右屏与地图</dt><dd>FMS 外圈换组，内圈翻页，按中心开光标。按 FREQ、ENT 选目的格，ENT 确认。长按 CLR 回地图。拖 RANGE 缩放，按下后拖动平移，再按回中</dd>
         <dt>列表直飞</dt><dd>选中 NRST 机场标识，按 D→。第一次 ENT 停在 Activate?，再按一次激活。CLR 关窗。D→、MENU、ENT 取消已激活的直飞</dd>
         <dt>输入航点</dt><dd>按 D→，FMS 外圈选栏，内圈上拖选字，外圈移位。点中心开关光标，按 ENT 核对，再按 ENT 激活</dd>
+        <dt>飞行计划</dt><dd>按 FPL，右屏再按 FMS 中心。外圈选行，内圈下拖选候选，ENT 插在该行前。选航点按 CLR 后，ENT 删除或 CLR 放弃</dd>
         <dt>左屏查频</dt><dd>按 NRST，上下拖 FMS 选频率，点中心切换光标。ENT 装入待用，CLR 返回</dd>
         <dt>XPDR 应答机</dt><dd>按主屏下沿第 8 键，再按 Code。数字 0 至 7 与 BKSP 随页面出现</dd>
         <dt>监听与发话</dt><dd>MIC 选发话台，COM 加听。按住驾驶盘 PTT 或聚焦右栏 PTT 按住空格，松开结束。</dd>

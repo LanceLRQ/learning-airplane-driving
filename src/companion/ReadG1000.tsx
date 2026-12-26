@@ -178,7 +178,7 @@ function FlightPanel({actual,selected}:Flight) {
   </svg>
 }
 
-const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频','右屏与地图','气压与高度','导航源','发动机与油量','航电考核','列表直飞','输入航点']
+const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频','右屏与地图','气压与高度','导航源','发动机与油量','航电考核','列表直飞','输入航点','飞行计划']
 const counts=[engineCases.length,radios.length,flights.length,navQuestions.length]
 
 export default function ReadG1000() {
@@ -211,6 +211,35 @@ export default function ReadG1000() {
         if (i!==lesson) { setLesson(i); reset(0) }
       }}>{name}</button>)}
     </div>
+  if (lesson===12) return <div className="g1000" key="fpl">
+    {tabs}
+    <div className="g-practice" ref={content} tabIndex={-1}>
+      <Figure spot="fpl"/>
+      <div className="g-task g-direct">
+        <div className="kicker">C172 · G1000 · 固定机位</div>
+        <h2>要把新航点插在哪里？</h2>
+        <p>网页 A 组在 SIMA 和 SIMC 之间插入 SILON。B 组从空计划建立 SIMA → SIMB，再插入 ABC。游戏里换成本局有的两个机场和一个普通途中点。</p>
+        <details>
+          <summary>打开计划，核对首尾</summary>
+          <p>在 D→ 和 CLR 之间按 FPL。左屏打开就能选行，右屏先按右下角 FMS 中心 PUSH CRSR。用大旋钮移到末尾空行。</p>
+          <p>若计划为空，逐个录入起点和终点。游戏可能已经填入起点，先看列表，避免重复。遇到跑道选择按本局设置确认。</p>
+          {check('已核对起点和终点')}
+        </details>
+        <details>
+          <summary>在终点前插入，读回顺序</summary>
+          <p>用大旋钮选中终点。青色三角在该行上方。顺时针转小旋钮开输入窗，或反向转找候选。查不到时核对标识、设施或城市。</p>
+          <p>按 ENT 立即写入。逐行读回 SIMA → SILON → SIMC。再看左屏顶部和右屏地图，品红箭头与引导线表示活动航段，转动光标只改变浏览行。</p>
+          {check('已分清插入位置和活动航段')}
+        </details>
+        <details>
+          <summary>试删后放弃，再改点</summary>
+          <p>选中途中点，按 CLR。看到 Remove? 时再按 CLR，核对原点仍在。重新按 CLR，看清标识后按 ENT 删除。</p>
+          <p>改点或移位可删除后再插入。另一屏已修改时，按 ENT 返回，重新核对行号。练习只涉及普通点，程序里的点可能受限。</p>
+          {check('已比较放弃和确认后的列表')}
+        </details>
+      </div>
+    </div>
+  </div>
   if (lesson===11) return <div className="g1000" key="waypoint">
     {tabs}
     <div className="g-practice" ref={content} tabIndex={-1}>

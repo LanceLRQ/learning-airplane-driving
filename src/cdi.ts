@@ -1,3 +1,4 @@
+import { guidance } from './flightPlan'
 import { readings, type Panel } from './panelState'
 
 export const cdiCases={
@@ -22,8 +23,8 @@ export function cdiData(p:Panel,r=readings(p)) {
   const station=n===1?r.nav1.station:n===2?r.nav2.station:''
   if (!station) {
     const ready=(n===2?r.mfd:r.pfd)==='on'
-    if (!n && ready && p.direct.active)
-      return {source,station,bearing:null,direction:null,deviation:null,feedback:'D→ '+p.direct.active.id}
+    if (!n && ready && guidance(p).target)
+      return {source,station,bearing:null,direction:null,deviation:null,feedback:p.direct.active?'D→ '+p.direct.active.id:'→ '+guidance(p).target!.id}
     return {source,station,bearing:null,direction:null,deviation:null,feedback:!ready?'OFF':n?'NO SIG':'NO LEG'}
   }
   const bearing=bearings[station]

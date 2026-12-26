@@ -1,3 +1,5 @@
+import { isPlanScene } from './flightPlan'
+import { closePlan, planReadRow, planStep, planTransition } from './flightPlanGround'
 import { isWaypointScene } from './waypoint'
 import { waypointStep, waypointTransition } from './waypointGround'
 import { isDirectScene } from './directTo'
@@ -19,6 +21,7 @@ import { lightStep, lightTransition } from './lightGround'
 import { engineStep, engineTransition, type EngineStop } from './engineGround'
 
 export const groundScenes:Record<Ground,string> = {
+  fpl:'飞行计划','fpl-alt':'飞行计划 · B 组',
   waypoint:'输入航点','waypoint-alt':'输入航点 · B 组',
   direct:'列表直飞','direct-alt':'列表直飞 · B 组',
   eis:'发动机与油量','eis-alt':'发动机与油量 · B 组',
@@ -43,6 +46,7 @@ export const groundScenes:Record<Ground,string> = {
 export type GroundRound = {
   scene:Ground
   picks:Pick[]
+  planPhase?:'inserted'|'kept'|'done'
   directPhase?:'previewed'|'guided'|'exited'|'canceled'
   directSide?:Screen
   directReopened?:Partial<Record<Screen,boolean>>
@@ -71,10 +75,12 @@ export type GroundStep = {
 
 export function groundStep(round:GroundRound,p:Panel):GroundStep {
   const {scene,picks,restored}=round
-  if (isDirectScene(scene) || isWaypointScene(scene)) {
+  if (!isPlanScene(scene) && (p.plan.display || p.plan.mfd)) return closePlan(p.plan.display?'display':'mfd')
+  if (isDirectScene(scene) || isWaypointScene(scene) || isPlanScene(scene)) {
     if (p.eis.mfd!=='home') return eisBack('mfd')
     if (p.eis.display!=='home') return eisBack('display')
-    return navigationBlocker(p) ?? (isWaypointScene(scene)?waypointStep(scene,round,p):directStep(scene,round,p))
+    if (isDirectScene(scene) && p.plan.leg!==null) return {title:'恢复无计划初值',help:'本题取消直飞后应无引导。点「重新开始」清除额外计划，或在 FPL 中删除多余点。'}
+    return navigationBlocker(p) ?? (isPlanScene(scene)?planStep(scene,round,p):isWaypointScene(scene)?waypointStep(scene,round,p):directStep(scene,round,p))
   }
   if (p.direct.display || p.direct.mfd) return closeDirect(p.direct.display?'display':'mfd')
   if (isEisScene(scene)) return eisStep(round,p)
@@ -129,8 +135,9 @@ export function groundStep(round:GroundRound,p:Panel):GroundStep {
 }
 
 export function groundRead(round:GroundRound,p:Panel,screen:Screen,row:number,at:number):GroundRound {
+  if (isPlanScene(round.scene)) return directRead(round,p,planReadRow(round,p),screen,row,at)
   const step=groundStep(round,p)
-  if (isDirectScene(round.scene) || isWaypointScene(round.scene)) return directRead(round,p,step,screen,row,at)
+  if (isDirectScene(round.scene) || isWaypointScene(round.scene)) return directRead(round,p,step.row,screen,row,at)
   if (isCdiScene(round.scene)) return cdiRead(round,p,step,screen,row,at)
   if (isAltimeterScene(round.scene)) return altimeterRead(round,p,step,screen,row,at)
   if (isAvionicsScene(round.scene) && !isEisScene(round.scene)) return nearestRead(round,p,step,screen,row,at)
@@ -147,6 +154,7 @@ export function groundRead(round:GroundRound,p:Panel,screen:Screen,row:number,at
 // 只有在当前两份证据仍有效时，紧随其后的恢复动作才能完成比较。复电不能复用旧读数。
 export function groundTransition(round:GroundRound,before:Panel,after:Panel,input?:Command):GroundRound {
   const {scene,picks}=round
+  if (isPlanScene(scene)) return planTransition(scene,round,before,after,input)
   if (isWaypointScene(scene)) return waypointTransition(scene,round,before,after,input)
   if (isDirectScene(scene)) return directTransition(scene,round,before,after,input)
   if (isEisScene(scene)) return eisTransition(round,before,after)

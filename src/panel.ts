@@ -1,4 +1,5 @@
-import { operateDirect } from './directTo'
+import { operatePlan } from './flightPlan'
+import { canOpenDirect, operateDirect } from './directTo'
 import { assign, setup } from 'xstate'
 import { actualHeading, pressOption } from './altimeter'
 import { cdiData, cycleSource } from './cdi'
@@ -16,10 +17,13 @@ export const panel = setup({
   on: {
     EIS: { actions: assign(({context,event}) => pressEis(context,event.screen,event.key)) },
     FMS: { actions: assign(({context,event}) => context.eis[event.screen]!=='home'?{}:
-      context.direct[event.screen] || event.action==='direct'?operateDirect(context,event):
+      context.direct[event.screen]?operateDirect(context,event):
+      context.plan[event.screen]?operatePlan(context,event):
+      event.action==='fpl'?canOpenDirect(context,event.screen)?operatePlan(context,event):{}:
+      event.action==='direct'?operateDirect(context,event):
       event.screen==='mfd'?operateMfd(context,event):operateFms(context,event)) },
     PFD: { actions: assign(({context,event}) => {
-      if (context.direct.display || context.eis.display!=='home' || readings(context).pfd!=='on' || context.xpdr.page!=='home') return {}
+      if (context.plan.display || context.direct.display || context.eis.display!=='home' || readings(context).pfd!=='on' || context.xpdr.page!=='home') return {}
       return !context.altimeter.menu && event.key===6?cycleSource(context):pressOption(context,event.key)
     }) },
     CRS: { actions: assign(({context,event}) => {
@@ -28,7 +32,7 @@ export const panel = setup({
     }) },
     HDG: { actions: assign(({context,event}) => setControl(context,{type:'SET',id:'Heading',value:actualHeading(context.altimeter),screen:event.screen})) },
     XPDR: { actions: assign(({context,event}) => {
-      if (context.direct.display || context.eis.display!=='home' || context.altimeter.menu || !readings(context).xpdr) return {}
+      if (context.plan.display || context.direct.display || context.eis.display!=='home' || context.altimeter.menu || !readings(context).xpdr) return {}
       const xpdr=pressKey(context.xpdr,event.key)
       return xpdr.page!=='home' && context.nearest.list ? {xpdr,nearest:{...context.nearest,list:null}} : {xpdr}
     }) },

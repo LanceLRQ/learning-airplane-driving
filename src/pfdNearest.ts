@@ -11,7 +11,7 @@ export type Nearest = {
   list:{cell:number;cursor:boolean;info:boolean}|null
 }
 export type FmsInput = {
-  type:'FMS'; screen:'display'|'mfd'; action:'direct'|'nrst'|'inner'|'outer'|'push'|'ent'|'clr'|'home'|'menu'|'apt'|'freq'|'detail'|'pointer'|'panX'|'panY'; steps:number
+  type:'FMS'; screen:'display'|'mfd'; action:'fpl'|'direct'|'nrst'|'inner'|'outer'|'push'|'ent'|'clr'|'home'|'menu'|'apt'|'freq'|'detail'|'pointer'|'panX'|'panY'; steps:number
 }
 export const airports=(nearest:Nearest)=>nearest.alternate?b:a
 
@@ -43,7 +43,7 @@ export function operateFms(p:Panel,{action,steps,screen}:FmsInput):Panel {
 }
 
 export function loadedAirport(p:Panel,after:Panel,input?:Command) {
-  if (input?.type!=='FMS' || input.screen!=='display' || input.action!=='ent' || p.direct.display) return
+  if (input?.type!=='FMS' || input.screen!=='display' || input.action!=='ent' || p.direct.display || p.plan.display) return
   const {list}=p.nearest
   if (list?.cursor && !list.info && list.cell%2 && !after.nearest.list)
     return airports(p.nearest)[Math.floor(list.cell/2)]

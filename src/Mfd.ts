@@ -1,10 +1,12 @@
-import { waypoints, type Waypoint } from './waypoint'
+import type { FlightPlan } from './flightPlan'
+import { airportPoints, waypoints, type Waypoint } from './waypoint'
 import { mapPoint, type MfdPage } from './mfdPages'
 
 // 虚构的停机位与周边地形。局部坐标单位为海里，原点在停机坪，正上方为北。
-export function drawMap(g: CanvasRenderingContext2D, left: number, range: number, m:MfdPage, heading:number, active:Waypoint|null) {
-  const width = (m.page==='map'?1024:638)-left
-  const radius = m.page==='map'?242:166, scale = radius/range
+export function drawMap(g: CanvasRenderingContext2D, left: number, range: number, m:MfdPage, heading:number, active:Waypoint|null,plan:FlightPlan,leg:number|null) {
+  const full=m.page==='map' && !plan.mfd
+  const width = (full?1024:638)-left
+  const radius = full?242:166, scale = radius/range
   const dx=m.pointer?.x ?? 0, dy=m.pointer?.y ?? 0
   const ink = '#071623', light = '#f2f6fa', sea = '#1d568d'
   g.save()
@@ -122,8 +124,8 @@ export function drawMap(g: CanvasRenderingContext2D, left: number, range: number
   }
   g.restore()
 
-  if (active) {
-    const start=mapPoint(m,range,0,0),end=mapPoint(m,range,active.x,active.y)
+  function route(a:Waypoint,b:Waypoint,guided:boolean) {
+    const start=mapPoint(m,range,a.x,a.y,full),end=mapPoint(m,range,b.x,b.y,full)
     g.save()
     g.translate(-left-width/2,-415)
     g.beginPath()
@@ -132,17 +134,21 @@ export function drawMap(g: CanvasRenderingContext2D, left: number, range: number
     g.lineWidth=11
     g.strokeStyle=ink
     g.stroke()
-    g.lineWidth=7
-    g.strokeStyle='#ff54f2'
+    g.lineWidth=guided?7:4
+    g.strokeStyle=guided?'#ff54f2':light
     g.stroke()
     g.restore()
   }
+  const {points}=plan
+  for (let i=1;i<points.length;i++) if (i!==leg) route(points[i-1],points[i],false)
+  if (active) route(leg===null?airportPoints[0]:points[leg-1],active,true)
   // 保持航点和机场符号的像素大小，放大时只改变它们的相对位置。
   for (const {id,x,y,airport} of waypoints) {
     const selected=id===active?.id
-    if (!selected && (m.detail===1 || m.detail===2 && !airport)) continue
+    const planned=points.some(w=>w.id===id)
+    if (!selected && !planned && (m.detail===1 || m.detail===2 && !airport)) continue
     const px = (x-dx)*scale, py = (y-dy)*scale
-    if (Math.abs(px)>width/2-36 || Math.abs(py)>268 || (x && Math.hypot(x,y)*scale<(selected?32:82))) continue
+    if (Math.abs(px)>width/2-36 || Math.abs(py)>268 || (x && Math.hypot(x,y)*scale<(selected || planned?30:82))) continue
     g.save()
     g.translate(px, py)
     if (airport && x) {
@@ -202,7 +208,7 @@ export function drawMap(g: CanvasRenderingContext2D, left: number, range: number
   g.fillRect(-width/2,-343,width,34)
   g.fillRect(width/2-114,-309,114,30)
   g.fillRect(width/2-101,260,101,45)
-  if (m.page==='map') text('MAP  –  NAVIGATION MAP', 0, -325, 21, '#79e1ff')
+  if (full) text('MAP  –  NAVIGATION MAP', 0, -325, 21, '#79e1ff')
   text('NORTH UP', width/2-57, -292, 17)
   text(range + ' NM', width/2-51, 284, 24, '#7ceaff')
   g.restore()

@@ -14,7 +14,8 @@ export const initial = {
   NAV: 11390, COM: 121700, NAVVolume: .52, COMVolume: .63
 }
 export type Control = keyof typeof initial
-export type Start = 'cold' | 'powered'
+export type Ground = 'mfd-off' | 'mfd-boot' | 'standby'
+export type Start = 'cold' | 'powered' | Ground
 export type Command =
   | { type: 'SET'; id: Control; value: number }
   | { type: 'TICK'; ticks: number }
@@ -38,10 +39,17 @@ export type Panel = {
 
 const boot = 24
 export function initialPanel(input: Start): Panel {
-  const powered = input === 'powered'
+  const controls = { ...initial }
+  if (input !== 'cold') {
+    controls.ParkBrake = 1
+    if (input === 'standby') controls.Standby = 1
+    else {
+      controls.Bat = controls.Bus1 = 1
+      if (input !== 'mfd-off') controls.Bus2 = 1
+    }
+  }
   return {
-    controls: powered ? { ...initial, Bat: 1, Bus1: 1, Bus2: 1, ParkBrake: 1 } : { ...initial },
-    engine: 'stopped', pfdTicks: powered ? boot : 0, mfdTicks: powered ? boot : 0,
+    controls, engine: 'stopped', pfdTicks: input === 'cold' ? 0 : boot, mfdTicks: input === 'powered' ? boot : 0,
     prime: 0, crankTicks: 0, flareTicks: 0, steadyTicks: 0, flapAngle: 0, rpm: 0, oil: 0
   }
 }
@@ -68,8 +76,19 @@ export function constrain(id: Control, value: number) {
   }
 }
 
-const essential = (c: typeof initial) => c.Bat === 1 || c.Standby === 1
-const mfdBus = (c: typeof initial) => c.Bat === 1 && c.Bus2 === 1
+// 172S NAV III 图 7-7，第 2 张。两条主电气母线共用主电源，未模拟支路故障。
+export function electrical(c: typeof initial) {
+  const main = !!c.Bat
+  const essential = main || c.Standby === 1
+  const av1 = main && !!c.Bus1, av2 = main && !!c.Bus2
+  const primary = essential || av1
+  return {
+    main, essential, av1, av2,
+    pfd:primary, adcAhrs:primary, nav1:primary, engineData:primary,
+    com1:essential, standbyLights:essential, frontFans:av1,
+    mfd:av2, mfdFan:av2, nav2:av2, com2:av2, xpdr:av2, audio:av2
+  }
+}
 const starter = (c: typeof initial) => !!c.Bat && c.Key === 4
 const pump = (c: typeof initial) => !!(c.FuelPump && c.Bat && c.FuelShutoff)
 // 模型、课程与复盘共用的状态边界，仅适用于本网页的冷车情景。
@@ -90,11 +109,12 @@ export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Pane
   // MASTER 两片联锁。BAT 可以单独使用，ALT 不能独立留在接通位。
   if (id === 'Alt' && c.Alt) c.Bat = 1
   if (!c.Bat) c.Alt = 0
+  const power = electrical(c)
   return {
     ...p, controls: c,
     steadyTicks: settled(p,c) ? p.steadyTicks : 0,
-    pfdTicks: essential(c) ? p.pfdTicks : 0,
-    mfdTicks: mfdBus(c) ? p.mfdTicks : 0,
+    pfdTicks: power.pfd ? p.pfdTicks : 0,
+    mfdTicks: power.mfd ? p.mfdTicks : 0,
     crankTicks: starter(c) ? p.crankTicks : 0
   }
 }
@@ -104,9 +124,10 @@ export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Pane
 export function advance(state: Panel, ticks: number) {
   const p = { ...state }
   const c = p.controls
+  const power = electrical(c)
   for (let n = 0; n < ticks; n++) {
-    if (essential(c)) p.pfdTicks = Math.min(boot, p.pfdTicks + 1)
-    if (mfdBus(c)) p.mfdTicks = Math.min(boot, p.mfdTicks + 1)
+    if (power.pfd) p.pfdTicks = Math.min(boot, p.pfdTicks + 1)
+    if (power.mfd) p.mfdTicks = Math.min(boot, p.mfdTicks + 1)
     if (c.Bat) p.flapAngle += clamp(c.Flaps * 10 - p.flapAngle, -.5, .5)
 
     const cranking = starter(c)
@@ -144,23 +165,27 @@ function display(power: boolean, elapsed: number): 'off' | 'boot' | 'on' {
 
 export function readings(p: Panel, night = false) {
   const c = p.controls
-  const pfd = display(essential(c), p.pfdTicks)
-  const mfd = display(mfdBus(c), p.mfdTicks)
-  const visible = pfd === 'on' || mfd === 'on'
+  const power = electrical(c)
+  const pfd = display(power.pfd, p.pfdTicks)
+  const mfd = display(power.mfd, p.mfdTicks)
+  const visible = power.engineData && (pfd === 'on' || mfd === 'on')
+  const backup = (power.audio && !!c.Backup) || mfd !== 'on' || pfd !== 'on'
+  const eis = {display:visible && pfd === 'on' && backup, mfd:visible && mfd === 'on'}
   const charging = !!c.Alt && p.engine === 'running' && p.rpm >= 700
   const voltage = charging ? 28.1 : starter(c) ? 21.7 : 24.5
   const flow = p.engine === 'running' ? 1.8 + c.Throttle * 10 :
     pump(c) && supplied(c) ? 3.6 : 0
   const load = 4 + 2*c.Bus1 + 4*c.Bus2 + 3*c.FuelPump + 5*c.Pitot + 2*c.Landing + 2*c.Taxi + c.Beacon
   return {
-    pfd, mfd, charging, steady: p.steadyTicks===30 && settled(p,c), testLamp: c.Standby === -1,
+    power, pfd, mfd, backup, eis, charging, steady: p.steadyTicks===30 && settled(p,c), testLamp: c.Standby === -1,
     rpm: visible ? p.rpm : null, oil: visible ? p.oil : null, flow: visible ? flow : null,
     mainVolts: c.Bat ? voltage : null,
-    essentialVolts: c.Bat ? voltage : c.Standby === 1 ? 23.8 : null,
+    // 备用供电示例沿用静态电池电压，M 无示例读数，不表示测得零伏。
+    essentialVolts: power.essential ? voltage : null,
     amps: c.Bat ? charging ? 4 : -load : null,
     standbyAmps: c.Standby === 1 ? c.Bat ? 0 : -3 : null,
-    flood: c.Bat*c.Dim, pedestal: c.Bat*c.DimPedestal, standby: c.Bat*c.DimStandby,
-    avionics: essential(c) ? c.DimAvionics || (night ? .44 : .87) : 0,
+    flood: c.Bat*c.Dim, pedestal: c.Bat*c.DimPedestal, standby: power.standbyLights ? c.DimStandby : 0,
+    avionics: power.pfd || power.mfd ? c.DimAvionics || (night ? .44 : .87) : 0,
     mapLight: c.Bat*c.NavLight*c.YokeMapKnob
   }
 }

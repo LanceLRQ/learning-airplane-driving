@@ -56,7 +56,7 @@ test('知识卡按当前屏幕取证，电流与母线电压不串列',()=>{
   p.controls.Standby=1
   p.pfdTicks=30
   expect(knowledge(amps,p).value).toBe('M — / S -3 A')
-  expect(knowledge(volts,p).value).toContain('M — / E 23.8 V')
+  expect(knowledge(volts,p).value).toContain('M — / E 24.5 V')
   p.controls.Bat=1
   p.controls.Bus2=1
   p.mfdTicks=30

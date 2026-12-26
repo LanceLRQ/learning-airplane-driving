@@ -1,18 +1,13 @@
 import { Raycaster, type Camera, type Object3D, type Vector3 } from 'three'
 import { format } from './catalog'
-import { devices, details, type Device } from './devices'
+import { breakers, devices, details, type Device } from './devices'
 import { readings, type Control, type Panel } from './panel'
 import { yokeKey } from './parts'
 export { devices, details, findDevices, type Device } from './devices'
 
-function eisScreens(p: Panel) {
-  const {pfd,mfd} = readings(p)
-  return {display:pfd==='on' && (!!p.controls.Backup || mfd!=='on'),mfd:mfd==='on'}
-}
-
 export function resolveDevice(d: Device, p: Panel): Device {
   if (!d.readout) return d
-  const screens = eisScreens(p)
+  const screens = readings(p).eis
   if (!screens.display && !screens.mfd) return {...d,view:'display',node:undefined,point:undefined,scope:'屏幕未就绪，通电并完成自检后再读表。'}
   const right = screens.mfd && !(d.view==='display' && screens.display)
   return {...d,view:right?'mfd':'display',node:right?'MfdScreen':'Screen',
@@ -67,7 +62,7 @@ export function describeHit(obj:Object3D, hit:Vector3, p:Panel, id?:Control):Dev
   const dx = x - (right ? 346 : 0)
   if (screenNodes.includes(name)) {
     const view = right ? 'mfd' : 'display'
-    if (dx < -66 && eisScreens(p)[view]) {
+    if (dx < -66 && readings(p).eis[view]) {
       const row = 384-(y+100)*768/158
       const item = details.find(d=>d.readout && Math.abs(row-d.readout)<(d.readout===170 ? 92 : 37)
         && (d.readout!==170 || row<244))
@@ -104,7 +99,9 @@ export function describeHit(obj:Object3D, hit:Vector3, p:Panel, id?:Control):Dev
     }
     return devices[6]
   }
-  if (Math.abs(z+620)<14 && y<-310 && y>-400 && x>-182 && x<105) return devices[30]
+  if (Math.abs(z+620)<14 && y<-310 && y>-400 && x>-182 && x<105) {
+    return breakers.find(({point})=>Math.abs(x-point![0])<9 && y-point![1]>=-7 && y-point![1]<15) ?? devices[30]
+  }
 }
 
 // 只在查找时从眼点投一条射线。第一个实物在目标前方时隐藏标记，避免透视点选。

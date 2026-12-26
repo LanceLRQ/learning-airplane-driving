@@ -4,7 +4,7 @@
 
 ## 控件图鉴
 
-收藏 `/companion/#atlas`。34 组设备沿用手册的图号，另有 62 个细项。编号 A 开头的条目是补充设备。「三维课堂」标明网页可练的动作范围。选装未装的设备没有定位链接。
+收藏 `/companion/#atlas`。34 组设备沿用手册的图号，另有 83 个细项。编号 A 开头的条目是补充设备。「三维课堂」标明网页可练的动作范围。选装未装的设备没有定位链接。
 
 | 想找什么 | 先看哪里 |
 |---|---|
@@ -18,6 +18,8 @@
 点击结果查看位置和作用。启动相关控件配有定位图和反馈，可以从局部看回周边。金框可能同时圈住一对开关，请按文字分辨左右。图中数值只对应示例时刻。其他条目沿用学院座舱索引，部分按钮仅供辨认。
 
 从详细步骤进入时，点「回到伴学」会保留原来的阅读位置。查图不会操作飞机或核对步骤。「在三维座舱定位」会在新窗口加载电脑端的通电自由练习。伴学页准备好离线内容后可断网查图，三维座舱与学院其他页面仍需在线访问。
+
+断路器排按课堂模型的三排铭牌定位。搜「31」查看 21 个有字圆帽。RS 的含义未从电气图唯一确认，ADF 标记不能证明装有选配接收机。空盖不分配设备，课堂不模拟跳闸或复位。
 
 位置依据 [Cessna 172S NAV III，GFC 700 AFCS，第 7 节图 7-2](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=228)。编号与面板布局按该版核对，启动观察依据见[伴学资料](COMPANION.md)。
 
@@ -38,6 +40,10 @@
 ### 双屏供电
 
 打开 `/companion/#systems`。主飞行显示器 PFD 有来自必要母线的供电路径。多功能显示器 MFD 使用第二路航电供电。看到左屏亮，不能由此判断右屏是否已经获得电力、完成自检或能显示有效数据。实验只画出本题相关的路径，省略其他支路和具体故障。
+
+在三维座舱里，断开航电 BUS 1 会切断前部和主屏冷却风扇的供电。PFD、大气数据与姿态航向系统、NAV 1 和发动机数据仍可通过必要母线供电。COM 1 和备用表照明也走必要母线。BUS 2 供应 MFD、第二组电台、应答机、音频面板等。这里只演示电路与显示，无风扇声音、装机检测或故障诊断。
+
+按 [172SPHBUS-02 修订 2 的启动示例](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=130)与[电压、电流说明](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=267)，备用电池单独供电时，课堂以必要母线 E 24.5 V、备用电池 S −3 A 示范放电。主母线 M 横线表示没有示例值。旧图红色 E 23.8 V 低于该版启动检查的 24 V 下限，不能当成正常示例。TEST 绿灯仅示范动作和回位。未模拟容量，读数、灯光、时长及游戏清单自动勾选均不作游戏评分依据。
 
 依据 [Cessna 172S NAV III 第 7 节，图 7-7 的第 2 张](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=263)和[备用电池开关说明](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=266)。
 

@@ -16,6 +16,7 @@ export function recorder(actor: ActorRefFrom<typeof panel>) {
   let clock = 0, end = 0, next = 0
   let saved: {state:Panel; time:number} | undefined
   let idle = true
+  let autonomous = false
 
   function reset(input:Start,checkpoint?:Panel) {
     observer = undefined
@@ -23,8 +24,9 @@ export function recorder(actor: ActorRefFrom<typeof panel>) {
     saved = undefined
     tape.length = 0
     end = clock = 0
-    // 本人存档中的发动机已稳定，其他部件仍可能在运动。
-    idle = !checkpoint
+    // 个人存档可能仍有活动机构。固定练习也可能从自检中途开始。
+    autonomous = input === 'mfd-boot'
+    idle = !checkpoint && !autonomous
     if (checkpoint) actor.send({type:'RESTORE',state:checkpoint})
     else actor.send({type:'RESET',input})
     origin = state()
@@ -53,7 +55,7 @@ export function recorder(actor: ActorRefFrom<typeof panel>) {
     while (next < tape.length && tape[next].at <= clock) apply(tape[next++].input)
   }
   function replay() {
-    if (!tape.length || saved) return
+    if (!recorded() || saved) return
     release()
     saved = {state:state(),time:clock}
     clock = next = 0
@@ -75,7 +77,7 @@ export function recorder(actor: ActorRefFrom<typeof panel>) {
   }
   function step(ticks:number) {
     if (frozen && !saved) return
-    if (!tape.length && idle) {
+    if (!tape.length && idle && !saved) {
       if (observer) clock += ticks
       return
     }
@@ -100,11 +102,12 @@ export function recorder(actor: ActorRefFrom<typeof panel>) {
       }
     }
   }
+  const recorded = () => tape.length>0 || autonomous && end>0
   const release = () => send({type:'RELEASE'})
   return {
-    reset,send,step,replay,stop,release,playing:()=>!!saved,recorded:()=>tape.length>0,duration:()=>end,
+    reset,send,step,replay,stop,release,playing:()=>!!saved,recorded,duration:()=>end,
     listen(fn:Observer) { observer=fn },
-    active:()=>!!saved || !frozen && (!!observer || tape.length>0),
+    active:()=>!!saved || !frozen && (!!observer || !idle || recorded()),
     freeze() { frozen=true },
     frozen:()=>frozen, elapsed:()=>clock
   }

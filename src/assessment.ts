@@ -80,7 +80,7 @@ export function invalidate(answers:Answers, before:Panel, after:Panel):Answers {
     engine:before.engine!==after.engine || before.rpm!==after.rpm || old.steady!==now.steady ||
       (live && (a.Key!==b.Key || a.Throttle!==b.Throttle)),
     oil:before.oil!==after.oil,
-    power:old.charging!==now.charging || old.mainVolts!==now.mainVolts ||
+    power:old.power.av1!==now.power.av1 || old.power.av2!==now.power.av2 || old.charging!==now.charging || old.mainVolts!==now.mainVolts ||
       old.essentialVolts!==now.essentialVolts || old.amps!==now.amps || old.standbyAmps!==now.standbyAmps
   }
   let result = answers

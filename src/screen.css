@@ -251,6 +251,20 @@ footer .tools { white-space: nowrap; flex-shrink: 0 }
 .start .segments { flex: 1; margin: 0 }
 .start .tool { border: 1px solid var(--line); height: 40px; width: 40px }
 .start .segments button { font-size: 13px }
+.ground-select { margin-top: 10px }
+.ground-select label { display: flex; flex: 1; align-items: center; gap: 12px; font-size: 13px; color: var(--grey) }
+.ground-select select { flex: 1; min-width: 0; padding: 6px 8px; border-radius: 6px; background: var(--raised); color: var(--ink); border: 1px solid var(--line) }
+.ground { margin: 12px 0; border-block: 1px solid var(--line); padding: 12px 0; font-size: 13px; color: var(--grey) }
+.ground h2 { color: var(--ink); font-size: 16px; line-height: 2.15 }
+.ground .text, .ground [role=status] { color: var(--accent) }
+.ground .text { height: 34px; gap: 5px }
+.ground-pair { display: grid; grid-template-columns: 1fr 1fr; background: var(--raised); padding: 6px; margin-bottom: 4px; border-radius: 6px; text-align: center }
+.ground-pair span+span { border-left: 1px solid #46484c }
+.ground .sample { padding-top: 5px; color: #8de0be }
+.ground details { margin-top: 8px }
+.ground summary { color: var(--sub); cursor: pointer }
+.ground details p { margin-top: 5px }
+.ground details svg { display: block; width: 100%; margin-top: 10px }
 .telemetry { padding: 22px 0; border-bottom: 1px solid var(--line); margin-bottom: 17px }
 .gauges { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-top: 16px }
 .gauges div+div { border-left: 1px solid var(--line); padding-left: 18px }

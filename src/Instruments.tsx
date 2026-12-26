@@ -10,17 +10,19 @@ type Page = 'off' | 'boot' | 'primary' | 'backup' | 'map'
 export function instrumentData(p: Panel, night = false) {
   const c = p.controls
   const r = readings(p, night)
-  const backup = c.Backup || r.mfd !== 'on' || r.pfd !== 'on'
+  const { backup, power } = r
   const pfd: Page = r.pfd !== 'on' ? r.pfd : backup ? 'backup' : 'primary'
   const mfd: Page = r.mfd !== 'on' ? r.mfd : backup ? 'backup' : 'map'
   const { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps } = r
   return {
-    pfd, mfd, brightness:r.avionics, secondary:r.mfd === 'on',
+    pfd, mfd, brightness:r.avionics, secondary:power.nav2 && power.com2 && r.mfd === 'on',
+    xpdr:power.xpdr && r.mfd === 'on',
     alert:r.pfd!=='on' ? null : lowVoltage(mainVolts) ? 'LOW VOLTS' :
       standbyAmps!==null && standbyAmps<0 ? 'STBY BATT' : null,
     eis: rpm === null || oil === null || flow === null ? null :
       { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps },
-    nav:(c.NAV/100).toFixed(2), com:(c.COM/1000).toFixed(3),
+    nav:power.nav1 && r.pfd === 'on' ? (c.NAV/100).toFixed(2) : '',
+    com:power.com1 && r.pfd === 'on' ? (c.COM/1000).toFixed(3) : '',
     heading:bearing(c.Heading), course:bearing(c.Course), range:ranges[c.Range],
     altitude:c.Altitude, baro:(c.Baro/100).toFixed(2)
   }
@@ -196,7 +198,7 @@ function engine(g: CanvasRenderingContext2D, e: EIS) {
     label(i ? 'AMPS' : 'VOLTS', 96, y+36, 15, low ? red : grey)
     pair.forEach((n, j) => {
       const value = n === null ? '—' : i ? (n > 0 ? '+' : '') + n : n.toFixed(1)
-      label(value, j ? 156 : 36, y+36, 24, !i && lowVoltage(n) ? red : white)
+      label(value, j ? 156 : 36, y+36, 24, !i && lowVoltage(n) ? red : i && n!==null && n<0 ? yellow : white)
     })
   }
 }
@@ -319,7 +321,7 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   box(left, 669, 179, 43)
   box(775, 669, 249, 43)
   label('OAT   — °C', left+90, 692, 24)
-  label(d.secondary ? 'XPDR   1200   STBY' : 'XPDR    —', 900, 692, 23)
+  label(d.xpdr ? 'XPDR   1200   STBY' : 'XPDR    —', 900, 692, 23)
 }
 
 function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls']) {
@@ -360,7 +362,7 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls']) {
     if (page !== 'primary' && page !== 'backup') return
     flight(display.g, page === 'backup' ? strip : 0, d, c)
     display.map.needsUpdate = true
-  }, [display, page, d.heading, d.course, d.altitude, d.baro, d.secondary, d.alert])
+  }, [display, page, d.heading, d.course, d.altitude, d.baro, d.xpdr, d.alert])
   useLayoutEffect(() => {
     if (!e) return
     engine(display.g, e)

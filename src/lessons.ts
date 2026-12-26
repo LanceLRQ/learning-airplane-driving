@@ -130,7 +130,7 @@ export function goalFor(lesson:Lesson,p:Panel,checks:Checks,marks:string[],answe
 
   if (r.testLamp) return step('lamp','operate',devices[2],'绿灯亮了，松开开关','松手后 TEST 会回到 OFF，下一步再接通备用电源。',
     '测试灯只在按住测试位时点亮。','看备用电池开关右侧。','看见绿色 TEST 灯就松开鼠标和 Shift。')
-  if (!checks.tested) return step('test','operate','Standby','测试备用电池','先观察测试灯，确认备用电源能响应。',
+  if (!checks.tested) return step('test','operate','Standby','测试备用电池','按住时看灯，松开后核对回位。课堂不检测电池容量。',
     '测试是暂时动作，松手就会复位。','看主屏下方的 STBY BATT 和右侧小灯。','若在 ARM 先拨回 OFF，按住 Shift 再按住红色拨杆，观察 TEST 绿灯。')
   if (c.Standby!==1) return step('arm','operate','Standby','接通备用电源','ARM 允许备用电池给必要设备供电。',
     '测试结束后开关会先回到 OFF。','看主屏下方的 STBY BATT。','松开 Shift，单击红色拨杆切到 ARM。')

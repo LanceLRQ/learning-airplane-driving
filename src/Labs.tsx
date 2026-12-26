@@ -171,12 +171,12 @@ export function Power() {
         p.controls.Bat?'主电池正在放电。接通 BUS 2 看副屏，再接通 ALT 并让发动机运转。':
         p.controls.Standby?'备用电池在供电，观察主屏与副屏的差别。':'先接通 BAT，看看哪一块屏幕获得了电力。'}</p>
       <div className="part-buttons">
-        {([['Bat','BAT'],['Alt','ALT'],['Bus2','BUS 2'],['Standby','STBY BATT']] as const).map(([id,label])=>
+        {([['Bat','BAT'],['Alt','ALT'],['Bus1','BUS 1'],['Bus2','BUS 2'],['Standby','STBY BATT']] as const).map(([id,label])=>
           <button key={id} aria-pressed={!!p.controls[id]}
             onClick={()=>set(setControl(p,{type:'SET',id,value:1-p.controls[id]}))}>{label}</button>)}
         <button aria-pressed={running} onClick={()=>set({...p,engine:running?'stopped':'running',rpm:running?0:1000})}>发动机运转</button>
       </div>
-      <p className="lab-note">绿色表示供电路径 · 本实验沿用网页的简化电路，可单独切换发动机状态。不会操作你的座舱。</p>
+      <p className="lab-note">绿色表示供电路径 · BUS 1 给主屏另一条供电路径，也给前部与主屏风扇供电。实验只画设备供电，省略自检。不会操作你的座舱。</p>
     </div>
   </>
 }

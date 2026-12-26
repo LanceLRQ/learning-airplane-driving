@@ -158,7 +158,7 @@ export const segments:Segment[] = [
         action:'在 VOLTS 下先读 E，再看 M，记住接主电源之前的差别。',
         position:'看左屏发动机栏下部的 M BUS E。右列 E 是必要母线，左列 M 是主母线。',
         why:'这两条供电线路现在只有必要母线由备用电池供电。',
-        feedback:'E 有电压，M 接近零或在图中留空。空白不等于测得零伏。'},
+        feedback:'课堂示例 E 为 24.5 V，M 横线表示无示例值，不等于测得零伏。游戏按本局清单核对。'},
       {spot:'reserve',title:'看备用电池的电流',
         action:'读 AMPS 右列 S 的正负，再找 STBY BATT 提示。',
         position:'在电压下方找 M BATT S，提示在主屏告警区。',

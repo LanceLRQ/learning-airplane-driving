@@ -5,7 +5,7 @@ import { createActor } from 'xstate'
 import { test,expect } from 'vitest'
 import { items } from './catalog'
 import { controlValue, describeHit, devices, findDevices, location, details, explain, resolveDevice } from './guide'
-import { capability, operation } from './devices'
+import { breakers, capability, operation } from './devices'
 import { initial, initialPanel, panel } from './panel'
 import { controls, identify, parts,positionParts } from './parts'
 import { views } from './Seat'
@@ -139,7 +139,7 @@ test('真实模型两个初态下定位到实物，未安装件不能出现透�
         const control = identify(hit.object,hit.point)
         const entry = describeHit(control?.node ?? hit.object,hit.point,p,control?.id)
         expect.soft(entry?.no,d.name+' → '+entry?.name).toBe(d.no)
-        if (details.includes(d) || d.readout) expect.soft(entry?.name,d.name).toBe(d.name)
+        if (details.includes(d) || d.readout || d.no==='31') expect.soft(entry?.name,d.name).toBe(d.name)
         if (capability(d)==='仅辨认') expect.soft(control,d.name).toBeUndefined()
       }
     }
@@ -220,4 +220,21 @@ test('取证命中真实表区，油温、姿态区和黑屏不能当发动机�
   expect(row(346,.345)).toBeUndefined()
   actor.send({type:'SET',id:'Bat',value:0})
   expect(row(170)).toBeUndefined()
+})
+
+test('断路器三排仅 21 处标字，空盖、未知缩写与未装选配不假定用途',()=>{
+  const p=initialPanel('cold')
+  const mesh=new Object3D()
+  const hit=(x:number,y:number)=>describeHit(mesh,new Vector3(x,y,-616).multiplyScalar(.001),p)
+  const marked=[]
+  for (let row=0;row<3;row++) for (let col=0;col<14;col++) {
+    const d=hit(-166+col*19.4,-330-row*25.6)!
+    expect(capability(d)).toBe('仅辨认')
+    if (d!==devices[30]) marked.push(d)
+  }
+  expect(marked).toEqual(breakers)
+  expect(marked).toHaveLength(21)
+  expect(hit(-166+10*19.4,-355.6)?.note).toContain('未能唯一确认')
+  expect(hit(-166+11*19.4,-355.6)?.note).toContain('未安装')
+  expect(hit(-166+2*19.4,-330)).toBe(devices[30])
 })

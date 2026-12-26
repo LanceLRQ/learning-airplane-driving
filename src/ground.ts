@@ -1,0 +1,92 @@
+import { capture, invalidate, type Pick, type Screen } from './assessment'
+import { details, devices, explain, type Device } from './guide'
+import { readings, type Control, type Ground, type Panel } from './panel'
+
+export const groundScenes:Record<Ground,string> = {
+  'mfd-off':'右屏黑了',
+  'mfd-boot':'右屏正在自检',
+  standby:'单屏备份'
+}
+
+export type GroundRound = {
+  scene:Ground
+  picks:Pick[]
+  message?:string
+  restored?:boolean
+}
+
+export type GroundStep = {
+  title:string
+  help:string
+  target?:Device
+  screen?:Screen
+  row?:number
+}
+
+export function groundStep(round:GroundRound,p:Panel):GroundStep {
+  const {scene,picks,restored}=round
+  const c=p.controls, r=readings(p)
+  const operate=(id:Control,title:string,help:string)=>({title,help,target:explain(id)})
+  const read=(screen:Screen,row:number,title:string,help:string)=>({
+    screen,row,title,help,target:{...details.find(d=>d.readout===row)!,view:screen}
+  })
+  const boot={title:'等右屏完成自检',help:'出现 SYSTEM SELF TEST 时右屏已有电。等地图出现，先从左屏看发动机栏。',target:devices[9]}
+  const dual=scene==='mfd-boot'
+  const reserve=scene==='standby' && !restored
+  if (p.engine!=='stopped' || c.Key) return {title:'回到停机示例',help:'本题只比较停机时的电路。点上方重新开始，恢复固定起点。'}
+  if (r.testLamp) return operate('Standby','松开 TEST','绿灯只示范档位，不检查电池容量。松手回到 OFF。')
+  if (reserve && c.Standby!==1) return operate('Standby','接通备用电池','在 MASTER 上方将 STBY BATT 拨到 ARM，给必要母线供电。')
+  if (reserve || !c.Bat) {
+    if (c.Bus1 || c.Bus2) return operate(c.Bus1?'Bus1':'Bus2','先关两路航电','切换主电源前，先把两片白色 AVIONICS 开关都拨到 OFF。')
+    if (reserve && c.Bat) return operate('Bat','先单看备用供电','保持 ARM，关闭红色 MASTER 的 BAT，等左屏就绪后重新取证。')
+    if (!reserve) return operate('Bat','恢复主电池供电','白色航电开关需要上游电源。先接通红色 MASTER 右半片 BAT。')
+  }
+  if (r.pfd!=='on') return {title:'等左屏完成自检',help:'已供电，读数还不可用。等左屏出现姿态和刻度。',target:devices[4]}
+  if (reserve) {
+    if (!picks.length) return read('display',604,'左屏靠谁供电？','在左屏发动机栏下部点 VOLTS。比较主母线 M 和必要母线 E。')
+    if (picks.length===1) return read('display',680,'核对备用电池电流','M 的横线表示没有示例值。点下一行 AMPS，看备用电池 S 的正负。')
+    return operate('Bat','接回主电源','E 有电压，S 为负，备用电池正在放电。保持 ARM，接通红色 BAT。')
+  }
+  if (r.mfd==='boot') return boot
+  if (!c.Bus1) return operate('Bus1','接通 BUS 1','左屏还有必要母线供电。接通白色左片，恢复前部与主屏风扇供电。')
+  if (!c.Bus2) return operate('Bus2','让右屏获得电力','左屏有电，右屏和第二组电台无电。找到白色 AVIONICS 右半片，接通 BUS 2。')
+  if (dual && !restored) {
+    if (!c.Backup) return operate('Backup','比较两块屏幕','右屏已就绪。按两屏之间的红色 DISPLAY BACKUP 键，让两屏同时显示发动机栏。')
+    if (!picks.length) return read('display',170,'先查左屏转速','点左屏左上方的 RPM 表。指针和数字都可见时，零才是有效读数。')
+    if (picks.length===1) return read('mfd',170,'再查右屏转速','点右屏同一位置的 RPM 表，核对两处读数。')
+    return operate('Backup','恢复常规双屏','两处转速一致。再按一次 DISPLAY BACKUP，核对右屏恢复地图。')
+  }
+  if (c.Backup) return operate('Backup','退出手动备份','两屏都已就绪。按音频面板下方的红键恢复右屏地图。')
+  if (scene==='mfd-off') {
+    if (!picks.length) return read('mfd',604,'确认仪表换到右屏','地图左侧找到发动机栏，点下方 VOLTS。核对 M 与 E 两列。')
+    if (picks.length===1) return read('mfd',680,'检查电流方向','点 VOLTS 下方的 AMPS。左列 M 是主电池，右列 S 是备用电池。')
+  }
+  return {title:'双屏已恢复',help:scene==='mfd-off'?'两条母线有电压，主电池电流为负。停机时用的是主电池。':
+    dual?'手动备份能重复显示发动机栏。右屏自检时，左屏会自动保留这一栏。':'主电池已接手，备用电池待命。右屏需要主电源和 BUS 2，单靠 ARM 点不亮。'}
+}
+
+export function groundRead(round:GroundRound,p:Panel,screen:Screen,row:number,at:number):GroundRound {
+  const step=groundStep(round,p)
+  if (!step.screen) return round
+  const pick=capture(p,screen,row,at)
+  if (step.screen!==screen || step.row!==pick.row)
+    return {...round,message:!pick.row && pick.value!=='位置已记录' ? pick.value+'，暂时不能读表。' : '表位不符，按「找位置」查看目标。'}
+  return {...round,picks:[...round.picks,pick],message:undefined}
+}
+
+// 只有在当前两份证据仍有效时，紧随其后的恢复动作才能完成比较。复电不能复用旧读数。
+export function groundTransition(round:GroundRound,before:Panel,after:Panel):GroundRound {
+  const {scene,picks}=round
+  const a=before.controls,c=after.controls
+  if (round.restored && (!c.Bat || (scene==='mfd-boot' && (!c.Bus2 || c.Backup)) ||
+      (scene==='standby' && c.Standby!==1))) return {scene,picks:[],message:'供电或显示改变，请重新比较。'}
+  if (picks.length===2 && (scene==='standby' && !a.Bat && c.Bat && !c.Bus1 && !c.Bus2 ||
+      scene==='mfd-boot' && a.Backup && !c.Backup && c.Bus1))
+    return {scene,picks:[],restored:true}
+  const topic=scene==='mfd-boot'?'engine':'power'
+  if (picks.length && (invalidate({[topic]:{picks}},before,after)[topic]?.stale || c.Key))
+    return {scene,picks:[],message:'读数已过期，请重新取证。'}
+  if (round.message && a!==c)
+    return {...round,message:undefined}
+  return round
+}

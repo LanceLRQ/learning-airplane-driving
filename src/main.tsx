@@ -17,6 +17,7 @@ import { Cabin } from './Cabin'
 import { Lighting } from './Lighting'
 import { eye, Seat, useSeat, viewNames, type View } from './Seat'
 import { Controls } from './Controls'
+import { groundRead, groundStep, groundTransition, type GroundRound } from './ground'
 import { Probe, type Measurement } from './Probe'
 import { useTraining, type ProgressState } from './useTraining'
 import type { Course } from './courses'
@@ -47,7 +48,7 @@ class LoadBoundary extends Component<{ children: ReactNode; failed:()=>void }> {
 
 const mainViews = ['home','power','display','lower','console'] as const
 const moreViews: View[] = [
-  'ignition','engine','mfd','center','pedals','map','copilot','air','overhead','dome','left','right','chair','rear','front'
+  'ignition','breakers','engine','mfd','center','pedals','map','copilot','air','overhead','dome','left','right','chair','rear','front'
 ]
 const panels: Partial<Record<View,number>> = {
   home:0, power:0, display:7, lower:3, engine:1, console:2, pedals:6, mfd:7, overhead:5, dome:5,
@@ -88,6 +89,7 @@ export default function Cockpit(props:Props) {
   const review = !!run?.result
   const state = frame?.snapshot ?? p
   const sound = useSound(p,paused || review && !playing,data.sound)
+  const [ground,setGround] = useState<GroundRound>()
   const [records,setRecords] = useState(false)
   const [marker,setMarker] = useState<{id:string;demo:boolean}>()
   const [guidance,setGuidance] = useState<Guidance>('按需求助')
@@ -126,9 +128,11 @@ export default function Cockpit(props:Props) {
   const [inspecting,setInspecting] = useState(false)
   const following = !!goal && guidance==='全程指引' && sidebar && !immersive
   const showMarker = marker && marker.id===goal?.id
-  const target = goal && (showMarker || following) ? goal.target : selected
+  const hint = ground && !playing ? groundStep(ground,p) : undefined
+  const showHint = hint?.target && marker?.id===hint.title
+  const target = goal && (showMarker || following) ? goal.target : showHint ? hint.target : selected
   const action = goal && showMarker && marker.demo ? cue(goal,p) : undefined
-  const device = target && resolveDevice(target,p)
+  const device = target && !(playing && target.readout) ? resolveDevice(target,p) : undefined
   // DOM 先于三维帧切到下一步，旧帧不能把新目标标在上一个控件上。
   const pin = useMemo(()=>createRef<HTMLDivElement>(),[goal?.id,device?.mark])
   const [hover,setHover] = useState<Control>()
@@ -157,11 +161,13 @@ export default function Cockpit(props:Props) {
   function inspect(enabled:boolean) {
     input.cancel()
     setSidebar(true)
+    setMarker(undefined)
     setInspecting(enabled)
     setActed(undefined)
     setHover(undefined)
   }
   function select(device?:Device) {
+    setMarker(undefined)
     setDevice(device)
     setHover(undefined)
     if (device?.node?.includes('Yoke')) setYoke(true)
@@ -182,6 +188,14 @@ export default function Cockpit(props:Props) {
   function reset(start:Start,checkpoint?:Panel,readOnly=false) {
     input.cancel()
     aircraft.reset(start,checkpoint)
+    if (start==='powered' || start==='cold') setGround(undefined)
+    else {
+      setGround({scene:start,picks:[]})
+      aircraft.session.listen((_,before,after,input)=>{
+        if (input) setMarker(undefined)
+        setGround(round=>round && groundTransition(round,before,after))
+      })
+    }
     setMarker(undefined)
     setSidebar(true)
     setImmersive(false)
@@ -191,7 +205,7 @@ export default function Cockpit(props:Props) {
     setGroup(0)
     setActed(undefined)
     setHover(undefined)
-    seat.reset()
+    seat.focus(start==='mfd-boot'?'mfd':start==='standby'?'display':'home')
   }
   function locate(move:boolean,demo=false) {
     if (!goal?.target) return
@@ -280,7 +294,7 @@ export default function Cockpit(props:Props) {
     <main inert={paused} className={study.pending==='exam'?'awaiting-exam':undefined}>
       <div className="viewport">
         <section aria-label="左座视区" {...seat.bind} onKeyDown={e=>{
-          if (e.key==='Enter' && e.target===e.currentTarget && (assess || find || inspecting)) center.current?.()
+          if (e.key==='Enter' && e.target===e.currentTarget && (assess || find || inspecting || ground)) center.current?.()
           if (e.key==='Home' && e.target===e.currentTarget && goal?.kind==='home') study.mark()
         }}>
           <LoadBoundary failed={()=>setScene('failed')}>
@@ -298,22 +312,27 @@ export default function Cockpit(props:Props) {
                 <Lighting night={night} p={state}/>
                 <Seat pose={seat.pose}/>
                 <Cabin p={state} night={night} input={input} ready={loaded} yoke={yoke} look={seat.look}
-                  device={device} guiding={!!goal} center={center} read={assess ? study.read : undefined}
+                  device={device} guiding={!!goal || !!showHint} center={center} read={assess ? study.read : ground ? (screen,row)=>{
+                    setMarker(undefined)
+                    setDevice(undefined)
+                    setSidebar(true)
+                    setGround(groundRead(ground,p,screen,row,aircraft.session.elapsed()))
+                  } : undefined}
                   inspect={find ? study.find : inspecting ? setDevice : undefined}
-                  recognize={run ? undefined : d=>{setDevice(d);setActed(undefined);setHover(undefined);setSidebar(true)}}
+                  recognize={run ? undefined : d=>{setMarker(undefined);setDevice(d);setActed(undefined);setHover(undefined);setSidebar(true)}}
                   pin={pin} hover={setHover} locked={playing || paused || review || goal?.kind==='home' || goal?.kind==='done'}/>
                 {measuring && <Probe done={done} night={night}/>}
               </Canvas>
             </Suspense>
           </LoadBoundary>
-          {device && <div key={(goal?.id ?? '')+device.mark} ref={pin} className={goal?'pin teaching':'pin'} aria-hidden="true" hidden>
-            <span>{action?.label ?? (goal?device.mark:device.no)}</span>
+          {device && <div key={(goal?.id ?? '')+device.mark} ref={pin} className={goal || showHint?'pin teaching':'pin'} aria-hidden="true" hidden>
+            <span>{action?.label ?? (goal || showHint?device.mark:device.no)}</span>
             {action && <i className={'gesture '+action.gesture}>
               {action.gesture==='check'?<Eye/>:action.gesture==='back'?<Undo2/>:action.gesture==='release'?<Hand/>:
                 action.gesture==='hold'?<Pointer/>:action.gesture==='tap'?<MousePointerClick/>:<ArrowUp/>}
             </i>}
           </div>}
-          {(assess || find || inspecting) && <div className="reticle" aria-hidden="true"/>}
+          {(assess || find || inspecting || hint?.screen) && <div className="reticle" aria-hidden="true"/>}
           {ready && seat.view !== 'home' && <Locator seat={{...seat,reset:home}}/>}
           {immersive && <>
             <button className="exit tool" onClick={()=>setImmersive(false)} aria-label="退出沉浸视图"><Shrink/></button>
@@ -361,7 +380,14 @@ export default function Cockpit(props:Props) {
         guidance={guidance} onGuidance={v=>{setGuidance(v);setMarker(undefined)}}
         quiet={!ready || paused || records || !!study.pending || immersive}/>}
       {sidebar && !run && <Controls aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>seat.focus(view)}
-        reset={reset} select={select} device={device} inspecting={inspecting}
+        reset={reset} select={select} device={selected && device} inspecting={inspecting}
+        ground={ground} hint={hint} locate={()=>{
+          if (!hint?.target?.view) return
+          inspect(false)
+          setDevice(undefined)
+          setMarker({id:hint.title,demo:false})
+          seat.focus(hint.target.view)
+        }}
         onClose={()=>{setDevice(undefined);setInspecting(false);setSidebar(false)}} ready={ready}
         measuring={measuring} measure={()=>{setReport(null);setMeasuring(!measuring)}} report={report}/>}
     </main>

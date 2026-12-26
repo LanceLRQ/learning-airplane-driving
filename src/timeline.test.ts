@@ -81,7 +81,7 @@ test('完整冷车启动保留按住与松手、流量、带转、稳定、油�
   a.set('Standby',1)
   a.tick(24)
   expect(a.text()).toMatch(/按住.*TEST.*亮.*\n松开.*TEST.*OFF/)
-  expect(a.text()).toMatch(/23\.8.*-3.*备用电池.*放电/)
+  expect(a.text()).toMatch(/24\.5.*-3.*备用电池.*放电/)
   a.prepare()
   a.ignite()
   expect(a.text()).toMatch(/0\.0 GPH.*3\.6 GPH/)

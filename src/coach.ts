@@ -41,16 +41,16 @@ export function knowledge(d:Device,p:Panel) {
     const mistake=d.readout===366?'油压反映的是润滑。区分滑油压力、燃油流量和剩余油量。':
       d.readout===281?'预注时电泵也能让流量表出现数字，发动机可能还没转。':
       d.readout===170?'起动机也会带动螺旋桨。松开钥匙后再看转速是否保持。':
-      d.readout===604?'电压告诉你母线有无供电。电池是在充电还是放电，还要看电流方向。':
+      d.readout===604?'横线表示无示例值，不代表测得零伏。备用供电旧例 E 23.8 V 偏低。判断充放电还要看电流。':
       '读电流要区分左右两列。左侧 M 是主电池，右侧 S 是备用电池，横线表示不可读。'
     return {value:sample.value,mistake}
   }
   if (d.no==='01') return {value:position || (r.charging?'发电机供电':c.Bat?'主电池供电':'未接通'),
     mistake:'ALT 接通后还要有发动机带动。看主电池电流的正负，判断正在充电还是放电。'}
   if (d.no==='02' || d.no==='03') return {value:position || (r.testLamp?'亮':'灭'),
-    mistake:'TEST 是短时测试位，松手后会回 OFF。ARM 才允许备用电池在主供电中断时接手。'}
+    mistake:'课堂绿灯只演示 TEST 档位，不检测容量。松手后会回 OFF。ARM 才允许备用电池在主供电中断时接手。'}
   if (d.no==='04') return {value:position || [c.Bus1,c.Bus2].map(v=>v?'ON':'OFF').join(' / '),
-    mistake:'只接通主电源，主屏也能亮。还要单独检查两路航电，特别是控制副屏的 BUS 2。'}
+    mistake:'主屏有两路供电，不能据此判断 BUS 1。前部风扇'+(r.power.frontFans?'有电':'无电')+'，BUS 2 上的副屏'+(r.power.mfd?'有电':'无电')+'。'}
   if (d.mark==='PFD' || d.mark==='MFD · EIS') {
     const screen=d.mark==='PFD'?r.pfd:r.mfd
     return {value:screen==='on'?'屏幕已就绪':screen==='boot'?'正在自检':'屏幕无电',

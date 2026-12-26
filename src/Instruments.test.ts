@@ -12,7 +12,7 @@ test('冷舱和自检没有残留读数，只有主屏可用时在主屏显示�
   a.send({ type:'TICK', ticks:40 })
   expect(data()).toMatchObject({
     pfd:'backup', mfd:'off', secondary:false,
-    eis:{ rpm:0, oil:0, flow:0, mainVolts:null, essentialVolts:23.8, amps:null, standbyAmps:-3 }
+    eis:{ rpm:0, oil:0, flow:0, mainVolts:null, essentialVolts:24.5, amps:null, standbyAmps:-3 }
   })
   a.send({ type:'SET', id:'Standby', value:0 })
   expect(data()).toMatchObject({ pfd:'off', mfd:'off', eis:null })

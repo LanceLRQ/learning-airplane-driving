@@ -24,7 +24,7 @@ const entries: Entry[] = [
   { name:'测试指示灯',mark:'TEST',view:'power',node:'TestLamp',point:[0,0,0],
     note:'备用电池开关右侧的绿色灯。保持 TEST 时亮起，松手熄灭。',scope:'只反映拨杆位置，不能判断容量。' },
   { name:'航电电源',mark:'AVIONICS · BUS 1 / 2',view:'power',point:[-178,-180,-612],controls:['Bus1','Bus2'],
-    note:'MASTER 右侧的白色双联开关。断开 BUS 2，观察发动机仪表移到哪块屏幕。',scope:'BUS 1 只改变负载，未逐台模拟设备断电。' },
+    note:'MASTER 右侧的白色双联开关。断开 BUS 2，观察发动机仪表移到哪块屏幕。',scope:'BUS 1 给主屏另一路电源并带动前部风扇。仅演示供电，不模拟风扇声音。' },
   { name:'主飞行显示器',mark:'PFD',aliases:'G1000 主屏 主飞显',view:'display',point:[0,-100,-620],
     controls:['Heading','Course','Baro','Altitude','NAV','COM','NAVVolume','COMVolume'],
     note:'左侧大屏的姿态、空速和高度为固定示意。转 HDG 看蓝色预选标记。副屏不可用时，左边缘显示发动机数据。',scope:'两侧屏框共用旋钮设置，按压功能和自动驾驶键未接入。游戏中键组分布待核对。' },
@@ -78,8 +78,8 @@ const entries: Entry[] = [
     note:'左座驾驶盘下缘的调光轮。接通 NAV 后调亮，光源随驾驶盘移动。隐藏驾驶盘时请先恢复显示。' },
   { name:'停车刹车',mark:'PARK BRAKE',aliases:'驻车制动 手刹',view:'pedals',node:'ParkBrake',point:[-47,-3,14],controls:['ParkBrake'],
     note:'左座仪表板下沿的手柄。向下拖动，观察它先拉出再旋转锁定。向上拖动松开，也可单击切换。',scope:'可核对锁定状态，未模拟脚刹联锁和制动力。' },
-  { name:'断路器',mark:'CIRCUIT BREAKERS',aliases:'跳开关',view:'ignition',point:[-121,-356,-618],
-    note:'钥匙旁排列的多行圆帽。用缩写辨认受保护的设备，部分额定值留空，未模拟跳闸。' },
+  { name:'断路器',mark:'CIRCUIT BREAKERS',aliases:'跳开关',view:'breakers',point:[-40,-356,-622],
+    note:'钥匙旁排列的多行圆帽。点有字的圆帽查保护对象。无字盖不标设备，未模拟跳闸或复位。' },
   { name:'电气开关排',mark:'LIGHTS · FUEL PUMP · PITOT HEAT',aliases:'电泵',
     view:'lower',point:[-122,-229,-604],controls:['Beacon','Landing','Taxi','NavLight','Strobe','FuelPump','Pitot'],
     note:'上排为机外灯，下排有燃油泵和空速管加温。开启电泵后可结合混合比观察燃油流量。',scope:'部分开关改变用电负载，STROBE 只有行程。未模拟机外灯光。' },
@@ -103,11 +103,41 @@ function key(mark:string, name:string, x:number, y:number, note:string, aliases?
     scope:'课堂两块屏框的'+side+'均有此控件，游戏布局待核对。'}
 }
 
+// 对照模型三排铭牌和 172S NAV III 图 7-7。列号从左至右，空盖不分配功能。
+const circuits: [number,number,string,string,string][] = [
+  [1,1,'ALT FLD','发电机励磁','交联母线，通往 ALT 开关。'],
+  [1,2,'WARN','告警与监测','交联母线，供失速等告警、主母线电压监测、小时计和起动继电器等。'],
+  [1,9,'ADC','大气数据','ADC 大气数据计算机与 AHRS 姿态航向参考系统有必要母线和航电 1 两路供电。'],
+  [1,10,'NAV 1','一号导航','NAV 1 和发动机数据单元有必要母线和航电 1 两路供电。'],
+  [1,11,'COM 1','一号通信','必要母线，供第一台通信电台。'],
+  [1,12,'STBY IND','备用表照明','必要母线，供备用仪表照明。'],
+  [2,1,'FUEL PUMP','燃油泵','主电气母线 1，供辅助电动燃油泵。'],
+  [2,2,'BCN LT','信标灯','主电气母线 1，供防撞信标灯。'],
+  [2,3,'LAND LT','着陆灯','主电气母线 1，供着陆灯。'],
+  [2,4,'CABIN','客舱用电','主电气母线 1，供顶灯和 12 V 客舱电源。'],
+  [2,5,'FLAPS','襟翼','主电气母线 1，供襟翼电动机构。'],
+  [2,9,'COM 2','二号通信','航电 2，供第二台通信电台。'],
+  [2,10,'NAV 2','二号导航','航电 2，供第二台导航设备和后部航电冷却风扇。'],
+  [2,11,'RS','RS','图 7-7 未能唯一确认 RS 的释义和保护对象。'],
+  [2,12,'ADF','自动定向','图 7-7 列为航电 1 选装支路。课堂未安装自动定向接收机。'],
+  [3,1,'PITOT HEAT','空速管加温','主电气母线 2，供空速管加温。'],
+  [3,2,'NAV LTS','航行灯','主电气母线 2，供航行灯与驾驶盘下地图灯。'],
+  [3,3,'TAXI LT','滑行灯','主电气母线 2，供滑行灯。'],
+  [3,4,'STROBE','频闪灯','主电气母线 2，供机翼频闪灯。'],
+  [3,5,'PANEL LTS','面板灯','主电气母线 2，供仪表板照明。'],
+  [3,6,'AVN 2','第二路航电','主电气母线 2，通往 AVIONICS BUS 2 开关。']
+]
+export const breakers = circuits.map(([row,col,mark,name,description]):Device=>({
+  no:'31',view:'breakers',point:[-166+(col-1)*19.4,-330-(row-1)*25.6,-613],
+  mark,name:name+'断路器',note:'第 '+row+' 排左起第 '+col+' 位。'+description,
+  scope:'仅辨认铭牌，未模拟跳闸或复位。'
+}))
+
 export const details:Device[] = [
   part('01','Bat','power',[0,0,6],'MASTER 右半片。主电池给母线供电，单独接通也能点亮主屏。'),
   part('01','Alt','power',[0,0,6],'MASTER 左半片。接通后仍要等发动机运转，再看电压和电流变化。'),
-  part('04','Bus1','power',[0,0,6],'白色联排开关左半片。用电池供电时可对照主电池电流看负载变化，未模拟逐台断电。'),
-  part('04','Bus2','power',[0,0,6],'白色开关右半片。主电池接通时，观察右屏自检及左屏发动机读数的转移。未逐台模拟航电设备。'),
+  part('04','Bus1','power',[0,0,6],'白色联排开关左半片。给前部和主屏风扇供电。主屏、ADC / AHRS、NAV 1 和发动机数据还可走必要母线。'),
+  part('04','Bus2','power',[0,0,6],'白色开关右半片。主电池接通时，观察右屏自检及左屏发动机读数的转移。还管副屏风扇、NAV 2、COM 2、应答机和音频板。'),
   part('05','Heading','display',[0,0,8],'屏框左边的单层旋钮。转动后看罗盘外侧蓝色标记，机头朝向不会跟着变化。未接入按压同步。'),
   part('05','Course','display',[0,0,7],'CRS / BARO 的内圈。转动后看罗盘内绿色航道指针，未模拟导航信号和按压归中。','CourseInner'),
   part('05','Baro','display',[-7,0,7],'CRS / BARO 靠近面板的大外圈。调整后留意主屏高度带下方的气压值，当前高度为固定示意。','Course'),
@@ -169,7 +199,8 @@ export const details:Device[] = [
   {no:'A4',view:'home',node:'Yoke',point:[-89.6,71,61.3],name:'自动驾驶断开键',mark:'AP DISC',aliases:'断开自动驾驶',
     note:'左座驾驶盘左握把上的红键，用于断开自动驾驶。课堂未接入自动驾驶。',scope:'游戏中按键位置和绑定待核对。'},
   {no:'A4',view:'home',node:'Yoke',point:[-105,71,61],name:'电动配平键',mark:'TRIM',aliases:'配平开关',
-    note:'左座驾驶盘左握把上，红键旁的双片开关用于电动配平。课堂请用中央台配平轮观察指针。',scope:'游戏中按键位置和绑定待核对。'}
+    note:'左座驾驶盘左握把上，红键旁的双片开关用于电动配平。课堂请用中央台配平轮观察指针。',scope:'游戏中按键位置和绑定待核对。'},
+  ...breakers
 ]
 
 // 按可完成的基础动作分级。一个图号可包含反馈不同的多个输入。

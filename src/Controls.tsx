@@ -1,12 +1,14 @@
-import { ChevronDown, Crosshair, Play, RefreshCw, Square, Timer, X } from 'lucide-react'
+import { ChevronDown, Crosshair, Pause, Play, RefreshCw, Square, Timer, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { KnowledgeCard } from './Briefing'
 import { Aircraft } from './LazyPlane'
 import { Deflections } from './FlightLab'
 import { DeviceIndex } from './DeviceIndex'
+import { groundScenes, type GroundRound, type GroundStep } from './ground'
+import { GroundPractice } from './GroundPractice'
 import { capability, type Device } from './devices'
 import { controlValue } from './guide'
-import { readings, type Command, type Control, type Panel, type Start } from './panel'
+import { readings, type Command, type Control, type Panel, type Start, type Ground } from './panel'
 import { groups, items, format, momentary } from './catalog'
 import type { Measurement } from './Probe'
 import type { View } from './Seat'
@@ -15,6 +17,9 @@ import type { useAircraft } from './session'
 type Props = {
   aircraft: ReturnType<typeof useAircraft>
   device?:Device
+  ground?:GroundRound
+  hint?:GroundStep
+  locate:()=>void
   inspecting:boolean
   select:(device?:Device)=>void
   group: number
@@ -163,7 +168,7 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled}:Opera
   </>
 }
 
-export function Controls({ aircraft,device,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
+export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
   const [observe,setObserve]=useState(false)
   const metrics = useRef<HTMLDialogElement>(null)
   const { p,start,playing,recorded,replay,send } = aircraft
@@ -173,7 +178,7 @@ export function Controls({ aircraft,device,inspecting,select,group,onGroup,focus
   const settings = useRef<HTMLDivElement>(null)
   useLayoutEffect(()=>{
     if (settings.current) settings.current.scrollTop = 0
-  },[device,group])
+  },[device,group,ground?.scene])
   return <aside aria-label="座舱控制">
     <div className="caption row">
       <h1>{inspecting ? '控件辨认' : '座舱练习'}</h1>
@@ -190,7 +195,17 @@ export function Controls({ aircraft,device,inspecting,select,group,onGroup,focus
         </div>
         <button className="tool" aria-label="重新开始" title="重新开始" onClick={()=>reset(start)}><RefreshCw/></button>
       </div>
-      <Status p={p}/>
+      <div className="row ground-select">
+        <label>地面练习
+          <select aria-label="地面练习" value={ground?.scene ?? ''} disabled={!ready || measuring}
+            onChange={e=>reset(e.currentTarget.value as Ground)}>
+            <option value="" disabled>选择情景</option>
+            {Object.entries(groundScenes).map(([id,name])=><option value={id} key={id}>{name}</option>)}
+          </select>
+        </label>
+        {ground && <button className="tool" aria-label="暂停练习" title="暂停练习" onClick={aircraft.pause}><Pause/></button>}
+      </div>
+      {ground ? <GroundPractice round={ground} p={p} step={hint} locate={locate}/> : <Status p={p}/>}
       <button className="observe" aria-expanded={observe} onClick={()=>setObserve(!observe)}>
         观察外部舵面<ChevronDown/>
       </button>
@@ -214,7 +229,7 @@ export function Controls({ aircraft,device,inspecting,select,group,onGroup,focus
       {inspecting && !device && <p className="feedback">在座舱里点选控件查看说明。按 Esc 返回操作。</p>}
       <PanelControls p={p} send={send} group={group} onGroup={onGroup} device={device}
         focus={focus} disabled={!ready || playing || aircraft.paused || inspecting}/>
-      {!device && !inspecting && master && <p className="feedback">{p.controls.Standby === -1 ? '测试灯亮起，松开后开关回到 OFF。' :
+      {!ground && !device && !inspecting && master && <p className="feedback">{p.controls.Standby === -1 ? '测试灯亮起，松开后开关回到 OFF。' :
         !p.controls.Bat ? '主电池已断开。观察 STBY BATT 在 OFF 和 ARM 时主屏的变化。' :
         !p.controls.Alt ? 'BAT 接通后主屏有电。观察两路航电开关对副屏和电流的影响。' :
         readings(p).charging ? '发电机正在供电。留意主母线电压和电池电流。' :

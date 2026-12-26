@@ -1,7 +1,7 @@
 import type { MfdPage } from './mfdPages'
 
 // 虚构的停机位与周边地形。局部坐标单位为海里，原点在停机坪，正上方为北。
-export function drawMap(g: CanvasRenderingContext2D, left: number, range: number, m:MfdPage) {
+export function drawMap(g: CanvasRenderingContext2D, left: number, range: number, m:MfdPage, heading:number) {
   const width = (m.page==='map'?1024:638)-left
   const radius = m.page==='map'?242:166, scale = radius/range
   const dx=m.pointer?.x ?? 0, dy=m.pointer?.y ?? 0
@@ -151,7 +151,7 @@ export function drawMap(g: CanvasRenderingContext2D, left: number, range: number
     g.restore()
   }
 
-  // 量程环与机头方向固定朝北。静止时没有航迹。
+  // 量程环朝北，机头按停机航向绘制。静止时没有航迹。
   g.beginPath()
   g.arc(0,0,radius,0,Math.PI*2)
   g.lineWidth = 1.5
@@ -167,6 +167,7 @@ export function drawMap(g: CanvasRenderingContext2D, left: number, range: number
   }
   g.save()
   g.translate(-dx*scale,-dy*scale)
+  g.rotate(heading*Math.PI/180)
   const plane = new Path2D('M0 -26Q4 -24 4 -6L24 4V9L4 4L3 17L10 21V24L0 22L-10 24V21L-3 17L-4 4L-24 9V4L-4 -6Q-4 -24 0 -26Z')
   g.lineWidth = 4
   g.strokeStyle = ink

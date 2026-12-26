@@ -12,6 +12,8 @@ import { capability } from './devices'
 import { audioButtons, items } from './catalog'
 import { mfdKeys } from './mfdPages'
 import { type controls, fmsDial, fmsKey, handles, identify, parts, pfdRightEdge, positionHandles, positionParts } from './parts'
+import { standbyAltimeter } from './StandbyAltimeter'
+import { altimeterData } from './altimeter'
 import { Instruments } from './Instruments'
 import { comVolume, navVolume, readings, type Control, type Panel } from './panel'
 
@@ -113,7 +115,9 @@ function prepare(scene: Object3D) {
     map: emitter(m.YokeMapLamp,'#ffb57e')
   }
   m.AvionicsInk.material=[lights.pfdKeys,lights.mfdKeys]
-  return { root, m, lights, cloned, reflection }
+  const altimeter=standbyAltimeter()
+  root.add(altimeter.face)
+  return { root, m, lights, cloned, reflection, altimeter }
 }
 
 function Marker({device,root,pin,guiding}:{device:Device;root:Object3D;pin:Props['pin'];guiding:boolean}) {
@@ -165,7 +169,7 @@ function AudioLights({p}:{p:Panel}) {
 
 export function Cabin({ p, night, yoke, look, input, hover, ready, locked, device, guiding, inspect, recognize, read, center, pin }: Props) {
   const { scene } = useGLTF('/c172/cockpit.glb', false, false)
-  const { root, m, lights, cloned, reflection } = useMemo(() => prepare(scene), [scene])
+  const { root, m, lights, cloned, reflection, altimeter } = useMemo(() => prepare(scene), [scene])
   const gl = useThree(s => s.gl)
   const camera = useThree(s => s.camera)
   const invalidate = useThree(s => s.invalidate)
@@ -196,6 +200,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     const r = readings(p,night)
     Object.assign(reflection.material, { blendAlpha: r.pfd === 'off' ? .19 : .078 })
     positionParts(m,p)
+    altimeter.update(altimeterData(p).standbyAltitude,c.StandbyBaro,r.standby)
     lights.panel.emissiveIntensity = 1.18*r.flood
     lights.compass.emissiveIntensity = lights.standby.emissiveIntensity = 1.26*r.standby
     lights.pedestal.emissiveIntensity = 1.1*r.pedestal
@@ -208,7 +213,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     lights.map.emissiveIntensity = r.mapLight*2.8
     lights.mapLight.intensity = r.mapLight*.055
     invalidate()
-  }, [c, p, m, lights, night, reflection, invalidate])
+  }, [c, p, m, lights, night, reflection, altimeter, invalidate])
 
   useLayoutEffect(() => {
     for (const grip of [m.Yoke,m.RightYoke]) {
@@ -241,10 +246,11 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
       canvas.style.cursor = ''
       cloned.forEach(material => material.dispose())
       m.AvionicsInk.geometry.dispose()
+      altimeter.dispose()
       reflection.dispose()
       reflection.geometry.dispose()
     }
-  }, [canvas, ready, cloned, m, reflection, gl, invalidate])
+  }, [canvas, ready, cloned, m, reflection, altimeter, gl, invalidate])
 
   useEffect(() => {
     if (locked) return
@@ -264,6 +270,9 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     }
   }, [canvas,input,locked])
 
+  const standbyFace=(point:Vector3)=>p.altimeter.sample &&
+    Math.hypot(point.x-.261,point.y+.249)<.033 && Math.abs(point.z+.616)<.001
+
   // 指针与键盘准星都只能读取视线中第一件实物，不能穿过驾驶盘或屏框。
   function pick(object:Object3D,point:Vector3,pointer=false) {
     const hit = identify(object,point)
@@ -274,7 +283,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     const right=point.x>.2
     const key=softkey(object,point)
     if (key) {
-      if (!right) input.softkey(p.xpdr.page,key)
+      if (!right) input.softkey(p.altimeter.menu ?? p.xpdr.page,key)
       else {
         const name=mfdKeys[p.mfdPage.page][key-1]
         if (name==='APT') input.fms('apt',1,'mfd')
@@ -290,6 +299,10 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
       return true
     }
     if (fmsDial(object.name)) return false
+    if (read && standbyFace(point)) {
+      read('display',17)
+      return true
+    }
     if (read && screenNodes.includes(object.name)) {
       const device = describeHit(object,point,p)
       const screen=object.name.startsWith('Mfd') ? 'mfd' : 'display'
@@ -316,14 +329,14 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     if (look.current || locked || e.button !== 0) return
     if (pick(e.object,e.point,true)) return
     canvas.setPointerCapture(e.pointerId)
-    input.down(e,c,comVolume(p),navVolume(p),!!p.mfdPage.pointer)
+    input.down(e,c,comVolume(p),navVolume(p),!!p.mfdPage.pointer,p.altimeter.unit==='HPA')
   }
   function move(e: ThreeEvent<PointerEvent>) {
     e.stopPropagation()
     if (e.buttons) return
     const hit = !locked ? identify(e.object,e.point) : undefined
     const id = hit?.id
-    if (read && !locked && screenNodes.includes(e.object.name)) {
+    if (read && !locked && (screenNodes.includes(e.object.name) || standbyFace(e.point))) {
       canvas.style.cursor = 'crosshair'
       return
     }

@@ -19,6 +19,7 @@ export const views = {
   map: at(.068, .444, 28, -.03, -.414, -.19, .9),
   air: at(-.112, .079, 29, .445, -.387, -.182, .72),
   center: at(0, .025, 37, .173, -.135, -.181, .86),
+  altimeter: at(-.204, 0, 21, .181, -.249, -.23, 1.35),
   engine: at(-.093, -.31, 36, .172, -.19, -.153, .85),
   console: at(-.061, -.9, 52, .154, -.226, -.182, .7),
   pedals: at(.106, -.421, 47, 0, -.355, -.105, .62),
@@ -36,7 +37,7 @@ export type View = keyof typeof views
 export const viewNames: Record<View, string> = {
   home: '驾驶位', power: '电源面板', display: '主飞行显示器', lower: '开关排',
   ignition:'点火与断路器', breakers:'断路器排', map:'驾驶盘下方', air:'座舱通风', center:'音频面板',
-  engine: '发动机控制', console: '中央台', pedals: '脚舱', copilot: '副驾驶位',
+  altimeter:'备用高度表', engine: '发动机控制', console: '中央台', pedals: '脚舱', copilot: '副驾驶位',
   mfd: '多功能显示器', overhead: '前顶灯', left: '左舱门', right: '右舱门',
   front: '前风挡', chair: '副座座椅', rear: '后排座椅', dome: '后舱顶灯'
 }

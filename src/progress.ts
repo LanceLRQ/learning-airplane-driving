@@ -1,3 +1,4 @@
+import { defaultAltimeter } from './altimeter'
 import { standby } from './transponder'
 import type { Checks } from './assessment'
 import type { Lesson } from './lessons'
@@ -33,7 +34,7 @@ export function finishLesson(data:Progress,lesson:Lesson,checkpoint:Checkpoint):
   if (lesson>data.completed+1 || !stable(checkpoint.p)) return data
   const current = Math.min(5,lesson+1) as Lesson
   const {p,checks} = checkpoint
-  const starts = lesson===5 ? data.starts : {...data.starts,[current]:structuredClone({p:{...p,mfdPage:{...defaultMfd},nearest:{...defaultNearest},xpdr:{...standby,code:p.xpdr.code,mode:p.xpdr.mode}},checks})}
+  const starts = lesson===5 ? data.starts : {...data.starts,[current]:structuredClone({p:{...p,altimeter:{...p.altimeter,menu:null},mfdPage:{...defaultMfd},nearest:{...defaultNearest},xpdr:{...standby,code:p.xpdr.code,mode:p.xpdr.mode}},checks})}
   return {...data,completed:Math.max(data.completed,lesson),current,starts}
 }
 
@@ -56,14 +57,21 @@ function validPanel(p:unknown):p is Panel {
   if (!('xpdr' in p)) Object.assign(p,{xpdr:{...standby}})
   if (!('nearest' in p)) Object.assign(p,{nearest:{...defaultNearest}})
   if (!('mfdPage' in p)) Object.assign(p,{mfdPage:{...defaultMfd}})
-  if (record(p,14) && !('com' in p)) p.com={...defaultCom}
-  if (record(p,15) && !('nav' in p)) {
+  if (!('altimeter' in p) && 'controls' in p && p.controls && typeof p.controls==='object' && !('StandbyBaro' in p.controls)) {
+    Object.assign(p.controls,{StandbyBaro:initial.StandbyBaro})
+    Object.assign(p,{altimeter:{...defaultAltimeter}})
+  }
+  if (record(p,15) && !('com' in p)) p.com={...defaultCom}
+  if (record(p,16) && !('nav' in p)) {
     p.nav={...defaultNav}
     if (record(p.controls,controls.length-Object.keys(audioKeys).length)) p.controls={...audioKeys,...p.controls}
     else if (record(p.controls,controls.length-Object.keys(navKeys).length)) p.controls={...navKeys,...p.controls}
     else return false
   }
-  if (!record(p,16)) return false
+  if (!record(p,17)) return false
+  const a=p.altimeter
+  if (!record(a,4) || a.sample!==null || a.menu!==null || a.unit!=='IN' && a.unit!=='HPA' ||
+    typeof a.standard!=='boolean' || a.standard && (!record(p.controls,controls.length) || p.controls.Baro!==2992)) return false
   const m=p.mfdPage
   if (!record(m,Object.keys(defaultMfd).length) || Object.entries(defaultMfd).some(([key,value])=>m[key]!==value)) return false
   if (!record(p.nearest,4) || p.nearest.alternate!==false || p.nearest.list!==null ||

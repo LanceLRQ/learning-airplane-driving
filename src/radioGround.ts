@@ -164,9 +164,10 @@ function navStep(round:GroundRound,p:Panel):GroundStep {
 function xpdrStep(round:GroundRound,p:Panel):GroundStep {
   const {page,code,draft,mode,timeout}=p.xpdr
   function button(key:number,title:string,help:string):GroundStep {
-    const mark=softkeys[page][key-1]
+    const mark=softkeys[p.altimeter.menu ?? page][key-1]
     return {title,help,target:{no:'05',name:'屏幕软键',mark,view:'display',point:[(key-6.5)*16.85,-186.7,-609],note:''}}
   }
+  if (p.altimeter.menu) return button(11,'退出主屏选项','按第 11 键 Back，直到看到 XPDR。')
   if (page==='code') {
     if (!'0421'.startsWith(draft)) return button(10,'用 BKSP 退一位','目标 0421。按第 10 键 BKSP 删除末位。想放弃可按第 11 键 Back，原代码保留。')
     if (draft.length===4) return {title:'等待 0421 生效',help:'青色是编辑码。约 '+Math.ceil(timeout/10)+' 秒后回到顶层，核对白色有效码从 '+code+' 变成 0421。'}

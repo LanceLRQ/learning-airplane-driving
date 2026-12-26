@@ -34,8 +34,8 @@ test('每个操作都能反查，检索子控件可直接定位到部件',()=>{
 
 test('图号、输入、仪表和选装件按课堂能力区分，COM 换频支持短按',()=>{
   const counts=Object.values(operation)
-  expect(counts.filter(s=>s==='基础可操作')).toHaveLength(28)
-  expect(counts.filter(s=>s==='部分可用')).toHaveLength(23)
+  expect(counts.filter(s=>s==='基础可操作')).toHaveLength(30)
+  expect(counts.filter(s=>s==='部分可用')).toHaveLength(22)
   expect(counts.filter(s=>s==='仅行程')).toHaveLength(3)
   for (const id of Object.keys(initial) as (keyof typeof initial)[])
     expect(capability(explain(id)!),id).toBe(operation[id])
@@ -45,7 +45,7 @@ test('图号、输入、仪表和选装件按课堂能力区分，COM 换频支�
     'NAV 换频':'基础可操作','导航模式':'仅辨认','VOL/ID':'基础可操作','监听导航一台':'基础可操作',
     'FMS':'部分可用','NRST':'部分可用','CLR':'部分可用','ENT':'部分可用','配平键':'仅辨认','STROBE':'部分可用','阅读灯':'部分可用','油压':'动态读数'
   })) expect(capability(findDevices(term)[0]),term).toBe(level)
-  expect(devices.filter(d=>capability(d)==='仅辨认')).toHaveLength(11)
+  expect(devices.filter(d=>capability(d)==='仅辨认')).toHaveLength(10)
   expect(details.filter(d=>capability(d)==='动态读数')).toHaveLength(5)
   expect(details.filter(d=>d.no==='05' && capability(d)==='仅辨认')).toHaveLength(16)
 })
@@ -156,7 +156,7 @@ test('真实模型两个初态下定位到实物，未安装件不能出现透�
       ray.setFromCamera(new Vector2(point.x,point.y),camera)
       const hit=ray.intersectObject(scene,true)[0]
       expect(identify(hit.object,hit.point),d.mark).toBeUndefined()
-      expect(describeHit(hit.object,hit.point,p)).toMatchObject({mark:d.mark==='NRST'?'SOFTKEY':d.mark,view:'mfd'})
+      expect(describeHit(hit.object,hit.point,p)).toMatchObject({mark:['NRST','PFD Opt'].includes(d.mark)?'SOFTKEY':d.mark,view:'mfd'})
     }
   }
   const view=views.power

@@ -1,4 +1,5 @@
 import { assign, setup } from 'xstate'
+import { actualHeading, pressOption } from './altimeter'
 import { operateMfd } from './mfdPages'
 import { operateFms } from './pfdNearest'
 import { pressKey } from './transponder'
@@ -11,8 +12,10 @@ export const panel = setup({
   context: ({ input }) => initialPanel(input),
   on: {
     FMS: { actions: assign(({context,event}) => event.screen==='mfd'?operateMfd(context,event):operateFms(context,event)) },
+    PFD: { actions: assign(({context,event}) => readings(context).pfd==='on' && context.xpdr.page==='home' ? pressOption(context,event.key) : {}) },
+    HDG: { actions: assign(({context,event}) => setControl(context,{type:'SET',id:'Heading',value:actualHeading(context.altimeter),screen:event.screen})) },
     XPDR: { actions: assign(({context,event}) => {
-      if (!readings(context).xpdr) return {}
+      if (context.altimeter.menu || !readings(context).xpdr) return {}
       const xpdr=pressKey(context.xpdr,event.key)
       return xpdr.page!=='home' && context.nearest.list ? {xpdr,nearest:{...context.nearest,list:null}} : {xpdr}
     }) },

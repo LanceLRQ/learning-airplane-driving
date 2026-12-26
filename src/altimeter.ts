@@ -1,0 +1,66 @@
+import type { Panel } from './panelState'
+import { softkeys } from './transponder'
+
+export const altimeterCases={
+  altimeter:{pressureAltitude:500,heading:347,initial:2990,bug:358,selected:1500,pressure:2996,turn:2,target:2700},
+  'altimeter-alt':{pressureAltitude:40,heading:14,initial:2994,bug:2,selected:3500,pressure:2986,turn:358,target:2300}
+}
+export type AltimeterScene=keyof typeof altimeterCases
+export function isAltimeterScene(scene:string):scene is AltimeterScene {
+  return scene==='altimeter' || scene==='altimeter-alt'
+}
+
+export type Altimeter={
+  sample:AltimeterScene|null
+  menu:'options'|'units'|null
+  unit:'IN'|'HPA'
+  standard:boolean
+}
+export const defaultAltimeter:Altimeter={sample:null,menu:null,unit:'IN',standard:false}
+export const actualHeading=(a:Altimeter)=>a.sample?altimeterCases[a.sample].heading:0
+export const bearing=(angle:number)=>String(angle || 360).padStart(3,'0')+'°'
+
+// 设定值以 0.01 inHg 计，转 hPa 时用定点数保留不足一格的差值，切换显示单位不改设定。
+const factor=33.86388667/100
+export const hpa=(value:number)=>Math.round(value*factor)
+export function turnHpa(value:number,steps:number) {
+  return (Math.round(value*1e6)+steps*Math.round(1e6/factor))/1e6
+}
+
+export function altimeterData({controls:c,altimeter:a}:Panel) {
+  // 固定静压样例。近地用每 1 inHg 约 1000 ft，两表共用同一压力高度。
+  const base=a.sample?altimeterCases[a.sample].pressureAltitude:500
+  return {
+    indicated:base+(Math.round(c.Baro)-2992)*10,standbyAltitude:base+(c.StandbyBaro-2992)*10,
+    actualHeading:actualHeading(a),unit:a.unit,standard:a.standard,
+    baro:a.unit==='IN'?(Math.round(c.Baro)/100).toFixed(2):String(hpa(c.Baro))
+  }
+}
+
+export function pressureLabel(p:Panel) {
+  const d=altimeterData(p)
+  return (d.standard?'STD ':'')+d.baro+(d.unit==='IN'?' inHg':' hPa')
+}
+
+export function pressOption(p:Panel,key:number):Partial<Panel> {
+  const a=p.altimeter
+  const name=softkeys[a.menu ?? p.xpdr.page][key-1]
+  switch (name) {
+    case 'PFD Opt': return {altimeter:{...a,menu:'options'},nearest:p.nearest.list?{...p.nearest,list:null}:p.nearest}
+    case 'ALT Units': return {altimeter:{...a,menu:'units'}}
+    case 'STD Baro': return {altimeter:{...a,standard:true,menu:null},controls:{...p.controls,Baro:2992}}
+    case 'IN': case 'HPA': return {altimeter:{...a,unit:name}}
+    case 'Back': return {altimeter:{...a,menu:a.menu==='units'?'options':null}}
+    default: return {}
+  }
+}
+
+// 14–16 是左屏高度带上的三个读数窗，17 只由备用表实物命中。
+export const altitudeWindows=[
+  {row:14,label:'气压',y:467,height:19},
+  {row:15,label:'指示高度',y:300,height:33},
+  {row:16,label:'预选高度',y:116,height:20}
+]
+export function altitudeCell(x:number,y:number) {
+  if (Math.abs(x-896)<=62) return altitudeWindows.find(w=>Math.abs(y-w.y)<=w.height)?.row
+}

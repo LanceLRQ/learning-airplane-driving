@@ -341,3 +341,19 @@ test('10.1 检查点补齐地图，续存保留原频率与量程，拒绝带入
     expect(readProgress().warning).toContain('损坏')
   }
 })
+
+test.each(['9.4','10.1','10.2'])('%s 的个人调谐与气压保留，备用表补默认值，新增字段仍严格校验',version=>{
+  const point=cold()
+  Object.assign(point.p.controls,{Baro:3002,Heading:357,COM:120825})
+  const old=finishLesson(emptyProgress(),1,point)
+  const omit=['altimeter','StandbyBaro',...(version==='9.4'?['nearest']:[]),...(version==='10.2'?[]:['mfdPage'])]
+  const raw=JSON.stringify(old,(k,v)=>omit.includes(k)?undefined:v)
+  stored.set(key,raw)
+  const {data,warning}=readProgress()
+  expect(warning).toBe('')
+  expect(data.starts[2]?.p.controls).toMatchObject({Baro:3002,StandbyBaro:2992,Heading:357,COM:120825})
+  expect(stored.get(key)).toBe(raw)
+  expect(writeProgress({...data,night:true},data)).toBe('')
+  stored.set(key,JSON.stringify(data,(k,v)=>k==='StandbyBaro'?3150:v))
+  expect(readProgress().warning).toContain('损坏')
+})

@@ -19,6 +19,7 @@ export function nearestStep(scene:AvionicsScene,round:GroundRound,p:Panel):Groun
   if (pfd!=='on' || mfd!=='on') return {title:'等双屏就绪',help:'自检和红叉期间不能取样。'}
   if (audio.tx) return {title:'松开 PTT',help:'发话会中断收听。等 TX 消失。'}
   if (audio.mic!==1) return {title:'保留 COM1 发话',help:'点音频板左列 MIC 1。要加听第二台，只需点右列 COM 2。',target:explain('Mic1')}
+  if (p.altimeter.menu) return {title:'退出主屏选项',help:'按第 11 键 Back 返回，直到看到 NRST。',target:{...key('NRST'),mark:'Back'}}
   if (p.xpdr.page!=='home') return {title:'退出应答机菜单',help:'第 11 键现在是 Back。按它逐层返回，直到看到 NRST。',target:{...key('NRST'),mark:'Back'}}
 
   const start=initialPanel(scene)

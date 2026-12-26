@@ -11,12 +11,15 @@ export const standby:Transponder={code:'1200',mode:'STBY',page:'home',draft:'',t
 
 // PFD 实体键从左向右编号。保留空位，显示、鼠标和键盘共用同一套映射。
 export const softkeys={
-  home:['','INSET','','PFD','OBS','CDI','DME','XPDR','Ident','TMR','NRST','Alerts'],
+  home:['','INSET','','PFD Opt','OBS','CDI','DME','XPDR','Ident','TMR','NRST','Alerts'],
+  options:['','','','','','','','','ALT Units','STD Baro','Back','Alerts'],
+  units:['','','','','','IN','HPA','','','','Back','Alerts'],
   mode:['','','STBY','ON','ALT','','VFR','Code','Ident','','Back','Alerts'],
   code:['0','1','2','3','4','5','6','7','Ident','BKSP','Back','Alerts']
 } as const
 
-export function pfdKey(page:Transponder['page'],key:number) {
+export function pfdKey(page:keyof typeof softkeys,key:number) {
+  if (page==='units' || page==='options' || page==='home' && key===4) return {type:'PFD',key} as const
   return softkeys[page][key-1]==='NRST'
     ? {type:'FMS',screen:'display',action:'nrst',steps:1} as const
     : {type:'XPDR',key} as const

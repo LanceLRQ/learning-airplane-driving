@@ -27,15 +27,15 @@ const entries: Entry[] = [
     note:'MASTER 右侧的白色双联开关。断开 BUS 2，观察发动机仪表移到哪块屏幕。',scope:'BUS 1 给主屏另一路电源并带动前部风扇。仅演示供电，不模拟风扇声音。' },
   { name:'主飞行显示器',mark:'PFD',aliases:'G1000 主屏 主飞显',view:'display',point:[0,-100,-620],
     controls:['Heading','Course','Baro','Altitude','NAV','COM','NAVVolume','COMVolume'],
-    note:'左侧大屏的姿态、空速和高度为固定示意。转 HDG 看蓝色预选标记。副屏不可用时，左边缘显示发动机数据。',scope:'两屏共用电台与飞行仪表设置。左屏可按 NRST 查机场，用 FMS 选频。自动驾驶键未接入。游戏中键组分布待核对。' },
+    note:'左侧大屏右边的高度带，中间白字随 BARO 变化。顶部青字是预选高度。转 HDG 看青色航向标记。副屏不可用时，左边缘显示发动机数据。',scope:'两屏共用电台与飞行仪表设置。左屏可按 NRST 查机场，用 FMS 选频。自动驾驶键未接入。游戏中键组分布待核对。' },
   { name:'备用空速表',mark:'AIRSPEED · KNOTS',view:'engine',point:[89,-249,-616],
-    note:'三个圆表中最左边的一个。刻度单位是节，表示飞机相对空气的速度。',scope:'课堂用三只圆表，指针固定，背光可调。游戏仪表配置待核对。' },
+    note:'三个圆表中最左边的一个。刻度单位是节，表示飞机相对空气的速度。',scope:'停机时空速指针固定，背光可调。游戏仪表配置待核对。' },
   { name:'音频面板',mark:'AUDIO · DISPLAY BACKUP',view:'center',point:[173,-181,-608],controls:['Backup','Mic1','Listen1','Mic2','Listen2','NavListen1','NavListen2'],
     note:'两屏之间的窄面板。按下方红键切换显示备份，再按一次恢复。前两排左列 MIC 选发话台，右列 COM 加听。下方 NAV 1 和 NAV 2 分别监听导航台。',scope:'手册与航电指南列出的音频型号不同。游戏型号待核对，MIC 3 铭牌不代表装有第三台电台。' },
   { name:'备用姿态仪',mark:'ATTITUDE',aliases:'人工地平仪',view:'engine',point:[175,-249,-616],
     note:'中间的圆表。蓝天与棕色地面之间的分界线可用来判断俯仰和坡度。',scope:'课堂用三只圆表，姿态固定，背光可调。游戏仪表配置待核对。' },
-  { name:'备用高度表',mark:'ALTIMETER',view:'engine',point:[261,-249,-616],
-    note:'右侧圆表显示气压高度。右边的小窗是气压设定，本表独立于主屏的 BARO 旋钮。',scope:'课堂用三只圆表，指针固定，背光可调。游戏仪表配置待核对。' },
+  { name:'备用高度表',mark:'ALTIMETER',controls:['StandbyBaro'],view:'altimeter',point:[261,-249,-616],
+    note:'右侧圆表独立设压。转左下旋钮，读右侧气压窗。短针指千英尺，长针指百英尺，每小格 20 英尺。',scope:'停电时仍可看指针。课堂用 NEG 提示负值，游戏仪表配置待核对。' },
   { name:'多功能显示器',mark:'MFD · EIS',aliases:'G1000 副屏 转速 RPM 燃油流量 机油 滑油压力 油压 OIL 电压 电流 发动机',
     view:'mfd',point:[346,-100,-620],controls:['Range'],
     note:'右屏左侧显示转速、流量、油压和电气读数。转 RANGE 调整虚构航图量程。油量和油温横线表示未模拟。',scope:'两屏共用电台与飞行仪表设置。右屏 FMS 可选 NRST 页。自动驾驶键仅辨认，游戏布局待核对。' },
@@ -139,9 +139,9 @@ export const details:Device[] = [
   part('01','Alt','power',[0,0,6],'MASTER 左半片。接通后仍要等发动机运转，再看电压和电流变化。'),
   part('04','Bus1','power',[0,0,6],'白色联排开关左半片。给前部和主屏风扇供电。主屏、ADC / AHRS、NAV 1 和发动机数据还可走必要母线。'),
   part('04','Bus2','power',[0,0,6],'白色开关右半片。主电池接通时，观察右屏自检及左屏发动机读数的转移。还管副屏风扇、NAV 2、COM 2、应答机和音频板。'),
-  part('05','Heading','display',[0,0,8],'屏框左边的单层旋钮。转动后看罗盘外侧蓝色标记，机头朝向不会跟着变化。未接入按压同步。'),
+  part('05','Heading','display',[0,0,8],'屏框左边的单层旋钮。转动后看罗盘外侧青色游标，机头朝向不变。按下旋钮，游标同步到当前航向。'),
   part('05','Course','display',[0,0,7],'CRS / BARO 的内圈。转动后看罗盘内绿色航道指针，未模拟航道偏差和按压归中。','CourseInner'),
-  part('05','Baro','display',[-7,0,7],'CRS / BARO 靠近面板的大外圈。调整后留意主屏高度带下方的气压值，当前高度为固定示意。','Course'),
+  part('05','Baro','display',[-7,0,7],'CRS / BARO 靠近面板的大外圈。向上调高气压，主屏高度带中间的指示也升高。备用表单独调整。','Course'),
   part('05','Altitude','display',[0,0,7],'左下角同轴旋钮，外圈按千英尺调整，内圈按百英尺调整。预选值显示在高度带上方。','AltitudeInner'),
   part('05','NAV','display',[0,0,7],'左侧双层旋钮，按小旋钮选 NAV1 或 NAV2。外圈调 MHz，内圈每格 0.05 MHz。青框指向左侧待用，绿色现用表示导航源。','NAVInner','NAV1 NAV2 调谐 导航电台 NAV PUSH 1–2'),
   part('05','COM','display',[0,0,7],'右侧 COM 小旋钮按下选台。青框指向待用值，外圈调 MHz，内圈调小数。绿色仍指发话台。','COMInner','PUSH 1–2 PUSH 1-2 COM1 COM2 通信选台 调谐 电台'),
@@ -212,6 +212,10 @@ export const details:Device[] = [
   part('14','PttL','home',[99,71,60],devices[13].note,'Yoke','左座 PTT'),
   part('14','PttR','copilot',[99,71,60],devices[13].note,'RightYoke','右座 PTT'),
   ...breakers,
+  {no:'09',view:'altimeter',mark:'IN HG',name:items.StandbyBaro.name,controls:['StandbyBaro'],point:[236,-277,-606.5],
+    note:'最右圆表的左下旋钮。调到与左屏相同的英寸汞柱值，再核对两表高度。'},
+  {no:'05',view:'display',mark:'PFD Opt',name:'主屏选项',aliases:'STD Baro ALT Units HPA 标准气压',point:[-42.125,-186.7,-610],
+    note:'左屏首页下沿第 4 键。按 ALT Units 选择 IN 或 HPA，按 STD Baro 设标准气压，自动返回首页。'},
   key('NRST','最近机场',75.825,-186.7,'左屏下沿第 11 键。按下打开最近机场，再按收起。转 FMS 选中 COM 频率，按 ENT 装入待用。','Nearest 左屏查频 查台'),
   {no:'10',view:'mfd',mark:'FMS',name:'右屏飞行管理旋钮',aliases:'PUSH CRSR NRST 右屏查频',point:[472,-180,-598],
     note:'右屏右下角。外圈换 MAP 或 NRST 组，内圈翻页，按中心开关光标。有光标时内圈选机场，外圈换栏。'},
@@ -237,7 +241,7 @@ export const operation:Record<Control,'基础可操作'|'部分可用'|'仅行�
   FloodLeft:'部分可用',FloodRight:'部分可用',DomeSwitch:'基础可操作',CabinHeat:'仅行程',CabinAir:'仅行程',
   Throttle:'基础可操作',Mixture:'部分可用',FuelShutoff:'基础可操作',FuelSelector:'部分可用',ParkBrake:'部分可用',
   Flaps:'基础可操作',TrimWheel:'部分可用',AltStatic:'仅行程',Roll:'基础可操作',Pitch:'基础可操作',Rudder:'基础可操作',
-  BrakeL:'部分可用',BrakeR:'部分可用',Backup:'基础可操作',Heading:'基础可操作',Course:'部分可用',Baro:'部分可用',
+  BrakeL:'部分可用',BrakeR:'部分可用',Backup:'基础可操作',Heading:'基础可操作',Course:'部分可用',Baro:'基础可操作',StandbyBaro:'基础可操作',
   Altitude:'基础可操作',Range:'部分可用',NAV:'基础可操作',COM:'基础可操作',NAVVolume:'基础可操作',COMVolume:'基础可操作',
   NavListen1:'基础可操作',NavListen2:'基础可操作',Mic1:'基础可操作',Mic2:'基础可操作',Listen1:'基础可操作',Listen2:'基础可操作',PttL:'部分可用',PttR:'部分可用'
 }
@@ -245,7 +249,7 @@ export const operation:Record<Control,'基础可操作'|'部分可用'|'仅行�
 export function capability(d:Device) {
   if (!d.view) return '选装未装'
   if (d.readout || d.no==='03') return '动态读数'
-  if (['SOFTKEY','NRST','FMS','ENT','CLR'].includes(d.mark) && d.view==='display') return '部分可用'
+  if (['SOFTKEY','PFD Opt','NRST','FMS','ENT','CLR'].includes(d.mark) && d.view==='display') return '部分可用'
   if (d.no==='10' && ['FMS','MENU','ENT','CLR','APT','FREQ','Detail'].includes(d.mark)) return '部分可用'
   if (!d.controls) return '仅辨认'
   const first=operation[d.controls[0]]

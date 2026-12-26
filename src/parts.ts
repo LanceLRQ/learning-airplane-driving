@@ -1,5 +1,6 @@
 import { Mesh, type Object3D, type Vector3 } from 'three'
-import { pfdKey, type Transponder } from './transponder'
+import { turnHpa } from './altimeter'
+import { pfdKey, type softkeys } from './transponder'
 import { audioButtons, items, momentary } from './catalog'
 import { comVolume, comPair, navPair, navVolume, initial, type Command, type FmsInput, type Control, type Panel } from './panel'
 
@@ -135,6 +136,8 @@ export function yokeKey(object:Object3D,point?:Vector3) {
 
 // 随轴运动的轴帽、钥匙槽和握把共享父机构，双层旋钮和脚刹优先命中自身。
 export function identify(object: Object3D,point?:Vector3) {
+  if (object.name==='Grip' && point && Math.hypot(point.x-.236,point.y+.277)<.006 && point.z>-.618)
+    return {id:'StandbyBaro' as const,node:object}
   if (object.name==='Button' && point && Math.abs(point.z*1000+610)<3) {
     const key=audioButtons.find(([,x,y])=>Math.abs(point.x*1000-x)<=5.5 && Math.abs(point.y*1000-y)<=3.3)
     if (key) return {id:key[0],node:object}
@@ -147,7 +150,7 @@ export function identify(object: Object3D,point?:Vector3) {
   }
   for (let obj: Object3D | null = object; obj; obj=obj.parent) {
     const hit = binding(obj.name)
-    if (hit && ['COM','NAV','COMVolume','NAVVolume'].includes(hit.id)) hit.screen=obj.name.startsWith('Mfd')?'mfd':'display'
+    if (hit && ['COM','NAV','COMVolume','NAVVolume','Baro','Heading','Altitude'].includes(hit.id)) hit.screen=obj.name.startsWith('Mfd')?'mfd':'display'
     if (hit?.id==='Roll') {
       const key=yokeKey(object,point)
       if (key?.mark==='MIC / PTT') return {id:obj.name==='Yoke'?'PttL' as const:'PttR' as const,node:obj}
@@ -169,7 +172,7 @@ export function fmsKey(object:Object3D,point:Vector3) {
 export const fmsDial=(name:string)=>name.endsWith('FMS') || name.endsWith('FMSInner')
 
 export function controls(send: (command: Command) => void) {
-  let drag: (Hit & Binding & {node:Object3D; value:number; held:boolean; moved:boolean; started:number}) | undefined
+  let drag: (Hit & Binding & {node:Object3D; value:number; held:boolean; moved:boolean; started:number; hpa:boolean}) | undefined
   let fms:(Hit & {steps:number;moved:boolean;screen:FmsInput['screen'];started:number;pan:boolean;horizontal:number})|undefined
   const turn=(action:FmsInput['action'],steps=1,screen:FmsInput['screen']='display')=>send({type:'FMS',screen,action,steps})
   const set = (id:Control,value:number) => send({type:'SET', id, value})
@@ -183,12 +186,19 @@ export function controls(send: (command: Command) => void) {
     else if (held) send({ type:'RELEASE' })
   }
 
+  function rotate(from:NonNullable<typeof drag>,steps:number) {
+    const {id,screen,value}=from
+    const step=from.step ?? items[id].scale![2]
+    if (step<1) return
+    send({type:'SET',id,screen,value:id==='Baro' && from.hpa?turnHpa(value,steps):value+steps*step})
+  }
+
   return {
     cancel,
     dragging:()=>!!drag || !!fms,
     fms:turn,
-    softkey:(page:Transponder['page'],key:number)=>send(pfdKey(page,key)),
-    down(e: Hit, c: Panel['controls'], volume=c.COMVolume,navVol=c.NAVVolume,pan=false) {
+    softkey:(page:keyof typeof softkeys,key:number)=>send(pfdKey(page,key)),
+    down(e: Hit, c: Panel['controls'], volume=c.COMVolume,navVol=c.NAVVolume,pan=false,hpa=false) {
       if (drag || fms || e.button !== 0) return
       const name=e.object.name
       const clear=e.point && e.point.x>.2 && fmsKey(e.object,e.point)==='clr'
@@ -202,7 +212,7 @@ export function controls(send: (command: Command) => void) {
       const {id} = hit
       const start = id === 'Key' && c.Key === 3 && !e.shiftKey
       const test = id === 'Standby' && e.shiftKey
-      drag = { ...e, ...hit, started:performance.now(), value:id==='COM' || id==='NAV'?0:id==='COMVolume'?volume:id==='NAVVolume'?navVol:c[id], held:start || test || momentary(id), moved:false }
+      drag = { ...e, ...hit, hpa, started:performance.now(), value:id==='COM' || id==='NAV'?0:id==='COMVolume'?volume:id==='NAVVolume'?navVol:c[id], held:start || test || momentary(id), moved:false }
       if (start) set('Key',4)
       if (test) set('Standby',-1)
       if (id === 'BrakeL' || id === 'BrakeR' || id==='PttL' || id==='PttR') set(id,1)
@@ -251,7 +261,7 @@ export function controls(send: (command: Command) => void) {
         const distance = Math.abs(dx)>Math.abs(up) ? dx : up*direction
         if (id==='COMVolume' || id==='NAVVolume') send({type:'SET',id,value:value+distance/140,screen:drag.screen})
         else if (scale[2] === .01) set(id,value+distance/140)
-        else set(id,value + Math.round(distance/9)*(drag.step ?? scale[2]))
+        else rotate(drag,Math.round(distance/9))
       }
     },
     up(e: Hit) {
@@ -286,10 +296,9 @@ export function controls(send: (command: Command) => void) {
         send({type:'NAV',action:'id',steps:1,screen:from.screen!})
       } else if (id === 'Key' || id === 'Flaps' || id === 'FuelSelector') set(id, value+by)
       else if (id === 'TrimWheel') set(id, value+.04*by)
-      else if (items[id].scale) {
-        const step = from.step ?? items[id].scale![2]
-        if (step >= 1) set(id,value+by*step)
-      } else set(id,1-value)
+      else if (id==='Heading') send({type:'HDG',screen:from.screen})
+      else if (items[id].scale) rotate(from,by)
+      else set(id,1-value)
     }
   }
 }

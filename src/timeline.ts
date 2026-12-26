@@ -1,4 +1,5 @@
 import type { Input } from './session'
+import { pressureLabel } from './altimeter'
 import { mfdLoad, mfdStatus } from './mfdPages'
 import { loadedAirport } from './pfdNearest'
 import { softkeys } from './transponder'
@@ -15,6 +16,11 @@ export { timeLabel } from './timeLabel'
 
 export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,input?:Input):Moment[] {
   const a = before.controls, c = after.controls
+  if (input?.type==='PFD' || input?.type==='HDG') {
+    const title=input.type==='HDG'?'HDG 同步':'PFD · '+softkeys[before.altimeter.menu ?? before.xpdr.page][input.key-1]
+    const detail=input.type==='HDG'?format('Heading',c.Heading):pressureLabel(after)
+    return [...list,{at,title,detail,lesson:5,important:false,snapshot:after}]
+  }
   if (input?.type==='FMS') {
     if (input.screen==='mfd') {
       const source=mfdLoad(before,after,input)
@@ -97,7 +103,8 @@ export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,in
         title=(id==='NAVVolume'?'NAV'+after.nav.selected:'COM'+after.com.selected)+' '+name
         lesson=5
       } else if (!title) title = action+name+' '+label
-      notes.push((ids.length>1 ? name+' ' : '')+format(id,setting(origin,id))+' → '+format(id,setting(after,id)))
+      const display=(p:Panel)=>id==='Baro'?pressureLabel(p):format(id,setting(p,id))
+      notes.push((ids.length>1 ? name+' ' : '')+display(origin)+' → '+display(after))
       if (['Bat','Alt','Standby','Beacon'].includes(id)) lesson=3
       if (['Key','FuelPump','Throttle','Mixture'].includes(id)) lesson=4
       if (id==='Bus1' || id==='Bus2') lesson=5

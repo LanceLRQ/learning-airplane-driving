@@ -19,6 +19,9 @@ const startup:Record<string,[DetailSpot,string,string,string]> = {
   航电电源:['avionics','红色 MASTER 右边的白色双联开关。','BUS 1 和 BUS 2 分别给两路航电设备供电。','核对两片位置。两路接通后观察右屏自检。'],
   '航电汇流条 1':['avionics','白色 AVIONICS 开关的左半片。','供前部和主屏风扇，也给主屏和发动机数据等提供另一供电路径。','单看主屏亮着不能确定 BUS 1 接通。'],
   '航电汇流条 2':['avionics','白色 AVIONICS 开关的右半片。','供右屏、应答机、NAV 2、COM 2 和音频板等。','主电源接通时，看右屏自检和发动机栏的位置。'],
+  气压设定:['height','左屏右框 CRS / BARO 的大外圈。','调整气压基准。','气压窗在高度带下方。静压不变时，调高气压设定，白字指示高度增大。'],
+  预选高度:['height','左屏左下角 ALT 旋钮。','外圈调千英尺，内圈调百英尺。','顶部青字改变，中间白字不变。'],
+  预选航向:['hsi','左屏左框 HDG 旋钮。','转动预选航向，按下同步。','青色游标回到罗盘正上方，机头航向不变。'],
   最近机场:['nrst','左屏下沿第 11 键，标签 NRST 或 Nearest。','打开附近的机场和频率列表，再按一次关闭。','看机场标识和 COM 两列。若显示 Back，先退出子页。'],
   飞行管理旋钮:['fms','左屏右下角，标有 PUSH CRSR。','在最近机场列表里移动光标。','转动选标识或频率。没有高亮时，按一下小旋钮。'],
   清除:['clr','左屏 FMS 上方左键。','退出最近机场资料或列表。','资料页按一次回列表，再按一次收起，电台频率不变。'],
@@ -57,7 +60,7 @@ const startup:Record<string,[DetailSpot,string,string,string]> = {
 }
 
 const areas:Partial<Record<NonNullable<Device['view']>,string>> = {
-  breakers:'点火钥匙右侧断路器排',home:'左座前方',power:'左屏左下方',display:'左屏边框',lower:'左屏下方',ignition:'左座仪表板下方',
+  altimeter:'双屏下方三只圆表的最右边',breakers:'点火钥匙右侧断路器排',home:'左座前方',power:'左屏左下方',display:'左屏边框',lower:'左屏下方',ignition:'左座仪表板下方',
   map:'左座驾驶盘下缘',air:'副驾驶位前方',center:'两块大屏之间',engine:'中央面板下部',
   console:'两座之间的中央台',pedals:'左座脚舱',copilot:'副驾驶位',mfd:'右屏边框',overhead:'前排上方',dome:'后排上方'
 }

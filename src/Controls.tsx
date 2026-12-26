@@ -1,5 +1,7 @@
 import { ChevronDown, Crosshair, Pause, Play, RefreshCw, Square, Timer, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
+import { isAltimeterScene } from './altimeter'
+import { FlightControls } from './FlightControls'
 import { mfdStatus } from './mfdPages'
 import { pfdKey, softkeys } from './transponder'
 import { KnowledgeCard } from './Briefing'
@@ -102,6 +104,7 @@ function Swap({radio,swap}:{radio:'COM'|'NAV';swap:()=>void}) {
 }
 
 function ControlRow({p,id,send,focus,exam}: Operate & {id:Control;focus?:(view:View)=>void;exam?:boolean}) {
+  if (id==='Heading' || id==='Baro' || id==='Altitude' || id==='StandbyBaro') return <FlightControls p={p} send={send} id={id}/>
   const { name,mark,scale,options,view,min=0 } = items[id]
   const value = id==='COM'?comPair(p)[1]:id==='COMVolume'?comVolume(p):
     id==='NAV'?navPair(p)[1]:id==='NAVVolume'?navVolume(p):p.controls[id]
@@ -218,10 +221,11 @@ function AudioKeys({p,send,ids}:Operate & {ids:Control[]}) {
 
 function Softkeys({p,send}:Operate) {
   const x=p.xpdr,{pfd,xpdr:ready}=readings(p)
+  const page=p.altimeter.menu ?? x.page
   const fms=(action:'push'|'inner'|'outer'|'clr'|'ent',steps=1)=>send({type:'FMS',screen:'display',action,steps})
   return <div className="xpdr">
     <output>{ready?'XPDR '+x.code+' '+x.mode+(x.ident?' · IDENT':'')+(x.page==='code'?' · Code '+x.draft.padEnd(4,'_'):''):'XPDR —'}</output>
-    <div className={'segments radio-keys'+(x.page==='home'?' home-keys':'')} role="group" aria-label="主屏软键" onKeyDown={e=>{
+    <div className="segments radio-keys" role="group" aria-label="主屏软键" onKeyDown={e=>{
       if (x.page!=='code' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
       const key=e.key==='Backspace'?10:/^[0-7]$/.test(e.key)?Number(e.key)+1:0
       if (key) {
@@ -229,7 +233,10 @@ function Softkeys({p,send}:Operate) {
         send(pfdKey(x.page,key))
       }
     }}>
-      {softkeys[x.page].map((name,i)=>{
+      {softkeys[page].map((name,i)=>{
+        if (name==='PFD Opt' || p.altimeter.menu && name && name!=='Alerts')
+          return <button key={i} disabled={pfd!=='on'} aria-pressed={name==='IN' || name==='HPA'?p.altimeter.unit===name:undefined}
+            onClick={()=>send(pfdKey(page,i+1))}>{name}</button>
         if (name==='NRST') return <button key={i} disabled={pfd!=='on'} aria-pressed={!!p.nearest.list}
           onClick={()=>send(pfdKey(x.page,i+1))}>NRST</button>
         if (!name || x.page==='home' && i!==7 && i!==8 || name==='Alerts' || name==='VFR') return null
@@ -297,6 +304,8 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled,startP
   Pick<Props,'group'|'onGroup'|'device'> & {focus?:Props['focus']; disabled:boolean; startPair?:boolean;exam?:boolean}) {
   const active = groups[group]
   const ids = device ? device.controls ?? [] : active.ids
+  const rightKeys=device?device.no==='10' && !device.readout && device.view==='mfd':ids.includes('Range')
+  const leftKeys=device?['SOFTKEY','FMS','ENT','CLR','NRST','PFD','PFD Opt','BARO'].includes(device.mark) && device.view==='display':ids.includes('COM') || ids.includes('Baro')
   return <>
     {!device && <div className="group-head row">
       <div className="selector">
@@ -309,11 +318,12 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled,startP
     </div>}
     <fieldset disabled={disabled}>
       {(ids.includes('Bat') || ids.includes('Alt')) && <Master p={p} send={send}/>}
-      {(device?['SOFTKEY','FMS','ENT','CLR','NRST','PFD'].includes(device.mark) && device.view==='display':ids.includes('COM')) && <Softkeys p={p} send={send}/>}
-      {(device?device.no==='10' && !device.readout && device.view==='mfd':ids.includes('Range')) && <RightKeys p={p} send={send}/>}
+      {rightKeys && !p.altimeter.sample && <RightKeys p={p} send={send}/>}
+      {leftKeys && <Softkeys p={p} send={send}/>}
       <AudioKeys p={p} send={send} ids={ids}/>
       {ids.map(id=>!(id in audioKeys) && id !== 'Bat' && id !== 'Alt' && !(startPair && (id==='Key' || id==='Mixture')) &&
         <ControlRow exam={exam} key={id} p={p} send={send} id={id} focus={focus}/>)}
+      {rightKeys && p.altimeter.sample && <RightKeys p={p} send={send}/>}
     </fieldset>
   </>
 }
@@ -323,6 +333,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
   const radio=isRadioScene(start)
   const avionics=isAvionicsScene(start)
   const right=isMfdScene(start)
+  const altitude=isAltimeterScene(start)
   const nav=start==='nav'
   const xpdr=start==='xpdr'
   const audio=start==='monitor' || start==='transmit'
@@ -374,13 +385,14 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
           onClick={aircraft.pause}><Pause/></button>
       </div>
       {avionics && <div role="group" aria-label="航电带练">
-        <div className="segments">
-          <button aria-pressed={!right} onClick={()=>reset(right?'nearest':start)}>左屏查频</button>
+        <div className="segments flight-lessons">
+          <button aria-pressed={!right && !altitude} onClick={()=>reset(right || altitude?'nearest':start)}>左屏查频</button>
           <button aria-pressed={start==='map' || start==='map-alt'} onClick={()=>reset(start==='map-alt'?start:'map')}>右屏与地图</button>
           <button aria-pressed={start==='map-start'} onClick={()=>reset('map-start')}>右屏启动</button>
+          <button aria-pressed={altitude} onClick={()=>reset(altitude?start:'altimeter')}>气压与高度</button>
         </div>
         <div className="row">
-          {start!=='map-start' && <button className="text" onClick={()=>reset(right?alternate?'map':'map-alt':alternate?'nearest':'nearest-alt')}>换组初值</button>}
+          {start!=='map-start' && <button className="text" onClick={()=>reset(altitude?alternate?'altimeter':'altimeter-alt':right?alternate?'map':'map-alt':alternate?'nearest':'nearest-alt')}>换组初值</button>}
           <button className="text" onClick={()=>{select();onQuiet(!quiet)}}>{quiet?'显示提示':'关闭提示'}</button>
         </div>
       </div>}

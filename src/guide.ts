@@ -1,4 +1,5 @@
 import { Raycaster, type Camera, type Object3D, type Vector3 } from 'three'
+import { altitudeCell, pressureLabel } from './altimeter'
 import { format } from './catalog'
 import { breakers, devices, details, type Device } from './devices'
 import { comVolume, comPair, mhz, navVolume, navPair, navMHz, readings, type RadioInput, type Control, type Panel } from './panel'
@@ -26,6 +27,8 @@ function comVolumeLabel(p:Panel) {
 // 旋钮可继续转动，但未就绪的屏幕无法确认预选值。
 export function controlValue(id:Control,p:Panel) {
   const {audio,power,pfd,mfd}=readings(p)
+  if (p.altimeter.sample && ['StandbyBaro','Heading','Baro','Altitude'].includes(id))
+    return id!=='StandbyBaro' && pfd!=='on'?'屏幕未就绪':'请在仪表上读数'
   if (id==='PttL' || id==='PttR') {
     if (!audio.mic || id==='PttR' && !power.audio) return '通路不可用'
     return 'COM'+audio.mic+(audio.tx?' TX':' · 松开')+(!power.audio?' · 左座直通':'')
@@ -34,6 +37,7 @@ export function controlValue(id:Control,p:Panel) {
     return !power.audio?'音频板无电':p.controls[id]?'已选':'未选'
   if (['Heading','Course','Baro','Altitude','NAV','NAVVolume','COM','COMVolume','Range'].includes(id)) {
     if (pfd!=='on' && mfd!=='on') return '屏幕未就绪'
+    if (id==='Baro') return p.nearest.list?'气压窗被挡住':pressureLabel(p)
     if (id==='NAV' || id==='NAVVolume') {
       const n=p.nav.selected
       if (n===2 && mfd!=='on') return mfd==='off'?'NAV2 无电':'NAV2 自检中'
@@ -84,6 +88,10 @@ export function radioFeedback(input:RadioInput,p:Panel) {
 export function radioCell(point:Vector3,screen:'display'|'mfd') {
   const x=512+(point.x*1000-(screen==='mfd'?346:0))*1024/211
   const y=384-(point.y*1000+100)*768/158
+  if (screen==='display') {
+    const cell=altitudeCell(x,y)
+    if (cell) return cell
+  }
   if (screen==='display' && Math.abs(x-900)<124 && Math.abs(y-692)<22) return 11
   const row=Math.abs(y-20)<15?1:Math.abs(y-52)<15?3:0
   if (!row) return 0
@@ -157,8 +165,10 @@ export function describeHit(obj:Object3D, hit:Vector3, p:Panel, id?:Control):Dev
       const mfd=details.find(d=>d.no==='10' && !d.node && d.point && Math.abs(y-d.point[1])<3.5 && Math.abs(x-d.point[0])<6)
       if (mfd) return mfd
     }
-    if (!right && Math.abs(y+186.7)<3.5 && Math.abs(dx-75.825)<5.6 && p.xpdr.page==='home')
-      return details.find(d=>d.mark==='NRST')
+    if (!right && Math.abs(y+186.7)<3.5 && !p.altimeter.menu && p.xpdr.page==='home') {
+      if (Math.abs(dx-75.825)<5.6) return details.find(d=>d.mark==='NRST')
+      if (Math.abs(dx+42.125)<5.6) return details.find(d=>d.mark==='PFD Opt')
+    }
     const key = details.find(d=>d.no==='05' && !d.node && d.point &&
       Math.abs(y-d.point[1])<4 && (d.mark==='SOFTKEY' ? Math.abs(dx)<102 : Math.abs(dx-d.point[0])<7))
     if (key) return {...key,view:right?'mfd':'display',point:[x,y,z],

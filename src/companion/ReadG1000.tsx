@@ -178,7 +178,7 @@ function FlightPanel({actual,selected}:Flight) {
   </svg>
 }
 
-const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频','右屏与地图']
+const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频','右屏与地图','气压与高度']
 const counts=[engineCases.length,radios.length,flights.length,navQuestions.length]
 
 export default function ReadG1000() {
@@ -206,6 +206,22 @@ export default function ReadG1000() {
         if (i!==lesson) { setLesson(i); reset(0) }
       }}>{name}</button>)}
     </div>
+  if (lesson===6) return <div className="g1000">
+    {tabs}
+    <div className="g-practice" ref={content} tabIndex={-1}>
+      <Figure spot="height"/>
+      <div className="g-task">
+        <div className="kicker">固定机位 · 左屏与备用高度表</div>
+        <h2>先认气压窗</h2>
+        <p>左屏右侧高度带下方是气压。按 PFD Opt → ALT Units → HPA，观察单位。按 Back 回上层，选 STD Baro。标准气压约 1013 hPa，读回后用同一菜单改选 IN，按两次 Back。</p>
+        <h2>分别校表</h2>
+        <p>转右框 CRS / BARO 外圈。调高气压，白字高度就升高。再转最右圆表左下旋钮，右窗用英寸汞柱。两表同压后比较高度。长针一小格 20 ft，短针读千位。课堂 NEG 提醒指针已过零，留意负值。</p>
+        <h2>转动和按压</h2>
+        <p>转 HDG 看青色游标跨过北向，按一下同步到当前航向。左下 ALT 外圈调千位，内圈调百位。分别读出高度带中间白字和顶部青字。预选不改变机头或高度。</p>
+        <p>只作停机模拟对照。图供定位，子页键位、手势和气压差值以游戏为准。</p>
+      </div>
+    </div>
+  </div>
   if (lesson===5) return <div className="g1000">
     {tabs}
     <div className="g-practice" ref={content} tabIndex={-1}>

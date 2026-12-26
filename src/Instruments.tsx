@@ -1,12 +1,13 @@
 import { useLayoutEffect, useMemo } from 'react'
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Mesh } from 'three'
+import { altimeterData, bearing } from './altimeter'
+import { format } from './catalog'
 import { softkeys } from './transponder'
 import { airports } from './pfdNearest'
 import { destinations, mfdKeys, mfdMenu } from './mfdPages'
 import { drawMap } from './Mfd'
 import { mhz, navMHz, lowVoltage, oilBand, ranges, readings, type Panel } from './panel'
 
-const bearing = (value: number) => String(value).padStart(3, '0') + '°'
 type Page = 'off' | 'boot' | 'primary' | 'backup' | 'map' | 'startup'
 
 // 副屏自检期间主屏仍需保留发动机数据。手动备份只改变已就绪的显示器。
@@ -20,7 +21,7 @@ export function instrumentData(p: Panel, night = false) {
   const { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps } = r
   return {
     pfd, mfd, mfdPage:p.mfdPage, nearest:p.nearest, brightness:r.avionics, secondary:power.nav2 && power.com2 && r.mfd === 'on',
-    xpdr:r.xpdr, mode:p.xpdr.mode, code:p.xpdr.code, keys:p.xpdr.page, draft:p.xpdr.draft, ident:p.xpdr.ident>0,
+    xpdr:r.xpdr, mode:p.xpdr.mode, code:p.xpdr.code, keys:p.altimeter.menu ?? p.xpdr.page, draft:p.xpdr.draft, ident:p.xpdr.ident>0,
     alert:r.pfd!=='on' ? null : lowVoltage(mainVolts) ? 'LOW VOLTS' :
       standbyAmps!==null && standbyAmps<0 ? 'STBY BATT' : null,
     eis: rpm === null || oil === null || flow === null ? null :
@@ -35,8 +36,8 @@ export function instrumentData(p: Panel, night = false) {
     com2Active:second?mhz(p.com.active2):'', com2:second?p.com.vol2Ticks?'VOL '+Math.round(p.com.volume2*100)+'%':mhz(p.com.standby2):'',
     tuning:(p.com.selected===1?first:second)?p.com.selected:null, mic:audio.mic,
     signal1:audio.tx===1?'TX':audio.rx1?'RX':'',signal2:audio.tx===2?'TX':audio.rx2?'RX':'',
-    heading:bearing(c.Heading), course:bearing(c.Course), range:ranges[c.Range],
-    altitude:c.Altitude, baro:(c.Baro/100).toFixed(2)
+    heading:bearing(c.Heading), course:format('Course',c.Course), range:ranges[c.Range],
+    altitude:c.Altitude, ...altimeterData(p)
   }
 }
 
@@ -149,16 +150,20 @@ function frame(g: CanvasRenderingContext2D, page: Page, d: Data, main:boolean) {
   keys.forEach((key, i) => {
     const x = i * 1024 / keys.length
     if (i) line(x, 721, x, 768, 2, grey)
-    const enabled=!main && (key==='FREQ' || key==='APT' || key==='Detail') || main && key==='NRST' || main && d.xpdr && (key==='XPDR' || key==='Code' || key==='Back' || key==='Ident' && d.mode!=='STBY' ||
+    const enabled=!main && (key==='FREQ' || key==='APT' || key==='Detail') || main && (key==='NRST' || key==='PFD Opt' || (d.keys==='units' || d.keys==='options') && !!key && key!=='Alerts') || main && d.xpdr && (key==='XPDR' || key==='Code' || key==='Back' || key==='Ident' && d.mode!=='STBY' ||
       d.keys==='mode' && ['STBY','ON','ALT'].includes(key) || d.keys==='code' && (i<8 || key==='BKSP'))
     const title=!i && page==='backup' && (!main || d.keys==='home')?'ENGINE':key
     if (key==='NRST' && main && d.nearest.list) box(x+2,723,81,43,'#265a6c')
     if (!main && key===m.cursor?.toUpperCase()) box(x+2,723,81,43,'#265a6c')
-    if (key==='Detail') {
+    if (main && (key==='PFD Opt' || key==='ALT Units' || key==='STD Baro')) {
+      const [top,bottom]=key.split(' ')
+      label(top,x+43,735,20)
+      label(bottom,x+43,756,20)
+    } else if (key==='Detail') {
       label('Detail',x+43,735,19)
       label(m.detail?'-'+m.detail:'All',x+43,756,20,cyan)
     } else label(title, x + 43, 745, enabled?22:18, enabled?white:grey)
-    if (enabled && key===d.mode) line(x+22,762,x+64,762,4,green)
+    if (enabled && (key===d.mode || key===d.unit)) line(x+22,762,x+64,762,4,green)
   })
 }
 
@@ -291,15 +296,18 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
     line(left + (i % 2 ? 124 : 112), y, left+138, y)
     if (i % 2 === 0) label(String(i * 5), left+70, y, 30)
   }
-  for (let i = -14; i <= 15; i++) {
-    const y = 300 - i * 10
-    line(828, y, i % 5 ? 840 : 850, y)
-    if (i % 5 === 0) label(String(500 + i * 20), 902, y, 30)
+  for (let ft=Math.ceil((d.indicated-280)/20)*20; ft<=d.indicated+300; ft+=20) {
+    const y=300+(d.indicated-ft)/2
+    line(828,y,ft%100?840:850,y)
+    if (ft%100===0 && Math.abs(y-300)>=48 && y<=432) label(String(ft),902,y,30)
   }
   shape(black, [left+13, 267, left+114, 267, left+138, 300, left+114, 333, left+13, 333], white)
   shape(black, [823, 300, 847, 267, 960, 267, 960, 333, 847, 333], white)
   label('0', left+71, 303, 52)
-  label('500', 901, 303, 48)
+  const feet=String(d.indicated)
+  label(feet,902,303,Math.min(48,178/feet.length))
+  const bug=Math.max(147,Math.min(435,300+(d.indicated-d.altitude)/2))
+  shape(cyan,[816,bug-12,831,bug-12,831,bug-6,824,bug,831,bug+6,831,bug+12,816,bug+12],black)
   box(963, 154, 61, 292, '#14283fa8')
   for (let i = -4; i <= 4; i++) {
     line(963, 300 + i * 32, i % 2 ? 973 : 981, 300 + i * 32)
@@ -309,7 +317,11 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   box(left+18, 447, 120, 38)
   box(828, 447, 130, 38)
   label('TAS 0 KT', left+78, 467, 24)
-  label(d.baro + ' IN', 893, 467, 25, cyan)
+  label(d.baro+' '+d.unit,893,467,25,cyan)
+  if (d.standard) {
+    box(757,447,71,38)
+    label('STD',792,467,25,cyan)
+  }
 
   // 用 VOR1 表示可手调航道。未模拟电台信号，不绘制偏差杆和向背台指示。
   g.save()
@@ -323,17 +335,17 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   g.stroke()
   for (let i = 0; i < 72; i++) {
     g.save()
-    g.rotate(i * 5 * degree)
+    g.rotate((i*5-d.actualHeading)*degree)
     line(0, -127, 0, i % 2 ? -119 : -110, i % 2 ? 2 : 4)
     if (i % 6 === 0) label(i % 18 ? String(i / 2) : 'NESW'[i / 18], 0, -92, 24)
     g.restore()
   }
   g.save()
-  g.rotate(c.Heading * degree)
+  g.rotate((c.Heading-d.actualHeading)*degree)
   shape(cyan, [-19, -132, 19, -132, 19, -115, 0, -124, -19, -115])
   g.restore()
   g.save()
-  g.rotate(c.Course * degree)
+  g.rotate((c.Course-d.actualHeading)*degree)
   shape(green, [0, -77, 16, -50, 4, -55, 4, -38, -4, -38, -4, -55, -16, -50])
   box(-4, 38, 8, 39, green)
   for (const x of [-60, -40, 40, 60]) box(x - 3, -3, 6, 6, white)
@@ -343,7 +355,7 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   line(-15, 27, 15, 27, 5)
   g.restore()
   box(center-57, 415, 114, 41)
-  label('360°', center, 437, 34)
+  label(bearing(d.actualHeading), center, 437, 34)
   box(center-327, 523, 167, 38)
   box(center+160, 523, 173, 38)
   label('HDG  ' + d.heading, center-244, 544, 26, cyan)
@@ -412,7 +424,7 @@ function rightPage(g:CanvasRenderingContext2D,d:Data) {
     label('Press ENT to continue',608,614,34)
     return
   }
-  drawMap(g,strip,d.range,m)
+  drawMap(g,strip,d.range,m,d.actualHeading)
   const option=(title:string,x:number,y:number,width:number,active:boolean)=>{
     if (active) box(x-width/2,y-21,width,42,cyan)
     label(title,x,y,26,active?black:white)
@@ -483,18 +495,18 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
   useLayoutEffect(() => {
     frame(display.g, page, d, main)
     display.map.needsUpdate = true
-  }, [display, page, main, right?.page, right?.cursor, right?.detail, !!nearest?.list, d.keys, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
+  }, [display, page, main, right?.page, right?.cursor, right?.detail, !!nearest?.list, d.keys, d.unit, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
   useLayoutEffect(() => {
     if (page !== 'map' && page!=='startup') return
     rightPage(display.g,d)
     display.map.needsUpdate = true
-  }, [display, page, d.range, right, d.nearest.alternate])
+  }, [display, page, d.range, d.actualHeading, right, d.nearest.alternate])
   useLayoutEffect(() => {
     if (page !== 'primary' && page !== 'backup') return
     flight(display.g, page === 'backup' ? strip : 0, d, c)
     if (nearest) nearestWindow(display.g,nearest)
     display.map.needsUpdate = true
-  }, [display, page, nearest, d.heading, d.course, d.altitude, d.baro, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
+  }, [display, page, nearest, d.heading, d.actualHeading, d.course, d.altitude, d.indicated, d.baro, d.unit, d.standard, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
   useLayoutEffect(() => {
     if (!e) return
     engine(display.g, e)

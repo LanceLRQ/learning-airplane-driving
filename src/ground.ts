@@ -1,3 +1,5 @@
+import { isAltimeterScene } from './altimeter'
+import { altimeterRead, altimeterStep, altimeterTransition } from './altimeterGround'
 import { capture, invalidate, type Pick, type Screen } from './assessment'
 import { details, devices, explain, type Device } from './guide'
 import { radioRead, radioStep, radioTransition } from './radioGround'
@@ -9,6 +11,7 @@ import { lightStep, lightTransition } from './lightGround'
 import { engineStep, engineTransition, type EngineStop } from './engineGround'
 
 export const groundScenes:Record<Ground,string> = {
+  altimeter:'气压与高度','altimeter-alt':'气压与高度 · B 组',
   nearest:'左屏查频','nearest-alt':'左屏查频 · B 组',
   map:'右屏与地图','map-alt':'右屏与地图 · B 组','map-start':'右屏启动',
   xpdr:'XPDR 应答机',nav:'NAV 识别',monitor:'监听与发话',transmit:'改用 COM2',
@@ -28,6 +31,7 @@ export const groundScenes:Record<Ground,string> = {
 export type GroundRound = {
   scene:Ground
   picks:Pick[]
+  headingSynced?:boolean
   frequency?:'loaded'|'swapped'
   mapPhase?:'zoomed'|'centered'|'done'
   navFind?:0|1|2
@@ -51,6 +55,7 @@ export type GroundStep = {
 
 export function groundStep(round:GroundRound,p:Panel):GroundStep {
   const {scene,picks,restored}=round
+  if (isAltimeterScene(scene)) return altimeterStep(scene,round,p)
   if (isMfdScene(scene)) return mfdStep(scene,round,p)
   if (isAvionicsScene(scene)) return nearestStep(scene,round,p)
   if (isRadioScene(scene)) return radioStep(scene,round,p)
@@ -99,6 +104,7 @@ export function groundStep(round:GroundRound,p:Panel):GroundStep {
 
 export function groundRead(round:GroundRound,p:Panel,screen:Screen,row:number,at:number):GroundRound {
   const step=groundStep(round,p)
+  if (isAltimeterScene(round.scene)) return altimeterRead(round,p,step,screen,row,at)
   if (isAvionicsScene(round.scene)) return nearestRead(round,p,step,screen,row,at)
   if (isRadioScene(round.scene)) return radioRead(round,p,step,screen,row,at)
   if (!step.screen) return round
@@ -113,6 +119,7 @@ export function groundRead(round:GroundRound,p:Panel,screen:Screen,row:number,at
 // 只有在当前两份证据仍有效时，紧随其后的恢复动作才能完成比较。复电不能复用旧读数。
 export function groundTransition(round:GroundRound,before:Panel,after:Panel,input?:Command):GroundRound {
   const {scene,picks}=round
+  if (isAltimeterScene(scene)) return altimeterTransition(scene,round,before,after,input)
   if (isMfdScene(scene)) return mfdTransition(scene,round,before,after,input)
   if (isAvionicsScene(scene)) return nearestTransition(scene,round,before,after,input)
   if (isRadioScene(scene)) return radioTransition(scene,round,before,after,input)

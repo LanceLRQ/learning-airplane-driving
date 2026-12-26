@@ -1,6 +1,8 @@
 import { Crosshair } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { GroundRound, GroundStep } from './ground'
+import { isAltimeterScene } from './altimeter'
+import { altimeterTask } from './altimeterGround'
 import { nearestTarget } from './nearestGround'
 import { mapAirport } from './mfdGround'
 import { isMfdScene, isAvionicsScene, isRadioScene, isEngineScene, readings, type Panel } from './panel'
@@ -19,7 +21,8 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
   const {scene}=round
   const avionics=isAvionicsScene(scene)
   const right=isMfdScene(scene)?scene:null
-  const nearest=avionics && !right?nearestTarget(scene):null
+  const altitude=isAltimeterScene(scene)
+  const nearest=avionics && !right && !altitude?nearestTarget(scene):null
   const audio=round.scene==='monitor' || round.scene==='transmit'
   const xpdr=round.scene==='xpdr'
   const nav=round.scene==='nav'
@@ -37,7 +40,7 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
       <span>MFD · {mfd==='off'?'无电':mfd==='boot'?'自检中':backup?'备份':p.mfdPage.page==='map'?'地图':p.mfdPage.page==='startup'?'启动':'NRST'}</span>
     </div>}
     {!step?<p>正在回放本轮操作，暂停取证。</p>:independent?<p>
-      {right==='map-start'?'确认右屏启动，切到显示备份再恢复地图。':
+      {altitude?altimeterTask(scene):right==='map-start'?'确认右屏启动，切到显示备份再恢复地图。':
         right?'从右屏最近机场查 '+mapAirport(right)+'，装入并读回 COM2 待用。保留 COM1 两栏、COM2 现用和 MIC 1 发话。返回地图，缩放、平移、回中，最后调整细节。':
         nearest?'从左屏最近机场查 '+nearest.id+'，用 COM'+nearest.radio+' 收听，保留 MIC 1 和另一台频率。请在屏上读回待用和 RX。':xpdr?'设置 0421 和 ALT，短按 Ident，再点主屏有效读数。':nav?(round.navFind!==undefined?step.title:'将 NAV1 换到 113.95，点选待用、现用，开启监听与 ID 后点台标。用同样设置核对 NAV2 现用 112.20。'):audio?(round.scene==='monitor'?'保持 COM1 发话，加听 COM2 的 120.825，按住并松开 PTT。':'改用 COM2 发话，按住并松开 PTT，恢复 120.825 接收。'):<>
       {round.scene.startsWith('com1')?'交换 COM1 后换回原值。':'把 COM2 换到 120.825，保留 COM1。'}
@@ -54,10 +57,19 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
     {children}
     {step && !(avionics && independent) && <>
       {(engine || lights) && round.picks.length>0 && <small>本轮取样 · 历史读数</small>}
+      {altitude && round.picks.length>0 && <small>本轮取样 · 历史读数</small>}
       {round.picks.map((item,i)=><div key={i} className="row sample">
-        <span>{item.screen==='mfd'?'右':'左'} · {lights?lightSamples[i]:engine?engineSample(round.scene,i,item.row):item.label.split(' · ').at(-1)}</span><b>{item.value}</b>
+        <span>{item.row===17?'':item.screen==='mfd'?'右 · ':'左 · '}{lights?lightSamples[i]:engine?engineSample(round.scene,i,item.row):item.label.split(' · ').at(-1)}</span><b>{item.value}</b>
       </div>)}
     </>}
+    {altitude && !quiet && <details>
+      <summary>气压窗、指针与青色目标</summary>
+      <p>{altimeterTask(scene)}</p>
+      <p>机位固定，气压窗调高 0.01 inHg，指示约升 10 ft。切单位只换写法。STD 使用标准气压。备用表看右窗，左下旋钮单独调压，停电仍可操作。</p>
+      <p>长针一圈 1000 ft，短针读千位。课堂用 NEG 提醒低于零。另两只圆表看空速和姿态，保持停机示意。ALT STATIC 只演示拉钮行程。</p>
+      <p>旋钮上拖增加，下拖减小。HDG 点按同步。ALT 转外圈调千位，内圈调百位。键盘用飞行仪表分区，聚焦视区后用方向键、Shift 微调，按 Enter 读表。</p>
+      <a href="/companion/#g1000" target="_blank" rel="noopener">打开 G1000 读屏伴学</a>
+    </details>}
     {right && !quiet && <details>
       <summary>{right==='map-start'?'启动、告警与恢复':'选频、返回与地图符号'}</summary>
       {right!=='map-start' && <>

@@ -1,3 +1,4 @@
+import { bearing } from './altimeter'
 import type { Control } from './panel'
 import type { View } from './Seat'
 
@@ -50,6 +51,7 @@ export const items: Record<Control,Item> = {
   Backup: { view:'center', name:'显示备份', mark:'DISPLAY BACKUP' },
   Heading: { name:'预选航向', mark:'HDG', scale:[0,359,1] },
   Course: { name:'航道', mark:'CRS', scale:[0,359,1] },
+  StandbyBaro: { view:'altimeter', name:'备用表气压', mark:'IN HG', scale:[2800,3100,1] },
   Baro: { name:'气压设定', mark:'BARO', scale:[2800,3100,1] },
   Altitude: { name:'预选高度', mark:'ALT SEL', scale:[0,20000,100] },
   Range: { view:'mfd', name:'地图量程', mark:'RANGE', scale:[0,ranges.length-1,1] },
@@ -82,7 +84,7 @@ export const groups: { name: string; view: View; ids: Control[] }[] = [
   { name:'面板调光', view:'power', ids:['Dim','DimStandby','DimPedestal','DimAvionics','YokeMapKnob'] },
   { name:'舱内设备', view:'overhead', ids:['FloodLeft','FloodRight','DomeSwitch','CabinHeat','CabinAir'] },
   { name:'操纵与脚蹬', view:'pedals', ids:['Roll','Pitch','Rudder','BrakeL','BrakeR'] },
-  { name:'飞行仪表', view:'display', ids:['Heading','Course','Baro','Altitude','Range','Backup'] },
+  { name:'飞行仪表', view:'display', ids:['Baro','StandbyBaro','Heading','Altitude','Course','Range','Backup'] },
   { name:'通信与导航', view:'display', ids:['COM','COMVolume','Mic1','Listen1','Mic2','Listen2','PttL','PttR','NAV','NAVVolume','NavListen1','NavListen2'] }
 ]
 export const momentary = (id: Control) => ['Roll','Pitch','Rudder','BrakeL','BrakeR','PttL','PttR'].includes(id)
@@ -97,8 +99,9 @@ export function format(id: Control, value: number) {
   if (options) return options[value-(min ?? 0)]
   switch (id) {
     case 'TrimWheel': return value ? (value<0?'NOSE DOWN ':'NOSE UP ')+Math.round(Math.abs(value)*100)+'%' : '居中'
-    case 'Heading': case 'Course': return String(value).padStart(3,'0') + '°'
-    case 'Baro': return (value/100).toFixed(2)+' inHg'
+    case 'Heading': return bearing(value)
+    case 'Course': return String(value).padStart(3,'0') + '°'
+    case 'Baro': case 'StandbyBaro': return (value/100).toFixed(2)+' inHg'
     case 'NAV': return (value/100).toFixed(2)+' MHz'
     case 'COM': return (value/1000).toFixed(3)+' MHz'
     case 'Altitude': return value+' ft'

@@ -20,7 +20,7 @@ export const airports=(nearest:Nearest)=>nearest.alternate?b:a
 
 // 偶数格为标识，奇数格为频率。确认标识只能看资料，不能给电台写值。
 export function operateFms(p:Panel,{action,steps,screen}:FmsInput):Panel {
-  if (screen!=='display' || readings(p).pfd!=='on' || p.xpdr.page!=='home') return p
+  if (p.altimeter.menu || screen!=='display' || readings(p).pfd!=='on' || p.xpdr.page!=='home') return p
   const {nearest}=p
   const {list}=nearest
   const show=(list:Nearest['list'])=>({...p,nearest:{...nearest,list}})

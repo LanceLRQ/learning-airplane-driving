@@ -14,6 +14,22 @@ type Figure = {
 
 // 标记框为原图百分比。取景保留参照物，依次为水平中心、垂直中心和相对宽度。
 export const figures:Record<DetailSpot,Figure> = {
+  mfdFms:{file:'double',name:'右屏飞行管理旋钮',mark:'FMS',alt:'右屏最右下角的 FMS 双层旋钮',
+    box:[79.3,52,2.1,3.1],focus:[75,46,4.2],side:'left'},
+  mfdEnt:{file:'double',name:'右屏确认',mark:'ENT',alt:'右屏 FMS 旋钮上方最下一排右键',
+    box:[80.4,49.8,1.2,1.2],focus:[75,46,4.2],side:'left'},
+  mfdClr:{file:'double',name:'右屏清除',mark:'CLR',alt:'右屏 FMS 旋钮上方最下一排左键',
+    box:[79.3,49.8,1.2,1.2],focus:[75,46,4.2],side:'left'},
+  menu:{file:'double',name:'右屏页面菜单',mark:'MENU',alt:'右屏 RANGE 下方第一排右键',
+    box:[80.7,47,1.2,1.2],focus:[75,46,4.2],side:'left'},
+  range:{file:'double',name:'地图量程',mark:'RANGE',alt:'右屏右框中部，MENU 键上方的 RANGE 旋钮',
+    box:[80,43.4,1.8,2.8],focus:[75,46,4.2],side:'left'},
+  apt:{file:'double',name:'右屏机场栏',mark:'APT',alt:'右屏下沿从左数第 5 枚按键，图示为地图，切到最近机场后才标 APT',
+    box:[67.8,54.4,1.3,1.4],focus:[71,49,4.2],side:'above'},
+  freq:{file:'double',name:'右屏频率栏',mark:'FREQ',alt:'右屏下沿从左数第 7 枚按键，图示为地图，切到最近机场后才标 FREQ',
+    box:[70.5,54.3,1.3,1.4],focus:[71,49,4.2],side:'above'},
+  detail:{file:'double',name:'地图细节',mark:'Detail',alt:'课堂地图页下沿从左数第 10 枚按键，旧图仅用于辨认实体位置',
+    box:[74.6,53.9,1.3,1.4],focus:[71,49,4.2],side:'above'},
   nrst:{file:'display-detail',name:'最近机场',mark:'NRST',alt:'主屏右下方 NRST 标签与正下方的实体软键，从右数第二个',
     box:[75.6,86.2,5.7,12.7],focus:[78.4,78.4,2.3],side:'left'},
   fms:{file:'display-detail',name:'飞行管理旋钮',mark:'FMS',alt:'左屏右下角双层旋钮，下方标有 PUSH CRSR',

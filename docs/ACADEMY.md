@@ -4,7 +4,7 @@
 
 ## 控件图鉴
 
-收藏 `/companion/#atlas`。34 组设备沿用手册的图号，另有 92 个细项。编号 A 开头的条目是补充设备。「三维课堂」标明网页可练的动作范围。选装未装的设备没有定位链接。
+收藏 `/companion/#atlas`。34 组设备沿用手册的图号，另有 99 个细项。编号 A 开头的条目是补充设备。「三维课堂」标明网页可练的动作范围。选装未装的设备没有定位链接。
 
 | 想找什么 | 先看哪里 |
 |---|---|
@@ -35,6 +35,7 @@
 3. **航向与高度**。试调青色的 HDG 航向游标和 ALT 预选高度。罗盘正上方的当前航向、高度带中间的指示高度在定格图中保持不变。练习不模拟自动驾驶跟随或实际飞行。[Garmin 高度带](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=71)和[航向指示](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=81)
 4. **NAV 识别**。看左上角两行，找出右侧现用与台标。对照青框所在行、绿色导航源和白色 ID。[Garmin 图 4-10](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=146)
 5. **[左屏查频](#左屏查频)**。对照左屏右下角实物位置，在座舱连续完成查表、装入、交换和收听。
+6. **[右屏与地图](#右屏与地图)**。查找右屏旋钮、目的格与地图操纵，另可练习启动确认和显示备份。
 
 仪表参考 Garmin《G1000 NXi Pilot’s Guide for the Cessna NAV III》190-02177-03 Rev. A，适用于该手册标注的 2501.11 及后续系统软件。图示简化了其他信息，未按画面位置给具体游戏版本评分。
 
@@ -49,6 +50,21 @@
 键盘可在右栏「通信与导航」分区用 Tab 和 Enter 操作同名按键。读回时聚焦左座视区，方向键转头、Shift 加方向键微调，准星对准屏上目标后按 Enter。「换组初值」更换练习，「重新开始」复位本组，不改历史成绩。
 
 依据 Garmin G1000 NXi Cessna NAV III 座舱参考指南 190-02178-03 Rev. A（软件 2501.11 起）[左屏自动调谐](https://static.garmin.com/pumac/190-02178-03_a.pdf#page=51)与[最近机场资料](https://static.garmin.com/pumac/190-02178-03_a.pdf#page=61)。课堂取地图上的三个虚构机场，每组仅一个频率有本地播报。机场、光标、窗口、手势和断电恢复均为课堂示例，未按特定 MSFS 2024 构建评分，不用于真实飞行。
+
+## 右屏与地图
+
+在 `/#/cockpit` 打开「航电带练」→「右屏与地图」。A 组查 SIMB，B 组查 SIMC，两组都装入 COM2 待用。保留 COM1 发话、COM1 两栏与 COM2 现用。伴学 `/companion/#g1000` 可离线复看。
+
+1. **找机场**。右屏右下角的 FMS 有两圈。上拖外圈一格，从 MAP 换到 NRST 组。内圈在最近机场和交叉点两页间切换。回到 Nearest Airports，点旋钮中心 PUSH CRSR 或下沿第 5 键 APT 开光标。上拖内圈向下选机场，每格约 9 像素，按 ENT 也可前进一行。
+2. **选目的格**。按右屏下沿第 7 键 FREQ，或转外圈进入频率栏。也可按 MENU，转 FMS 选 Select Frequency Window 再按 ENT。核对高亮频率后按 ENT，弹出 Load Frequency。转 FMS 选择 COM1 或 COM2、现用 Active 或待用 Standby。试选 COM1 Active，短按 CLR 取消，核对电台未变。再次进入，选 COM2 Standby，再按 ENT 写入。点右上角下排右栏数字读回，VOL 遮挡时先等数字恢复。
+3. **返回与平移**。点 FMS 中心关闭光标，按住右屏 CLR 约一秒再松开可从任意子页回地图。上下拖 RANGE 改量程，右下角 NM 表示海里。点 RANGE 中心 PUSH PAN，再往任一方向拖旋钮平移，观察指针距机位的距离和方位。再点 RANGE 回中。机位始终固定。
+4. **调整图层**。按 MENU，选 Declutter 后按 ENT。也可按屏底第 10 键 Detail。每次由 All 到 -3、-2、-1，再回 All。课堂地图逐档简化道路、空域与交叉点、机场符号。蓝圈表示机场，三角表示交叉点。
+
+鼠标和触控板都可按住旋钮拖动。键盘可在右栏「飞行仪表」分区用 Tab、Enter 操作右屏。读回时聚焦左座视区，用方向键和 Shift 微调，把准星对准数字再按 Enter。误改现用后，用 COM 调回原待用或交换复原，也可重新开始。
+
+「右屏启动」从自检后的确认页开始。按右屏 ENT 看地图，再按音频板红色 DISPLAY BACKUP 对照双屏，再按恢复。断开 BUS 2 时右屏黑屏，左屏保留发动机栏。复电后等自检，再按 ENT。停电会取消未确认选择和本轮取样，保留电台频率。左屏 LOW VOLTS 表示低电压，STBY BATT 表示备用电池放电，按实际状态显示。旧课仍沿用原有启动流程。
+
+依据 Garmin G1000 NXi Cessna NAV III，软件 2501.11 起。见 190-02178-03 Rev. A [双屏装载](https://static.garmin.com/pumac/190-02178-03_a.pdf#page=51)与[地图指针](https://static.garmin.com/pumac/190-02178-03_a.pdf#page=56)，190-02177-03 Rev. A [启动](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=28)、[页面组](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=46)、[装载窗口](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=143)、[地图细节](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=190)及[最近机场页](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=200)。仅收录课堂页面与虚构点位，无真实数据库。键位、手势、按压时长、复电与告警行为尚未在同构建游戏核实，不计分。
 
 ## 通信电台
 

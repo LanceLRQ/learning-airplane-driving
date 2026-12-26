@@ -482,7 +482,7 @@ test('盘上键不牵动握把，拖握把才会同时改变两轴，松开回�
   expect(errors).toEqual([])
 })
 
-test('两侧屏框可换频，左屏 FMS 可用，右屏 FMS 和未装音频键只辨认，冷舱读数与旋钮行程分开',async({page})=>{
+test('两侧屏框可换频，双屏 FMS 可用，未装音频键只辨认，冷舱读数与旋钮行程分开',async({page})=>{
   const {tap,click,drag,more,errors}=await cockpit(page)
   const card=page.locator('.selected')
   for (const side of ['G1000','多功能显示器']) {
@@ -493,11 +493,16 @@ test('两侧屏框可换频，左屏 FMS 可用，右屏 FMS 和未装音频键�
     await tap('重新开始')
     if (side==='G1000') await tap(side)
     else await more(side)
-    if (side==='G1000') await tap('辨认控件')
+    await tap('辨认控件')
     await drag(1246,738,0,-36)
     await expect(card).toContainText('飞行管理旋钮')
-    await expect(card).toContainText(side==='G1000'?'部分可用':'仅辨认')
-    if (side==='G1000') await tap('返回操作')
+    await expect(card).toContainText('部分可用')
+    await tap('返回操作')
+    if (side!=='G1000') {
+      await click(1219,738)
+      await expect(page.getByRole('group',{name:'右屏操纵'})).toContainText('NRST')
+      await tap('重新开始')
+    }
   }
   await more('音频面板')
   await tap('辨认控件')

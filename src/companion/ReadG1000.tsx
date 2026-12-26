@@ -178,7 +178,7 @@ function FlightPanel({actual,selected}:Flight) {
   </svg>
 }
 
-const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频']
+const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频','右屏与地图']
 const counts=[engineCases.length,radios.length,flights.length,navQuestions.length]
 
 export default function ReadG1000() {
@@ -206,6 +206,23 @@ export default function ReadG1000() {
         if (i!==lesson) { setLesson(i); reset(0) }
       }}>{name}</button>)}
     </div>
+  if (lesson===5) return <div className="g1000">
+    {tabs}
+    <div className="g-practice" ref={content} tabIndex={-1}>
+      <Figure spot="mfdFms"/>
+      <div className="g-task">
+        <div className="kicker">固定机位 · 右屏 MFD</div>
+        <h2>找机场</h2>
+        <p>FMS 外圈转到 NRST 组，内圈选 Nearest Airports。按中心或 APT 开光标，内圈选机场，外圈切栏。按 FREQ 高亮频率，也可按 MENU 选频率窗口。</p>
+        <h2>核对目的格</h2>
+        <p>按 ENT 打开 Load Frequency。转 FMS，在 COM1 和 COM2 中选现用 Active 或待用 Standby。短按 CLR 取消。确认无误再按 ENT 写入。课堂核对 COM2 右栏，保留 COM1 发话。</p>
+        <h2>回图与查图</h2>
+        <p>长按 CLR 回地图。转 RANGE 缩放，按下后移动指针，再按回中。按 Detail 或在 MENU 选 Declutter，比较道路、空域和机场符号。</p>
+        <h2>启动与恢复</h2>
+        <p>启动页按 ENT 确认。DISPLAY BACKUP 在两屏之间，按一次比较双屏，再按恢复。右屏无电时检查 BUS 2。图仅供定位，虚构机场、按键时长和复电行为请以游戏为准。</p>
+      </div>
+    </div>
+  </div>
   if (lesson===4) return <div className="g1000">
     {tabs}
     <div className="g-practice" ref={content} tabIndex={-1}>

@@ -2,7 +2,8 @@ import { Crosshair } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { GroundRound, GroundStep } from './ground'
 import { nearestTarget } from './nearestGround'
-import { isAvionicsScene, isRadioScene, isEngineScene, readings, type Panel } from './panel'
+import { mapAirport } from './mfdGround'
+import { isMfdScene, isAvionicsScene, isRadioScene, isEngineScene, readings, type Panel } from './panel'
 import { LightWatch } from './LightWatch'
 import { lightSamples } from './lightGround'
 import { engineSample } from './engineGround'
@@ -15,11 +16,14 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
   const engine=isEngineScene(round.scene)
   const lights=round.scene==='lights'
   const radio=isRadioScene(round.scene)
-  const nearest=isAvionicsScene(round.scene)?nearestTarget(round.scene):null
+  const {scene}=round
+  const avionics=isAvionicsScene(scene)
+  const right=isMfdScene(scene)?scene:null
+  const nearest=avionics && !right?nearestTarget(scene):null
   const audio=round.scene==='monitor' || round.scene==='transmit'
   const xpdr=round.scene==='xpdr'
   const nav=round.scene==='nav'
-  const independent=(radio || nearest) && quiet && !step?.complete
+  const independent=(radio || avionics) && quiet && !step?.complete
   const state=steady?'稳定运转':{stopped:'停转',cranking:'带转',firing:'已点着',running:'运转',coasting:'惯性转动'}[p.engine]
   return <div className="ground">
     {lights || round.scene==='configuration' ? null : engine && rpm!==null ? <div className="ground-pair">
@@ -30,10 +34,12 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
       <span>监听 · {[p.controls.Listen1 && '1',p.controls.Listen2 && '2'].filter(Boolean).join(' + ')}</span>
     </div> : <div className="ground-pair">
       <span>PFD · {pfd==='off'?'无电':pfd==='boot'?'自检中':backup?'备份':'就绪'}</span>
-      <span>MFD · {mfd==='off'?'无电':mfd==='boot'?'自检中':backup?'备份':'地图'}</span>
+      <span>MFD · {mfd==='off'?'无电':mfd==='boot'?'自检中':backup?'备份':p.mfdPage.page==='map'?'地图':p.mfdPage.page==='startup'?'启动':'NRST'}</span>
     </div>}
     {!step?<p>正在回放本轮操作，暂停取证。</p>:independent?<p>
-      {nearest?'从左屏最近机场查 '+nearest.id+'，用 COM'+nearest.radio+' 收听，保留 MIC 1 和另一台频率。请在屏上读回待用和 RX。':xpdr?'设置 0421 和 ALT，短按 Ident，再点主屏有效读数。':nav?(round.navFind!==undefined?step.title:'将 NAV1 换到 113.95，点选待用、现用，开启监听与 ID 后点台标。用同样设置核对 NAV2 现用 112.20。'):audio?(round.scene==='monitor'?'保持 COM1 发话，加听 COM2 的 120.825，按住并松开 PTT。':'改用 COM2 发话，按住并松开 PTT，恢复 120.825 接收。'):<>
+      {right==='map-start'?'确认右屏启动，切到显示备份再恢复地图。':
+        right?'从右屏最近机场查 '+mapAirport(right)+'，装入并读回 COM2 待用。保留 COM1 两栏、COM2 现用和 MIC 1 发话。返回地图，缩放、平移、回中，最后调整细节。':
+        nearest?'从左屏最近机场查 '+nearest.id+'，用 COM'+nearest.radio+' 收听，保留 MIC 1 和另一台频率。请在屏上读回待用和 RX。':xpdr?'设置 0421 和 ALT，短按 Ident，再点主屏有效读数。':nav?(round.navFind!==undefined?step.title:'将 NAV1 换到 113.95，点选待用、现用，开启监听与 ID 后点台标。用同样设置核对 NAV2 现用 112.20。'):audio?(round.scene==='monitor'?'保持 COM1 发话，加听 COM2 的 120.825，按住并松开 PTT。':'改用 COM2 发话，按住并松开 PTT，恢复 120.825 接收。'):<>
       {round.scene.startsWith('com1')?'交换 COM1 后换回原值。':'把 COM2 换到 120.825，保留 COM1。'}
       在屏上依次点选本台现用、待用值。</>}
     </p>:<>
@@ -46,12 +52,22 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
     </>}
     {lights && <LightWatch p={p}/>}
     {children}
-    {step && !(nearest && independent) && <>
+    {step && !(avionics && independent) && <>
       {(engine || lights) && round.picks.length>0 && <small>本轮取样 · 历史读数</small>}
       {round.picks.map((item,i)=><div key={i} className="row sample">
         <span>{item.screen==='mfd'?'右':'左'} · {lights?lightSamples[i]:engine?engineSample(round.scene,i,item.row):item.label.split(' · ').at(-1)}</span><b>{item.value}</b>
       </div>)}
     </>}
+    {right && !quiet && <details>
+      <summary>{right==='map-start'?'启动、告警与恢复':'选频、返回与地图符号'}</summary>
+      {right!=='map-start' && <>
+        <p>FMS 在右屏右下角。外圈换组，内圈翻页，点中心开关光标。光标打开后，内圈选机场，外圈切换 APT 和 FREQ 栏。ENT 先打开窗口，转 FMS 选现用 Active 或待用 Standby，ENT 写入。短按 CLR 取消，长按回地图。</p>
+        <p>RANGE 上下拖缩放，点按进入指针，再拖平移，再点回中。圈旁 NM 是海里。蓝圈是机场，三角是交叉点。按 Detail 从 All 逐档隐藏道路、空域与机场，再恢复全部。</p>
+      </>}
+      <p>启动页仅在「右屏启动」练习出现。ENT 进入地图。断开 BUS 2 会中断编辑，复电后等自检。左屏 LOW VOLTS 表示低电压，STBY BATT 表示备用电池放电。告警随实际状态显示。</p>
+      <p>只演示部分页面和虚构数据。键位、时长和复电行为未按游戏构建核实，不计分。</p>
+      <a href="/companion/#g1000" target="_blank" rel="noopener">打开 G1000 读屏伴学</a>
+    </details>}
     {nearest && !quiet && <details>
       <summary>查表、换频与收听</summary>
       <p>左屏下沿的黑键跟随屏底文字。NRST 打开列表。向上拖 FMS 逐格前进，向下退回，点中心切换光标。选标识按 ENT 看资料，CLR 返回，列表中再按 CLR 取消。</p>
@@ -85,7 +101,7 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
       <p>起动机靠主电源带转。发动机带动磁电机，断电后点火仍可能继续。滑油压力 OIL PRES 另看 PSI。</p>
       <p>按 172S NAV III 第 4、7 节简化。单路点火按 4-30 演示下降趋势。预注、时长、转速和压力都是课堂示例，不计分。</p>
     </details>}
-    {!(nearest && quiet) && <details>
+    {!(avionics && quiet) && <details>
       <summary>供电路径与示例条件</summary>
       <PowerDiagram panel={p}/>
       <p>必要母线{power.essential?'有电':'无电'}，供 COM 1 和备用表照明。它与航电 1 都可供主屏、大气与姿态、NAV 1 和发动机数据。</p>

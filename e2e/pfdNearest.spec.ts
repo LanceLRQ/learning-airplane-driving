@@ -79,8 +79,21 @@ test('键盘手调同值不能过关，关闭提示收展不泄漏，B 组装入
   await expect(lesson.locator('.sample,h2')).toHaveCount(0)
   await button('COM ↔').press('Space')
   await expect(page.locator('.broadcast')).toContainText('COM1 RX')
-  for (let i=0;i<5;i++) await view.press('Shift+ArrowLeft')
+  for (let i=0;i<3;i++) await view.press('Shift+ArrowLeft')
+  // 最后两次微调与 Enter 都在下次绘制前到达，旧朝向仍指着待用数字。
+  const resume=await page.evaluateHandle(()=>new Promise<()=>void>(resolve=>requestAnimationFrame(()=>{
+    const raf=window.requestAnimationFrame
+    const queue:FrameRequestCallback[]=[]
+    window.requestAnimationFrame=fn=>queue.push(fn)
+    resolve(()=>{
+      window.requestAnimationFrame=raf
+      queue.forEach(fn=>requestAnimationFrame(fn))
+    })
+  })))
+  await view.press('Shift+ArrowLeft')
+  await view.press('Shift+ArrowLeft')
   await view.press('Enter')
+  await resume.evaluate(fn=>fn())
   await expect(lesson).toContainText('查频完成')
   await expect(lesson.locator('.sample')).toHaveCount(2)
 })

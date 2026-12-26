@@ -1,7 +1,7 @@
 import { standby } from './transponder'
 import type { Checks } from './assessment'
 import type { Lesson } from './lessons'
-import { audioKeys, constrain, defaultCom, defaultNav, defaultNearest, navKeys, initial, readings, supplied, type Control, type Panel } from './panelState'
+import { audioKeys, constrain, defaultCom, defaultNav, defaultNearest, defaultMfd, navKeys, initial, readings, supplied, type Control, type Panel } from './panelState'
 
 export type Checkpoint = {p:Panel; checks:Checks}
 export type Attempt = {date:number; passed:boolean; duration:number; mistakes:string[]}
@@ -33,7 +33,7 @@ export function finishLesson(data:Progress,lesson:Lesson,checkpoint:Checkpoint):
   if (lesson>data.completed+1 || !stable(checkpoint.p)) return data
   const current = Math.min(5,lesson+1) as Lesson
   const {p,checks} = checkpoint
-  const starts = lesson===5 ? data.starts : {...data.starts,[current]:structuredClone({p:{...p,nearest:{...defaultNearest},xpdr:{...standby,code:p.xpdr.code,mode:p.xpdr.mode}},checks})}
+  const starts = lesson===5 ? data.starts : {...data.starts,[current]:structuredClone({p:{...p,mfdPage:{...defaultMfd},nearest:{...defaultNearest},xpdr:{...standby,code:p.xpdr.code,mode:p.xpdr.mode}},checks})}
   return {...data,completed:Math.max(data.completed,lesson),current,starts}
 }
 
@@ -55,14 +55,18 @@ function validPanel(p:unknown):p is Panel {
   if (!p || typeof p!=='object' || Array.isArray(p)) return false
   if (!('xpdr' in p)) Object.assign(p,{xpdr:{...standby}})
   if (!('nearest' in p)) Object.assign(p,{nearest:{...defaultNearest}})
-  if (record(p,13) && !('com' in p)) p.com={...defaultCom}
-  if (record(p,14) && !('nav' in p)) {
+  if (!('mfdPage' in p)) Object.assign(p,{mfdPage:{...defaultMfd}})
+  if (record(p,14) && !('com' in p)) p.com={...defaultCom}
+  if (record(p,15) && !('nav' in p)) {
     p.nav={...defaultNav}
     if (record(p.controls,controls.length-Object.keys(audioKeys).length)) p.controls={...audioKeys,...p.controls}
     else if (record(p.controls,controls.length-Object.keys(navKeys).length)) p.controls={...navKeys,...p.controls}
     else return false
   }
-  if (!record(p,15) || !record(p.nearest,4) || p.nearest.alternate!==false || p.nearest.list!==null ||
+  if (!record(p,16)) return false
+  const m=p.mfdPage
+  if (!record(m,Object.keys(defaultMfd).length) || Object.entries(defaultMfd).some(([key,value])=>m[key]!==value)) return false
+  if (!record(p.nearest,4) || p.nearest.alternate!==false || p.nearest.list!==null ||
       p.nearest.inner!==0 || p.nearest.outer!==0) return false
   const x=p.xpdr
   if (!record(x,6) || typeof x.code!=='string' || !/^[0-7]{4}$/.test(x.code) ||

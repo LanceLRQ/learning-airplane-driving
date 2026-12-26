@@ -253,7 +253,6 @@ footer .tools { white-space: nowrap; flex-shrink: 0 }
 .start .segments { flex: 1; flex-wrap: wrap; margin: 0 }
 .start .tool { border: 1px solid var(--line); height: 40px; width: 40px }
 .start .segments button { flex-basis: 50%; font-size: 13px }
-.avionics [aria-pressed=true] { color: var(--accent) }
 .start .segments .radio-entry { color: var(--accent); white-space: nowrap }
 .ground a { display:inline-block; margin-top:8px; color:var(--accent) }
 .ground-select { margin-top: 10px }
@@ -332,7 +331,7 @@ fieldset:disabled { opacity: .65 }
 @media(max-width:1360px) { .radio-lessons button { flex-basis: 50% } }
 .xpdr { margin-top: 10px }
 .xpdr .segments { display: grid; grid-template-columns: repeat(4,1fr) }
-.xpdr .segments:not(:has(:nth-child(3))) { grid-template-columns: repeat(2,1fr) }
+.xpdr .segments:not(:has(:nth-child(3),.cursor-key)) { grid-template-columns: repeat(2,1fr) }
 .xpdr .cursor-key { grid-column: span 2 }
 .xpdr .home-keys { grid-template-columns: repeat(3,1fr) }
 .xpdr button[aria-pressed=true] { opacity: 1 }

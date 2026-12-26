@@ -46,7 +46,7 @@ export function controlValue(id:Control,p:Panel) {
       if (id==='COMVolume') return 'COM'+p.com.selected+' · '+format(id,comVolume(p))
       return 'COM'+p.com.selected+' '+(comVolumeLabel(p) ?? '待用 '+format(id,comPair(p)[1]))
     }
-    if (id==='Range' && (mfd!=='on' || p.controls.Backup)) return '地图未显示'
+    if (id==='Range' && (mfd!=='on' || p.controls.Backup || p.mfdPage.page!=='map')) return '地图未显示'
   }
   return format(id,p.controls[id])
 }
@@ -122,7 +122,7 @@ export function describeHit(obj:Object3D, hit:Vector3, p:Panel, id?:Control):Dev
     const d = explain(id)!
     if (id==='Roll' && name==='RightYoke') return details.find(item=>item.no==='A5')
     if (name.startsWith('Mfd')) return {...d,node:name,view:'mfd'}
-    if (name==='Range') return {...d,node:name,view:'display'}
+    if (name==='Range') return {...d,node:name,view:'display',note:'左屏旋钮可同步右屏量程。平移与回中请用右屏 RANGE。'}
     if (name.startsWith('Copilot')) return {...d,node:name,view:'console'}
     if (name==='PedalR') return {...d,node:name}
     return d
@@ -144,8 +144,7 @@ export function describeHit(obj:Object3D, hit:Vector3, p:Panel, id?:Control):Dev
   if (name==='AuxAudio' || Math.hypot(x-143,y+611,z+560)<9) return devices[23]
   if (name==='GoAround') return devices[26]
   if (name.endsWith('FMS') || name.endsWith('FMSInner')) {
-    const d=details.find(d=>d.mark==='FMS')!
-    return {...d,node:name,point:[0,0,6],view:right?'mfd':'display',note:right?'副屏右下角的飞行管理旋钮。本课用左屏 FMS 查频。':d.note}
+    return details.find(d=>d.mark==='FMS' && d.view===(right?'mfd':'display'))
   }
   if (Math.abs(z+618)<16) {
     if (Math.abs(x-516)<16 && Math.abs(y+46)<24) return devices[10]
@@ -154,12 +153,16 @@ export function describeHit(obj:Object3D, hit:Vector3, p:Panel, id?:Control):Dev
     if (Math.abs(x+113)<51 && Math.abs(y+241)<40) return devices[31]
   }
   if (name==='Button' && Math.abs(dx)<145 && y>-192 && Math.abs(z+610)<6) {
+    if (right) {
+      const mfd=details.find(d=>d.no==='10' && !d.node && d.point && Math.abs(y-d.point[1])<3.5 && Math.abs(x-d.point[0])<6)
+      if (mfd) return mfd
+    }
     if (!right && Math.abs(y+186.7)<3.5 && Math.abs(dx-75.825)<5.6 && p.xpdr.page==='home')
       return details.find(d=>d.mark==='NRST')
     const key = details.find(d=>d.no==='05' && !d.node && d.point &&
       Math.abs(y-d.point[1])<4 && (d.mark==='SOFTKEY' ? Math.abs(dx)<102 : Math.abs(dx-d.point[0])<7))
     if (key) return {...key,view:right?'mfd':'display',point:[x,y,z],
-      note:right && ['CLR','ENT','SOFTKEY'].includes(key.mark)?'副屏按键，当前仅供辨认。左屏可查最近机场。':key.note}
+      note:right && key.mark==='SOFTKEY'?'右屏软键随当前页面变化。机场页按 APT、FREQ，地图页按 Detail。':key.note}
   }
   if (Math.abs(z+618)<15 && Math.abs(y+249)<40 && x>49 && x<301)
     return devices[x<132 ? 5 : x<218 ? 7 : 8]

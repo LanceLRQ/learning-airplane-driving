@@ -57,7 +57,7 @@ export function capture(p:Panel, screen:Screen, row:number, at:number):Pick {
   const page = screen==='display' ? d.pfd : screen==='mfd' ? d.mfd : undefined
   const e = d.eis
   const pick = (label:string,value:string):Pick => ({screen,row,at,label,value})
-  if (e && (page==='backup' || page==='map')) {
+  if (e && (page==='backup' || page==='map' || page==='startup')) {
     switch (row) {
       case 170: return pick('RPM',Math.round(e.rpm/10)*10+' RPM')
       case 281: return pick('FFLOW · GPH',e.flow.toFixed(1)+' GPH')
@@ -142,7 +142,7 @@ export function assess(p:Panel, checks:Checks, answers:Answers):Verdict {
   const rows = {engine:[170],oil:[366],power:[604,680]}
   const look = {engine:'松手后的 RPM',oil:'OIL PRES 指针与绿色区',power:'VOLTS 两列电压和 AMPS 电流方向'}
   const d = instrumentData(p)
-  const screen = d.mfd==='map' || d.mfd==='backup' ? 'mfd' : 'display'
+  const screen = d.mfd==='map' || d.mfd==='startup' || d.mfd==='backup' ? 'mfd' : 'display'
   const value = (row:number) => capture(p,screen,row,0).value
   // 交卷时的解释只描述屏幕能支持的结论。等待中的指针不能代替稳定读数。
   const explanation = {

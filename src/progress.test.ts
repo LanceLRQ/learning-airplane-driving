@@ -319,3 +319,25 @@ test('9.4 个人检查点续存保留 COM 与应答机，退出课堂不带入�
   expect(next.starts[3]?.p.nearest.list).toBeNull()
   expect(writeProgress(next,data)).toBe('')
 })
+
+test('10.1 检查点补齐地图，续存保留原频率与量程，拒绝带入未确认的右屏编辑',()=>{
+  const point=cold()
+  point.p.controls.Range=5
+  point.p.com.standby2=120825
+  const old=JSON.stringify(finishLesson(emptyProgress(),1,point),(k,v)=>k==='mfdPage'?undefined:v)
+  stored.set(key,old)
+  const {data,warning}=readProgress()
+  expect(warning).toBe('')
+  expect(data.starts[2]?.p).toMatchObject({controls:{Range:5},com:{standby2:120825},mfdPage:{page:'map',load:null,pointer:null}})
+  expect(stored.get(key)).toBe(old)
+  point.p.mfdPage.load=2
+  const next=finishLesson(data,2,point)
+  expect(next.starts[3]!.p.mfdPage.load).toBeNull()
+  expect(writeProgress(next,data)).toBe('')
+  for (const change of [{pointer:{x:1,y:1}},{load:0},{outer:undefined},{extra:1}]) {
+    const invalid=structuredClone(next)
+    Object.assign(invalid.starts[2]!.p.mfdPage,change)
+    stored.set(key,JSON.stringify(invalid))
+    expect(readProgress().warning).toContain('损坏')
+  }
+})

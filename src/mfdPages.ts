@@ -1,0 +1,96 @@
+import { ranges, readings, type Command, type Panel } from './panelState'
+import { airports, type FmsInput } from './pfdNearest'
+
+export type MfdPage={
+  page:'startup'|'map'|'airports'|'intersections'
+  startup:boolean
+  outer:number
+  inner:number
+  airport:number
+  cursor:'apt'|'freq'|null
+  menu:number|null
+  load:number|null
+  pointer:{x:number;y:number}|null
+  detail:number
+}
+export const destinations=['COM1 Active','COM1 Standby','COM2 Active','COM2 Standby']
+export const detailLabel=(d:number)=>d?'Detail-'+d:'Detail All'
+export const mfdMenu=(m:MfdPage)=>m.page==='map'?['Declutter    '+detailLabel(m.detail)]:['Select Airport Window','Select Frequency Window']
+// 实体软键与画面按同一顺序排列。灰色铭牌保留位置，没有课堂动作。
+export const mfdKeys={
+  map:['ENGINE','','Map Opt','','','','','','','Detail','Charts',''],
+  airports:['ENGINE','','Map Opt','','APT','','FREQ','','','','',''],
+  intersections:['ENGINE','','Map Opt','','','','','','','','',''],
+  startup:[]
+} as const
+
+export function mfdStatus(m:MfdPage) {
+  if (m.page==='startup') return 'STARTUP'
+  if (m.load!==null) return 'Load Frequency · '+destinations[m.load]
+  if (m.menu!==null) return 'MENU · '+mfdMenu(m)[m.menu]
+  if (m.page==='intersections') return 'NRST · Intersections'
+  if (m.page==='airports') return 'NRST · Airports'+(m.cursor?' · '+m.cursor.toUpperCase():'')
+  if (m.pointer) return 'MAP · PAN '+Math.hypot(m.pointer.x,m.pointer.y).toFixed(1)+' NM'
+  return 'MAP · '+detailLabel(m.detail)
+}
+
+export function mfdLoad(before:Panel,after:Panel,input?:Command) {
+  const {load,airport}=before.mfdPage
+  if (input?.type==='FMS' && input.screen==='mfd' && input.action==='ent' && load!==null && after.mfdPage.load===null)
+    return {...airports(before.nearest)[airport],load}
+}
+
+// 光标关闭时只在课堂收录的 MAP 和 NRST 之间换组。弹窗独占右侧旋钮与确认键。
+export function operateMfd(p:Panel,{action,steps}:FmsInput):Panel {
+  const m=p.mfdPage
+  if (readings(p).backup) return p
+  const turn=action==='inner' || action==='outer'
+  const update=(change:Partial<MfdPage>)=>({...p,mfdPage:{...m,...change,...(turn?{[action]:m[action]+steps}:{})}})
+  const next=(i:number,last:number)=>Math.max(0,Math.min(last,i+steps))
+  const clear={menu:null,load:null,cursor:null,pointer:null}
+  if (m.page==='startup') return action==='ent'?update({page:'map'}):p
+  if (action==='home') return update({...clear,page:'map',airport:0})
+  if (m.load!==null) {
+    if (turn) return update({load:next(m.load,3)})
+    if (action==='clr') return update({load:null})
+    if (action==='push') return update(clear)
+    if (action!=='ent') return p
+    const result=update({load:null})
+    const {frequency}=airports(p.nearest)[m.airport]
+    if (m.load===1) return {...result,controls:{...p.controls,COM:frequency}}
+    const key=m.load===0?'active1':m.load===2?'active2':'standby2'
+    return {...result,com:{...p.com,[key]:frequency}}
+  }
+  const declutter=()=>update({detail:m.detail?m.detail-1:3,menu:null})
+  if (m.menu!==null) {
+    if (turn) return update({menu:next(m.menu,mfdMenu(m).length-1)})
+    if (action==='clr' || action==='menu' || action==='push') return update({menu:null})
+    if (action!=='ent') return p
+    return m.page==='map'?declutter():update({menu:null,cursor:m.menu?'freq':'apt'})
+  }
+  if (m.page==='map') {
+    if (action==='pointer') return update({pointer:m.pointer?null:{x:0,y:0}})
+    if (m.pointer) {
+      if (action==='clr') return update({pointer:null})
+      if (action!=='panX' && action!=='panY') return p
+      const axis=action==='panX'?'x':'y'
+      const offset=m.pointer[axis]+steps*ranges[p.controls.Range]/5
+      return update({pointer:{...m.pointer,[axis]:Math.max(-60,Math.min(60,offset))}})
+    }
+    if (action==='detail') return declutter()
+  }
+  if (action==='menu' && m.page!=='intersections') return update({menu:0})
+  if (m.page==='airports') {
+    if (action==='apt' || action==='freq') return update({cursor:action})
+    if (action==='push') return update({cursor:m.cursor?null:'apt'})
+    if (action==='clr' && m.cursor) return update({cursor:null})
+    if (m.cursor==='freq' && action==='ent') return update({load:1})
+    if (m.cursor && action==='outer') return update({cursor:steps>0?'freq':'apt'})
+    if (m.cursor==='freq' && action==='inner') return p
+    if (m.cursor==='apt' && (action==='inner' || action==='ent'))
+      return update({airport:next(m.airport,airports(p.nearest).length-1)})
+  }
+  if (action==='outer') return update({...clear,page:steps>0?'airports':'map'})
+  if (action==='inner' && m.page!=='map') return update({...clear,page:steps>0?'intersections':'airports'})
+  return p
+}

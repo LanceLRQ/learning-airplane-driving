@@ -10,7 +10,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { radioCell, describeHit, location, screenNodes, type Device } from './guide'
 import { capability } from './devices'
 import { audioButtons, items } from './catalog'
-import { type controls, fmsKey, handles, identify, parts, pfdRightEdge, positionHandles, positionParts } from './parts'
+import { mfdKeys } from './mfdPages'
+import { type controls, fmsDial, fmsKey, handles, identify, parts, pfdRightEdge, positionHandles, positionParts } from './parts'
 import { Instruments } from './Instruments'
 import { comVolume, navVolume, readings, type Control, type Panel } from './panel'
 
@@ -32,10 +33,11 @@ type Props = {
   pin:RefObject<HTMLDivElement | null>
 }
 
-// 两块屏框共用 Button 网格，只接受左屏下沿命中的实体。
+// 两块屏框共用 Button 网格，只接受屏框下沿命中的实体。
 function softkey(object:Object3D,point:Vector3) {
-  if (object.name!=='Button' || Math.abs(point.y+.1867)>.0035 || Math.abs(point.z+.61)>.006 || Math.abs(point.x)>.1) return 0
-  return Math.round(point.x*1000/16.85+6.5)
+  if (object.name!=='Button' || Math.abs(point.y+.1867)>.0035 || Math.abs(point.z+.61)>.006) return 0
+  const x=point.x*1000-(point.x>.2?346:0)
+  return Math.abs(x)<100?Math.round(x/16.85+6.5):0
 }
 
 function prepare(scene: Object3D) {
@@ -263,23 +265,31 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
   }, [canvas,input,locked])
 
   // 指针与键盘准星都只能读取视线中第一件实物，不能穿过驾驶盘或屏框。
-  function pick(object:Object3D,point:Vector3) {
+  function pick(object:Object3D,point:Vector3,pointer=false) {
     const hit = identify(object,point)
     if (inspect) {
       inspect(describeHit(hit?.node ?? object,point,p,hit?.id))
       return true
     }
+    const right=point.x>.2
     const key=softkey(object,point)
     if (key) {
-      input.softkey(p.xpdr.page,key)
+      if (!right) input.softkey(p.xpdr.page,key)
+      else {
+        const name=mfdKeys[p.mfdPage.page][key-1]
+        if (name==='APT') input.fms('apt',1,'mfd')
+        if (name==='FREQ') input.fms('freq',1,'mfd')
+        if (name==='Detail') input.fms('detail',1,'mfd')
+      }
       return true
     }
     const button=fmsKey(object,point)
     if (button) {
-      input.fms(button)
+      if (pointer && right && button==='clr') return false
+      input.fms(button,1,right?'mfd':'display')
       return true
     }
-    if (object.name==='FMS' || object.name==='FMSInner') return false
+    if (fmsDial(object.name)) return false
     if (read && screenNodes.includes(object.name)) {
       const device = describeHit(object,point,p)
       const screen=object.name.startsWith('Mfd') ? 'mfd' : 'display'
@@ -295,6 +305,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
   useImperativeHandle(center,()=>()=>{
     if (locked) return
     const ray = new Raycaster()
+    camera.updateMatrixWorld()
     ray.setFromCamera(new Vector2(),camera)
     const hit = ray.intersectObject(root,true)[0]
     if (hit) pick(hit.object,hit.point)
@@ -303,9 +314,9 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
   function down(e: ThreeEvent<PointerEvent>) {
     e.stopPropagation()
     if (look.current || locked || e.button !== 0) return
-    if (pick(e.object,e.point)) return
+    if (pick(e.object,e.point,true)) return
     canvas.setPointerCapture(e.pointerId)
-    input.down(e,c,comVolume(p),navVolume(p))
+    input.down(e,c,comVolume(p),navVolume(p),!!p.mfdPage.pointer)
   }
   function move(e: ThreeEvent<PointerEvent>) {
     e.stopPropagation()
@@ -320,7 +331,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
       canvas.style.cursor = describeHit(hit?.node ?? e.object,e.point,p,id) ? 'help' : ''
       return
     }
-    if (!locked && (e.object.name==='FMS' || e.object.name==='FMSInner')) {
+    if (!locked && fmsDial(e.object.name)) {
       canvas.style.cursor='ns-resize'
       hover()
       return
@@ -336,7 +347,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
       hover()
       return
     }
-    canvas.style.cursor = !id ? '' : hit.node.name==='Button' ? 'pointer' : id === 'Roll' ? 'move' : id === 'FuelSelector' ? 'ew-resize' :
+    canvas.style.cursor = !id ? '' : e.object.name==='MfdRange' && p.mfdPage.pointer ? 'move' : hit.node.name==='Button' ? 'pointer' : id === 'Roll' ? 'move' : id === 'FuelSelector' ? 'ew-resize' :
       items[id].scale ? 'ns-resize' : 'pointer'
     hover(id)
   }

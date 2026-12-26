@@ -1,5 +1,6 @@
 import { ChevronDown, Crosshair, Pause, Play, RefreshCw, Square, Timer, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
+import { mfdStatus } from './mfdPages'
 import { pfdKey, softkeys } from './transponder'
 import { KnowledgeCard } from './Briefing'
 import { DeviceIndex } from './DeviceIndex'
@@ -9,7 +10,7 @@ import { ConfigurationWatch, SurfaceWatch } from './ConfigurationWatch'
 import { GroundPractice } from './GroundPractice'
 import { capability, type Device } from './devices'
 import { controlValue, navStatus } from './guide'
-import { audioKeys, comVolume, comPair, navVolume, navPair, isAvionicsScene, isRadioScene, readings, type Command, type Control, type Panel, type Start, type Ground } from './panel'
+import { audioKeys, comVolume, comPair, navVolume, navPair, isMfdScene, isAvionicsScene, isRadioScene, readings, type Command, type FmsInput, type Control, type Panel, type Start, type Ground } from './panel'
 import { audioButtons, groups, items, format, momentary } from './catalog'
 import type { Measurement } from './Probe'
 import type { View } from './Seat'
@@ -252,6 +253,46 @@ function Softkeys({p,send}:Operate) {
   </div>
 }
 
+function RightKeys({p,send}:Operate) {
+  const {backup,mfd}=readings(p)
+  const m=p.mfdPage
+  const map=m.page==='map' && m.menu===null
+  const f=(action:FmsInput['action'],steps=1)=>send({type:'FMS',screen:'mfd',action,steps})
+  return <fieldset className="xpdr" disabled={backup} role="group" aria-label="右屏操纵">
+    <output>{backup?(mfd==='off'?'MFD 无电':mfd==='boot'?'MFD 自检':'DISPLAY BACKUP'):mfdStatus(m)}</output>
+    <div className="segments">
+      <button onClick={()=>f('menu')}>MENU</button>
+      <button onClick={()=>f('ent')}>ENT</button>
+      <button onClick={()=>f('clr')}>CLR</button>
+      <button onClick={()=>f('home')}>长按 CLR</button>
+    </div>
+    <div className="segments">
+      <button className="cursor-key" aria-pressed={!!m.cursor} onClick={()=>f('push')}>FMS PUSH CRSR</button>
+      {m.page==='airports'?<>
+        <button aria-pressed={m.cursor==='apt'} onClick={()=>f('apt')}>APT</button>
+        <button aria-pressed={m.cursor==='freq'} onClick={()=>f('freq')}>FREQ</button>
+      </>:<button className="cursor-key" disabled={!map || !!m.pointer} onClick={()=>f('detail')}>Detail</button>}
+    </div>
+    <div className="segments">
+      <button aria-label="右屏 FMS 外圈减" onClick={()=>f('outer',-1)}>外圈 −</button>
+      <button aria-label="右屏 FMS 外圈加" onClick={()=>f('outer')}>外圈 +</button>
+      <button aria-label="右屏 FMS 内圈减" onClick={()=>f('inner',-1)}>内圈 −</button>
+      <button aria-label="右屏 FMS 内圈加" onClick={()=>f('inner')}>内圈 +</button>
+    </div>
+    <div className="segments">
+      <button className="cursor-key" disabled={!map} aria-pressed={!!m.pointer} onClick={()=>f('pointer')}>RANGE PUSH PAN</button>
+      <button disabled={!map} aria-label="RANGE 减" onClick={()=>send({type:'SET',id:'Range',value:p.controls.Range-1})}>量程 −</button>
+      <button disabled={!map} aria-label="RANGE 加" onClick={()=>send({type:'SET',id:'Range',value:p.controls.Range+1})}>量程 +</button>
+    </div>
+    {m.pointer && <div className="segments">
+      <button onClick={()=>f('panX',-1)}>向西平移</button>
+      <button onClick={()=>f('panY',-1)}>向北平移</button>
+      <button onClick={()=>f('panY')}>向南平移</button>
+      <button onClick={()=>f('panX')}>向东平移</button>
+    </div>}
+  </fieldset>
+}
+
 export function PanelControls({p,send,group,onGroup,device,focus,disabled,startPair,exam}:Operate &
   Pick<Props,'group'|'onGroup'|'device'> & {focus?:Props['focus']; disabled:boolean; startPair?:boolean;exam?:boolean}) {
   const active = groups[group]
@@ -269,6 +310,7 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled,startP
     <fieldset disabled={disabled}>
       {(ids.includes('Bat') || ids.includes('Alt')) && <Master p={p} send={send}/>}
       {(device?['SOFTKEY','FMS','ENT','CLR','NRST','PFD'].includes(device.mark) && device.view==='display':ids.includes('COM')) && <Softkeys p={p} send={send}/>}
+      {(device?device.no==='10' && !device.readout && device.view==='mfd':ids.includes('Range')) && <RightKeys p={p} send={send}/>}
       <AudioKeys p={p} send={send} ids={ids}/>
       {ids.map(id=>!(id in audioKeys) && id !== 'Bat' && id !== 'Alt' && !(startPair && (id==='Key' || id==='Mixture')) &&
         <ControlRow exam={exam} key={id} p={p} send={send} id={id} focus={focus}/>)}
@@ -280,6 +322,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
   const { p,start,playing,recorded,replay,send } = aircraft
   const radio=isRadioScene(start)
   const avionics=isAvionicsScene(start)
+  const right=isMfdScene(start)
   const nav=start==='nav'
   const xpdr=start==='xpdr'
   const audio=start==='monitor' || start==='transmit'
@@ -330,10 +373,16 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
         <button className="tool" aria-label="暂停练习" title="暂停练习" disabled={!ready || playing || measuring || aircraft.paused}
           onClick={aircraft.pause}><Pause/></button>
       </div>
-      {avionics && <div className="row avionics" role="group" aria-label="航电带练">
-        <button className="text" aria-pressed="true" onClick={()=>reset(start)}>左屏查频</button>
-        <button className="text" onClick={()=>reset(alternate?'nearest':'nearest-alt')}>换组初值</button>
-        <button className="text" onClick={()=>{select();onQuiet(!quiet)}}>{quiet?'显示提示':'关闭提示'}</button>
+      {avionics && <div role="group" aria-label="航电带练">
+        <div className="segments">
+          <button aria-pressed={!right} onClick={()=>reset(right?'nearest':start)}>左屏查频</button>
+          <button aria-pressed={start==='map' || start==='map-alt'} onClick={()=>reset(start==='map-alt'?start:'map')}>右屏与地图</button>
+          <button aria-pressed={start==='map-start'} onClick={()=>reset('map-start')}>右屏启动</button>
+        </div>
+        <div className="row">
+          {start!=='map-start' && <button className="text" onClick={()=>reset(right?alternate?'map':'map-alt':alternate?'nearest':'nearest-alt')}>换组初值</button>}
+          <button className="text" onClick={()=>{select();onQuiet(!quiet)}}>{quiet?'显示提示':'关闭提示'}</button>
+        </div>
       </div>}
       {radio && <>
         <div className="segments radio-lessons" role="group" aria-label="无线电带练">

@@ -1,4 +1,5 @@
 import type { Input } from './session'
+import { mfdLoad, mfdStatus } from './mfdPages'
 import { loadedAirport } from './pfdNearest'
 import { softkeys } from './transponder'
 import { capture, startIssues } from './assessment'
@@ -15,6 +16,11 @@ export { timeLabel } from './timeLabel'
 export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,input?:Input):Moment[] {
   const a = before.controls, c = after.controls
   if (input?.type==='FMS') {
+    if (input.screen==='mfd') {
+      const source=mfdLoad(before,after,input)
+      const title=source?source.id+' 装入 COM'+(source.load<2?1:2)+(source.load%2?' 待用':' 现用'):'MFD · '+input.action.toUpperCase()
+      return [...list,{at,title,detail:source?mhz(source.frequency)+' MHz':mfdStatus(after.mfdPage),lesson:5,important:false,snapshot:after}]
+    }
     const airport=loadedAirport(before,after,input)
     const title=airport?airport.id+' 装入 COM'+after.com.selected+' 待用':'PFD · '+input.action.toUpperCase()
     const detail=airport?mhz(airport.frequency)+' MHz':after.nearest.list?.info?'机场资料':after.nearest.list?'最近机场':'关闭最近机场'

@@ -1,3 +1,4 @@
+import type { MfdPage } from './mfdPages'
 import type { FmsInput, Nearest } from './pfdNearest'
 export type { FmsInput } from './pfdNearest'
 import { advanceXpdr, standby, type Transponder } from './transponder'
@@ -25,9 +26,13 @@ export type RadioScene = 'xpdr' | 'nav' | 'monitor' | 'transmit' | 'com1' | 'com
 export function isRadioScene(input:Start):input is RadioScene {
   return input==='xpdr' || input==='nav' || input==='monitor' || input==='transmit' || input==='com1' || input==='com2' || input==='com1-alt' || input==='com2-alt'
 }
-export type AvionicsScene = 'nearest' | 'nearest-alt'
+export type MfdScene='map'|'map-alt'|'map-start'
+export function isMfdScene(input:Start):input is MfdScene {
+  return input==='map' || input==='map-alt' || input==='map-start'
+}
+export type AvionicsScene = 'nearest' | 'nearest-alt' | MfdScene
 export function isAvionicsScene(input:Start):input is AvionicsScene {
-  return input==='nearest' || input==='nearest-alt'
+  return isMfdScene(input) || input==='nearest' || input==='nearest-alt'
 }
 export type Ground = AvionicsScene | RadioScene | 'mfd-off' | 'mfd-boot' | 'standby' | 'lights' | 'configuration' | EngineScene
 export type Start = 'cold' | 'powered' | Ground
@@ -48,6 +53,7 @@ export type Command =
 
 export type Panel = {
   controls: typeof initial
+  mfdPage:MfdPage
   nearest:Nearest
   xpdr:Transponder
   // v1 的 controls.COM 始终是 COM1 待用值。
@@ -65,6 +71,7 @@ export type Panel = {
   oil: number
 }
 
+export const defaultMfd:MfdPage={page:'map',startup:false,outer:0,inner:0,airport:0,cursor:null,menu:null,load:null,pointer:null,detail:0}
 export const defaultNearest:Nearest={alternate:false,outer:0,inner:0,list:null}
 export const defaultCom:Panel['com']={selected:1,active1:118300,active2:123450,standby2:119800,volume2:.63,vol1Ticks:0,vol2Ticks:0}
 export const defaultNav:Panel['nav']={selected:1,active1:11260,active2:11220,standby2:10920,volume2:.52,vol1Ticks:0,vol2Ticks:0,id1:false,id2:false}
@@ -97,7 +104,8 @@ export function initialPanel(input: Start): Panel {
     }
   }
   const p:Panel = {
-    nearest:{...defaultNearest,alternate:input==='nearest-alt'},
+    mfdPage:input==='map-start'?{...defaultMfd,page:'startup',startup:true}:{...defaultMfd},
+    nearest:{...defaultNearest,alternate:input==='nearest-alt' || input==='map-alt'},
     controls, xpdr:{...standby}, com:{...defaultCom}, nav:{...defaultNav}, engine: 'stopped', pfdTicks: electrical(controls).pfd ? boot : 0, mfdTicks: input === 'powered' ? boot : 0,
     prime: 0, crankTicks: 0, flareTicks: 0, steadyTicks: 0, flapAngle: input === 'configuration' ? 12.5 : 0, rpm: 0, oil: 0
   }
@@ -229,6 +237,7 @@ export function operateRadio(p:Panel,event:RadioInput | Extract<Command,{type:'S
 export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Panel {
   const id = event.id
   if (id==='COM' || id==='NAV' || id==='COMVolume' || id==='NAVVolume') return operateRadio(p,event)
+  if (id==='Range' && (readings(p).backup || p.mfdPage.page!=='map' || p.mfdPage.menu!==null)) return p
   const c = { ...p.controls, [id]: constrain(id, event.value) }
   if ((id==='NavListen1' || id==='NavListen2') && !electrical(c).audio) return p
   if (id==='Mic1' || id==='Mic2' || id==='Listen1' || id==='Listen2') {
@@ -252,6 +261,8 @@ export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Pane
   if (power.audio!==electrical(p.controls).audio || !power.com1) c.PttL=c.PttR=0
   return {
     ...p, controls:c, nearest:power.pfd || !p.nearest.list?p.nearest:{...p.nearest,list:null},
+    mfdPage:!power.mfd && electrical(p.controls).mfd ? {...defaultMfd,startup:p.mfdPage.startup,page:p.mfdPage.startup?'startup':'map'} :
+      c.Backup && !p.controls.Backup ? {...p.mfdPage,cursor:null,menu:null,load:null,pointer:null} : p.mfdPage,
     xpdr:power.xpdr?p.xpdr:{...standby,code:p.xpdr.code},
     steadyTicks: settled(p,c) ? p.steadyTicks : 0,
     pfdTicks: power.pfd ? p.pfdTicks : 0,

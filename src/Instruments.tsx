@@ -2,11 +2,12 @@ import { useLayoutEffect, useMemo } from 'react'
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Mesh } from 'three'
 import { softkeys } from './transponder'
 import { airports } from './pfdNearest'
+import { destinations, mfdKeys, mfdMenu } from './mfdPages'
 import { drawMap } from './Mfd'
 import { mhz, navMHz, lowVoltage, oilBand, ranges, readings, type Panel } from './panel'
 
 const bearing = (value: number) => String(value).padStart(3, '0') + '°'
-type Page = 'off' | 'boot' | 'primary' | 'backup' | 'map'
+type Page = 'off' | 'boot' | 'primary' | 'backup' | 'map' | 'startup'
 
 // 副屏自检期间主屏仍需保留发动机数据。手动备份只改变已就绪的显示器。
 export function instrumentData(p: Panel, night = false) {
@@ -15,10 +16,10 @@ export function instrumentData(p: Panel, night = false) {
   const { backup, power, audio } = r
   const first=power.com1 && r.pfd==='on', second=power.com2 && r.mfd==='on'
   const pfd: Page = r.pfd !== 'on' ? r.pfd : backup ? 'backup' : 'primary'
-  const mfd: Page = r.mfd !== 'on' ? r.mfd : backup ? 'backup' : 'map'
+  const mfd: Page = r.mfd !== 'on' ? r.mfd : backup ? 'backup' : p.mfdPage.page==='startup'?'startup':'map'
   const { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps } = r
   return {
-    pfd, mfd, nearest:p.nearest, brightness:r.avionics, secondary:power.nav2 && power.com2 && r.mfd === 'on',
+    pfd, mfd, mfdPage:p.mfdPage, nearest:p.nearest, brightness:r.avionics, secondary:power.nav2 && power.com2 && r.mfd === 'on',
     xpdr:r.xpdr, mode:p.xpdr.mode, code:p.xpdr.code, keys:p.xpdr.page, draft:p.xpdr.draft, ident:p.xpdr.ident>0,
     alert:r.pfd!=='on' ? null : lowVoltage(mainVolts) ? 'LOW VOLTS' :
       standbyAmps!==null && standbyAmps<0 ? 'STBY BATT' : null,
@@ -141,19 +142,22 @@ function frame(g: CanvasRenderingContext2D, page: Page, d: Data, main:boolean) {
   label('TRK', 640, 19, 18, grey)
   label('– – –°', 640, 48, 22, magenta)
 
-  const keys = page === 'map'
-    ? ['ENGINE', '', 'MAP', '', '', '', '', '', '', '', 'DCLTR', '']
-    : softkeys[main?d.keys:'home']
+  const m=d.mfdPage
+  const keys=page==='map' || page==='startup'?mfdKeys[m.page]:softkeys[main?d.keys:'home']
   box(0, 720, 1024, 48)
   line(0, 721, 1024, 721, 2, grey)
   keys.forEach((key, i) => {
     const x = i * 1024 / keys.length
     if (i) line(x, 721, x, 768, 2, grey)
-    const enabled=main && key==='NRST' || main && d.xpdr && (key==='XPDR' || key==='Code' || key==='Back' || key==='Ident' && d.mode!=='STBY' ||
+    const enabled=!main && (key==='FREQ' || key==='APT' || key==='Detail') || main && key==='NRST' || main && d.xpdr && (key==='XPDR' || key==='Code' || key==='Back' || key==='Ident' && d.mode!=='STBY' ||
       d.keys==='mode' && ['STBY','ON','ALT'].includes(key) || d.keys==='code' && (i<8 || key==='BKSP'))
     const title=!i && page==='backup' && (!main || d.keys==='home')?'ENGINE':key
     if (key==='NRST' && main && d.nearest.list) box(x+2,723,81,43,'#265a6c')
-    label(title, x + 43, 745, enabled?22:18, enabled?white:grey)
+    if (!main && key===m.cursor?.toUpperCase()) box(x+2,723,81,43,'#265a6c')
+    if (key==='Detail') {
+      label('Detail',x+43,735,19)
+      label(m.detail?'-'+m.detail:'All',x+43,756,20,cyan)
+    } else label(title, x + 43, 745, enabled?22:18, enabled?white:grey)
     if (enabled && key===d.mode) line(x+22,762,x+64,762,4,green)
   })
 }
@@ -394,6 +398,63 @@ function nearestWindow(g:CanvasRenderingContext2D,nearest:Panel['nearest']) {
   })
 }
 
+function rightPage(g:CanvasRenderingContext2D,d:Data) {
+  const {box,label,line}=brushes(g)
+  const m=d.mfdPage
+  const selected=airports(d.nearest)[m.airport]
+  if (m.page==='startup') {
+    box(strip,72,1024-strip,648)
+    label('C172S   NAV III',608,204,47)
+    label('SIMULATION ONLY',608,274,32,yellow)
+    line(335,326,881,326,2,grey)
+    label('Navigation Data',608,377,27)
+    label('SIM A / B / C    •    TRAINING',608,428,24,cyan)
+    label('Press ENT to continue',608,614,34)
+    return
+  }
+  drawMap(g,strip,d.range,m)
+  const option=(title:string,x:number,y:number,width:number,active:boolean)=>{
+    if (active) box(x-width/2,y-21,width,42,cyan)
+    label(title,x,y,26,active?black:white)
+  }
+  if (m.page!=='map') {
+    const apt=m.page==='airports'
+    box(638,72,386,648,'#101921')
+    box(strip,72,1024-strip,34,'#101921')
+    label('NRST  –  '+(apt?'Nearest Airports':'Nearest Intersections'),608,89,24,cyan)
+    box(651,134,360,245,black)
+    label(apt?'Airport':'Intersection',760,165,23,grey)
+    label('NM',929,165,23,grey)
+    line(666,186,996,186,2,grey)
+    const rows=apt?airports(d.nearest):[{id:'SILON',nm:'4.6'},{id:'VIDRA',nm:'5.7'},{id:'KEMUR',nm:'5.9'}]
+    rows.forEach(({id,nm},i)=>{
+      const y=220+60*i
+      if (apt && i===m.airport) label('▶',677,y,22,cyan)
+      option(id,767,y,154,i===m.airport && m.cursor==='apt')
+      label(nm,929,y,25)
+    })
+    if (apt) {
+      box(651,413,360,162,black)
+      label(selected.id+'   Frequencies',831,446,25,grey)
+      line(666,467,996,467,2,grey)
+      label('COM',714,516,25)
+      option(mhz(selected.frequency),901,516,170,m.cursor==='freq')
+    }
+    label('MAP  ·  WPT  ·  AUX  ·  FPL',831,620,21,grey)
+    label('NRST    '+(apt?'1':'2')+' / 2',831,668,25,cyan)
+  }
+  if (m.load===null && m.menu===null) return
+  const load=m.load!==null
+  const options=load?destinations.map((name,i)=>(i%2?'Load ':'XFER ')+mhz(selected.frequency)+' to '+name):mfdMenu(m)
+  const height=128+options.length*55
+  box(311,390-height/2,594,height,grey)
+  box(314,393-height/2,588,height-6)
+  box(316,395-height/2,584,53,'#213449')
+  label(load?'Load Frequency':'Page Menu',608,421-height/2,30)
+  options.forEach((name,i)=>option(name,608,482-height/2+i*55,548,i===(m.load??m.menu)))
+  label('ENT   Select       CLR   Cancel',608,359+height/2,21,grey)
+}
+
 function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main:boolean) {
   const display = useMemo(() => {
     const canvas = document.createElement('canvas')
@@ -417,16 +478,17 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
 
   // 各区域只依赖实际绘出的量，转速更新不重画地图，背光只改材质。
   const nearest=main?d.nearest:null
-  const e = page === 'map' || page === 'backup' ? d.eis : null
+  const right=main?null:d.mfdPage
+  const e = page === 'map' || page === 'startup' || page === 'backup' ? d.eis : null
   useLayoutEffect(() => {
     frame(display.g, page, d, main)
     display.map.needsUpdate = true
-  }, [display, page, main, !!nearest?.list, d.keys, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
+  }, [display, page, main, right?.page, right?.cursor, right?.detail, !!nearest?.list, d.keys, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
   useLayoutEffect(() => {
-    if (page !== 'map') return
-    drawMap(display.g, strip, d.range)
+    if (page !== 'map' && page!=='startup') return
+    rightPage(display.g,d)
     display.map.needsUpdate = true
-  }, [display, page, d.range])
+  }, [display, page, d.range, right, d.nearest.alternate])
   useLayoutEffect(() => {
     if (page !== 'primary' && page !== 'backup') return
     flight(display.g, page === 'backup' ? strip : 0, d, c)

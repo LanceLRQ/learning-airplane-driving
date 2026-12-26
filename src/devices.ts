@@ -38,7 +38,7 @@ const entries: Entry[] = [
     note:'右侧圆表显示气压高度。右边的小窗是气压设定，本表独立于主屏的 BARO 旋钮。',scope:'课堂用三只圆表，指针固定，背光可调。游戏仪表配置待核对。' },
   { name:'多功能显示器',mark:'MFD · EIS',aliases:'G1000 副屏 转速 RPM 燃油流量 机油 滑油压力 油压 OIL 电压 电流 发动机',
     view:'mfd',point:[346,-100,-620],controls:['Range'],
-    note:'右屏左侧显示转速、流量、油压和电气读数。转 RANGE 调整虚构航图量程。油量和油温横线表示未模拟。',scope:'两屏共用电台与飞行仪表设置。右屏 FMS 和自动驾驶键仅辨认，游戏中键组分布待核对。' },
+    note:'右屏左侧显示转速、流量、油压和电气读数。转 RANGE 调整虚构航图量程。油量和油温横线表示未模拟。',scope:'两屏共用电台与飞行仪表设置。右屏 FMS 可选 NRST 页。自动驾驶键仅辨认，游戏布局待核对。' },
   { name:'应急定位发射机',mark:'ELT',view:'copilot',point:[519,-45,-612],
     note:'副屏右上侧的红色遥控件，用于应急定位设备。这里仅供辨认。' },
   { name:'小时计',mark:'HOURS · HOBBS',aliases:'计时器',view:'copilot',point:[561,-52,-619],
@@ -148,7 +148,7 @@ export const details:Device[] = [
   part('05','NAVVolume','display',[0,0,7],'左上角 VOL/ID 控制青框所在台的音量。按下切换识别音。ID 只表示已选，台标在现用值右侧，监听还要选音频板的 NAV 1 或 NAV 2。','NAVVolume','VOL/ID 识别音 摩尔斯 摩斯 Morse 台标'),
   part('05','COMVolume','display',[0,0,7],'右上角 VOL 调整青框所在台的接收音量，百分比短暂替代待用值。课堂频率 120.825 有天气示例。'),
   part('07','Backup','center',[0,0,3],'音频面板下方的红键。两屏工作时按下，可比较备用显示和常规双屏布局。'),
-  part('10','Range','mfd',[0,0,7],'屏框右侧的量程旋钮。转动后看副屏航图的七档量程变化，未接入按压平移。','MfdRange'),
+  part('10','Range','mfd',[0,0,7],'右屏右侧中部。转动切换七档量程，按下 PUSH PAN 后移动指针，再按回中。','MfdRange'),
   part('32','Beacon','power',[0,-5,15],'上排最左侧。主电气母线 1 供电，垂尾顶红色信标用静态星芒表示。'),
   part('32','Landing','power',[0,-5,15],'BCN 右侧。主电气母线 1 供电，左翼前缘的白色着陆灯照向远处。'),
   part('32','Taxi','power',[0,-5,15],'上排正中。主电气母线 2 供电，左翼前缘的白色滑行灯照亮近处。'),
@@ -212,7 +212,21 @@ export const details:Device[] = [
   part('14','PttL','home',[99,71,60],devices[13].note,'Yoke','左座 PTT'),
   part('14','PttR','copilot',[99,71,60],devices[13].note,'RightYoke','右座 PTT'),
   ...breakers,
-  key('NRST','最近机场',75.825,-186.7,'左屏下沿第 11 键。按下打开最近机场，再按收起。转 FMS 选中 COM 频率，按 ENT 装入待用。','Nearest 左屏查频 查台')
+  key('NRST','最近机场',75.825,-186.7,'左屏下沿第 11 键。按下打开最近机场，再按收起。转 FMS 选中 COM 频率，按 ENT 装入待用。','Nearest 左屏查频 查台'),
+  {no:'10',view:'mfd',mark:'FMS',name:'右屏飞行管理旋钮',aliases:'PUSH CRSR NRST 右屏查频',point:[472,-180,-598],
+    note:'右屏右下角。外圈换 MAP 或 NRST 组，内圈翻页，按中心开关光标。有光标时内圈选机场，外圈换栏。'},
+  {no:'10',view:'mfd',mark:'MENU',name:'右屏页面菜单',point:[479,-134,-610],
+    note:'RANGE 下方第一排右键。地图页可选 Declutter，机场页可选机场栏或频率栏。转 FMS 选择，按 ENT 确认。'},
+  {no:'10',view:'mfd',mark:'ENT',name:'右屏确认',point:[479,-156,-610],
+    note:'右屏 FMS 上方右键。确认频率后打开 Load Frequency，转 FMS 选电台与现用或待用，再按一次写入。'},
+  {no:'10',view:'mfd',mark:'CLR',name:'右屏清除',point:[465,-156,-610],
+    note:'右屏 FMS 上方左键。短按取消当前选择，长按回导航地图。'},
+  {no:'10',view:'mfd',mark:'APT',name:'右屏机场栏',point:[320.725,-186.7,-610],
+    note:'最近机场页下沿第 5 键。激活机场栏，转 FMS 选择机场。其他页面的键位功能随屏底文字变化。'},
+  {no:'10',view:'mfd',mark:'FREQ',name:'右屏频率栏',point:[354.425,-186.7,-610],
+    note:'最近机场页下沿第 7 键。高亮所选机场的频率，按 ENT 打开装载窗口。仅在该页可用。'},
+  {no:'10',view:'mfd',mark:'Detail',name:'地图细节',aliases:'Declutter 图层 简图',point:[404.975,-186.7,-610],
+    note:'右屏地图下沿第 10 键。反复按，在 All、-3、-2、-1 间循环，逐档简化道路、空域和机场信息。'}
 ]
 
 // 按可完成的基础动作分级。一个图号可包含反馈不同的多个输入。
@@ -232,6 +246,7 @@ export function capability(d:Device) {
   if (!d.view) return '选装未装'
   if (d.readout || d.no==='03') return '动态读数'
   if (['SOFTKEY','NRST','FMS','ENT','CLR'].includes(d.mark) && d.view==='display') return '部分可用'
+  if (d.no==='10' && ['FMS','MENU','ENT','CLR','APT','FREQ','Detail'].includes(d.mark)) return '部分可用'
   if (!d.controls) return '仅辨认'
   const first=operation[d.controls[0]]
   return d.mark==='AUDIO · DISPLAY BACKUP' || d.controls.some(id=>operation[id]!==first) ? '部分可用' : first

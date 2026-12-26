@@ -88,6 +88,7 @@ export function procStep(scene:ProcScene,round:GroundRound,p:Panel):GroundStep {
   if (direct.active || p.navSource) {
     if (proc.display) return closeProc('display')
     if (plan.display) return closePlan('display')
+    if (p.nearest.list) return key('display','CLR','收起机场窗口',p.nearest.list.info?'按左屏 CLR 退出机场资料。':'按左屏 CLR 收起最近机场列表。')
     if (direct.active) return key('display','D→ · DIRECT-TO','恢复原引导','按左屏 D→ 打开直飞窗口。')
     return key('display','CDI','切回 GPS','按左屏第 6 键 CDI 循环选源。')
   }

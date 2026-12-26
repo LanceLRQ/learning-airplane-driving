@@ -307,6 +307,67 @@ test.each(['procA','procB'] as const)('%s 取消干扰后遗漏看交卷，后�
   expect(issues().find(i=>i.target==='procedure')?.moment).toBe(last())
 })
 
+test.each(['procA','procB'] as const)('%s 追加普通点、错选程序和直飞按各自纠正时点移除失误，保留真实确认',paper=>{
+  const alt=paper==='procB'
+  for (const side of ['display','mfd'] as const) for (const delay of [0,4]) for (const first of ['plan','proc','direct']) {
+    const {p,key,direct,last,read,tape,issues,result}=exam(paper)
+    const press=(action:FmsInput['action'],steps=1)=>key(action,steps,side)
+    const problem=()=>issues().find(i=>i.target==='procedure')
+    function edit(add:boolean) {
+      press('fpl')
+      if (side==='mfd') press('push')
+      press('outer',2)
+      if (add) {press('inner',-1);press('inner',5)}
+      else press('clr')
+      press('ent')
+      const at=last()
+      press('fpl')
+      return at
+    }
+    function select(wrong:boolean) {
+      key('proc')
+      if (p().plan.approach) key('outer')
+      key('ent')
+      if (alt && p().proc.display?.airport) key('outer',-1)
+      key('ent')
+      if (alt!==wrong) key('outer')
+      key('ent')
+      if (alt) key('outer')
+      key('ent');key('ent')
+      if (alt) key('outer')
+      key('ent')
+      const at=last()
+      key('fpl')
+      return at
+    }
+    if (first==='direct') direct(1)
+    const earlier=first==='proc'?select(true):last()
+    tape.step(delay)
+    const extra=edit(true)
+    expect(problem()?.moment).toBe(earlier??extra)
+    tape.step(delay)
+    if (first==='direct') {
+      select(true)
+      expect(problem()?.moment).toBe(p().direct.active?earlier:extra)
+    } else if (first==='plan') {
+      const wrong=select(true)
+      expect(problem()?.moment).toBe(extra)
+      edit(false)
+      expect(problem()?.moment).toBe(wrong)
+    }
+    const confirmed=select(false)
+    if (p().direct.active) {key('direct');key('menu');key('ent')}
+    if (first!=='plan') {
+      expect(problem()?.moment).toBe(extra)
+      expect(problem()?.detail).toContain(alt?'SIMA → SIMB':'SIMA → SIMC')
+      edit(false)
+    }
+    press('fpl');read(25,side);read(20)
+    expect(issues()).toEqual([])
+    expect(result().passed?.find(i=>i.target==='procedure')?.moment).toBe(confirmed)
+  }
+})
+
 test('程序 A 先装对再覆盖并激活，手动选回普通段不能借用最初的加载证据',()=>{
   const {key,p,read,targets}=exam('procA')
   key('proc')

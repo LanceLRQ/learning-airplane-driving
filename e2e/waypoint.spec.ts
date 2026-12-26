@@ -75,8 +75,70 @@ test('双屏键盘输入、候选、光标、切换提示与暂停，保留各�
   await expect(right).toContainText('A 第 1 位')
   await tap('显示提示')
   await expect(lesson).toContainText('退出直飞窗口')
-  await right.getByRole('button',{name:'CLR'}).press('Enter')
+  await right.getByRole('button',{name:'CLR',exact:true}).press('Enter')
   await expect(lesson).toContainText('读回左屏目标')
+})
+
+test('双屏直飞状态随开窗、长短按 CLR 和失电更新',async({page})=>{
+  const {tap,left,right,lesson}=await setup(page)
+  const pair=lesson.locator('.ground-pair span')
+  const r=(name:string)=>right.getByRole('button',{name,exact:true}).press('Enter')
+  await r('右屏 FMS 外圈加');await r('FMS PUSH CRSR');await r('右屏 D→')
+  await left.getByRole('button',{name:'D→'}).press('Enter')
+  await expect(pair).toHaveText(['PFD · D→','MFD · D→'])
+  await r('CLR')
+  await expect(pair).toHaveText(['PFD · D→','MFD · NRST'])
+  await r('右屏 D→');await r('右屏长按 CLR')
+  await expect(pair).toHaveText(['PFD · D→','MFD · 地图'])
+  await r('右屏 D→')
+  await page.getByLabel('控件分区').selectOption({label:'供电与航电'})
+  await tap('BAT')
+  await expect(pair).toHaveText(['PFD · 无电','MFD · 无电'])
+})
+
+test('输入窗底栏只在可确认时提示 ENT，当前位置可插入计划但不能直飞',async({page})=>{
+  await page.addInitScript(()=>{
+    const {fillText}=CanvasRenderingContext2D.prototype
+    CanvasRenderingContext2D.prototype.fillText=function(text,x,y,...args) {
+      if (this.canvas.width===1024 && x===738 && y===562) Object.assign(window,{hint:text})
+      fillText.call(this,text,x,y,...args)
+    }
+  })
+  const {left,right}=await setup(page)
+  const hint=(enabled:boolean)=>expect.poll(()=>page.evaluate(()=>{
+    const text=(window as Window & {hint?:string}).hint
+    return text && /ENT\s+Select/.test(text)
+  })).toBe(enabled)
+  for (const keys of [left,right]) {
+    const prefix=keys===left?'':'右屏 '
+    const press=(name:string)=>keys.getByRole('button',{name,exact:true}).press('Enter')
+    const turn=(ring:string)=>press(prefix+'FMS '+ring)
+    const enter=async(text:string)=>{
+      for (const [i,letter] of [...text].entries()) {
+        if (i) await turn('外圈加')
+        for (let n=0;n<letter.charCodeAt(0)-64;n++) await turn('内圈加')
+      }
+    }
+    await press(prefix+'D→')
+    await hint(true)
+    await enter('ABD');await hint(false)
+    await turn('内圈减');await hint(true)
+    await press('FMS PUSH CRSR');await hint(false)
+    await press('FMS PUSH CRSR');await hint(true)
+    await press('CLR');await press(prefix+'D→');await turn('内圈减');await press('ENT')
+    await hint(false)
+    await press('ENT');await expect(keys).toContainText('Present Position')
+    await press('MENU');await hint(true);await press('CLR')
+    await press(prefix+'FPL')
+    if (keys===right) await press('FMS PUSH CRSR')
+    await turn('内圈加');await hint(false)
+    await enter('SIMA');await hint(true)
+    await press('FMS PUSH CRSR');await hint(false)
+    await press('FMS PUSH CRSR');await hint(true)
+    await press('ENT')
+    await expect(keys).toContainText(keys===left?'FPL · SIMA':'FPL · SIMA → SIMA')
+    await press(prefix+'FPL')
+  }
 })
 
 test('夜间驾驶位全景可点左屏内外圈，核对光标与误转恢复',async({page})=>{

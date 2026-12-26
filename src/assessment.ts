@@ -1,4 +1,4 @@
-import { firstPlanRow, guidance, planRows, visiblePlanList } from './flightPlan'
+import { firstPlanRow, guidance, planRowLabel, planRows, visiblePlanList } from './flightPlan'
 import { visibleRoute } from './mfdPages'
 import { eisWindows } from './eis'
 import { instrumentData } from './Instruments'
@@ -63,7 +63,7 @@ export function captureNavigation(p:Panel,screen:Screen,row:number,at:number):Pi
   if (w && row>=22 && row<28) {
     const index=firstPlanRow(w)+row-22
     const point=planRows(p.plan)[index]
-    if (point) return {screen,row,at,label:(index>p.plan.points.length?'APR ':'FPL ')+(index+1),value:point.id}
+    if (point) return {screen,row,at,label:planRowLabel(p.plan,index),value:point.id}
   }
   if (screen==='mfd' && row===21 && active && visibleRoute(p))
     return {screen,row,at,label:'地图',value:'SIMA → '+active.id}

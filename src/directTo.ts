@@ -13,6 +13,7 @@ export const emptyDirect:DirectTo={active:null,display:null,mfd:null}
 export const directLabel=(target:Waypoint|null)=>target?'D→ '+target.id+' · '+target.nm+' NM':'NO LEG'
 export const directBearing=({x,y}:Waypoint)=>Math.round(Math.atan2(x,-y)*180/Math.PI+360)%360
 export const cancelLabel='Cancel Direct-To NAV'
+export const canDirect=(target:Waypoint)=>target.nm!=='0.0'
 
 export function planStatus(p:Panel,screen:FmsInput['screen']) {
   const w=p.plan[screen]!
@@ -56,7 +57,8 @@ export function operateDirect(p:Panel,{screen,action,steps}:FmsInput):Partial<Pa
     return show({...waypointEntry(target,fromList?'list':'preset'),phase:'preview'})
   }
   if (action==='clr' && draft.menu!==null) return show({...draft,menu:null})
-  if (action==='clr' || action==='direct' || action==='home') return show(null)
+  if (action==='home') return left?show(null):{...show(null),mfdPage:{...m,page:'map',cursor:null,airport:0}}
+  if (action==='clr' || action==='direct') return show(null)
   if (action==='menu' && direct.active && draft.menu===null)
     return show({...draft,cursor:true,phase:draft.phase==='cancel'?'preview':'cancel'})
   if (action==='push' && draft.phase==='preview') return show({...draft,cursor:!draft.cursor})
@@ -69,12 +71,12 @@ export function operateDirect(p:Panel,{screen,action,steps}:FmsInput):Partial<Pa
   if (action!=='ent') return {}
   if (draft.menu!==null) {
     const target=waypoints[draft.menu]
-    return show({...waypointEntry(target,'menu'),phase:target.nm==='0.0'?'preview':'activate'})
+    return show({...waypointEntry(target,'menu'),phase:canDirect(target)?'activate':'preview'})
   }
   const other=left?'mfd':'display'
   const committed={...direct,[screen]:null,[other]:direct[other]?.phase==='cancel'?null:direct[other]}
   if (draft.phase==='cancel') return {direct:{...committed,active:null},plan:{...p.plan,leg:closestLeg(p.plan.points)}}
-  if (!draft.target || draft.target.nm==='0.0') return {}
+  if (!draft.target || !canDirect(draft.target)) return {}
   if (draft.phase==='preview') return show({...draft,phase:'activate'})
   return {
     direct:{...committed,active:draft.target},

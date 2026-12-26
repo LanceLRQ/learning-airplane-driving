@@ -1,11 +1,11 @@
 import { previewApproach, procedureMenu, procChoice } from './procedures'
 import { canActivate, legLabel } from './activeLeg'
-import { firstPlanRow, guidance, planRows, planY } from './flightPlan'
+import { firstPlanRow, guidance, planRowLabel, planRows, planY } from './flightPlan'
 import { fields, fieldLabels, matchLabel, waypoints } from './waypoint'
 import { useLayoutEffect, useMemo } from 'react'
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Mesh } from 'three'
 import { altimeterData, bearing } from './altimeter'
-import { cancelLabel, directBearing } from './directTo'
+import { cancelLabel, canDirect, directBearing } from './directTo'
 import { cdiData, cdiWindows, cdiX } from './cdi'
 import { eisAvailable, eisSample, screenKeys } from './eis'
 import { format } from './catalog'
@@ -554,14 +554,15 @@ function navigationWindow(g:CanvasRenderingContext2D,d:Data,screen:'display'|'mf
       }
       label(point?.id??'_____ ',770,y,28,selected?black:active?magenta:cyan)
       const nm=prev && point?Math.hypot(point.x-prev.x,point.y-prev.y).toFixed(1):'– –'
-      if (program) label(['APR  1','APR  2','APR  END'][index-start],938,y,22,active?magenta:cyan)
+      if (program) label(planRowLabel(d.plan,index),938,y,22,active?magenta:cyan)
       else label(!point && a?'ADD WPT':nm,938,y,!point && a?21:26,active?magenta:white)
     }
     line(654,540,1002,540,2,grey)
+    const position=w.cursor?'CRSR   '+(w.row+1)+' / '+points.length:'CRSR OFF'
     if (a) {
       label(a.airport.id+'   '+a.name+'   '+(a.active?'ACTIVE':'LOADED'),830,564,22,a.active?magenta:cyan)
-      label(w.row>=start?'APR · READ ONLY':w.cursor?'CRSR   '+(w.row+1)+' / '+points.length:'CRSR OFF',830,597,19,grey)
-    } else label(w.cursor?'CRSR   '+(w.row+1)+' / '+(points.length+1):'CRSR OFF',830,577,24,grey)
+      label(w.row>=start?'APR · READ ONLY':position,830,597,19,grey)
+    } else label(position,830,577,24,grey)
     if (w.activate) {
       const menu=w.activate==='menu',cancel=w.activate==='cancel'
       box(544,270,464,194,grey)
@@ -626,7 +627,10 @@ function navigationWindow(g:CanvasRenderingContext2D,d:Data,screen:'display'|'mf
   }
   if (phase!=='preview') box(504,474,468,50,cyan)
   label(cancel?cancelLabel:!cursor?'CRSR OFF':!point?'':w?'Insert '+point.id:point.nm==='0.0'?'Present Position':'Activate?',738,500,29,phase==='preview'?grey:black)
-  label(phase==='preview' && point && matchLabel(draft)?'FMS    '+matchLabel(draft)+'      ENT   Select':'ENT    Select         CLR    Close',738,562,23,grey)
+  const selectable=cursor && (cancel || !!point && (!!w || canDirect(point)))
+  const match=phase==='preview' && point && matchLabel(draft)
+  label(!selectable?(cursor?'FMS   Edit':'PUSH CRSR')+'       CLR   Close':
+    match?'FMS    '+match+'      ENT   Select':'ENT    Select         CLR    Close',738,562,23,grey)
 }
 
 function rightPage(g:CanvasRenderingContext2D,d:Data) {

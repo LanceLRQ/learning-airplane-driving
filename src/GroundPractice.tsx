@@ -64,8 +64,8 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
       <span>发话 · COM{p.controls.Mic1?1:2}</span>
       <span>监听 · {[p.controls.Listen1 && '1',p.controls.Listen2 && '2'].filter(Boolean).join(' + ')}</span>
     </div> : <div className="ground-pair">
-      <span>PFD · {pfd==='off'?'无电':pfd==='boot'?'自检中':backup?'备份':p.proc.display?'PROC':p.plan.display?'FPL':'就绪'}</span>
-      <span>MFD · {mfd==='off'?'无电':mfd==='boot'?'自检中':backup?'备份':p.proc.mfd?'PROC':p.plan.mfd?'FPL':p.mfdPage.page==='map'?'地图':p.mfdPage.page==='startup'?'启动':'NRST'}</span>
+      <span>PFD · {pfd==='off'?'无电':pfd==='boot'?'自检中':backup?'备份':p.proc.display?'PROC':p.plan.display?'FPL':p.direct.display?'D→':'就绪'}</span>
+      <span>MFD · {mfd==='off'?'无电':mfd==='boot'?'自检中':backup?'备份':p.proc.mfd?'PROC':p.plan.mfd?'FPL':p.direct.mfd?'D→':p.mfdPage.page==='map'?'地图':p.mfdPage.page==='startup'?'启动':'NRST'}</span>
     </div>}
     {!step?<p>正在回放本轮操作，暂停取证。</p>:independent?<p>
       {proc?procTask(scene):leg?legTask(scene):plan?planTask(scene):waypoint?waypointTask(scene):direct?'从 SIMA 直飞 '+directTarget(scene)+'。预览退出后激活，点左屏目标、右屏路线。再开窗退出，取消直飞并点左屏无引导状态。':eis?eisTask:cdi?cdiTask(scene):altitude?altimeterTask(scene):right==='map-start'?'确认右屏启动，切到显示备份再恢复地图。':

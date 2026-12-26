@@ -72,6 +72,22 @@ for (const [scene,id,nm] of [['direct','SIMB','6.3'],['direct-alt','SIMC','16.6'
     expect(log()).toHaveLength(count)
   })
 
+test('右屏直飞窗短按 CLR 逐层退出，长按回地图，保留左屏草稿和有效直飞',()=>{
+  for (const phase of ['preview','activate','menu','cancel']) for (const action of ['clr','home'] as const) {
+    const {p,left,right}=cockpit()
+    left('nrst');left('outer',2);left('direct');left('ent');left('ent');left('direct')
+    const {active,display}=p().direct
+    right('outer');right('push');right('inner',2);right('direct')
+    if (phase==='activate') right('ent')
+    if (phase==='cancel') right('menu')
+    if (phase==='menu') right('inner',-1)
+    expect(p().direct.mfd).toMatchObject(phase==='menu'?{menu:0}:{phase})
+    right(action)
+    expect(p().direct).toMatchObject({active,display,mfd:action==='clr' && phase==='menu'?{menu:null}:null})
+    expect(p().mfdPage).toMatchObject(action==='home'?{page:'map',cursor:null,airport:0}:{page:'airports',cursor:'apt',airport:2})
+  }
+})
+
 test('两侧频率列不能带入机场或穿透写台，退出后仍能用原有查频流程',()=>{
   const {p,left,right}=cockpit()
   left('nrst');left('outer',3)

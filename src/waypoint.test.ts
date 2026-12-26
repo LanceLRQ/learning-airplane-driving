@@ -75,6 +75,34 @@ test('B 组通过城市输入比较同名设施，按错误标识确认后可原
   expect(step().complete).toBeFalsy()
 })
 
+test('开窗前和等待激活时，手输提示都读出实际生效的直飞、空计划或活动段',()=>{
+  for (const label of ['D→ SIMB','NO LEG','SIMA → SIMC']) {
+    const {left,right,step}=cockpit()
+    if (label==='SIMA → SIMC') {
+      left('fpl');left('inner',-1);left('ent');left('inner',-1);left('inner',2);left('ent');left('fpl')
+    }
+    if (label!=='D→ SIMB') {right('direct');right('menu');right('ent')}
+    expect(step().help).toContain(label)
+    left('direct');enter(left,'ABC');left('ent')
+    expect(step().help).toContain(label)
+  }
+})
+
+test('同名城市末位向前和反向逐格旋转可逆，多格拖动得到同一候选',()=>{
+  const {p,left,right}=cockpit('waypoint-alt')
+  for (const key of [left,right]) {key('direct');key('outer',2);enter(key,'ADA')}
+  const id=()=>p().direct.display?.target?.id
+  expect(id()).toBe('ABC')
+  left('inner');expect(id()).toBe('ACD')
+  left('inner');right('inner',2)
+  expect(p().direct.display?.text).toBe('ADB')
+  expect(p().direct.display).toEqual(p().direct.mfd)
+  left('inner',-1);expect(id()).toBe('ACD')
+  left('inner',-1);right('inner',-2)
+  expect(id()).toBe('ABC')
+  expect(p().direct.display).toEqual(p().direct.mfd)
+})
+
 test('预填和空白窗都能手输，反向调菜单不穿透，退出、换字段和跨屏确认不破坏另一侧输入',()=>{
   const {p,left,right,read,picks}=cockpit()
   left('direct');left('inner',-1)

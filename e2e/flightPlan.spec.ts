@@ -64,6 +64,32 @@ for (const alt of [false,true]) test(alt?'右屏从空计划建两点，插入 A
   await expect(lesson).toContainText('打开飞行计划')
 })
 
+test('双屏 CRSR 行数计入一条追加行，随增删和加载进近更新',async({page})=>{
+  await page.addInitScript(()=>{
+    const {fillText}=CanvasRenderingContext2D.prototype
+    CanvasRenderingContext2D.prototype.fillText=function(text,x,y,...args) {
+      if (this.canvas.width===1024 && /^CRSR\s+\d/.test(text)) Object.assign(window,{row:text.replace(/\s/g,'')})
+      fillText.call(this,text,x,y,...args)
+    }
+  })
+  const {tap,left,right}=await setup(page)
+  const row=(label:string)=>expect.poll(()=>page.evaluate(()=>(window as Window & {row?:string}).row)).toBe('CRSR'+label)
+  for (const keys of [left,right]) {
+    const prefix=keys===left?'':'右屏 '
+    const press=(name:string)=>keys.getByRole('button',{name,exact:true}).press('Enter')
+    const cursor=async()=>{if (keys===right) await press('FMS PUSH CRSR')}
+    await press(prefix+'FPL');await cursor();await row('1/3')
+    await tap('换组初值')
+    await press(prefix+'FPL');await cursor();await row('1/1')
+    await press(prefix+'FMS 内圈减');await press('ENT');await row('2/2')
+    await press(prefix+'FMS 外圈减');await press('CLR');await press('ENT');await row('1/1')
+    await press(prefix+'FPL');await press(prefix+'PROC')
+    for (let i=0;i<6;i++) await press('ENT')
+    await cursor();await row('1/4')
+    await tap('换组初值')
+  }
+})
+
 test('双屏键盘独立，提示、暂停不写入，确认过期删除只回到新计划',async({page})=>{
   const {tap,left,right,lesson}=await setup(page)
   const l=(name:string)=>left.getByRole('button',{name,exact:true}).press('Enter')

@@ -70,19 +70,23 @@ export function assessNavigation(card:Card,{drill,moments}:AvionicsRound,start:P
       a.transition.id===procedure.transition.id && a.active===procedure.active
   }
   const editsPlan=card.kind==='fpl' || card.kind==='proc'
+  const matchesPlan=(p:Panel)=>p.plan.leg===expected.plan.leg && planOrder(p.plan)===order
   function matches(p:Panel) {
     return matchesOperation(p) && (card.kind==='direct' ||
-      (editsPlan || !p.direct.active) && p.plan.leg===expected.plan.leg && planOrder(p.plan)===order)
+      (editsPlan || !p.direct.active) && matchesPlan(p))
   }
   const preset=readDrill(drill),ids=expected.plan.points.map(w=>w.id)
-  let a=start,rows=0,performed:Moment|undefined,diversion:Moment|undefined
+  let a=start,rows=0,performed:Moment|undefined,diversion:Moment|undefined,planError:Moment|undefined
   for (const m of moments) {
     const {snapshot:b,input,pick,attempted}=m
     const ready=!readings(b).backup && !b.navSource
-    // 计划题的直飞与编辑错误可同时存在。取消直飞只清除直飞本身的回看位置。
+    // 程序题的原计划、程序选择、临时直飞分别纠正，各自保留尚未恢复的第一帧。
     if (editsPlan && b.direct.active) diversion ??= m
     else diversion=undefined
+    if (procedure && !matchesPlan(b)) planError ??= m
+    else planError=undefined
     const correct=matches(b)
+    const operationCorrect=procedure?matchesOperation(b):correct
     function accept(target:Target) {
       proof[target]=m
       delete wrong[target]
@@ -106,17 +110,17 @@ export function assessNavigation(card:Card,{drill,moments}:AvionicsRound,start:P
       delete proof.before
       delete wrong.before
     }
-    if (correct && performed) {
-      if (diversion) delete proof[operation]
+    if (operationCorrect && performed) {
+      if (diversion || planError) delete proof[operation]
       else proof[operation]=performed
       delete wrong[operation]
-    } else if (!correct) {
+    } else if (!operationCorrect) {
       invalidate(operation)
       const partial=card.kind==='fpl' && !b.plan.approach && b.plan.points.length<ids.length &&
         b.plan.points.every((w,i,list)=>ids.includes(w.id) && (!i || ids.indexOf(list[i-1].id)<ids.indexOf(w.id)))
       const reset=card.kind==='direct' && cancelled ||
         card.kind==='leg' && b.direct.active?.id==='SIMB' && planOrder(b.plan)===order ||
-        card.kind==='proc' && !b.plan.approach && planOrder(b.plan)===order && b.plan.leg===start.plan.leg
+        card.kind==='proc' && !b.plan.approach
       if (!performed && (partial || reset)) delete wrong[operation]
       else if (changed || !editsPlan && a.direct.active!==b.direct.active || a.plan.leg!==b.plan.leg || a.plan.approach!==b.plan.approach)
         wrong[operation] ??= m
@@ -146,8 +150,10 @@ export function assessNavigation(card:Card,{drill,moments}:AvionicsRound,start:P
     }
     a=b
   }
-  const first=wrong[operation]
-  if (diversion && (!first || moments.indexOf(diversion)<moments.indexOf(first))) wrong[operation]=diversion
+  for (const error of [diversion,planError]) {
+    const first=wrong[operation]
+    if (error && (!first || moments.indexOf(error)<moments.indexOf(first))) wrong[operation]=error
+  }
   const finalMatches=matches(final.snapshot) && (!editsPlan || !final.snapshot.direct.active)
   const issues:Finding[]=[],passed:Finding[]=[]
   function check(target:Target,detail:string) {
@@ -166,8 +172,10 @@ export function assessNavigation(card:Card,{drill,moments}:AvionicsRound,start:P
     check('before','取消前先点左屏顶栏的 D→ SIMB。已取消可重新直飞 SIMB 或重置本题。')
     check('cancel','保留原计划，按 D→、MENU，核对 Cancel Direct-To NAV 后按 ENT。CLR 只关窗。')
   } else if (procedure) {
-    check('procedure','按 PROC，选 Select Approach，核对 '+procedure.airport.id+' '+procedure.name+' 经 '+procedure.transition.id+
-      (procedure.active?'，选 Activate? 并确认。':'，选 Load? 并确认，保留原引导。'))
+    const restore=(planError?'用 FPL 恢复原计划 '+order+'。':'')+(diversion?'取消临时直飞。':'')
+    const select='按 PROC，选 Select Approach，核对 '+procedure.airport.id+' '+procedure.name+' 经 '+procedure.transition.id+
+      (procedure.active?'，选 Activate? 并确认。':'，选 Load? 并确认，保留原引导。')
+    check('procedure',restore && performed && matchesOperation(final.snapshot)?restore:restore+select)
     check('entry','在 FPL 列表里跳过 ADD WPT，点 APR 首点 '+procedure.transition.id+'。')
   }
   check('gps','双屏就绪并选用 GPS 后，点左屏顶部中央的 '+guidance(expected).label+'。')

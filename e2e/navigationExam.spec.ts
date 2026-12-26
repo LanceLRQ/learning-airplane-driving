@@ -127,6 +127,9 @@ test('更正计划误读后，程序首点误读能精确回看，重考不泄�
   }
   await expect(page.locator('.summary')).toContainText(/^通过/)
   await expect(page.locator('aside')).toContainText('APR ABC')
+  await expect(page.locator('aside')).toContainText('APR 1 · ABC')
+  await tap('回看程序首点')
+  await expect(page.locator('.moments [aria-pressed=true]')).toContainText('APR 1ABC')
 })
 
 test('窄屏离线伴学可查五课和对应图鉴，也保留旧专题与八类考核',async({page,context})=>{

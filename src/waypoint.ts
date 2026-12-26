@@ -75,7 +75,8 @@ export function turnWaypoint(entry:WaypointEntry,ring:'inner'|'outer',steps:numb
     const letter=alphabet[(i+by+alphabet.length)%alphabet.length]
     e.text=(e.text.slice(0,e.slot)+letter+e.text.slice(e.slot+1)).trimEnd()
     e.slot=Math.min(e.slot,e.text.length)
-    e.target=e.text?waypoints.find(w=>w[key]===e.text)??null:null
+    const reverse=by<0 && e.slot===e.text.length-1
+    e.target=e.text?waypoints.filter(w=>w[key]===e.text).at(reverse?-1:0)??null:null
     e.source='input'
   }
   return e

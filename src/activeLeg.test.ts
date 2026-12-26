@@ -72,6 +72,29 @@ test('初始段、临时直飞、关窗、最近段与重新激活，双屏共�
   expect(planOrder(p().plan)).toBe(order)
 })
 
+test('选段确认中切换 Cancel 带动本侧对应旋钮，同拍回放保留转数，取消不换段',()=>{
+  for (const screen of ['display','mfd'] as const) for (const ring of ['inner','outer'] as const) {
+    const {p,tape,left,right}=cockpit()
+    const key=screen==='display'?left:right
+    key('fpl')
+    if (screen==='mfd') key('push')
+    key('outer',2);key('menu');key('ent')
+    const turns=()=>[p().nearest.inner,p().nearest.outer,p().mfdPage.inner,p().mfdPage.outer]
+    const expected=turns(),index=(screen==='display'?0:2)+(ring==='inner'?0:1)
+    expected[index]+=2
+    key(ring,3);key(ring,-1)
+    expect(p().plan[screen]?.activate).toBe('confirm')
+    expect(turns()).toEqual(expected)
+    key(ring);key('ent')
+    expected[index]++
+    expect(turns()).toEqual(expected)
+    expect(p().plan.leg).toBe(1)
+    tape.replay()
+    expect(turns()).toEqual(expected)
+    expect(p().plan.leg).toBe(1)
+  }
+})
+
 test('右屏菜单只在有效终点可用，放弃可选 Cancel，弹窗不穿透到删除、地图、软键或光标',()=>{
   const {p,right,gps,tape}=cockpit()
   right('fpl');right('actLeg');right('menu');right('ent')

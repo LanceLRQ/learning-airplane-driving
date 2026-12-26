@@ -10,6 +10,8 @@ export type PlanWindow={activate?:'menu'|'confirm'|'cancel';cursor:boolean;row:n
 export type FlightPlan={approach?:Approach;points:Waypoint[];leg:number|null;display:PlanWindow|null;mfd:PlanWindow|null}
 export const emptyPlan:FlightPlan={points:[],leg:null,display:null,mfd:null}
 export const planOrder=(plan:FlightPlan)=>plan.points.map(w=>w.id).join(' → ')
+export const planRowLabel=({points}:FlightPlan,index:number)=>index>points.length?
+  ['APR 1','APR 2','APR END'][index-points.length-1]:'FPL '+(index+1)
 export function planRows({points,approach}:FlightPlan) {
   // 空行始终留给普通航点追加，排在只读程序组之前。
   return approach?[...points,undefined,approach.transition,approach.final,approach.airport]:[...points,undefined]

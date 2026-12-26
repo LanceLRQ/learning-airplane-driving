@@ -1,4 +1,5 @@
 import { closeDirect, navigationKey, navigationReadStep } from './directToGround'
+import { guidance } from './flightPlan'
 import type { GroundRound, GroundStep } from './ground'
 import { readings, type Command, type Panel } from './panel'
 import { alphabet, fieldLabels, type WaypointScene } from './waypoint'
@@ -28,7 +29,7 @@ export function waypointStep(scene:WaypointScene,round:GroundRound,p:Panel):Grou
     if (draft.phase==='activate') {
       if (target?.id!==id || draft.source!=='input' || draft.field!==field)
         return key('CLR','先退出预览','按 CLR 关窗，原目标不变。重新打开后手输 '+fieldLabels[field]+' '+text+'。')
-      return key('ENT','激活 '+id,'Activate? 高亮，顶栏仍是 '+(direct.active?.id??'NO LEG')+'。再按 ENT 改飞'+place+'。')
+      return key('ENT','激活 '+id,'Activate? 高亮，顶栏仍是 '+guidance(p).label+'。再按 ENT 改飞'+place+'。')
     }
     if (draft.field!==field) {
       if (draft.text) return key('CLR','重新选输入栏','已开始编辑。按 CLR 关窗重开，先选 '+fieldLabels[field]+'。')
@@ -51,7 +52,7 @@ export function waypointStep(scene:WaypointScene,round:GroundRound,p:Panel):Grou
   if (p.navSource) return {title:'切回 GPS',help:'按左屏第 6 键 CDI 循环选源。',target:navigationKey('display','CDI')}
   if (round.directPhase==='guided') return round.picks.length===2?
     {complete:true,title:'输入航点完成',help:'双屏指向 '+id+'。换组练习另一种输入方式。'}:navigationReadStep(round,p,id)
-  return key('D→ · DIRECT-TO','输入航点 · '+id,'顶部为 '+(direct.active?.id??'NO LEG')+'。按'+(side==='display'?'左':'右')+'屏 RANGE 下方的 D→，手输 '+fieldLabels[field]+' '+text+'。')
+  return key('D→ · DIRECT-TO','输入航点 · '+id,'顶部为 '+guidance(p).label+'。按'+(side==='display'?'左':'右')+'屏 RANGE 下方的 D→，手输 '+fieldLabels[field]+' '+text+'。')
 }
 
 export function waypointTransition(scene:WaypointScene,round:GroundRound,a:Panel,b:Panel,input?:Command):GroundRound {

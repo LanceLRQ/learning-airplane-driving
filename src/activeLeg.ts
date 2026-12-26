@@ -26,8 +26,10 @@ export function operateLeg(p:Panel,{screen,action,steps}:FmsInput,w:PlanWindow):
     return screen==='mfd'?show('confirm'):{}
   }
   if (action==='clr' || activate==='menu' && action==='menu') return show()
-  if (activate!=='menu' && (action==='outer' || action==='inner'))
-    return show(steps>0?'cancel':'confirm')
+  if (activate!=='menu' && (action==='outer' || action==='inner')) {
+    const knob=screen==='display'?'nearest':'mfdPage'
+    return {...show(steps>0?'cancel':'confirm'),[knob]:{...p[knob],[action]:p[knob][action]+steps}}
+  }
   if (action!=='ent') return {}
   if (activate==='menu') return show('confirm')
   if (activate==='cancel') return show()

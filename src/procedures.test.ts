@@ -69,6 +69,41 @@ test('另组直接激活，改错先退出，不改有效引导，也不能借�
   expect(step().complete).toBe(true)
 })
 
+test.each(['proc','proc-alt'] as const)('%s 两屏误直飞又进入任一机场资料，按提示逐层退出后能继续程序课',scene=>{
+  for (const screen of ['display','mfd']) for (const cell of [0,2,4]) {
+    const {p,left,right,step,read,picks}=cockpit(scene)
+    const key=screen==='display'?left:right
+    key('direct');key('ent');key('ent')
+    left('nrst');if (cell) left('outer',cell)
+    left('ent')
+    expect(p().nearest.list).toMatchObject({cell,info:true})
+    for (const [mark,action] of [['CLR','clr'],['CLR','clr'],['D→ · DIRECT-TO','direct'],['MENU','menu'],['ENT','ent']] as const) {
+      expect(step().target).toMatchObject({view:'display',mark})
+      left(action)
+    }
+    expect(p().nearest.list).toBeNull()
+    expect(p().direct.active).toBeNull()
+    expect(step().target?.mark).toBe('PROC')
+    preview(key,scene==='proc-alt');read()
+    expect(picks()).toHaveLength(1)
+  }
+})
+
+test('不同普通计划长度与滚动位置下，APR 组内编号一致，取样保留实际点击行',()=>{
+  for (const scene of ['leg-alt','proc','leg'] as const) for (const screen of ['display','mfd'] as const) {
+    const {left,right,p}=cockpit(scene)
+    const key=screen==='display'?left:right
+    preview(key);key('ent')
+    if (screen==='mfd') key('push')
+    key('outer',3)
+    const first=Math.min(23+p().plan.points.length,25)
+    for (const [i,label] of ['APR 1','APR 2','APR END'].entries()) {
+      const row=first+i
+      expect(captureNavigation(p(),screen,row,0)).toMatchObject({row,label,value:['ACD','HIL1','SIMC'][i]})
+    }
+  }
+})
+
 test('三个入口、未确认的双屏草稿和其他屏框键不能穿透，另一屏加载使旧选择失效',()=>{
   const {left,right,tape,p,gps}=cockpit()
   left('proc')

@@ -324,7 +324,7 @@ function RightKeys({p,send,blind}:Operate & {blind?:boolean}) {
       <button aria-label="右屏 FMS 内圈减" onClick={()=>f('inner',-1)}>内圈 −</button>
       <button aria-label="右屏 FMS 内圈加" onClick={()=>f('inner')}>内圈 +</button>
     </div>
-    {(proc || plan) && <button className="text" aria-label="右屏长按 CLR" onClick={()=>f('home')}>长按 CLR</button>}
+    {(proc || plan || draft) && <button className="text" aria-label="右屏长按 CLR" onClick={()=>f('home')}>长按 CLR</button>}
     {!proc && !plan && !draft && <>
     <div className="segments">
       <button onClick={()=>f('home')}>长按 CLR</button>

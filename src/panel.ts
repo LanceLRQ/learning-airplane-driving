@@ -1,5 +1,5 @@
 import { assign, setup } from 'xstate'
-import { advance, initialPanel, operateCom, setControl, type Command, type Panel, type Start } from './panelState'
+import { advance, initialPanel, operateRadio, setControl, type Command, type Panel, type Start } from './panelState'
 export * from './panelState'
 
 export const panel = setup({
@@ -7,7 +7,8 @@ export const panel = setup({
 }).createMachine({
   context: ({ input }) => initialPanel(input),
   on: {
-    COM: { actions: assign(({context,event}) => operateCom(context,event)) },
+    COM: { actions: assign(({context,event}) => operateRadio(context,event)) },
+    NAV: { actions: assign(({context,event}) => operateRadio(context,event)) },
     SET: { actions: assign(({context, event}) => setControl(context, event)) },
     RESET: { actions: assign(({event}) => initialPanel(event.input)) },
     RESTORE: { actions: assign(({event}) => ({...event.state,controls:{...event.state.controls,PttL:0,PttR:0}})) },

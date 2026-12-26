@@ -38,13 +38,13 @@ test('调光指示线在最小、中间和最大亮度对准刻度', () => {
     expect(Math.PI / 2 + dimmerAngle(value)).toBeCloseTo(angle, 6)
 })
 
-async function setup() {
+async function setup(input:'cold'|'powered'='cold') {
   const bytes = readFileSync(new URL('../public/c172/cockpit.glb', import.meta.url))
   const loader = new GLTFLoader().register(() =>
     ({ name:'Materials', loadMaterial: async () => new MeshStandardMaterial() }))
   const root = (await loader.parseAsync(new Uint8Array(bytes).buffer, '')).scene
   const m = parts(root)
-  const actor = createActor(panel, { input:'cold' }).start()
+  const actor = createActor(panel, { input }).start()
   const state = () => actor.getSnapshot().context
   function sync() { positionParts(m,state()) }
   const c = controls(actor.send)
@@ -124,7 +124,15 @@ test('分层旋钮分别命中，拖过其他网格不误触，松手取消释�
   expect(a.Dim).toBe(1)
   expect(a.Course).toBeGreaterThan(0)
   expect(a.Baro).toBeGreaterThan(2992)
-  expect(a.NAV).toBe(11395)
+  expect(a.NAV).toBe(11390)
+  const powered=await setup('powered')
+  powered.c.down(hit(powered.m.MfdNAVInner),powered.state().controls)
+  powered.c.move({...hit(powered.m.Bat),clientY:-10})
+  powered.c.cancel(1)
+  powered.c.move({...hit(powered.m.MfdNAVInner),clientY:120})
+  powered.c.up(hit(powered.m.Bat))
+  expect(powered.state().controls.Bat).toBe(1)
+  expect(powered.state().controls.NAV).toBe(11395)
 })
 
 test('钥匙、备用电池测试在移出、释放、取消后回位，Shift 退档', async () => {

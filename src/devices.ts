@@ -27,11 +27,11 @@ const entries: Entry[] = [
     note:'MASTER 右侧的白色双联开关。断开 BUS 2，观察发动机仪表移到哪块屏幕。',scope:'BUS 1 给主屏另一路电源并带动前部风扇。仅演示供电，不模拟风扇声音。' },
   { name:'主飞行显示器',mark:'PFD',aliases:'G1000 主屏 主飞显',view:'display',point:[0,-100,-620],
     controls:['Heading','Course','Baro','Altitude','NAV','COM','NAVVolume','COMVolume'],
-    note:'左侧大屏的姿态、空速和高度为固定示意。转 HDG 看蓝色预选标记。副屏不可用时，左边缘显示发动机数据。',scope:'两侧屏框共用旋钮设置，COM 可按压选台和换频，自动驾驶键未接入。游戏中键组分布待核对。' },
+    note:'左侧大屏的姿态、空速和高度为固定示意。转 HDG 看蓝色预选标记。副屏不可用时，左边缘显示发动机数据。',scope:'两侧屏框共用旋钮设置，COM、NAV 可按压选台和换频，自动驾驶键未接入。游戏中键组分布待核对。' },
   { name:'备用空速表',mark:'AIRSPEED · KNOTS',view:'engine',point:[89,-249,-616],
     note:'三个圆表中最左边的一个。刻度单位是节，表示飞机相对空气的速度。',scope:'课堂用三只圆表，指针固定，背光可调。游戏仪表配置待核对。' },
-  { name:'音频面板',mark:'AUDIO · DISPLAY BACKUP',view:'center',point:[173,-181,-608],controls:['Backup','Mic1','Listen1','Mic2','Listen2'],
-    note:'两屏之间的窄面板。按下方红键切换显示备份，再按一次恢复。前两排左列 MIC 选发话台，右列 COM 加听。',scope:'手册与航电指南列出的音频型号不同。游戏型号待核对，MIC 3 铭牌不代表装有第三台电台。' },
+  { name:'音频面板',mark:'AUDIO · DISPLAY BACKUP',view:'center',point:[173,-181,-608],controls:['Backup','Mic1','Listen1','Mic2','Listen2','NavListen1','NavListen2'],
+    note:'两屏之间的窄面板。按下方红键切换显示备份，再按一次恢复。前两排左列 MIC 选发话台，右列 COM 加听。下方 NAV 1 和 NAV 2 分别监听导航台。',scope:'手册与航电指南列出的音频型号不同。游戏型号待核对，MIC 3 铭牌不代表装有第三台电台。' },
   { name:'备用姿态仪',mark:'ATTITUDE',aliases:'人工地平仪',view:'engine',point:[175,-249,-616],
     note:'中间的圆表。蓝天与棕色地面之间的分界线可用来判断俯仰和坡度。',scope:'课堂用三只圆表，姿态固定，背光可调。游戏仪表配置待核对。' },
   { name:'备用高度表',mark:'ALTIMETER',view:'engine',point:[261,-249,-616],
@@ -139,12 +139,12 @@ export const details:Device[] = [
   part('04','Bus1','power',[0,0,6],'白色联排开关左半片。给前部和主屏风扇供电。主屏、ADC / AHRS、NAV 1 和发动机数据还可走必要母线。'),
   part('04','Bus2','power',[0,0,6],'白色开关右半片。主电池接通时，观察右屏自检及左屏发动机读数的转移。还管副屏风扇、NAV 2、COM 2、应答机和音频板。'),
   part('05','Heading','display',[0,0,8],'屏框左边的单层旋钮。转动后看罗盘外侧蓝色标记，机头朝向不会跟着变化。未接入按压同步。'),
-  part('05','Course','display',[0,0,7],'CRS / BARO 的内圈。转动后看罗盘内绿色航道指针，未模拟导航信号和按压归中。','CourseInner'),
+  part('05','Course','display',[0,0,7],'CRS / BARO 的内圈。转动后看罗盘内绿色航道指针，未模拟航道偏差和按压归中。','CourseInner'),
   part('05','Baro','display',[-7,0,7],'CRS / BARO 靠近面板的大外圈。调整后留意主屏高度带下方的气压值，当前高度为固定示意。','Course'),
   part('05','Altitude','display',[0,0,7],'左下角同轴旋钮，外圈按千英尺调整，内圈按百英尺调整。预选值显示在高度带上方。','AltitudeInner'),
-  part('05','NAV','display',[0,0,7],'左侧双层旋钮，外圈粗调，内圈细调。观察左上角 NAV1 待用频率。不能换频或选台。','NAVInner'),
+  part('05','NAV','display',[0,0,7],'左侧双层旋钮，按小旋钮选 NAV1 或 NAV2。外圈调 MHz，内圈每格 0.05 MHz。青框指向左侧待用，绿色现用表示导航源。','NAVInner','NAV1 NAV2 调谐 导航电台 NAV PUSH 1–2'),
   part('05','COM','display',[0,0,7],'右侧 COM 小旋钮按下选台。青框指向待用值，外圈调 MHz，内圈调小数。绿色仍指发话台。','COMInner','PUSH 1–2 PUSH 1-2 COM1 COM2 通信选台 调谐 电台'),
-  part('05','NAVVolume','display',[0,0,7],'左上角 VOL 控制导航接收音量。这里只演示旋钮行程，未接收电台。'),
+  part('05','NAVVolume','display',[0,0,7],'左上角 VOL/ID 控制青框所在台的音量。按下切换识别音。ID 只表示已选，台标在现用值右侧，监听还要选音频板的 NAV 1 或 NAV 2。','NAVVolume','VOL/ID 识别音 摩尔斯 摩斯 Morse 台标'),
   part('05','COMVolume','display',[0,0,7],'右上角 VOL 调整青框所在台的接收音量，百分比短暂替代待用值。课堂频率 120.825 有天气示例。'),
   part('07','Backup','center',[0,0,3],'音频面板下方的红键。两屏工作时按下，可比较备用显示和常规双屏布局。'),
   part('10','Range','mfd',[0,0,7],'屏框右侧的量程旋钮。转动后看副屏航图的七档量程变化，未接入按压平移。','MfdRange'),
@@ -169,14 +169,15 @@ export const details:Device[] = [
   part('A6','Rudder','pedals',[0,85,38],'踩住下部横杆。两侧脚蹬相向运动，副座同步。','PedalL'),
   part('A7','BrakeL','pedals',[0,51,-14],'左脚蹬上方的大踏面。两座同侧联动，按住制动同侧主轮，松脚后看停车刹车是否保持。'),
   part('A8','BrakeR','pedals',[0,51,-14],'右脚蹬上方的大踏面。两座同侧联动，按住制动同侧主轮，松脚后看停车刹车是否保持。'),
-  key('NAV ↔','导航换频',-119,-30,'左上角双箭头键用于交换现用和待用导航频率。课堂只可用旋钮调 NAV1 待用值。','NAV 换频 NAV换频'),
+  {...key('NAV ↔','导航换频',-119,-30,'左上角 VOL 下方的双箭头。短按交换该行左侧待用与右侧现用。导航源仍为 VOR1。','NAV 换频 NAV换频 双箭头'),
+    controls:['NAV']},
   {...key('COM ↔','通信换频',119,-30,'右上角 VOL 下方的双箭头。短按交换青框所在行的现用和待用频率。课堂不模拟长按应急功能。','COM 换频 COM换频 双箭头'),
     controls:['COM']},
   key('AP','自动驾驶',-134,-104,'控制自动驾驶接通和断开。'),
   key('FD','飞行指引',-119,-104,'控制飞行指引，指引杆给出姿态参考。'),
   key('HDG','航向模式',-134,-115,'选择航向模式。上方的旋钮设置目标航向。'),
   key('ALT','高度保持',-119,-115,'选择高度保持模式。与下方预选高度旋钮区分。'),
-  key('NAV','导航模式',-134,-126,'选择导航跟踪模式。与上方的电台调频旋钮区分。'),
+  key('NAV','导航模式',-134,-126,'自动驾驶的导航跟踪模式键。课堂仅辨认，不会接通模式或切换导航源。'),
   key('VNV','垂直导航',-119,-126,'选择垂直导航模式。'),
   key('APR','进近模式',-134,-137,'选择进近模式。'),
   key('BC','反航道模式',-119,-137,'选择反航道模式。'),
@@ -203,7 +204,8 @@ export const details:Device[] = [
     note:'左座驾驶盘左握把上，红键旁的双片开关用于电动配平。课堂请用中央台配平轮观察指针。',scope:'游戏中按键位置和绑定待核对。'},
   ...audioButtons.map(([id,x,y]):Device=>({
     no:'07',name:items[id].name,mark:items[id].mark,controls:[id],view:'center',point:[x,y,-609.5],
-    note:id.startsWith('Mic')?'左列选发话台，同时选中同一行的接收。看灯与绿色现用值，按住驾驶盘 PTT 才出现 TX。':
+    note:id.startsWith('Nav')?'音频板右列，按下加听对应的导航电台，再按取消。核对 ID、现用旁的台标与本台音量。不会切换发话台或导航源。':
+      id.startsWith('Mic')?'左列选发话台，同时选中同一行的接收。看灯与绿色现用值，按住驾驶盘 PTT 才出现 TX。':
       '右列加听或取消加听。已选发话台保持接收。RX 表示有信号，听不到时检查选台和音量。'
   })),
   part('14','PttL','home',[99,71,60],devices[13].note,'Yoke','左座 PTT'),
@@ -220,8 +222,8 @@ export const operation:Record<Control,'基础可操作'|'部分可用'|'仅行�
   Throttle:'基础可操作',Mixture:'部分可用',FuelShutoff:'基础可操作',FuelSelector:'部分可用',ParkBrake:'部分可用',
   Flaps:'基础可操作',TrimWheel:'部分可用',AltStatic:'仅行程',Roll:'基础可操作',Pitch:'基础可操作',Rudder:'基础可操作',
   BrakeL:'部分可用',BrakeR:'部分可用',Backup:'基础可操作',Heading:'基础可操作',Course:'部分可用',Baro:'部分可用',
-  Altitude:'基础可操作',Range:'部分可用',NAV:'部分可用',COM:'基础可操作',NAVVolume:'仅行程',COMVolume:'基础可操作',
-  Mic1:'基础可操作',Mic2:'基础可操作',Listen1:'基础可操作',Listen2:'基础可操作',PttL:'部分可用',PttR:'部分可用'
+  Altitude:'基础可操作',Range:'部分可用',NAV:'基础可操作',COM:'基础可操作',NAVVolume:'基础可操作',COMVolume:'基础可操作',
+  NavListen1:'基础可操作',NavListen2:'基础可操作',Mic1:'基础可操作',Mic2:'基础可操作',Listen1:'基础可操作',Listen2:'基础可操作',PttL:'部分可用',PttR:'部分可用'
 }
 
 export function capability(d:Device) {

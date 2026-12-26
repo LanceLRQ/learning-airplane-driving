@@ -1,6 +1,6 @@
 import { Mesh, type Object3D, type Vector3 } from 'three'
 import { audioButtons, items, momentary } from './catalog'
-import { comVolume, comPair, initial, type Command, type Control, type Panel } from './panel'
+import { comVolume, comPair, navPair, navVolume, initial, type Command, type Control, type Panel } from './panel'
 
 const rockers = ['Alt','Bat','Bus1','Bus2'] as const
 const switches = ['Beacon','Landing','Taxi','NavLight','Strobe','FuelPump','Pitot'] as const
@@ -81,12 +81,14 @@ export function positionParts(m: ReturnType<typeof parts>, p: Panel) {
     m[`${side}BrakeL`].rotation.x = -.25*c.BrakeL
     m[`${side}BrakeR`].rotation.x = -.25*c.BrakeR
   }
-  const standby=comPair(p)[1]
+  const standby=comPair(p)[1], nav=navPair(p)[1]
   for (const side of ['','Mfd'] as const) {
     for (const dial of dials) {
       const {id,step} = binding(dial)!
       const tick = step ?? items[id].scale![2]
-      const value = dial==='COMInner' ? standby%1000 : dial==='COM' ? standby : id==='COMVolume' ? comVolume(p) : c[id]
+      const value = dial==='COMInner' ? standby%1000 : dial==='COM' ? standby :
+        dial==='NAVInner' ? nav%100 : dial==='NAV' ? nav :
+        id==='COMVolume' ? comVolume(p) : id==='NAVVolume' ? navVolume(p) : c[id]
       const angle = id.endsWith('Volume') ? dimmerAngle(value) : -.24*Math.floor(value/tick)
       m[`${side}${dial}`].rotation.z = angle
     }
@@ -134,12 +136,13 @@ export function identify(object: Object3D,point?:Vector3) {
   }
   if (object.name==='Button' && point && Math.abs(point.y*1000+30)<3.3 && Math.abs(point.z*1000+610)<3) {
     const right=point.x>.2
-    if (Math.abs(point.x*1000-(right?465:119))<5.3)
-      return {id:'COM' as const,node:object,screen:right?'mfd' as const:'display' as const}
+    const x=point.x*1000-(right?346:0)
+    if (Math.abs(Math.abs(x)-119)<5.3)
+      return {id:x>0?'COM' as const:'NAV' as const,node:object,screen:right?'mfd' as const:'display' as const}
   }
   for (let obj: Object3D | null = object; obj; obj=obj.parent) {
     const hit = binding(obj.name)
-    if (hit?.id==='COM' || hit?.id==='COMVolume') hit.screen=obj.name.startsWith('Mfd')?'mfd':'display'
+    if (hit && ['COM','NAV','COMVolume','NAVVolume'].includes(hit.id)) hit.screen=obj.name.startsWith('Mfd')?'mfd':'display'
     if (hit?.id==='Roll') {
       const key=yokeKey(object,point)
       if (key?.mark==='MIC / PTT') return {id:obj.name==='Yoke'?'PttL' as const:'PttR' as const,node:obj}
@@ -163,14 +166,14 @@ export function controls(send: (command: Command) => void) {
   return {
     cancel,
     dragging:()=>!!drag,
-    down(e: Hit, c: Panel['controls'], volume=c.COMVolume) {
+    down(e: Hit, c: Panel['controls'], volume=c.COMVolume,navVol=c.NAVVolume) {
       if (drag || e.button !== 0) return
       const hit = identify(e.object,e.point)
       if (!hit) return
       const {id} = hit
       const start = id === 'Key' && c.Key === 3 && !e.shiftKey
       const test = id === 'Standby' && e.shiftKey
-      drag = { ...e, ...hit, started:performance.now(), value:id==='COM'?0:id==='COMVolume'?volume:c[id], held:start || test || momentary(id), moved:false }
+      drag = { ...e, ...hit, started:performance.now(), value:id==='COM' || id==='NAV'?0:id==='COMVolume'?volume:id==='NAVVolume'?navVol:c[id], held:start || test || momentary(id), moved:false }
       if (start) set('Key',4)
       if (test) set('Standby',-1)
       if (id === 'BrakeL' || id === 'BrakeR' || id==='PttL' || id==='PttR') set(id,1)
@@ -183,10 +186,10 @@ export function controls(send: (command: Command) => void) {
       const up = drag.clientY - e.clientY
       if (!drag.moved && Math.hypot(dx,up) <= 4) return
       drag.moved = true
-      if (id==='COM') {
+      if (id==='COM' || id==='NAV') {
         if (drag.node.name==='Button') return
         const steps=Math.round(up/9)
-        if (steps!==value) send({type:'COM',action:drag.step?'outer':'inner',steps:steps-value,screen:drag.screen!})
+        if (steps!==value) send({type:id,action:drag.step?'outer':'inner',steps:steps-value,screen:drag.screen!})
         drag.value=steps
       } else if (id === 'Roll') {
         set(id,dx/120)
@@ -203,7 +206,7 @@ export function controls(send: (command: Command) => void) {
         const scale = items[id].scale
         if (!scale) return
         const distance = Math.abs(dx)>Math.abs(up) ? dx : up*direction
-        if (id==='COMVolume') send({type:'SET',id,value:value+distance/140,screen:drag.screen})
+        if (id==='COMVolume' || id==='NAVVolume') send({type:'SET',id,value:value+distance/140,screen:drag.screen})
         else if (scale[2] === .01) set(id,value+distance/140)
         else set(id,value + Math.round(distance/9)*(drag.step ?? scale[2]))
       }
@@ -217,10 +220,12 @@ export function controls(send: (command: Command) => void) {
         Math.hypot(e.clientX-from.clientX,e.clientY-from.clientY) > 4) return
       const { id,value,shiftKey } = from
       const by = shiftKey ? -1 : 1
-      if (id==='COM') {
+      if (id==='COM' || id==='NAV') {
         if (hit.screen!==from.screen) return
         if (from.node.name==='Button' && performance.now()-from.started>=1000) return
-        send({type:'COM',action:from.node.name==='Button'?'swap':from.step?'outer':'push',steps:by,screen:from.screen!})
+        send({type:id,action:from.node.name==='Button'?'swap':from.step?'outer':'push',steps:by,screen:from.screen!})
+      } else if (id==='NAVVolume' && hit.screen===from.screen) {
+        send({type:'NAV',action:'id',steps:1,screen:from.screen!})
       } else if (id === 'Key' || id === 'Flaps' || id === 'FuelSelector') set(id, value+by)
       else if (id === 'TrimWheel') set(id, value+.04*by)
       else if (items[id].scale) {

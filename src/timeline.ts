@@ -1,15 +1,21 @@
 import { capture, startIssues } from './assessment'
 import { format, items, momentary } from './catalog'
-import { comPair, mhz, greenOil, readyPrime, readings, supplied, throttleOpen, type Command, type Control, type Panel } from './panel'
+import { comPair, comVolume, mhz, navPair, navVolume, navMHz, greenOil, readyPrime, readings, supplied, throttleOpen, type Command, type Control, type Panel } from './panel'
 
 export type Moment = {at:number; title:string; detail:string; lesson:2|3|4|5; important:boolean; snapshot:Panel; missing?:string[]}
 type Drag = {id:Control; before:Panel; both?:boolean}
 const yoke = (id:Control) => id==='Roll' || id==='Pitch'
+const setting = (p:Panel,id:Control) => id==='NAVVolume'?navVolume(p):id==='COMVolume'?comVolume(p):p.controls[id]
 
 export { timeLabel } from './timeLabel'
 
-export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,input?:Extract<Command,{type:'SET'|'RELEASE'|'COM'}>):Moment[] {
+export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,input?:Extract<Command,{type:'SET'|'RELEASE'|'COM'|'NAV'}>):Moment[] {
   const a = before.controls, c = after.controls
+  if (input?.type==='NAV' || input?.type==='SET' && input.id==='NAV') {
+    const title=input.type==='SET' ? '调谐待用' : {push:'选台',swap:'交换频率',inner:'调小数',outer:'调整数',id:'切换识别音'}[input.action]
+    const [active,standby]=navPair(after)
+    return [...list,{at,title:'NAV'+after.nav.selected+' '+title,detail:'待用 '+navMHz(standby)+'，现用 '+navMHz(active)+'。',lesson:5,important:false,snapshot:after}]
+  }
   if (input?.type==='COM' || input?.type==='SET' && input.id==='COM') {
     const title=input.type==='SET' ? '调谐待用' : {push:'选台',swap:'交换频率',inner:'调小数',outer:'调整数'}[input.action]
     const [active,standby]=comPair(after)
@@ -18,7 +24,7 @@ export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,in
   // 合并拖动时，档位与读数都从同一个起点算起。保留中间的供油等关键转折。
   let drag:Drag|undefined
   const last:(Moment & {drag?:Drag})|undefined = list.at(-1)
-  if (input?.type==='SET' && items[input.id].scale && a[input.id]!==c[input.id]) {
+  if (input?.type==='SET' && items[input.id].scale && setting(before,input.id)!==setting(after,input.id)) {
     if (last?.drag && !last.important && at-last.at<=4 &&
         (last.drag.id===input.id || yoke(last.drag.id) && yoke(input.id))) {
       drag=last.drag.id===input.id ? last.drag : {...last.drag,both:true}
@@ -60,12 +66,15 @@ export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,in
     }
     if (drag?.both) title='拖动驾驶盘 AILERON · ELEVATOR'
     for (const id of ids) {
-      if (!drag?.both && a[id]===c[id]) continue
+      if (!drag?.both && setting(before,id)===setting(after,id)) continue
       const {name,mark:label} = items[id]
       const hold = (id==='Key' && c.Key===4) || (id==='Standby' && r.testLamp) || momentary(id)
       const action = input.type==='RELEASE' ? '松开' : hold ? '按住' : ''
-      if (!title) title = action+name+' '+label
-      notes.push((ids.length>1 ? name+' ' : '')+format(id,origin.controls[id])+' → '+format(id,c[id]))
+      if (id==='NAVVolume' || id==='COMVolume') {
+        title=(id==='NAVVolume'?'NAV'+after.nav.selected:'COM'+after.com.selected)+' '+name
+        lesson=5
+      } else if (!title) title = action+name+' '+label
+      notes.push((ids.length>1 ? name+' ' : '')+format(id,setting(origin,id))+' → '+format(id,setting(after,id)))
       if (['Bat','Alt','Standby','Beacon'].includes(id)) lesson=3
       if (['Key','FuelPump','Throttle','Mixture'].includes(id)) lesson=4
       if (id==='Bus1' || id==='Bus2') lesson=5

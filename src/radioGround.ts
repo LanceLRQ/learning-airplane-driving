@@ -1,14 +1,15 @@
 import type { Screen } from './assessment'
 import type { GroundRound, GroundStep } from './ground'
 import { details, explain, type Device } from './guide'
-import { comPair, initialPanel, mhz, readings, type Panel, type RadioScene } from './panel'
+import { comPair, initialPanel, mhz, navMHz, navPair, navVolume, readings, type Panel, type RadioScene } from './panel'
 
 export function radioStep(scene:RadioScene,round:GroundRound,p:Panel):GroundStep {
   const r=readings(p)
   if (!p.controls.Bat) return {title:'恢复主电池供电',help:'接通红色 MASTER 右半片 BAT。备用电池单独供电时，第二台仍无电。',target:explain('Bat')}
-  if (!p.controls.Bus2) return {title:'恢复 COM2 供电',help:'打开白色 AVIONICS 右半片 BUS 2，等右屏自检后重新核对。',target:explain('Bus2')}
+  if (!p.controls.Bus2) return {title:scene==='nav'?'恢复 NAV2 供电':'恢复 COM2 供电',help:'打开白色 AVIONICS 右半片 BUS 2，等右屏自检后重新核对。',target:explain('Bus2')}
   if (r.pfd!=='on' || r.mfd!=='on') return {title:'等屏幕完成自检',help:'红叉处没有可用读数。等两行频率出现再操作。'}
 
+  if (scene==='nav') return navStep(round,p)
   const start=initialPanel(scene)
   const [initial,spare]=comPair(start,1)
   const single=scene.startsWith('com1')
@@ -67,13 +68,22 @@ export function radioStep(scene:RadioScene,round:GroundRound,p:Panel):GroundStep
 
 export function radioRead(round:GroundRound,p:Panel,step:GroundStep,screen:Screen,row:number,at:number):GroundRound {
   if (!step.row) return round
-  if (row!==step.row) return {...round,message:'请核对行号和栏位，点频率数字。'}
-  const value=mhz(comPair(p,row<=2?1:2)[row%2?0:1])
+  if (row!==step.row) return {...round,message:step.row===7?'请点现用频率右侧的台标。':'请核对行号和栏位，点频率数字。'}
+  const value=row===5?navMHz(p.controls.NAV):row===6?navMHz(p.nav.active1):
+    row===7?readings(p).nav1.station:row===9?navMHz(p.nav.active2)+' · 无信号':
+    mhz(comPair(p,row<=2?1:2)[row%2?0:1])
   const pick={screen,row,at,label:step.target!.mark,value}
   return {...round,message:undefined,picks:[...round.picks,pick]}
 }
 
 export function radioTransition(scene:RadioScene,round:GroundRound,before:Panel,after:Panel):GroundRound {
+  if (scene==='nav') {
+    const a=before.nav,b=after.nav
+    if (!after.controls.Bat || !after.controls.Bus2 || a.active1!==b.active1 || before.controls.NAV!==after.controls.NAV)
+      return {...round,picks:[],message:undefined}
+    if (round.picks.length===4 && a.active2!==b.active2) return {...round,picks:round.picks.slice(0,3)}
+    return round.message && (before.controls!==after.controls || a.selected!==b.selected || a.id1!==b.id1 || a.id2!==b.id2)?{...round,message:undefined}:round
+  }
   if (scene==='monitor' || scene==='transmit') {
     const desired=scene==='monitor'?1:2
     const {audio,mfd,pfd}=readings(after)
@@ -90,4 +100,47 @@ export function radioTransition(scene:RadioScene,round:GroundRound,before:Panel,
       before.com.standby2!==after.com.standby2 || !after.controls.Bat || !after.controls.Bus2))
     return {...round,picks:[],message:undefined}
   return round
+}
+
+function navStep(round:GroundRound,p:Panel):GroundStep {
+  const knob=explain('NAV')!
+  if (round.navFind===0) return {title:'找 NAV 航行灯',help:'先认三处 NAV，只辨认，不改变开关。点灯光排 TAXI 与 STROBE 之间的拨杆。',target:explain('NavLight')}
+  if (round.navFind===1) return {title:'找 NAV 导航模式键',help:'点屏框左列的 NAV 按键。它属于自动驾驶，课堂只辨认，不接通模式。',target:details.find(d=>d.name==='导航模式')}
+  if (round.navFind===2) return {title:'找 NAV 调台旋钮',help:'点屏框左上方的双层旋钮。认完后再操作，观察屏幕左上角。',target:knob}
+
+  const count=round.picks.length
+  const {audio}=readings(p)
+  const radio=count<3?1:2
+  const [active,standby]=navPair(p,radio)
+  const prefix='NAV'+radio
+  const select={title:'选中 '+prefix,help:'按屏框左上角 NAV 小旋钮中心，青框移到'+(radio===1?'上':'下')+'排。绿色现用仍指向导航源 VOR1。',target:knob}
+  const wait={title:'等待待用频率恢复',help:'VOL 替代待用值两秒。等频率重新显示再核对。'}
+  const want=radio===1?11395:11220
+  if (active!==want || radio===1 && standby!==11260) {
+    if (p.nav.selected!==radio) return select
+    if (radio===1?p.nav.vol1Ticks:p.nav.vol2Ticks) return wait
+    if (standby===want && active!==want) return {title:'交换 '+prefix,help:'短按左上角 VOL 下的双箭头，把左边待用 '+navMHz(standby)+' 换到右边现用。',target:details.find(d=>d.mark==='NAV ↔')}
+    const target=active!==want?want:11260
+    const outer=Math.floor(target/100)!==Math.floor(standby/100)
+    return {title:prefix+' 调'+(outer?'整数':'小数'),help:'左边待用 '+navMHz(standby)+'，调到 '+navMHz(target)+'。'+
+      (outer?'在双层旋钮右缘拖外圈，每格 1 MHz。':'拖内圈，每格 0.05 MHz。')+(target>standby?'向上加':'向下减')+'，轻拖一格松手。',
+      target:outer?{...knob,node:undefined,point:[-119,-48,-605]}:knob}
+  }
+  if (!count && p.nav.vol1Ticks) return wait
+  if (count>=2) {
+    if (audio.tx) return {title:'松开 PTT',help:'课堂发话期间暂停接收音频。'}
+    const listen=radio===1?'NavListen1':'NavListen2'
+    if (!p.controls[listen]) return {title:'加听 NAV '+radio,help:'点两屏之间音频板右列的 NAV '+radio+'。看对应灯亮，MIC 保持不变。',target:explain(listen)}
+    const volume=explain('NAVVolume')
+    if (!navVolume(p,radio)) return p.nav.selected!==radio?select:{title:'调高 '+prefix+' 音量',help:'本台音量为零，向上拖左上角 VOL。',target:volume}
+    if (!(radio===1?p.nav.id1:p.nav.id2)) return p.nav.selected!==radio?select:{title:'开 '+prefix+' 识别音',help:'按左上角 VOL/ID，白色 ID 会替代箭头。它只表示已选识别音。',target:volume}
+    if (count===4) return {title:'NAV 识别完成',help:'NAV1 收到 LAB。NAV2 虽有 ID，112.20 旁没有台标，课堂此频率无信号。导航源仍为 VOR1。'}
+  }
+  const [row,label,x]=([[5,'待用',121],[6,'现用',251],[7,'台标',326],[9,'现用',251]] as const)[count]
+  const target:Device={no:'05',name:prefix+label,mark:prefix+' '+label,view:'display',note:'',
+    point:[(x-512)*211/1024,(384-(radio===1?20:52))*158/768-100,-619]}
+  return {title:count===3?'对照 NAV2 无信号':'核对 '+prefix+' '+label,screen:'display',row,target,
+    help:count===3?'下排虽有 ID，右侧没有三字母台标。点现用 '+navMHz(active)+' 记录对照。':
+      count===2?'听识别音或读字幕，再点上排现用右侧的三字母台标。':
+      '点任一屏左上角上排'+(count?'右边的现用 '+navMHz(active):'左边的待用 '+navMHz(standby))+'。'}
 }

@@ -7,7 +7,7 @@ function practice() {
   const actor = createActor(panel,{input:'cold'}).start()
   const state = () => actor.getSnapshot().context
   let list:Moment[] = [], at = 0
-  function send(input:Extract<Command,{type:'SET'|'RELEASE'}>) {
+  function send(input:Extract<Command,{type:'SET'|'RELEASE'|'NAV'|'COM'}>) {
     const before = state()
     actor.send(input)
     list = appendMoment(list,at,before,state(),input)
@@ -39,7 +39,7 @@ function practice() {
     release()
   }
   const text = (entries=list) => entries.map(m=>m.title+' '+m.detail).join('\n')
-  return {set,tick,release,prepare,ignite,state,list:()=>list,text,important:()=>text(list.filter(m=>m.important))}
+  return {set,send,tick,release,prepare,ignite,state,list:()=>list,text,important:()=>text(list.filter(m=>m.important))}
 }
 
 test('按十分之一秒显示模拟时刻，等待和无效输入都不记账',()=>{
@@ -333,4 +333,32 @@ test('带转后断电，停转再通电并同拍松手，不能否认此前已�
   a.release()
   expect(a.list().at(-1)?.detail).toContain('停转')
   expect(a.list().at(-1)?.detail).not.toMatch(/还未带转|0 RPM/)
+})
+
+test.each(['NAV','COM'] as const)('%s 两台分别合并音量拖动，复盘标明台号与本台起止值',type=>{
+  const a=practice()
+  a.prepare()
+  a.set('Bus2',1)
+  a.tick(24)
+  const id=type==='NAV'?'NAVVolume':'COMVolume'
+  const start=a.list().length
+  a.set(id,.4)
+  a.set(id,.14)
+  a.send({type,action:'push',screen:'display',steps:1})
+  a.set(id,.3)
+  a.tick(1)
+  a.set(id,.14)
+  const changes=a.list().slice(start)
+  expect(changes).toHaveLength(3)
+  const initial=type==='NAV'?'52%':'63%'
+  expect(changes[0].title).toContain(type+'1')
+  expect(changes[0].detail).toContain(initial+' → 14%')
+  expect(changes[1].title).toContain('选台')
+  expect(changes[2].title).toContain(type+'2')
+  expect(changes[2].detail).toContain(initial+' → 14%')
+  expect(changes[2].snapshot).toBe(a.state())
+  a.tick(5)
+  a.set(id,.5)
+  expect(a.list()).toHaveLength(start+4)
+  expect(a.list().at(-1)?.detail).toContain('14% → 50%')
 })

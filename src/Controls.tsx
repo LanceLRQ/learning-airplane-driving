@@ -7,8 +7,8 @@ import { LightWatch } from './LightWatch'
 import { ConfigurationWatch, SurfaceWatch } from './ConfigurationWatch'
 import { GroundPractice } from './GroundPractice'
 import { capability, type Device } from './devices'
-import { controlValue } from './guide'
-import { audioKeys, comVolume, comPair, isRadioScene, readings, type Command, type Control, type Panel, type Start, type Ground } from './panel'
+import { controlValue, navStatus } from './guide'
+import { audioKeys, comVolume, comPair, navVolume, navPair, isRadioScene, readings, type Command, type Control, type Panel, type Start, type Ground } from './panel'
 import { audioButtons, groups, items, format, momentary } from './catalog'
 import type { Measurement } from './Probe'
 import type { View } from './Seat'
@@ -86,9 +86,21 @@ function Master({p,send}:Operate) {
   </div>
 }
 
+function Swap({radio,swap}:{radio:'COM'|'NAV';swap:()=>void}) {
+  const started=useRef<number|undefined>(undefined)
+  return <button onPointerDown={e=>{if (e.button===0) started.current=performance.now()}}
+    onPointerCancel={()=>{started.current=undefined}} onBlur={()=>{started.current=undefined}}
+    onKeyDown={e=>{if (e.repeat && (e.key==='Enter' || e.key===' ')) e.preventDefault()}}
+    onClick={e=>{
+      if (!e.detail || started.current!==undefined && performance.now()-started.current<1000) swap()
+      started.current=undefined
+    }}>{radio} ↔</button>
+}
+
 function ControlRow({p,id,send,focus}: Operate & {id:Control;focus?:(view:View)=>void}) {
   const { name,mark,scale,options,view,min=0 } = items[id]
-  const value = id==='COM'?comPair(p)[1]:id==='COMVolume'?comVolume(p):p.controls[id]
+  const value = id==='COM'?comPair(p)[1]:id==='COMVolume'?comVolume(p):
+    id==='NAV'?navPair(p)[1]:id==='NAVVolume'?navVolume(p):p.controls[id]
   const set = (value:number) => send({type:'SET',id,value})
   const release = () => send({type:'RELEASE'})
   const caption = <span className="control-label">{name}<small>{mark}</small></span>
@@ -98,7 +110,7 @@ function ControlRow({p,id,send,focus}: Operate & {id:Control;focus?:(view:View)=
   if (scale) {
     const [low,high,step] = scale
     const display=controlValue(id,p)
-    const com=(action:'push'|'swap'|'outer'|'inner',steps=1)=>send({type:'COM',screen:'display',action,steps})
+    const tune=(action:'push'|'swap'|'outer'|'inner',steps=1)=>send({type:id==='NAV'?'NAV':'COM',screen:'display',action,steps})
     return <div className="adjust">
       <div className="row"><div className="inline">
         <label htmlFor={id}>{caption}</label>{locate}
@@ -108,17 +120,22 @@ function ControlRow({p,id,send,focus}: Operate & {id:Control;focus?:(view:View)=
         style={{backgroundSize: (value-low)/(high-low)*100+'% 100%'}}
         onPointerUp={hold ? release : undefined} onPointerCancel={hold ? release : undefined}
         onKeyUp={hold ? release : undefined} onBlur={hold ? release : undefined}/>
-      {id==='COM' && <div className="com-input">
+      {(id==='COM' || id==='NAV') && <div className="com-input">
         <div className="segments">
-          <button onClick={()=>com('push')}>PUSH 1–2</button>
-          <button onClick={()=>com('swap')}>COM ↔</button>
+          <button onClick={()=>tune('push')}>{id} PUSH 1–2</button>
+          <Swap radio={id} swap={()=>tune('swap')}/>
         </div>
         <div className="segments">
-          <button aria-label="外圈减" onClick={()=>com('outer',-1)}>外圈 −</button>
-          <button aria-label="外圈加" onClick={()=>com('outer')}>外圈 +</button>
-          <button aria-label="内圈减" onClick={()=>com('inner',-1)}>内圈 −</button>
-          <button aria-label="内圈加" onClick={()=>com('inner')}>内圈 +</button>
+          <button aria-label={id+' 外圈减'} onClick={()=>tune('outer',-1)}>外圈 −</button>
+          <button aria-label={id+' 外圈加'} onClick={()=>tune('outer')}>外圈 +</button>
+          <button aria-label={id+' 内圈减'} onClick={()=>tune('inner',-1)}>内圈 −</button>
+          <button aria-label={id+' 内圈加'} onClick={()=>tune('inner')}>内圈 +</button>
         </div>
+      </div>}
+      {id==='NAV' && <div className="feedback" role="status">{navStatus(p)}</div>}
+      {id==='NAVVolume' && <div className="segments radio-keys">
+        <button aria-pressed={p.nav.selected===1?p.nav.id1:p.nav.id2}
+          onClick={()=>send({type:'NAV',action:'id',steps:1,screen:'display'})}>NAV VOL/ID</button>
       </div>}
     </div>
   }
@@ -164,12 +181,15 @@ function AudioKeys({p,send,ids}:Operate & {ids:Control[]}) {
   const {power}=readings(p)
   const c=p.controls
   const buttons=audioButtons.filter(([id])=>ids.includes(id))
+  const com=buttons.filter(([id])=>!id.startsWith('Nav'))
+  const nav=buttons.filter(([id])=>id.startsWith('Nav'))
   const seats=(['PttL','PttR'] as const).filter(id=>ids.includes(id))
   return <>
-    {!!buttons.length && <div className="segments radio-keys" role="group" aria-label="选发话台和监听">
-      {buttons.map(([id])=><button key={id} aria-pressed={power.audio && !!c[id]}
+    {[com,nav].map((keys,i)=>keys.length>0 && <div key={i} className="segments radio-keys" role="group"
+      aria-label={i?'监听导航台':'选发话台和监听'}>
+      {keys.map(([id])=><button key={id} aria-pressed={power.audio && !!c[id]}
         onClick={()=>send({type:'SET',id,value:1-c[id]})}>{items[id].mark}</button>)}
-    </div>}
+    </div>)}
     {!!seats.length && <div className="segments radio-keys" role="group" aria-label="按住发话">
       {seats.map(id=>{
         const set=(value:number)=>send({type:'SET',id,value})
@@ -219,6 +239,7 @@ export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,
   const { p,start,playing,recorded,replay,send } = aircraft
   const [quiet,setQuiet]=useState(false)
   const radio=isRadioScene(start)
+  const nav=start==='nav'
   const audio=start==='monitor' || start==='transmit'
   const alternate=start.endsWith('-alt')
   const first=start.startsWith('com1')
@@ -266,19 +287,20 @@ export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,
           onClick={aircraft.pause}><Pause/></button>
       </div>
       {radio && <>
-        <div className="segments" role="group" aria-label="无线电带练">
+        <div className="segments radio-lessons" role="group" aria-label="无线电带练">
           <button aria-pressed={first} onClick={()=>reset(alternate?'com1-alt':'com1')}>COM1 单台</button>
-          <button aria-pressed={!first && !audio} onClick={()=>reset(alternate?'com2-alt':'com2')}>COM2 双台</button>
+          <button aria-pressed={!first && !audio && !nav} onClick={()=>reset(alternate?'com2-alt':'com2')}>COM2 双台</button>
           <button aria-pressed={audio} onClick={()=>reset('monitor')}>监听与发话</button>
+          <button aria-pressed={nav} onClick={()=>reset('nav')}>NAV 识别</button>
         </div>
         <div className="row">
-          {audio?<button className="text" onClick={()=>reset('transmit',p)}>改用 COM2</button>:
+          {nav?<span>课堂导航源 · VOR1</span>:audio?<button className="text" onClick={()=>reset('transmit',p)}>改用 COM2</button>:
             <button className="text" onClick={()=>reset(first?alternate?'com1':'com1-alt':alternate?'com2':'com2-alt')}>换组初值</button>}
           <button className="text" onClick={()=>{select();setQuiet(!quiet)}}>{quiet?'显示提示':'关闭提示'}</button>
         </div>
       </>}
       {ground ? <GroundPractice round={ground} p={p} step={hint} locate={locate} quiet={quiet}>
-        {radio && !audio && !first && ground.picks.length===2 && !playing &&
+        {radio && !nav && !audio && !first && ground.picks.length===2 && !playing &&
           <button className="primary" onClick={()=>reset('monitor',p)}>接着练监听</button>}
         {configuration && <ConfigurationWatch p={p} phase={playing?undefined:ground.phase} measuring={measuring}/>}
         {startPair && <fieldset disabled={disabled}>
@@ -311,7 +333,7 @@ export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,
       </div>}
       {inspecting && !device && <p className="feedback">在座舱里点选控件查看说明。按 Esc 返回操作。</p>}
       <PanelControls p={p} send={send} group={group} onGroup={onGroup} device={device}
-        focus={focus} disabled={disabled} startPair={startPair}/>
+        focus={focus} disabled={disabled || ground?.navFind!==undefined} startPair={startPair}/>
       {!ground && !device && !inspecting && master && <p className="feedback">{p.controls.Standby === -1 ? '测试灯亮起，松开后开关回到 OFF。' :
         !p.controls.Bat ? '主电池已断开。观察 STBY BATT 在 OFF 和 ARM 时主屏的变化。' :
         !p.controls.Alt ? 'BAT 接通后主屏有电。观察两路航电开关对副屏和电流的影响。' :

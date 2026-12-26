@@ -1,6 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { identAudio, morse } from './navTone'
 
-export function Broadcast({source,volume,enabled,session}:{source:number;volume:number;enabled:boolean;session:string}) {
+export function Broadcast({source,volume,enabled,session,station}:{source:number;volume:number;enabled:boolean;session:string;station?:keyof typeof morse|''}) {
+  const tone=station && enabled && volume ? station : ''
+  const src=useMemo(()=>tone?identAudio(tone):undefined,[tone])
+  const label=(station?'NAV':'COM')+source
   const player=useRef<HTMLAudioElement>(null)
   const foreground=useRef(true)
   useEffect(()=>{
@@ -32,17 +36,17 @@ export function Broadcast({source,volume,enabled,session}:{source:number;volume:
       stopped=true
       audio.pause()
     }
-  },[enabled,repeat,source,!!volume,session])
+  },[enabled,repeat,source,!!volume,session,src])
   if (!volume) return null
   return <div className="broadcast">
-    <audio ref={player} src="/c172/classroom.mp3" preload="none"/>
+    <audio ref={player} src={station?src:'/c172/classroom.mp3'} aria-label={label} preload="none"/>
     <div className="row">
-      <span>COM{source} RX · 课堂示例</span>
+      <span>{label} {station?'ID':'RX'} · 课堂示例</span>
       {!enabled?<span>网页静音</span>:<>
         {failed && <span>播放失败</span>}
-        <button onClick={()=>setRepeat(n=>n+1)}>重听</button>
+        <button aria-description={label} onClick={()=>setRepeat(n=>n+1)}>重听</button>
       </>}
     </div>
-    <div role="status">课堂天气，信息 B。微风，能见度良好。</div>
+    <div role="status">{station?<>{station}　<code>{morse[station]}</code></>:'课堂天气，信息 B。微风，能见度良好。'}</div>
   </div>
 }

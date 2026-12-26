@@ -15,7 +15,8 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
   const lights=round.scene==='lights'
   const radio=isRadioScene(round.scene)
   const audio=round.scene==='monitor' || round.scene==='transmit'
-  const independent=radio && quiet && (audio?!round.restored:round.picks.length<2)
+  const nav=round.scene==='nav'
+  const independent=radio && quiet && (nav?round.picks.length<4:audio?!round.restored:round.picks.length<2)
   const state=steady?'稳定运转':{stopped:'停转',cranking:'带转',firing:'已点着',running:'运转',coasting:'惯性转动'}[p.engine]
   return <div className="ground">
     {lights || round.scene==='configuration' ? null : engine && rpm!==null ? <div className="ground-pair">
@@ -29,7 +30,7 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
       <span>MFD · {mfd==='off'?'无电':mfd==='boot'?'自检中':backup?'备份':'地图'}</span>
     </div>}
     {!step?<p>正在回放本轮操作，暂停取证。</p>:independent?<p>
-      {audio?(round.scene==='monitor'?'保持 COM1 发话，加听 COM2 的 120.825，按住并松开 PTT。':'改用 COM2 发话，按住并松开 PTT，恢复 120.825 接收。'):<>
+      {nav?(round.navFind!==undefined?step.title:'将 NAV1 换到 113.95，点选待用、现用，开启监听与 ID 后点台标。用同样设置核对 NAV2 现用 112.20。'):audio?(round.scene==='monitor'?'保持 COM1 发话，加听 COM2 的 120.825，按住并松开 PTT。':'改用 COM2 发话，按住并松开 PTT，恢复 120.825 接收。'):<>
       {round.scene.startsWith('com1')?'交换 COM1 后换回原值。':'把 COM2 换到 120.825，保留 COM1。'}
       在屏上依次点选本台现用、待用值。</>}
     </p>:<>
@@ -53,7 +54,12 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
       <p>先松开 PTT。检查 COM2 左栏是否为 120.825，RX 表示收到信号。点音频板右列 COM 2 加听，选中下排青框再调 VOL。若已有字幕，点顶部声音键开启播放。</p>
       <p>MIC 自动接通同台接收。BUS 2 断开后，音频板与 COM2 无电，课堂仅保留左座直通 COM1。只播放离线示例，不录音、不发射。</p>
     </details>}
-    {radio && !quiet && !audio && <details>
+    {nav && !quiet && <details>
+      <summary>怎样核对 NAV 信号</summary>
+      <p>按小旋钮选行，上下拖动约 9 像素一格。青框指向左侧待用，右侧现用绿色表示导航源。课堂固定 VOR1，切换调谐行不会切换导航源。</p>
+      <p>仅有 113.95 LAB 和 112.25 EDU 两个课堂样例。要听点划，选音频板 NAV 1 或 NAV 2，再按左上 VOL/ID 并调高音量。已有字幕可打开顶部声音重听。</p>
+    </details>}
+    {radio && !nav && !quiet && !audio && <details>
       <summary>怎样读频率和操作旋钮</summary>
       <p>右上角每行左边是现用，右边是待用。按 COM 小旋钮选行，青框内的待用值可以改。绿色表示发话台。两屏显示同一组数据。</p>
       <p>外圈调整数，内圈调小数。上下拖动约 9 像素走一格，向上加。课堂固定 25 kHz，短按双箭头交换两栏，不实际收发。</p>

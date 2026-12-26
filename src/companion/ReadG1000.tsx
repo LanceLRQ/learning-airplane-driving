@@ -112,6 +112,31 @@ function ComPanel({pair,com1Mic}:{pair:typeof radios[number];com1Mic:boolean}) {
   </svg>
 }
 
+function NavPanel() {
+  return <svg viewBox="0 0 430 300" role="img" aria-label="NAV1 左 112.60，右 113.95 绿色，台标 LAB。NAV2 左 109.20，右 112.20，显示 ID，无台标。调谐 NAV2。">
+    <g transform="translate(0 114) scale(1.4)"><Horizon/></g>
+    <rect width="430" height="114" fill={black}/>
+    <text x="40" y="42">NAV1</text><text x="40" y="90">NAV2</text>
+    <g fontSize="30">
+      <text x="136" y="44" fill="#b5bec9">112.60</text>
+      <text x="136" y="92">109.20</text>
+      <text x="297" y="44" fill={green}>113.95</text>
+      <text x="297" y="92">112.20</text>
+    </g>
+    <text x="216" y="90">ID</text><text x="386" y="41" fontSize="24">LAB</text>
+    <rect x="79" y="59" width="114" height="43" fill="none" stroke={cyan} strokeWidth="3"/>
+  </svg>
+}
+
+const navQuestions=[
+  {question:'NAV1 现用频率与台标是什么？',choices:['113.95 · LAB','112.60 · LAB'],answer:0,
+    why:'左边待用，右边现用。三字母台标在现用值右侧，和是否开识别音分开看。'},
+  {question:'NAV2 的 ID 表示什么？',choices:['已收到 LAB','ID 已开，未显示台标'],answer:1,
+    why:'ID 表示识别音开关已开。112.20 右侧没有台标，不能凭 ID 判断收到了信号。'},
+  {question:'调谐旋钮和导航源分别指向哪一台？',choices:['调谐 NAV2，导航源 VOR1','调谐 NAV1，导航源 VOR2'],answer:0,
+    why:'青框选中下排 NAV2 待用值。上排 NAV1 现用为绿色，导航源仍是 VOR1。'}
+]
+
 const flights=[
   {actual:{hdg:90,alt:2500},selected:{hdg:120,alt:3000}},
   {actual:{hdg:240,alt:4300},selected:{hdg:210,alt:4100}},
@@ -152,8 +177,8 @@ function FlightPanel({actual,selected}:Flight) {
   </svg>
 }
 
-const lessons=['发动机仪表','COM1 换频','航向与高度']
-const counts=[engineCases.length,radios.length,flights.length]
+const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别']
+const counts=[engineCases.length,radios.length,flights.length,navQuestions.length]
 
 export default function ReadG1000() {
   const [lesson,setLesson]=useState(0)
@@ -199,6 +224,14 @@ export default function ReadG1000() {
     options=[pair(before),correct]
     if (index===1) options.reverse()
     explanation=`左边现用 ${after.active}，右边待用 ${after.standby} MHz。MIC ${index===1?2:1} 选中发话台。按住 PTT 才显示 TX，收到信号时显示 RX。`
+  } else if (lesson===3) {
+    const q=navQuestions[index]
+    panel=<NavPanel/>
+    question=q.question
+    tip='看左上角两行，分别找青框、绿色数字和三字母台标。'
+    options=q.choices
+    correct=options[q.answer]
+    explanation=q.why
   } else {
     const f=adjusted??flights[index]
     panel=<FlightPanel {...f}/>

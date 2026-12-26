@@ -10,10 +10,10 @@ import {
 } from 'lucide-react'
 import { cue, type Guidance } from './coach'
 import { groups, items } from './catalog'
-import { comFeedback, controlValue, explain, findDevices, resolveDevice, type Device } from './guide'
+import { radioFeedback, controlValue, explain, findDevices, resolveDevice, type Device } from './guide'
 import { capability } from './devices'
 import { controls } from './parts'
-import { readings, isRadioScene, isEngineScene, type ComInput, type Command, type Control, type Panel, type Start } from './panel'
+import { readings, isRadioScene, isEngineScene, type RadioInput, type Command, type Control, type Panel, type Start } from './panel'
 import { Cabin } from './Cabin'
 import { Lighting } from './Lighting'
 import { eye, Seat, useSeat, viewNames, type View } from './Seat'
@@ -92,7 +92,7 @@ export default function Cockpit(props:Props) {
   const night = data.night
   const review = !!active?.result
   const state = frame?.snapshot ?? p
-  const {audio}=readings(p)
+  const {audio,nav1,nav2}=readings(p)
   const sound = useSound(p,paused || review && !playing,data.sound)
   const [ground,setGround] = useState<GroundRound>()
   const [records,setRecords] = useState(false)
@@ -135,6 +135,7 @@ export default function Cockpit(props:Props) {
   const following = !!goal && guidance==='全程指引' && sidebar && !immersive
   const showMarker = marker && marker.id===goal?.id
   const hint = ground && !playing ? groundStep(ground,p) : undefined
+  const navFind=ground?.navFind
   const drill=round?.drill && round.drill!=='reading' ? explain(round.drill) : undefined
   const practiceTarget=drill ?? hint?.target
   const showHint = practiceTarget && marker?.id===(round?.drill ?? hint?.title)
@@ -144,7 +145,7 @@ export default function Cockpit(props:Props) {
   // DOM 先于三维帧切到下一步，旧帧不能把新目标标在上一个控件上。
   const pin = useMemo(()=>createRef<HTMLDivElement>(),[goal?.id,device?.mark])
   const [hover,setHover] = useState<Control>()
-  const [acted,setActed] = useState<Control|ComInput>()
+  const [acted,setActed] = useState<Control|RadioInput>()
   const help = useRef<HTMLDialogElement>(null)
   const more = useRef<HTMLDivElement>(null)
   const seat = useSeat()
@@ -159,9 +160,9 @@ export default function Cockpit(props:Props) {
 
   const operate = useCallback((event:Command) => {
     send(event)
-    if (event.type === 'SET' || event.type==='COM') {
-      const id=event.type==='COM'?'COM':event.id
-      setActed(event.type==='COM'?event:id)
+    if (event.type === 'SET' || event.type==='COM' || event.type==='NAV') {
+      const id=event.type==='SET'?event.id:event.type
+      setActed(event.type==='SET'?id:event)
       setDevice(d=>d?.controls?.includes(id) ? d : undefined)
       setGroup(groups.findIndex(g=>g.ids.includes(id)))
     }
@@ -199,7 +200,7 @@ export default function Cockpit(props:Props) {
     aircraft.reset(start,checkpoint)
     if (start==='powered' || start==='cold') setGround(undefined)
     else {
-      setGround({scene:start,picks:[]})
+      setGround({scene:start,picks:[],navFind:start==='nav'?0:undefined})
       aircraft.session.listen((_,before,after,input)=>{
         if (input) setMarker(undefined)
         setGround(round=>round && groundTransition(round,before,after))
@@ -269,7 +270,7 @@ export default function Cockpit(props:Props) {
     return ()=>window.removeEventListener('keydown',escape)
   },[])
   const current = !exam && !review && !find && !assess && (acted ?? hover)
-  const label = current && (typeof current==='object' ? comFeedback(current,p) :
+  const label = current && (typeof current==='object' ? radioFeedback(current,p) :
     items[current].name+' · '+items[current].mark+'  '+controlValue(current,p))
   const extra = moreViews.find(id=>id === seat.view)
 
@@ -344,7 +345,12 @@ export default function Cockpit(props:Props) {
                     setSidebar(true)
                     setGround(groundRead(ground,p,screen,row,aircraft.session.elapsed()))
                   } : undefined}
-                  inspect={find ? study.find : inspecting ? setDevice : undefined}
+                  inspect={find ? study.find : inspecting ? setDevice : ground && navFind!==undefined ? d=>{
+                    setMarker(undefined)
+                    const correct=d && d.name===hint?.target?.name
+                    setGround(correct?{...ground,navFind:navFind===0?1:navFind===1?2:undefined,message:undefined}:
+                      {...ground,message:(d?'这是'+d.name+'。':'')+'再看一下铭牌和位置。'})
+                  }:undefined}
                   recognize={active ? undefined : d=>{setMarker(undefined);setDevice(d);setActed(undefined);setHover(undefined);setSidebar(true)}}
                   pin={pin} hover={setHover} locked={playing || paused || review || goal?.kind==='home' || goal?.kind==='done'}/>
                 {measuring && <Probe done={done} night={night}/>}
@@ -358,13 +364,11 @@ export default function Cockpit(props:Props) {
                 action.gesture==='hold'?<Pointer/>:action.gesture==='tap'?<MousePointerClick/>:<ArrowUp/>}
             </i>}
           </div>}
-          {(assess || find || inspecting || hint?.screen) && <div className="reticle" aria-hidden="true"/>}
+          {(assess || find || inspecting || navFind!==undefined || hint?.screen) && <div className="reticle" aria-hidden="true"/>}
           {ready && seat.view !== 'home' && <Locator seat={{...seat,reset:home}}/>}
           {immersive && <>
             <button className="exit tool" onClick={()=>setImmersive(false)} aria-label="退出沉浸视图"><Shrink/></button>
           </>}
-          <Broadcast session={aircraft.start+playing} volume={paused || review?0:audio.volume}
-            source={audio.source} enabled={sound.enabled}/>
           {label && (acted || !immersive) && <output className="notice">{label}</output>}
           {immersive && !active && !playing && device && !acted && capability(device)==='仅辨认' &&
             <output className="notice">{device.mark} · {device.name} · 仅辨认　{device.note}</output>}
@@ -409,11 +413,19 @@ export default function Cockpit(props:Props) {
         quiet={!ready || paused || records || !!study.pending || immersive}/>}
       {sidebar && round && <GroundExam study={study} round={round} aircraft={aircraft} ready={ready} locate={locatePractice}
         group={group} onGroup={setGroup} close={()=>setSidebar(false)}/>}
-      {sidebar && !active && <Controls aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>seat.focus(view)}
-        reset={reset} select={select} device={selected && device} inspecting={inspecting}
-        ground={ground} hint={hint} locate={locatePractice}
-        onClose={()=>{setDevice(undefined);setInspecting(false);setSidebar(false)}} ready={ready}
-        measuring={measuring} measure={()=>{setReport(null);setMeasuring(!measuring)}} report={report}/>}
+      <div className="radio-dock">
+        {sidebar && !active && <Controls aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>seat.focus(view)}
+          reset={reset} select={select} device={selected && device} inspecting={inspecting}
+          ground={ground} hint={hint} locate={locatePractice}
+          onClose={()=>{setDevice(undefined);setInspecting(false);setSidebar(false)}} ready={ready}
+          measuring={measuring} measure={()=>{setReport(null);setMeasuring(!measuring)}} report={report}/>}
+        <div className="broadcasts">
+          <Broadcast session={aircraft.start+playing} volume={paused || review?0:audio.volume}
+            source={audio.source} enabled={sound.enabled}/>
+          {[nav1,nav2].map((nav,i)=><Broadcast key={i} session={aircraft.start+playing}
+            volume={paused || review?0:nav.volume} station={nav.station} source={i+1} enabled={sound.enabled}/>)}
+        </div>
+      </div>
     </main>
     {records && <Records study={study} ready={ready} close={()=>setRecords(false)}/>}
     {study.pending && <Confirm study={study} ready={ready && !paused}/>}
@@ -434,6 +446,7 @@ export default function Cockpit(props:Props) {
         <dt>备用电池</dt><dd>单击切换，Shift 加按住测试</dd>
         <dt>旋钮与推拉杆</dt><dd>上下拖动，选油器左右拖动</dd>
         <dt>COM 通信</dt><dd>点小旋钮选台，上下拖外圈调整数、内圈调小数，短按 ↔ 换频</dd>
+        <dt>NAV 导航</dt><dd>左待用，右现用。选音频板 NAV 1 或 NAV 2，再按左上角 VOL 监听识别音</dd>
         <dt>监听与发话</dt><dd>MIC 选发话台，COM 加听。按住驾驶盘 PTT 或聚焦右栏 PTT 按住空格，松开结束。</dd>
         <dt>驾驶盘与脚蹬</dt><dd>拖动驾驶盘，按住脚蹬或脚刹</dd>
         <dt>操作分区</dt><dd>点击右栏分区名切换，点定位查看</dd>

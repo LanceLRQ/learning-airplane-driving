@@ -2,7 +2,8 @@ import { ranges } from './catalog'
 export { ranges }
 
 // 机械行程与仪表状态共用同一个输入边界。连续控制量用 0..1，操纵轴用 −1..1。
-export const audioKeys = { Mic1:1, Mic2:0, Listen1:1, Listen2:0, PttL:0, PttR:0 }
+export const navKeys = { NavListen1:0, NavListen2:0 }
+export const audioKeys = { ...navKeys, Mic1:1, Mic2:0, Listen1:1, Listen2:0, PttL:0, PttR:0 }
 export const initial = {
   ...audioKeys,
   Bat: 0, Alt: 0, Standby: 0, Bus1: 0, Bus2: 0, Key: 0,
@@ -17,9 +18,9 @@ export const initial = {
 }
 export type Control = keyof typeof initial
 export type EngineScene = 'dry-start' | 'primed-start' | 'fuel-cut' | 'magnetos' | 'shutdown'
-export type RadioScene = 'monitor' | 'transmit' | 'com1' | 'com2' | 'com1-alt' | 'com2-alt'
+export type RadioScene = 'nav' | 'monitor' | 'transmit' | 'com1' | 'com2' | 'com1-alt' | 'com2-alt'
 export function isRadioScene(input:Start):input is RadioScene {
-  return input==='monitor' || input==='transmit' || input==='com1' || input==='com2' || input==='com1-alt' || input==='com2-alt'
+  return input==='nav' || input==='monitor' || input==='transmit' || input==='com1' || input==='com2' || input==='com1-alt' || input==='com2-alt'
 }
 export type Ground = RadioScene | 'mfd-off' | 'mfd-boot' | 'standby' | 'lights' | 'configuration' | EngineScene
 export type Start = 'cold' | 'powered' | Ground
@@ -27,8 +28,9 @@ export function isEngineScene(input:Start):input is EngineScene {
   return input==='dry-start' || input==='primed-start' || input==='fuel-cut' || input==='magnetos' || input==='shutdown'
 }
 export type ComInput = {type:'COM'; action:'push'|'swap'|'inner'|'outer'; steps:number; screen:'display'|'mfd'}
+export type RadioInput = ComInput | {type:'NAV'; action:ComInput['action']|'id'; steps:number; screen:'display'|'mfd'}
 export type Command =
-  | ComInput
+  | RadioInput
   | { type: 'SET'; id: Control; value: number; screen?:'display'|'mfd' }
   | { type: 'TICK'; ticks: number }
   | { type: 'RESET'; input: Start }
@@ -39,6 +41,7 @@ export type Panel = {
   controls: typeof initial
   // v1 的 controls.COM 始终是 COM1 待用值。
   com: {selected:1|2; active1:number; active2:number; standby2:number; volume2:number; vol1Ticks:number; vol2Ticks:number}
+  nav: Panel['com'] & {id1:boolean; id2:boolean}
   engine: 'stopped' | 'cranking' | 'firing' | 'running' | 'coasting'
   pfdTicks: number
   mfdTicks: number
@@ -52,6 +55,14 @@ export type Panel = {
 }
 
 export const defaultCom:Panel['com']={selected:1,active1:118300,active2:123450,standby2:119800,volume2:.63,vol1Ticks:0,vol2Ticks:0}
+export const defaultNav:Panel['nav']={selected:1,active1:11260,active2:11220,standby2:10920,volume2:.52,vol1Ticks:0,vol2Ticks:0,id1:false,id2:false}
+export function navVolume(p:Panel,radio=p.nav.selected) {
+  return radio===1?p.controls.NAVVolume:p.nav.volume2
+}
+export function navPair(p:Panel,radio=p.nav.selected) {
+  return radio===1 ? [p.nav.active1,p.controls.NAV] : [p.nav.active2,p.nav.standby2]
+}
+export const navMHz=(value:number)=>(value/100).toFixed(2)
 export function comVolume(p:Panel,radio=p.com.selected) {
   return radio===1?p.controls.COMVolume:p.com.volume2
 }
@@ -74,7 +85,7 @@ export function initialPanel(input: Start): Panel {
     }
   }
   const p:Panel = {
-    controls, com:{...defaultCom}, engine: 'stopped', pfdTicks: electrical(controls).pfd ? boot : 0, mfdTicks: input === 'powered' ? boot : 0,
+    controls, com:{...defaultCom}, nav:{...defaultNav}, engine: 'stopped', pfdTicks: electrical(controls).pfd ? boot : 0, mfdTicks: input === 'powered' ? boot : 0,
     prime: 0, crankTicks: 0, flareTicks: 0, steadyTicks: 0, flapAngle: input === 'configuration' ? 12.5 : 0, rpm: 0, oil: 0
   }
   if (isRadioScene(input)) {
@@ -162,43 +173,51 @@ const oilPressure = (rpm:number) => Math.min(76,Math.round(rpm*.077))
 const settled = (p:Panel,c:typeof initial) => p.engine==='running' && c.Key>0 && supplied(c) &&
   p.rpm===runningRpm(c) && p.oil===oilPressure(p.rpm)
 
-// 地面课堂固定 25 kHz。先核对操作所在的屏框，再核对所选电台，停电时不改记忆频率。
-export function operateCom(p:Panel,event:ComInput | {type:'SET';value:number}):Panel {
-  const r=readings(p)
-  if ((event.type==='COM' && event.screen==='mfd' ? r.mfd : r.pfd)!=='on') return p
-  const {selected}=p.com
-  if (event.type==='COM' && event.action==='push')
-    return {...p,com:{...p.com,selected:selected===1?2:1}}
-  if ((selected===1?r.pfd:r.mfd)!=='on') return p
-  let [active,standby]=comPair(p)
-  if (event.type==='SET') standby=constrain('COM',event.value)
+// COM 用 kHz，NAV 沿用旧档的 0.01 MHz。两圈分别回绕，选台不改变导航源或发话台。
+export function operateRadio(p:Panel,event:RadioInput | Extract<Command,{type:'SET'}>):Panel {
+  const {pfd,mfd}=readings(p)
+  if ((event.screen==='mfd'?mfd:pfd)!=='on') return p
+  const nav=event.type==='NAV' || event.type==='SET' && (event.id==='NAV' || event.id==='NAVVolume')
+  const key=nav?'nav':'com'
+  const id=nav?'NAV':'COM'
+  const radio=p[key]
+  const {selected}=radio
+  if (event.type!=='SET' && event.action==='push')
+    return {...p,[key]:{...radio,selected:selected===1?2:1}}
+  if ((selected===1?pfd:mfd)!=='on') return p
+  if (event.type==='NAV' && event.action==='id') {
+    const flag=selected===1?'id1':'id2'
+    return {...p,nav:{...p.nav,[flag]:!p.nav[flag]}}
+  }
+  if (event.type==='SET' && (event.id==='COMVolume' || event.id==='NAVVolume')) {
+    const volume=Math.round(constrain(event.id,event.value)*100)/100
+    if (volume===(nav?navVolume(p):comVolume(p))) return p
+    return selected===1 ? {...p,controls:{...p.controls,[event.id]:volume},[key]:{...radio,vol1Ticks:20}} :
+      {...p,[key]:{...radio,volume2:volume,vol2Ticks:20}}
+  }
+  let [active,standby]=nav?navPair(p):comPair(p)
+  if (event.type==='SET') standby=constrain(id,event.value)
   else if (event.action==='swap') [active,standby]=[standby,active]
   else {
-    const coarse=Math.floor(standby/1000), fine=standby%1000
+    const unit=nav?100:1000, base=nav?108:118
+    const coarse=Math.floor(standby/unit), fine=standby%unit
     const wrap=(n:number,size:number)=>(n%size+size)%size
-    standby=event.action==='outer' ? (118+wrap(coarse-118+event.steps,19))*1000+fine :
-      coarse*1000+wrap(fine+25*event.steps,1000)
+    standby=event.action==='outer' ? (base+wrap(coarse-base+event.steps,nav?10:19))*unit+fine :
+      coarse*unit+wrap(fine+(nav?5:25)*event.steps,unit)
   }
   if (selected===1) {
-    if (p.com.active1===active && p.controls.COM===standby) return p
-    return {...p,controls:{...p.controls,COM:standby},com:{...p.com,active1:active}}
+    if (radio.active1===active && p.controls[id]===standby) return p
+    return {...p,controls:{...p.controls,[id]:standby},[key]:{...radio,active1:active}}
   }
-  if (p.com.active2===active && p.com.standby2===standby) return p
-  return {...p,com:{...p.com,active2:active,standby2:standby}}
+  if (radio.active2===active && radio.standby2===standby) return p
+  return {...p,[key]:{...radio,active2:active,standby2:standby}}
 }
 
 export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Panel {
   const id = event.id
-  if (id==='COM') return operateCom(p,event)
+  if (id==='COM' || id==='NAV' || id==='COMVolume' || id==='NAVVolume') return operateRadio(p,event)
   const c = { ...p.controls, [id]: constrain(id, event.value) }
-  if (id==='COMVolume') {
-    const {pfd,mfd}=readings(p)
-    if ((event.screen==='mfd'?mfd:pfd)!=='on' || p.com.selected===2 && mfd!=='on') return p
-    const volume=Math.round(c.COMVolume*100)/100
-    if (volume===comVolume(p)) return p
-    return p.com.selected===1 ? {...p,controls:{...c,COMVolume:volume},com:{...p.com,vol1Ticks:20}} :
-      {...p,com:{...p.com,volume2:volume,vol2Ticks:20}}
-  }
+  if ((id==='NavListen1' || id==='NavListen2') && !electrical(c).audio) return p
   if (id==='Mic1' || id==='Mic2' || id==='Listen1' || id==='Listen2') {
     if (!electrical(c).audio || c.PttL || c.PttR) return p
     if (id==='Mic1' || id==='Mic2') {
@@ -233,8 +252,10 @@ export function advance(state: Panel, ticks: number) {
   const p = { ...state }
   const c = p.controls
   const power = electrical(c)
-  const {vol1Ticks,vol2Ticks}=state.com
-  if (vol1Ticks || vol2Ticks) p.com={...state.com,vol1Ticks:Math.max(0,vol1Ticks-ticks),vol2Ticks:Math.max(0,vol2Ticks-ticks)}
+  for (const key of ['com','nav'] as const) {
+    const {vol1Ticks,vol2Ticks}=state[key]
+    if (vol1Ticks || vol2Ticks) Object.assign(p,{[key]:{...state[key],vol1Ticks:Math.max(0,vol1Ticks-ticks),vol2Ticks:Math.max(0,vol2Ticks-ticks)}})
+  }
   for (let n = 0; n < ticks; n++) {
     if (power.pfd) p.pfdTicks = Math.min(boot, p.pfdTicks + 1)
     if (power.mfd) p.mfdTicks = Math.min(boot, p.mfdTicks + 1)
@@ -304,12 +325,19 @@ export function readings(p: Panel, night = false) {
   const listen1=rx1 && (!power.audio || !!c.Listen1) ? c.COMVolume : 0
   const listen2=rx2 && power.audio && c.Listen2 ? p.com.volume2 : 0
   const audio={mic,tx,rx1,rx2,volume:tx?0:Math.max(listen1,listen2),source:listen2>listen1?2:1}
+  // 只有现用频道能解码台标。ID 与音频板只影响识别音，不控制导航源。
+  function receiveNav(on:boolean,active:number,id:boolean,listen:number,volume:number) {
+    const station=on && active===11395?'LAB':on && active===11225?'EDU':''
+    return {station,volume:station && power.audio && listen && id && !tx ? volume : 0} as const
+  }
+  const nav1=receiveNav(pfd==='on',p.nav.active1,p.nav.id1,c.NavListen1,c.NAVVolume)
+  const nav2=receiveNav(mfd==='on',p.nav.active2,p.nav.id2,c.NavListen2,p.nav.volume2)
   // 只比较开关负载。基础负载包含仪表和背光，未标定调光曲线及实际电流。
   const load = 4 + 2*c.Bus1 + 4*c.Bus2 + 3*c.FuelPump + 5*lights.Pitot +
     3*lights.Landing + 2*lights.Taxi + lights.Beacon + lights.NavLight + 2*lights.Strobe +
     lights.FloodLeft + lights.FloodRight + lights.DomeSwitch + Number(mapLight>0)
   return {
-    power, audio, pfd, mfd, backup, eis, charging, steady: p.steadyTicks===30 && settled(p,c), testLamp: c.Standby === -1,
+    power, audio, nav1, nav2, pfd, mfd, backup, eis, charging, steady: p.steadyTicks===30 && settled(p,c), testLamp: c.Standby === -1,
     rpm: visible ? p.rpm : null, oil: visible ? p.oil : null, flow: visible ? flow : null,
     mainVolts: c.Bat ? voltage : null,
     // 备用供电示例沿用静态电池电压，M 无示例读数，不表示测得零伏。

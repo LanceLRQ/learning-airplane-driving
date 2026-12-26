@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo } from 'react'
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Mesh } from 'three'
 import { drawMap } from './Mfd'
-import { mhz, lowVoltage, oilBand, ranges, readings, type Panel } from './panel'
+import { mhz, navMHz, lowVoltage, oilBand, ranges, readings, type Panel } from './panel'
 
 const bearing = (value: number) => String(value).padStart(3, '0') + '°'
 type Page = 'off' | 'boot' | 'primary' | 'backup' | 'map'
@@ -22,7 +22,12 @@ export function instrumentData(p: Panel, night = false) {
       standbyAmps!==null && standbyAmps<0 ? 'STBY BATT' : null,
     eis: rpm === null || oil === null || flow === null ? null :
       { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps },
-    nav:power.nav1 && r.pfd === 'on' ? (c.NAV/100).toFixed(2) : '',
+    nav:first?p.nav.vol1Ticks?'VOL '+Math.round(c.NAVVolume*100)+'%':navMHz(c.NAV):'',
+    navActive:first?navMHz(p.nav.active1):'',
+    nav2:second?p.nav.vol2Ticks?'VOL '+Math.round(p.nav.volume2*100)+'%':navMHz(p.nav.standby2):'',
+    nav2Active:second?navMHz(p.nav.active2):'',
+    navTuning:(p.nav.selected===1?first:second)?p.nav.selected:null,navSource:1,
+    id1:first && p.nav.id1,id2:second && p.nav.id2,station1:r.nav1.station,station2:r.nav2.station,
     comActive:first?mhz(p.com.active1):'', com:first?p.com.vol1Ticks?'VOL '+Math.round(c.COMVolume*100)+'%':mhz(c.COM):'',
     com2Active:second?mhz(p.com.active2):'', com2:second?p.com.vol2Ticks?'VOL '+Math.round(p.com.volume2*100)+'%':mhz(p.com.standby2):'',
     tuning:(p.com.selected===1?first:second)?p.com.selected:null, mic:audio.mic,
@@ -89,7 +94,7 @@ function frame(g: CanvasRenderingContext2D, page: Page, d: Data) {
     label('SIM', 512, 581, 20, yellow)
     return
   }
-  // NAV 待用频率在左，COM 待用频率在右。青框和箭头随调谐行移动，绿色表示发话台。
+  // NAV 待用频率在左，COM 待用频率在右。青框和箭头随调谐行移动，绿色分别表示导航源、发话台。
   box(0, 0, 1024, 72)
   for (const [i, y] of [20, 52].entries()) {
     label('NAV' + (i+1), 38, y, 19, grey)
@@ -101,8 +106,18 @@ function frame(g: CanvasRenderingContext2D, page: Page, d: Data) {
       }
       continue
     }
-    label(i ? '109.20' : nav, 121, y, 25)
-    label(i ? '112.20' : '112.60', 251, y, 25, i ? white : green)
+    const selected=d.navTuning===i+1
+    const standby=i?d.nav2:nav
+    label(standby,121,y,standby.startsWith('VOL')?18:25,selected?white:grey)
+    label(i?d.nav2Active:d.navActive,251,y,25,i+1===d.navSource?green:white)
+    label(i?d.station2:d.station1,326,y,21)
+    if (i?d.id2:d.id1) label('ID',186,y,19)
+    else if (selected) label('↔',186,y,23,cyan)
+    if (selected) {
+      g.lineWidth=2
+      g.strokeStyle=cyan
+      g.strokeRect(74,y-15,94,29)
+    }
     label(i ? com2Active : comActive, 763, y, 25, i+1===mic ? green : white)
     label(i ? com2 : com, 895, y, 25, tuning===i+1?white:grey)
     const signal=i?d.signal2:d.signal1
@@ -114,12 +129,8 @@ function frame(g: CanvasRenderingContext2D, page: Page, d: Data) {
       g.strokeRect(842,y-15,106,29)
     }
   }
-  label('↔', 186, 19, 23, cyan)
-  g.lineWidth = 2
-  g.strokeStyle = cyan
-  g.strokeRect(74, 5, 94, 29)
-  for (const x of [312, 700]) line(x, 5, x, 66, 2, grey)
-  label('SIM', 355, 37, 23, yellow)
+  for (const x of [355,700]) line(x,5,x,66,2,grey)
+  label('SIM',384,37,19,yellow)
   label('GS', 440, 19, 18, grey)
   label('0 KT', 440, 48, 22)
   label('DTK', 537, 19, 18, grey)
@@ -325,7 +336,7 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   box(center+160, 523, 173, 38)
   label('HDG  ' + d.heading, center-244, 544, 26, cyan)
   label('CRS  ' + d.course, center+246, 544, 26, green)
-  label('VOR1', center+203, 605, 26, green)
+  label('VOR'+d.navSource, center+203, 605, 26, green)
   if (d.alert) {
     box(832,575,184,39,black)
     label(d.alert,924,596,24,d.alert==='LOW VOLTS' ? red : yellow)
@@ -362,7 +373,7 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls']) {
   useLayoutEffect(() => {
     frame(display.g, page, d)
     display.map.needsUpdate = true
-  }, [display, page, d.nav, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
+  }, [display, page, d.nav, d.nav2, d.navActive, d.nav2Active, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
   useLayoutEffect(() => {
     if (page !== 'map') return
     drawMap(display.g, strip, d.range)

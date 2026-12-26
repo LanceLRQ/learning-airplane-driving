@@ -218,7 +218,7 @@ test('旧版 v1 检查点保留个人 COM1 待用值，补齐电台后可保存�
   const checkpoint=cold()
   checkpoint.p.controls.COM=126925
   const old=finishLesson(emptyProgress(),1,checkpoint)
-  const raw=JSON.stringify(old,(name,value)=>name==='com'?undefined:value)
+  const raw=JSON.stringify(old,(name,value)=>['com','nav','NavListen1','NavListen2'].includes(name)?undefined:value)
   stored.set(key,raw)
   const {data,warning}=readProgress()
   expect(warning).toBe('')
@@ -239,6 +239,7 @@ test.each(['8.6','9.1'])('%s 检查点保留频率与音量，音频板补默认
   Object.assign(point.p.com,{selected:2,active2:120825})
   const old=finishLesson(emptyProgress(),1,point)
   const raw=JSON.stringify(old,(k,v)=>{
+    if (['nav','NavListen1','NavListen2'].includes(k)) return undefined
     if (k==='com') return version==='8.6'?undefined:{selected:2,active1:118300,active2:120825,standby2:119800}
     return ['Mic1','Mic2','Listen1','Listen2','PttL','PttR'].includes(k)?undefined:v
   })
@@ -254,6 +255,33 @@ test.each(['8.6','9.1'])('%s 检查点保留频率与音量，音频板补默认
     const next=structuredClone(data)
     Object.assign(next.starts[2]!.p.controls,change)
     stored.set(key,JSON.stringify(next))
+    expect(readProgress().warning).toContain('损坏')
+  }
+})
+
+test('9.2 个人频率、收发选择和成绩可续存，NAV 缺项或非法频道拒绝覆盖',()=>{
+  const point=cold()
+  Object.assign(point.p.controls,{NAV:11115,NAVVolume:.34,Mic1:0,Mic2:1,Listen2:1})
+  const old=addAttempt(finishLesson(emptyProgress(),1,point),failed)
+  const raw=JSON.stringify(old,(k,v)=>['nav','NavListen1','NavListen2'].includes(k)?undefined:v)
+  stored.set(key,raw)
+  const {data,warning}=readProgress()
+  expect(warning).toBe('')
+  expect(data.attempts).toEqual([failed])
+  expect(data.starts[2]?.p).toMatchObject({controls:{NAV:11115,NAVVolume:.34,Mic2:1,Listen2:1,NavListen1:0},nav:{active1:11260,selected:1}})
+  expect(stored.get(key)).toBe(raw)
+  const base=structuredClone(data)
+  Object.assign(data.starts[2]!.p.nav,{selected:2,active2:11225,id2:true})
+  expect(writeProgress(data,base)).toBe('')
+  expect(readProgress().data).toEqual(data)
+  for (const missing of ['nav','NavListen1','NavListen2']) {
+    stored.set(key,JSON.stringify(data,(k,v)=>k===missing?undefined:v))
+    expect(readProgress().warning).toContain('损坏')
+  }
+  for (const change of [{active1:11391},{id2:2},{selected:0},{vol1Ticks:21},{volume2:1.1},{standby2:undefined}]) {
+    const invalid=structuredClone(data)
+    Object.assign(invalid.starts[2]!.p.nav,change)
+    stored.set(key,JSON.stringify(invalid))
     expect(readProgress().warning).toContain('损坏')
   }
 })

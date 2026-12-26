@@ -7,12 +7,12 @@ import {
 } from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { comCell, describeHit, location, screenNodes, type Device } from './guide'
+import { radioCell, describeHit, location, screenNodes, type Device } from './guide'
 import { capability } from './devices'
 import { audioButtons, items } from './catalog'
 import { type controls, handles, identify, parts, pfdRightEdge, positionHandles, positionParts } from './parts'
 import { Instruments } from './Instruments'
-import { comVolume, readings, type Control, type Panel } from './panel'
+import { comVolume, navVolume, readings, type Control, type Panel } from './panel'
 
 type Props = {
   p: Panel
@@ -266,7 +266,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     if (read && screenNodes.includes(object.name)) {
       const device = describeHit(object,point,p)
       const screen=object.name.startsWith('Mfd') ? 'mfd' : 'display'
-      read(screen,device?.readout ?? comCell(point,screen))
+      read(screen,device?.readout ?? radioCell(point,screen))
       return true
     }
     if (!hit && recognize) {
@@ -288,7 +288,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     if (look.current || locked || e.button !== 0) return
     if (pick(e.object,e.point)) return
     canvas.setPointerCapture(e.pointerId)
-    input.down(e,c,comVolume(p))
+    input.down(e,c,comVolume(p),navVolume(p))
   }
   function move(e: ThreeEvent<PointerEvent>) {
     e.stopPropagation()

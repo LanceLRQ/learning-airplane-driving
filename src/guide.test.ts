@@ -34,19 +34,20 @@ test('每个操作都能反查，检索子控件可直接定位到部件',()=>{
 
 test('图号、输入、仪表和选装件按课堂能力区分，COM 换频支持短按',()=>{
   const counts=Object.values(operation)
-  expect(counts.filter(s=>s==='基础可操作')).toHaveLength(24)
-  expect(counts.filter(s=>s==='部分可用')).toHaveLength(24)
-  expect(counts.filter(s=>s==='仅行程')).toHaveLength(4)
+  expect(counts.filter(s=>s==='基础可操作')).toHaveLength(28)
+  expect(counts.filter(s=>s==='部分可用')).toHaveLength(23)
+  expect(counts.filter(s=>s==='仅行程')).toHaveLength(3)
   for (const id of Object.keys(initial) as (keyof typeof initial)[])
     expect(capability(explain(id)!),id).toBe(operation[id])
   for (const [term,level] of Object.entries({
     '01':'基础可操作','03':'动态读数','05':'部分可用','07':'部分可用','10':'部分可用',
     '13':'选装未装','14':'部分可用','27':'仅辨认','32':'部分可用','COM 换频':'基础可操作','PUSH 1–2':'基础可操作',
+    'NAV 换频':'基础可操作','导航模式':'仅辨认','VOL/ID':'基础可操作','监听导航一台':'基础可操作',
     'FMS':'仅辨认','配平键':'仅辨认','STROBE':'部分可用','阅读灯':'部分可用','油压':'动态读数'
   })) expect(capability(findDevices(term)[0]),term).toBe(level)
   expect(devices.filter(d=>capability(d)==='仅辨认')).toHaveLength(11)
   expect(details.filter(d=>capability(d)==='动态读数')).toHaveLength(5)
-  expect(details.filter(d=>d.no==='05' && capability(d)==='仅辨认')).toHaveLength(21)
+  expect(details.filter(d=>d.no==='05' && capability(d)==='仅辨认')).toHaveLength(20)
 })
 
 test('无电和自检中不标记油压，单屏转双屏时定位随仪表移动',()=>{

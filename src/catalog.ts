@@ -60,6 +60,8 @@ export const items: Record<Control,Item> = {
   Mic2: { name:'二号发话台', mark:'MIC 2' },
   Listen1: { name:'监听第一台', mark:'COM 1' },
   Listen2: { name:'监听第二台', mark:'COM 2' },
+  NavListen1: { name:'监听导航一台', mark:'NAV 1' },
+  NavListen2: { name:'监听导航二台', mark:'NAV 2' },
   PttL: { name:'左座通话键', mark:'MIC / PTT' },
   PttR: { name:'右座通话键', mark:'MIC / PTT' },
   COMVolume: { name:'通信音量', mark:'COM VOL', scale:[0,1,.01] }
@@ -68,7 +70,8 @@ export const items: Record<Control,Item> = {
 // 音频板按钮中心（毫米），与 GLB 中的共用 Button 网格对应。
 export const audioButtons=[
   ['Mic1',165.5,-17],['Listen1',180.5,-17],
-  ['Mic2',165.5,-29.25],['Listen2',180.5,-29.25]
+  ['Mic2',165.5,-29.25],['Listen2',180.5,-29.25],
+  ['NavListen1',180.5,-90.5],['NavListen2',180.5,-102.75]
 ] as const
 
 export const groups: { name: string; view: View; ids: Control[] }[] = [
@@ -80,7 +83,7 @@ export const groups: { name: string; view: View; ids: Control[] }[] = [
   { name:'舱内设备', view:'overhead', ids:['FloodLeft','FloodRight','DomeSwitch','CabinHeat','CabinAir'] },
   { name:'操纵与脚蹬', view:'pedals', ids:['Roll','Pitch','Rudder','BrakeL','BrakeR'] },
   { name:'飞行仪表', view:'display', ids:['Heading','Course','Baro','Altitude','Range','Backup'] },
-  { name:'通信与导航', view:'display', ids:['COM','COMVolume','Mic1','Listen1','Mic2','Listen2','PttL','PttR','NAV','NAVVolume'] }
+  { name:'通信与导航', view:'display', ids:['COM','COMVolume','Mic1','Listen1','Mic2','Listen2','PttL','PttR','NAV','NAVVolume','NavListen1','NavListen2'] }
 ]
 export const momentary = (id: Control) => ['Roll','Pitch','Rudder','BrakeL','BrakeR','PttL','PttR'].includes(id)
 

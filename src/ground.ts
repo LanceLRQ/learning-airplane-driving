@@ -7,7 +7,7 @@ import { lightStep, lightTransition } from './lightGround'
 import { engineStep, engineTransition, type EngineStop } from './engineGround'
 
 export const groundScenes:Record<Ground,string> = {
-  monitor:'监听与发话',transmit:'改用 COM2',
+  nav:'NAV 识别',monitor:'监听与发话',transmit:'改用 COM2',
   com1:'COM1 单台',com2:'COM2 双台','com1-alt':'COM1 单台 · B 组','com2-alt':'COM2 双台 · B 组',
   'mfd-off':'右屏黑了',
   'mfd-boot':'右屏正在自检',
@@ -24,6 +24,7 @@ export const groundScenes:Record<Ground,string> = {
 export type GroundRound = {
   scene:Ground
   picks:Pick[]
+  navFind?:0|1|2
   message?:string
   restored?:boolean
   stop?:EngineStop

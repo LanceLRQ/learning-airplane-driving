@@ -213,3 +213,22 @@ test('拒绝访问时不影响当前练习，写入超限时原成绩不丢失',
   expect(writeProgress(next)).toContain('仅本次')
   expect(clearProgress()).toContain('仅本次')
 })
+
+test('旧版 v1 检查点保留个人 COM1 待用值，补齐电台后可保存；残缺或非法状态仍拒绝',()=>{
+  const checkpoint=cold()
+  checkpoint.p.controls.COM=126925
+  const old=finishLesson(emptyProgress(),1,checkpoint)
+  const raw=JSON.stringify(old,(name,value)=>name==='com'?undefined:value)
+  stored.set(key,raw)
+  const {data,warning}=readProgress()
+  expect(warning).toBe('')
+  expect(data.starts[2]?.p).toMatchObject({controls:{COM:126925},com:{active1:118300,active2:123450,standby2:119800,selected:1}})
+  expect(stored.get(key)).toBe(raw)
+  expect(writeProgress({...data,night:true},data)).toBe('')
+  for (const change of [{selected:0},{active1:136990},{active2:undefined},{standby2:118001},{extra:1}]) {
+    const invalid=structuredClone(data)
+    Object.assign(invalid.starts[2]!.p.com,change)
+    stored.set(key,JSON.stringify(invalid))
+    expect(readProgress().warning).toContain('损坏')
+  }
+})

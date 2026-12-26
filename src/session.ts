@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ActorRefFrom } from 'xstate'
 import { constrain, panel, type Command, type Panel, type Start } from './panel'
 
-type Input = Extract<Command,{type:'SET'|'RELEASE'}>
+type Input = Extract<Command,{type:'SET'|'RELEASE'|'COM'}>
 type Observer = (at:number, before:Panel, after:Panel, input?:Input)=>void
 
 // 只记录玩家输入和它在模拟时钟上的位置。回放复用同一状态机，不记录屏幕或摄像机。
@@ -41,13 +41,15 @@ export function recorder(actor: ActorRefFrom<typeof panel>) {
     const before = state()
     const c = before.controls
     if (input.type === 'SET') {
-      if (constrain(input.id,input.value) === c[input.id]) return
+      if (input.id!=='COM' && constrain(input.id,input.value) === c[input.id]) return
     } else if (input.type === 'RELEASE') {
       if (c.Key !== 4 && c.Standby !== -1 && !c.Roll && !c.Pitch && !c.Rudder && !c.BrakeL && !c.BrakeR) return
-    } else return
+    } else if (input.type!=='COM') return
+    actor.send(input)
+    if (before.controls===state().controls && before.com===state().com) return
+    idle=false
     tape.push({at:clock,input})
     end = clock
-    apply(input)
     observer?.(clock,before,state(),input)
   }
 

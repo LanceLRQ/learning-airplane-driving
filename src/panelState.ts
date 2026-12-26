@@ -15,12 +15,18 @@ export const initial = {
 }
 export type Control = keyof typeof initial
 export type EngineScene = 'dry-start' | 'primed-start' | 'fuel-cut' | 'magnetos' | 'shutdown'
-export type Ground = 'mfd-off' | 'mfd-boot' | 'standby' | 'lights' | 'configuration' | EngineScene
+export type RadioScene = 'com1' | 'com2' | 'com1-alt' | 'com2-alt'
+export function isRadioScene(input:Start):input is RadioScene {
+  return input==='com1' || input==='com2' || input==='com1-alt' || input==='com2-alt'
+}
+export type Ground = RadioScene | 'mfd-off' | 'mfd-boot' | 'standby' | 'lights' | 'configuration' | EngineScene
 export type Start = 'cold' | 'powered' | Ground
 export function isEngineScene(input:Start):input is EngineScene {
   return input==='dry-start' || input==='primed-start' || input==='fuel-cut' || input==='magnetos' || input==='shutdown'
 }
+export type ComInput = {type:'COM'; action:'push'|'swap'|'inner'|'outer'; steps:number; screen:'display'|'mfd'}
 export type Command =
+  | ComInput
   | { type: 'SET'; id: Control; value: number }
   | { type: 'TICK'; ticks: number }
   | { type: 'RESET'; input: Start }
@@ -29,6 +35,8 @@ export type Command =
 
 export type Panel = {
   controls: typeof initial
+  // v1 的 controls.COM 始终是 COM1 待用值。
+  com: {selected:1|2; active1:number; active2:number; standby2:number}
   engine: 'stopped' | 'cranking' | 'firing' | 'running' | 'coasting'
   pfdTicks: number
   mfdTicks: number
@@ -40,6 +48,12 @@ export type Panel = {
   rpm: number
   oil: number
 }
+
+export const defaultCom:Panel['com']={selected:1,active1:118300,active2:123450,standby2:119800}
+export function comPair(p:Panel,radio=p.com.selected) {
+  return radio===1 ? [p.com.active1,p.controls.COM] : [p.com.active2,p.com.standby2]
+}
+export const mhz = (khz:number)=>(khz/1000).toFixed(3)
 
 const boot = 24
 export function initialPanel(input: Start): Panel {
@@ -55,8 +69,16 @@ export function initialPanel(input: Start): Panel {
     }
   }
   const p:Panel = {
-    controls, engine: 'stopped', pfdTicks: electrical(controls).pfd ? boot : 0, mfdTicks: input === 'powered' ? boot : 0,
+    controls, com:{...defaultCom}, engine: 'stopped', pfdTicks: electrical(controls).pfd ? boot : 0, mfdTicks: input === 'powered' ? boot : 0,
     prime: 0, crankTicks: 0, flareTicks: 0, steadyTicks: 0, flapAngle: input === 'configuration' ? 12.5 : 0, rpm: 0, oil: 0
+  }
+  if (isRadioScene(input)) {
+    p.mfdTicks=boot
+    if (input.endsWith('-alt')) {
+      controls.COM=120600
+      p.com.active1=124850
+      p.com.standby2=121850
+    }
   }
   if (isEngineScene(input)) {
     controls.Standby = controls.Alt = controls.Beacon = 1
@@ -130,8 +152,34 @@ const oilPressure = (rpm:number) => Math.min(76,Math.round(rpm*.077))
 const settled = (p:Panel,c:typeof initial) => p.engine==='running' && c.Key>0 && supplied(c) &&
   p.rpm===runningRpm(c) && p.oil===oilPressure(p.rpm)
 
+// 地面课堂固定 25 kHz。先核对操作所在的屏框，再核对所选电台，停电时不改记忆频率。
+export function operateCom(p:Panel,event:ComInput | {type:'SET';value:number}):Panel {
+  const r=readings(p)
+  if ((event.type==='COM' && event.screen==='mfd' ? r.mfd : r.pfd)!=='on') return p
+  const {selected}=p.com
+  if (event.type==='COM' && event.action==='push')
+    return {...p,com:{...p.com,selected:selected===1?2:1}}
+  if ((selected===1?r.pfd:r.mfd)!=='on') return p
+  let [active,standby]=comPair(p)
+  if (event.type==='SET') standby=constrain('COM',event.value)
+  else if (event.action==='swap') [active,standby]=[standby,active]
+  else {
+    const coarse=Math.floor(standby/1000), fine=standby%1000
+    const wrap=(n:number,size:number)=>(n%size+size)%size
+    standby=event.action==='outer' ? (118+wrap(coarse-118+event.steps,19))*1000+fine :
+      coarse*1000+wrap(fine+25*event.steps,1000)
+  }
+  if (selected===1) {
+    if (p.com.active1===active && p.controls.COM===standby) return p
+    return {...p,controls:{...p.controls,COM:standby},com:{...p.com,active1:active}}
+  }
+  if (p.com.active2===active && p.com.standby2===standby) return p
+  return {...p,com:{...p.com,active2:active,standby2:standby}}
+}
+
 export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Panel {
   const id = event.id
+  if (id==='COM') return operateCom(p,event)
   const c = { ...p.controls, [id]: constrain(id, event.value) }
   // MASTER 两片联锁。BAT 可以单独使用，ALT 不能独立留在接通位。
   if (id === 'Alt' && c.Alt) c.Bat = 1

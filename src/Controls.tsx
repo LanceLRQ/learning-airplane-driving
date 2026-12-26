@@ -8,7 +8,7 @@ import { ConfigurationWatch, SurfaceWatch } from './ConfigurationWatch'
 import { GroundPractice } from './GroundPractice'
 import { capability, type Device } from './devices'
 import { controlValue } from './guide'
-import { readings, type Command, type Control, type Panel, type Start, type Ground } from './panel'
+import { comPair, isRadioScene, readings, type Command, type Control, type Panel, type Start, type Ground } from './panel'
 import { groups, items, format, momentary } from './catalog'
 import type { Measurement } from './Probe'
 import type { View } from './Seat'
@@ -88,7 +88,7 @@ function Master({p,send}:Operate) {
 
 function ControlRow({p,id,send,focus}: Operate & {id:Control;focus?:(view:View)=>void}) {
   const { name,mark,scale,options,view,min=0 } = items[id]
-  const value = p.controls[id]
+  const value = id==='COM'?comPair(p)[1]:p.controls[id]
   const set = (value:number) => send({type:'SET',id,value})
   const release = () => send({type:'RELEASE'})
   const caption = <span className="control-label">{name}<small>{mark}</small></span>
@@ -98,6 +98,7 @@ function ControlRow({p,id,send,focus}: Operate & {id:Control;focus?:(view:View)=
   if (scale) {
     const [low,high,step] = scale
     const display=controlValue(id,p)
+    const com=(action:'push'|'swap'|'outer'|'inner',steps=1)=>send({type:'COM',screen:'display',action,steps})
     return <div className="adjust">
       <div className="row"><div className="inline">
         <label htmlFor={id}>{caption}</label>{locate}
@@ -107,6 +108,18 @@ function ControlRow({p,id,send,focus}: Operate & {id:Control;focus?:(view:View)=
         style={{backgroundSize: (value-low)/(high-low)*100+'% 100%'}}
         onPointerUp={hold ? release : undefined} onPointerCancel={hold ? release : undefined}
         onKeyUp={hold ? release : undefined} onBlur={hold ? release : undefined}/>
+      {id==='COM' && <div className="com-input">
+        <div className="segments">
+          <button onClick={()=>com('push')}>PUSH 1–2</button>
+          <button onClick={()=>com('swap')}>COM ↔</button>
+        </div>
+        <div className="segments">
+          <button aria-label="外圈减" onClick={()=>com('outer',-1)}>外圈 −</button>
+          <button aria-label="外圈加" onClick={()=>com('outer')}>外圈 +</button>
+          <button aria-label="内圈减" onClick={()=>com('inner',-1)}>内圈 −</button>
+          <button aria-label="内圈加" onClick={()=>com('inner')}>内圈 +</button>
+        </div>
+      </div>}
     </div>
   }
   if (options) return <div className="detents">
@@ -170,10 +183,14 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled,startP
 }
 
 export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
+  const { p,start,playing,recorded,replay,send } = aircraft
+  const [quiet,setQuiet]=useState(false)
+  const radio=isRadioScene(start)
+  const alternate=start.endsWith('-alt')
+  const first=start.startsWith('com1')
   const [watch,setWatch]=useState(false)
   const [observe,setObserve]=useState(false)
   const metrics = useRef<HTMLDialogElement>(null)
-  const { p,start,playing,recorded,replay,send } = aircraft
   const disabled=!ready || playing || aircraft.paused || inspecting
   const configuration=ground?.scene==='configuration'
   const startPair=!device && (start==='dry-start' || start==='primed-start')
@@ -198,6 +215,8 @@ export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,
             <button key={id} aria-pressed={start === id} onClick={()=>{ if (start !== id) reset(id) }}>
               {id === 'cold' ? '冷舱练习' : '通电观察'}
             </button>)}
+          <button className="radio-entry" aria-pressed={radio} disabled={!ready || measuring}
+            onClick={()=>{if (!radio) reset('com1')}}>无线电带练</button>
         </div>
         <button className="tool" aria-label="重新开始" title="重新开始" onClick={()=>reset(start)}><RefreshCw/></button>
       </div>
@@ -212,23 +231,33 @@ export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,
         <button className="tool" aria-label="暂停练习" title="暂停练习" disabled={!ready || playing || measuring || aircraft.paused}
           onClick={aircraft.pause}><Pause/></button>
       </div>
-      {ground ? <GroundPractice round={ground} p={p} step={hint} locate={locate}>
+      {radio && <>
+        <div className="segments" role="group" aria-label="无线电带练">
+          <button aria-pressed={first} onClick={()=>reset(alternate?'com1-alt':'com1')}>COM1 单台</button>
+          <button aria-pressed={!first} onClick={()=>reset(alternate?'com2-alt':'com2')}>COM2 双台</button>
+        </div>
+        <div className="row">
+          <button className="text" onClick={()=>reset(first?alternate?'com1':'com1-alt':alternate?'com2':'com2-alt')}>换组初值</button>
+          <button className="text" onClick={()=>{select();setQuiet(!quiet)}}>{quiet?'显示提示':'关闭提示'}</button>
+        </div>
+      </>}
+      {ground ? <GroundPractice round={ground} p={p} step={hint} locate={locate} quiet={quiet}>
         {configuration && <ConfigurationWatch p={p} phase={playing?undefined:ground.phase} measuring={measuring}/>}
         {startPair && <fieldset disabled={disabled}>
           <ControlRow id="Key" p={p} send={send} focus={focus}/>
           <ControlRow id="Mixture" p={p} send={send}/>
         </fieldset>}
       </GroundPractice> : <Status p={p}/>}
-      {!configuration && ground?.scene!=='lights' && <>
+      {!radio && !configuration && ground?.scene!=='lights' && <>
         {!lightGroup && <button className="observe" aria-expanded={watch} onClick={()=>setWatch(!watch)}>
           观察机外灯光<ChevronDown/>
         </button>}
         {(watch || lightGroup) && <LightWatch p={p}/>}
       </>}
-      {!configuration && <button className="observe" aria-expanded={observe} onClick={()=>setObserve(!observe)}>
+      {!radio && !configuration && <button className="observe" aria-expanded={observe} onClick={()=>setObserve(!observe)}>
         观察外部舵面<ChevronDown/>
       </button>}
-      {!configuration && observe && !measuring && <SurfaceWatch p={p} free/>}
+      {!radio && !configuration && observe && !measuring && <SurfaceWatch p={p} free/>}
       {device && <div className="selected">
         <div className="row">
           <span className="inline"><span className="number">{device.no}</span><h2>{device.name}</h2></span>

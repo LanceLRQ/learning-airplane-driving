@@ -7,7 +7,7 @@ import {
 } from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { describeHit, location, screenNodes, type Device } from './guide'
+import { comCell, describeHit, location, screenNodes, type Device } from './guide'
 import { capability } from './devices'
 import { items } from './catalog'
 import { type controls, handles, identify, parts, pfdRightEdge, positionHandles, positionParts } from './parts'
@@ -250,7 +250,8 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     }
     if (read && screenNodes.includes(object.name)) {
       const device = describeHit(object,point,p)
-      read(object.name.startsWith('Mfd') ? 'mfd' : 'display',device?.readout ?? 0)
+      const screen=object.name.startsWith('Mfd') ? 'mfd' : 'display'
+      read(screen,device?.readout ?? comCell(point,screen))
       return true
     }
     if (!hit && recognize) {
@@ -293,7 +294,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
       hover()
       return
     }
-    canvas.style.cursor = !id ? '' : id === 'Roll' ? 'move' : id === 'FuelSelector' ? 'ew-resize' :
+    canvas.style.cursor = !id ? '' : hit.node.name==='Button' ? 'pointer' : id === 'Roll' ? 'move' : id === 'FuelSelector' ? 'ew-resize' :
       items[id].scale ? 'ns-resize' : 'pointer'
     hover(id)
   }

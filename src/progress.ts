@@ -1,6 +1,6 @@
 import type { Checks } from './assessment'
 import type { Lesson } from './lessons'
-import { constrain, initial, readings, supplied, type Control, type Panel } from './panelState'
+import { constrain, defaultCom, initial, readings, supplied, type Control, type Panel } from './panelState'
 
 export type Checkpoint = {p:Panel; checks:Checks}
 export type Attempt = {date:number; passed:boolean; duration:number; mistakes:string[]}
@@ -51,7 +51,10 @@ function count(value:unknown,max=Number.MAX_SAFE_INTEGER):value is number {
 }
 
 function validPanel(p:unknown):p is Panel {
-  if (!record(p,11)) return false
+  if (record(p,11) && !('com' in p)) p.com={...defaultCom}
+  if (!record(p,12) || !record(p.com,4)) return false
+  const {selected,active1,active2,standby2}=p.com
+  if ((selected!==1 && selected!==2) || ![active1,active2,standby2].every(n=>typeof n==='number' && constrain('COM',n)===n)) return false
   const c = p.controls
   return record(c,controls.length) && controls.every(id=>{
     const n = c[id]

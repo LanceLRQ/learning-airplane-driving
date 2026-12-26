@@ -68,7 +68,7 @@ export const groups: { name: string; view: View; ids: Control[] }[] = [
   { name:'舱内设备', view:'overhead', ids:['FloodLeft','FloodRight','DomeSwitch','CabinHeat','CabinAir'] },
   { name:'操纵与脚蹬', view:'pedals', ids:['Roll','Pitch','Rudder','BrakeL','BrakeR'] },
   { name:'飞行仪表', view:'display', ids:['Heading','Course','Baro','Altitude','Range','Backup'] },
-  { name:'通信与导航', view:'display', ids:['NAV','COM','NAVVolume','COMVolume'] }
+  { name:'通信与导航', view:'display', ids:['COM','NAV','NAVVolume','COMVolume'] }
 ]
 export const momentary = (id: Control) => ['Roll','Pitch','Rudder','BrakeL','BrakeR'].includes(id)
 

@@ -9,10 +9,10 @@ import {
 } from 'lucide-react'
 import { cue, type Guidance } from './coach'
 import { groups, items } from './catalog'
-import { controlValue, explain, findDevices, resolveDevice, type Device } from './guide'
+import { comFeedback, controlValue, explain, findDevices, resolveDevice, type Device } from './guide'
 import { capability } from './devices'
 import { controls } from './parts'
-import { isEngineScene, type Command, type Control, type Panel, type Start } from './panel'
+import { isRadioScene, isEngineScene, type ComInput, type Command, type Control, type Panel, type Start } from './panel'
 import { Cabin } from './Cabin'
 import { Lighting } from './Lighting'
 import { eye, Seat, useSeat, viewNames, type View } from './Seat'
@@ -142,7 +142,7 @@ export default function Cockpit(props:Props) {
   // DOM 先于三维帧切到下一步，旧帧不能把新目标标在上一个控件上。
   const pin = useMemo(()=>createRef<HTMLDivElement>(),[goal?.id,device?.mark])
   const [hover,setHover] = useState<Control>()
-  const [acted,setActed] = useState<Control>()
+  const [acted,setActed] = useState<Control|ComInput>()
   const help = useRef<HTMLDialogElement>(null)
   const more = useRef<HTMLDivElement>(null)
   const seat = useSeat()
@@ -157,10 +157,11 @@ export default function Cockpit(props:Props) {
 
   const operate = useCallback((event:Command) => {
     send(event)
-    if (event.type === 'SET') {
-      setActed(event.id)
-      setDevice(d=>d?.controls?.includes(event.id) ? d : undefined)
-      setGroup(groups.findIndex(g=>g.ids.includes(event.id)))
+    if (event.type === 'SET' || event.type==='COM') {
+      const id=event.type==='COM'?'COM':event.id
+      setActed(event.type==='COM'?event:id)
+      setDevice(d=>d?.controls?.includes(id) ? d : undefined)
+      setGroup(groups.findIndex(g=>g.ids.includes(id)))
     }
   },[send])
   const input = useMemo(() => controls(operate), [operate])
@@ -208,10 +209,10 @@ export default function Cockpit(props:Props) {
     setInspecting(readOnly)
     setYoke(true)
     setDevice(undefined)
-    setGroup(start==='lights'?3:start==='configuration' || isEngineScene(start)?1:0)
+    setGroup(isRadioScene(start)?8:start==='lights'?3:start==='configuration' || isEngineScene(start)?1:0)
     setActed(undefined)
     setHover(undefined)
-    seat.focus(start==='configuration'?'engine':start==='lights'?'power':start==='mfd-boot'?'mfd':start==='standby'?'display':'home')
+    seat.focus(isRadioScene(start)?'display':start==='configuration'?'engine':start==='lights'?'power':start==='mfd-boot'?'mfd':start==='standby'?'display':'home')
   }
   function locate(move:boolean,demo=false) {
     if (!goal?.target) return
@@ -227,7 +228,7 @@ export default function Cockpit(props:Props) {
     setDevice(undefined)
     setMarker({id,demo:false})
     const control=practiceTarget.controls?.[0]
-    if ((drill || ground?.scene==='configuration') && control) setGroup(groups.findIndex(g=>g.ids.includes(control)))
+    if ((drill || ground?.scene==='configuration' || ground && isRadioScene(ground.scene)) && control) setGroup(groups.findIndex(g=>g.ids.includes(control)))
     if (practiceTarget.node==='Yoke') setYoke(true)
     seat.focus(practiceTarget.view)
   }
@@ -266,7 +267,8 @@ export default function Cockpit(props:Props) {
     return ()=>window.removeEventListener('keydown',escape)
   },[])
   const current = !exam && !review && !find && !assess && (acted ?? hover)
-  const label = current && items[current].name+' · '+items[current].mark+'  '+controlValue(current,p)
+  const label = current && (typeof current==='object' ? comFeedback(current,p) :
+    items[current].name+' · '+items[current].mark+'  '+controlValue(current,p))
   const extra = moreViews.find(id=>id === seat.view)
 
   const back = <button className="brand" aria-label="返回学习首页" title="返回学习首页" onClick={()=>{
@@ -427,6 +429,7 @@ export default function Cockpit(props:Props) {
         <dt>起动</dt><dd>在 BOTH 按住，松开回位</dd>
         <dt>备用电池</dt><dd>单击切换，Shift 加按住测试</dd>
         <dt>旋钮与推拉杆</dt><dd>上下拖动，选油器左右拖动</dd>
+        <dt>COM 通信</dt><dd>点小旋钮选台，上下拖外圈调整数、内圈调小数，短按 ↔ 换频</dd>
         <dt>驾驶盘与脚蹬</dt><dd>拖动驾驶盘，按住脚蹬或脚刹</dd>
         <dt>操作分区</dt><dd>点击右栏分区名切换，点定位查看</dd>
       </dl>

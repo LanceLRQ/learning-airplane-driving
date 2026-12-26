@@ -1,6 +1,6 @@
 import { Mesh, type Object3D, type Vector3 } from 'three'
 import { items, momentary } from './catalog'
-import { initial, type Command, type Control, type Panel } from './panel'
+import { comPair, initial, type Command, type Control, type Panel } from './panel'
 
 const rockers = ['Alt','Bat','Bus1','Bus2'] as const
 const switches = ['Beacon','Landing','Taxi','NavLight','Strobe','FuelPump','Pitot'] as const
@@ -81,17 +81,19 @@ export function positionParts(m: ReturnType<typeof parts>, p: Panel) {
     m[`${side}BrakeL`].rotation.x = -.25*c.BrakeL
     m[`${side}BrakeR`].rotation.x = -.25*c.BrakeR
   }
+  const standby=comPair(p)[1]
   for (const side of ['','Mfd'] as const) {
     for (const dial of dials) {
       const {id,step} = binding(dial)!
       const tick = step ?? items[id].scale![2]
-      const angle = id.endsWith('Volume') ? dimmerAngle(c[id]) : -.24*Math.floor(c[id]/tick)
+      const value = dial==='COMInner' ? standby%1000 : dial==='COM' ? standby : c[id]
+      const angle = id.endsWith('Volume') ? dimmerAngle(value) : -.24*Math.floor(value/tick)
       m[`${side}${dial}`].rotation.z = angle
     }
   }
 }
 
-type Binding = { id:Control; step?:number; direction?:number }
+type Binding = { id:Control; screen?:'display'|'mfd'; step?:number; direction?:number }
 function binding(name: string): Binding | undefined {
   const key = name.replace(/^(Mfd|Copilot)/,'')
   switch (key) {
@@ -126,14 +128,20 @@ export function yokeKey(object:Object3D,point?:Vector3) {
 
 // 随轴运动的轴帽、钥匙槽和握把共享父机构，双层旋钮和脚刹优先命中自身。
 export function identify(object: Object3D,point?:Vector3) {
+  if (object.name==='Button' && point && Math.abs(point.y*1000+30)<3.3 && Math.abs(point.z*1000+610)<3) {
+    const right=point.x>.2
+    if (Math.abs(point.x*1000-(right?465:119))<5.3)
+      return {id:'COM' as const,node:object,screen:right?'mfd' as const:'display' as const}
+  }
   for (let obj: Object3D | null = object; obj; obj=obj.parent) {
     const hit = binding(obj.name)
+    if (hit?.id==='COM') hit.screen=obj.name.startsWith('Mfd')?'mfd':'display'
     if (hit?.id==='Roll' && yokeKey(object,point)) return
     if (hit) return {...hit, node:obj}
   }
 }
 export function controls(send: (command: Command) => void) {
-  let drag: (Hit & Binding & {node:Object3D; value:number; held:boolean; moved:boolean}) | undefined
+  let drag: (Hit & Binding & {node:Object3D; value:number; held:boolean; moved:boolean; started:number}) | undefined
   const set = (id:Control,value:number) => send({type:'SET', id, value})
 
   function cancel(pointerId?: number) {
@@ -153,7 +161,7 @@ export function controls(send: (command: Command) => void) {
       const {id} = hit
       const start = id === 'Key' && c.Key === 3 && !e.shiftKey
       const test = id === 'Standby' && e.shiftKey
-      drag = { ...e, ...hit, value:c[id], held:start || test || momentary(id), moved:false }
+      drag = { ...e, ...hit, started:performance.now(), value:id==='COM'?0:c[id], held:start || test || momentary(id), moved:false }
       if (start) set('Key',4)
       if (test) set('Standby',-1)
       if (id === 'BrakeL' || id === 'BrakeR') set(id,1)
@@ -166,7 +174,12 @@ export function controls(send: (command: Command) => void) {
       const up = drag.clientY - e.clientY
       if (!drag.moved && Math.hypot(dx,up) <= 4) return
       drag.moved = true
-      if (id === 'Roll') {
+      if (id==='COM') {
+        if (drag.node.name==='Button') return
+        const steps=Math.round(up/9)
+        if (steps!==value) send({type:'COM',action:drag.step?'outer':'inner',steps:steps-value,screen:drag.screen!})
+        drag.value=steps
+      } else if (id === 'Roll') {
         set(id,dx/120)
         set('Pitch',-up/120)
       } else if (id === 'FuelShutoff' || id === 'ParkBrake' || id === 'AltStatic') {
@@ -189,11 +202,16 @@ export function controls(send: (command: Command) => void) {
       const from = drag
       if (!from || from.pointerId !== e.pointerId) return
       cancel()
-      if (from.held || from.moved || e.button !== 0 || identify(e.object,e.point)?.node !== from.node ||
+      const hit=identify(e.object,e.point)
+      if (from.held || from.moved || e.button !== 0 || hit?.node !== from.node ||
         Math.hypot(e.clientX-from.clientX,e.clientY-from.clientY) > 4) return
       const { id,value,shiftKey } = from
       const by = shiftKey ? -1 : 1
-      if (id === 'Key' || id === 'Flaps' || id === 'FuelSelector') set(id, value+by)
+      if (id==='COM') {
+        if (hit.screen!==from.screen) return
+        if (from.node.name==='Button' && performance.now()-from.started>=1000) return
+        send({type:'COM',action:from.node.name==='Button'?'swap':from.step?'outer':'push',steps:by,screen:from.screen!})
+      } else if (id === 'Key' || id === 'Flaps' || id === 'FuelSelector') set(id, value+by)
       else if (id === 'TrimWheel') set(id, value+.04*by)
       else if (items[id].scale) {
         const step = from.step ?? items[id].scale![2]

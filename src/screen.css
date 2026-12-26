@@ -251,6 +251,8 @@ footer .tools { white-space: nowrap; flex-shrink: 0 }
 .start .segments { flex: 1; margin: 0 }
 .start .tool { border: 1px solid var(--line); height: 40px; width: 40px }
 .start .segments button { font-size: 13px }
+.start .segments .radio-entry { color: var(--accent); white-space: nowrap }
+.ground a { display:inline-block; margin-top:8px; color:var(--accent) }
 .ground-select { margin-top: 10px }
 .ground-select label { display: flex; flex: 1; align-items: center; gap: 12px; font-size: 13px; color: var(--grey) }
 .ground-select select { flex: 1; min-width: 0; padding: 6px 8px; border-radius: 6px; background: var(--raised); color: var(--ink); border: 1px solid var(--line) }

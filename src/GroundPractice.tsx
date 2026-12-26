@@ -1,18 +1,20 @@
 import { Crosshair } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { GroundRound, GroundStep } from './ground'
-import { isEngineScene, readings, type Panel } from './panel'
+import { isRadioScene, isEngineScene, readings, type Panel } from './panel'
 import { LightWatch } from './LightWatch'
 import { lightSamples } from './lightGround'
 import { engineSample } from './engineGround'
 import { FuelPath } from './Briefing'
 import { PowerDiagram } from './PowerDiagram'
 
-type Props={round:GroundRound;p:Panel;step?:GroundStep;locate:()=>void;children?:ReactNode}
-export function GroundPractice({round,p,step,locate,children}:Props) {
+type Props={round:GroundRound;p:Panel;step?:GroundStep;locate:()=>void;children?:ReactNode;quiet?:boolean}
+export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
   const {pfd,mfd,power,backup,rpm,flow,steady}=readings(p)
   const engine=isEngineScene(round.scene)
   const lights=round.scene==='lights'
+  const radio=isRadioScene(round.scene)
+  const independent=radio && quiet && round.picks.length<2
   const state=steady?'稳定运转':{stopped:'停转',cranking:'带转',firing:'已点着',running:'运转',coasting:'惯性转动'}[p.engine]
   return <div className="ground">
     {lights || round.scene==='configuration' ? null : engine && rpm!==null ? <div className="ground-pair">
@@ -22,7 +24,10 @@ export function GroundPractice({round,p,step,locate,children}:Props) {
       <span>PFD · {pfd==='off'?'无电':pfd==='boot'?'自检中':backup?'备份':'就绪'}</span>
       <span>MFD · {mfd==='off'?'无电':mfd==='boot'?'自检中':backup?'备份':'地图'}</span>
     </div>}
-    {!step?<p>正在回放本轮操作，暂停取证。</p>:<>
+    {!step?<p>正在回放本轮操作，暂停取证。</p>:independent?<p>
+      {round.scene.startsWith('com1')?'交换 COM1 后换回原值。':'把 COM2 换到 120.825，保留 COM1。'}
+      在屏上依次点选本台现用、待用值。
+    </p>:<>
       <div className="row">
         <h2>{step.title}</h2>
         {step.target && <button className="text" onClick={locate}><Crosshair/>找位置</button>}
@@ -38,6 +43,12 @@ export function GroundPractice({round,p,step,locate,children}:Props) {
         <span>{item.screen==='mfd'?'右':'左'} · {lights?lightSamples[i]:engine?engineSample(round.scene,i,item.row):item.label.split(' · ').at(-1)}</span><b>{item.value}</b>
       </div>)}
     </>}
+    {radio && !quiet && <details>
+      <summary>怎样读频率和操作旋钮</summary>
+      <p>右上角每行左边是现用，右边是待用。按 COM 小旋钮选行，青框内的待用值可以改。绿色表示发话台。两屏显示同一组数据。</p>
+      <p>外圈调整数，内圈调小数。上下拖动约 9 像素走一格，向上加。课堂固定 25 kHz，短按双箭头交换两栏，不实际收发。</p>
+      <a href="/companion/#g1000" target="_blank" rel="noopener">练习 G1000 读屏</a>
+    </details>}
     {engine && <details>
       <summary>供油、点火与示例条件</summary>
       <FuelPath panel={p}/>

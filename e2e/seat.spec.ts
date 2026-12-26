@@ -480,15 +480,17 @@ test('盘上键只辨认，拖握把才会同时改变两轴，松开回中',asy
   expect(errors).toEqual([])
 })
 
-test('两侧屏框的换频、FMS 和音频键只辨认，冷舱读数与旋钮行程分开',async({page})=>{
+test('两侧屏框可换频，FMS 和音频键只辨认，冷舱读数与旋钮行程分开',async({page})=>{
   const {tap,click,drag,more,errors}=await cockpit(page)
   const card=page.locator('.selected')
   for (const side of ['G1000','多功能显示器']) {
     if (side==='G1000') await tap(side)
     else await more(side)
     await click(1219,207)
-    await expect(card).toContainText('通信换频')
-    await expect(card).toContainText('仅辨认')
+    await expect(page.getByRole('slider',{name:'通信待用频率'})).toHaveValue('118300')
+    await tap('重新开始')
+    if (side==='G1000') await tap(side)
+    else await more(side)
     await drag(1246,738,0,-36)
     await expect(card).toContainText('飞行管理旋钮')
     await expect(card).toContainText('仅辨认')

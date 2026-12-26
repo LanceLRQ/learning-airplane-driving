@@ -1,7 +1,7 @@
 import { Raycaster, type Camera, type Object3D, type Vector3 } from 'three'
 import { format } from './catalog'
 import { breakers, devices, details, type Device } from './devices'
-import { readings, type Control, type Panel } from './panel'
+import { comPair, mhz, readings, type ComInput, type Control, type Panel } from './panel'
 import { yokeKey } from './parts'
 export { devices, details, findDevices, type Device } from './devices'
 
@@ -23,9 +23,31 @@ export function controlValue(id:Control,p:Panel) {
   if (['Heading','Course','Baro','Altitude','NAV','COM','Range'].includes(id)) {
     const {pfd,mfd}=readings(p)
     if (pfd!=='on' && mfd!=='on') return '屏幕未就绪'
+    if (id==='COM') {
+      if (p.com.selected===2 && mfd!=='on') return mfd==='off'?'COM2 无电':'COM2 自检中'
+      return 'COM'+p.com.selected+' 待用 '+format(id,comPair(p)[1])
+    }
     if (id==='Range' && (mfd!=='on' || p.controls.Backup)) return '地图未显示'
   }
   return format(id,p.controls[id])
+}
+
+export function comFeedback(input:ComInput,p:Panel) {
+  const {mfd,pfd}=readings(p)
+  const right=input.screen==='mfd'
+  const state=right?mfd:pfd
+  if (state!=='on') return (right?'右屏':'左屏')+(state==='off'?'无电':'自检中')
+  if (p.com.selected===2 && mfd!=='on') return controlValue('COM',p)
+  const [active,standby]=comPair(p)
+  return 'COM'+p.com.selected+' · 现用 '+mhz(active)+'　待用 '+mhz(standby)
+}
+
+// 屏幕纹理上两行现用 / 待用数字对应 1、2 / 3、4。只对实际命中的屏幕调用。
+export function comCell(point:Vector3,screen:'display'|'mfd') {
+  const x=512+(point.x*1000-(screen==='mfd'?346:0))*1024/211
+  const y=384-(point.y*1000+100)*768/158
+  const row=Math.abs(y-20)<15?1:Math.abs(y-52)<15?3:0
+  return !row?0:Math.abs(x-763)<54?row:Math.abs(x-895)<54?row+1:0
 }
 
 export const screenNodes = ['Screen','Glass','MfdGlass','MfdScreen']
@@ -51,6 +73,7 @@ export function describeHit(obj:Object3D, hit:Vector3, p:Panel, id?:Control):Dev
     return {...d,node,view:node==='Yoke'?'home':'copilot'}
   }
   if (id) {
+    if (id==='COM' && name==='Button') return {...details.find(d=>d.mark==='COM ↔')!,view:right?'mfd':'display',point:[x,y,z]}
     const d = explain(id)!
     if (id==='Roll' && name==='RightYoke') return details.find(item=>item.no==='A5')
     if (name.startsWith('Mfd')) return {...d,node:name,view:'mfd'}

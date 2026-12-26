@@ -1,6 +1,6 @@
 import { capture, startIssues } from './assessment'
 import { format, items, momentary } from './catalog'
-import { greenOil, readyPrime, readings, supplied, throttleOpen, type Command, type Control, type Panel } from './panel'
+import { comPair, mhz, greenOil, readyPrime, readings, supplied, throttleOpen, type Command, type Control, type Panel } from './panel'
 
 export type Moment = {at:number; title:string; detail:string; lesson:2|3|4|5; important:boolean; snapshot:Panel; missing?:string[]}
 type Drag = {id:Control; before:Panel; both?:boolean}
@@ -8,8 +8,13 @@ const yoke = (id:Control) => id==='Roll' || id==='Pitch'
 
 export { timeLabel } from './timeLabel'
 
-export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,input?:Extract<Command,{type:'SET'|'RELEASE'}>):Moment[] {
+export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,input?:Extract<Command,{type:'SET'|'RELEASE'|'COM'}>):Moment[] {
   const a = before.controls, c = after.controls
+  if (input?.type==='COM' || input?.type==='SET' && input.id==='COM') {
+    const title=input.type==='SET' ? '调谐待用' : {push:'选台',swap:'交换频率',inner:'调小数',outer:'调整数'}[input.action]
+    const [active,standby]=comPair(after)
+    return [...list,{at,title:'COM'+after.com.selected+' '+title,detail:'现用 '+mhz(active)+'，待用 '+mhz(standby)+'。',lesson:5,important:false,snapshot:after}]
+  }
   // 合并拖动时，档位与读数都从同一个起点算起。保留中间的供油等关键转折。
   let drag:Drag|undefined
   const last:(Moment & {drag?:Drag})|undefined = list.at(-1)

@@ -1,11 +1,13 @@
 import { capture, invalidate, type Pick, type Screen } from './assessment'
 import { details, devices, explain, type Device } from './guide'
-import { isEngineScene, readings, type Control, type Ground, type Panel } from './panel'
+import { radioRead, radioStep, radioTransition } from './radioGround'
+import { isRadioScene, isEngineScene, readings, type Control, type Ground, type Panel } from './panel'
 import { configurationStep, configurationTransition, type ConfigurationPhase } from './configurationGround'
 import { lightStep, lightTransition } from './lightGround'
 import { engineStep, engineTransition, type EngineStop } from './engineGround'
 
 export const groundScenes:Record<Ground,string> = {
+  com1:'COM1 单台',com2:'COM2 双台','com1-alt':'COM1 单台 · B 组','com2-alt':'COM2 双台 · B 组',
   'mfd-off':'右屏黑了',
   'mfd-boot':'右屏正在自检',
   standby:'单屏备份',
@@ -40,6 +42,7 @@ export type GroundStep = {
 
 export function groundStep(round:GroundRound,p:Panel):GroundStep {
   const {scene,picks,restored}=round
+  if (isRadioScene(scene)) return radioStep(scene,round,p)
   if (scene==='configuration') return configurationStep(round,p)
   if (scene==='lights') return lightStep(round,p)
   if (isEngineScene(scene)) return engineStep(round,p)
@@ -85,6 +88,7 @@ export function groundStep(round:GroundRound,p:Panel):GroundStep {
 
 export function groundRead(round:GroundRound,p:Panel,screen:Screen,row:number,at:number):GroundRound {
   const step=groundStep(round,p)
+  if (isRadioScene(round.scene)) return radioRead(round,p,step,screen,row,at)
   if (!step.screen) return round
   const pick=capture(p,screen,row,at)
   if (step.screen!==screen || step.row!==pick.row)
@@ -97,6 +101,7 @@ export function groundRead(round:GroundRound,p:Panel,screen:Screen,row:number,at
 // 只有在当前两份证据仍有效时，紧随其后的恢复动作才能完成比较。复电不能复用旧读数。
 export function groundTransition(round:GroundRound,before:Panel,after:Panel):GroundRound {
   const {scene,picks}=round
+  if (isRadioScene(scene)) return radioTransition(scene,round,before,after)
   if (scene==='configuration') return configurationTransition(round,before,after)
   if (scene==='lights') return lightTransition(round,before,after)
   if (isEngineScene(scene)) return engineTransition(round,before,after)

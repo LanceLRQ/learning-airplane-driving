@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo } from 'react'
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Mesh } from 'three'
 import { drawMap } from './Mfd'
-import { lowVoltage, oilBand, ranges, readings, type Panel } from './panel'
+import { mhz, lowVoltage, oilBand, ranges, readings, type Panel } from './panel'
 
 const bearing = (value: number) => String(value).padStart(3, '0') + '°'
 type Page = 'off' | 'boot' | 'primary' | 'backup' | 'map'
@@ -11,6 +11,7 @@ export function instrumentData(p: Panel, night = false) {
   const c = p.controls
   const r = readings(p, night)
   const { backup, power } = r
+  const first=power.com1 && r.pfd==='on', second=power.com2 && r.mfd==='on'
   const pfd: Page = r.pfd !== 'on' ? r.pfd : backup ? 'backup' : 'primary'
   const mfd: Page = r.mfd !== 'on' ? r.mfd : backup ? 'backup' : 'map'
   const { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps } = r
@@ -22,7 +23,9 @@ export function instrumentData(p: Panel, night = false) {
     eis: rpm === null || oil === null || flow === null ? null :
       { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps },
     nav:power.nav1 && r.pfd === 'on' ? (c.NAV/100).toFixed(2) : '',
-    com:power.com1 && r.pfd === 'on' ? (c.COM/1000).toFixed(3) : '',
+    comActive:first?mhz(p.com.active1):'', com:first?mhz(c.COM):'',
+    com2Active:second?mhz(p.com.active2):'', com2:second?mhz(p.com.standby2):'',
+    tuning:(p.com.selected===1?first:second)?p.com.selected:null, mic:1,
     heading:bearing(c.Heading), course:bearing(c.Course), range:ranges[c.Range],
     altitude:c.Altitude, baro:(c.Baro/100).toFixed(2)
   }
@@ -73,7 +76,8 @@ function brushes(g: CanvasRenderingContext2D) {
   return { label, box, line, shape }
 }
 
-function frame(g: CanvasRenderingContext2D, page: Page, nav: string, com: string, secondary: boolean) {
+function frame(g: CanvasRenderingContext2D, page: Page, d: Data) {
+  const {nav,secondary,com,comActive,com2,com2Active,tuning,mic}=d
   const { box, label, line } = brushes(g)
   if (page === 'off' || page === 'boot') {
     box(0, 0, 1024, 768, '#040505')
@@ -84,7 +88,7 @@ function frame(g: CanvasRenderingContext2D, page: Page, nav: string, com: string
     label('SIM', 512, 581, 20, yellow)
     return
   }
-  // NAV 待用频率在左，COM 待用频率在右。没有模拟收发及换频。
+  // NAV 待用频率在左，COM 待用频率在右。青框和箭头随调谐行移动，绿色表示发话台。
   box(0, 0, 1024, 72)
   for (const [i, y] of [20, 52].entries()) {
     label('NAV' + (i+1), 38, y, 19, grey)
@@ -98,14 +102,19 @@ function frame(g: CanvasRenderingContext2D, page: Page, nav: string, com: string
     }
     label(i ? '109.20' : nav, 121, y, 25)
     label(i ? '112.20' : '112.60', 251, y, 25, i ? white : green)
-    label(i ? '123.450' : '118.300', 763, y, 25, i ? white : green)
-    label(i ? '119.800' : com, 895, y, 25)
+    label(i ? com2Active : comActive, 763, y, 25, i+1===mic ? green : white)
+    label(i ? com2 : com, 895, y, 25)
+    if (tuning===i+1) {
+      label('↔',827,y,23,cyan)
+      g.lineWidth=2
+      g.strokeStyle=cyan
+      g.strokeRect(842,y-15,106,29)
+    }
   }
-  for (const x of [186, 827]) label('↔', x, 19, 23, cyan)
+  label('↔', 186, 19, 23, cyan)
   g.lineWidth = 2
   g.strokeStyle = cyan
   g.strokeRect(74, 5, 94, 29)
-  g.strokeRect(842, 5, 106, 29)
   for (const x of [312, 700]) line(x, 5, x, 66, 2, grey)
   label('SIM', 355, 37, 23, yellow)
   label('GS', 440, 19, 18, grey)
@@ -347,12 +356,10 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls']) {
 
   // 各区域只依赖实际绘出的量，转速更新不重画地图，背光只改材质。
   const e = page === 'map' || page === 'backup' ? d.eis : null
-  const online = page !== 'off' && page !== 'boot'
-  const nav = online ? d.nav : '', com = online ? d.com : ''
   useLayoutEffect(() => {
-    frame(display.g, page, nav, com, d.secondary)
+    frame(display.g, page, d)
     display.map.needsUpdate = true
-  }, [display, page, nav, com, d.secondary])
+  }, [display, page, d.nav, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.secondary])
   useLayoutEffect(() => {
     if (page !== 'map') return
     drawMap(display.g, strip, d.range)

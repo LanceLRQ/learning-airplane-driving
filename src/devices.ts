@@ -27,7 +27,7 @@ const entries: Entry[] = [
     note:'MASTER 右侧的白色双联开关。断开 BUS 2，观察发动机仪表移到哪块屏幕。',scope:'BUS 1 给主屏另一路电源并带动前部风扇。仅演示供电，不模拟风扇声音。' },
   { name:'主飞行显示器',mark:'PFD',aliases:'G1000 主屏 主飞显',view:'display',point:[0,-100,-620],
     controls:['Heading','Course','Baro','Altitude','NAV','COM','NAVVolume','COMVolume'],
-    note:'左侧大屏的姿态、空速和高度为固定示意。转 HDG 看蓝色预选标记。副屏不可用时，左边缘显示发动机数据。',scope:'两侧屏框共用旋钮设置，按压功能和自动驾驶键未接入。游戏中键组分布待核对。' },
+    note:'左侧大屏的姿态、空速和高度为固定示意。转 HDG 看蓝色预选标记。副屏不可用时，左边缘显示发动机数据。',scope:'两侧屏框共用旋钮设置，COM 可按压选台和换频，自动驾驶键未接入。游戏中键组分布待核对。' },
   { name:'备用空速表',mark:'AIRSPEED · KNOTS',view:'engine',point:[89,-249,-616],
     note:'三个圆表中最左边的一个。刻度单位是节，表示飞机相对空气的速度。',scope:'课堂用三只圆表，指针固定，背光可调。游戏仪表配置待核对。' },
   { name:'音频面板',mark:'AUDIO · DISPLAY BACKUP',view:'center',point:[173,-181,-608],controls:['Backup'],
@@ -143,7 +143,7 @@ export const details:Device[] = [
   part('05','Baro','display',[-7,0,7],'CRS / BARO 靠近面板的大外圈。调整后留意主屏高度带下方的气压值，当前高度为固定示意。','Course'),
   part('05','Altitude','display',[0,0,7],'左下角同轴旋钮，外圈按千英尺调整，内圈按百英尺调整。预选值显示在高度带上方。','AltitudeInner'),
   part('05','NAV','display',[0,0,7],'左侧双层旋钮，外圈粗调，内圈细调。观察左上角 NAV1 待用频率。不能换频或选台。','NAVInner'),
-  part('05','COM','display',[0,0,7],'右侧双层旋钮，外圈调整数，内圈调小数。观察右上角 COM1 待用频率。不能换频或选台。','COMInner'),
+  part('05','COM','display',[0,0,7],'右侧 COM 小旋钮按下选台。青框指向待用值，外圈调 MHz，内圈调小数。绿色仍指发话台。','COMInner','PUSH 1–2 PUSH 1-2 COM1 COM2 通信选台 调谐 电台'),
   part('05','NAVVolume','display',[0,0,7],'左上角 VOL 控制导航接收音量。这里只演示旋钮行程，未接收电台。'),
   part('05','COMVolume','display',[0,0,7],'右上角 VOL 控制通信音量。这里只演示旋钮行程，未接入电台声音。'),
   part('07','Backup','center',[0,0,3],'音频面板下方的红键。两屏工作时按下，可比较备用显示和常规双屏布局。'),
@@ -170,7 +170,8 @@ export const details:Device[] = [
   part('A7','BrakeL','pedals',[0,51,-14],'左脚蹬上方的大踏面。两座同侧联动，按住制动同侧主轮，松脚后看停车刹车是否保持。'),
   part('A8','BrakeR','pedals',[0,51,-14],'右脚蹬上方的大踏面。两座同侧联动，按住制动同侧主轮，松脚后看停车刹车是否保持。'),
   key('NAV ↔','导航换频',-119,-30,'左上角双箭头键用于交换现用和待用导航频率。课堂只可用旋钮调 NAV1 待用值。','NAV 换频 NAV换频'),
-  key('COM ↔','通信换频',119,-30,'右上角双箭头键用于交换现用和待用通信频率。课堂只可用旋钮调 COM1 待用值。','COM 换频 COM换频'),
+  {...key('COM ↔','通信换频',119,-30,'右上角 VOL 下方的双箭头。短按交换青框所在行的现用和待用频率。课堂不模拟长按应急功能。','COM 换频 COM换频 双箭头'),
+    controls:['COM']},
   key('AP','自动驾驶',-134,-104,'控制自动驾驶接通和断开。'),
   key('FD','飞行指引',-119,-104,'控制飞行指引，指引杆给出姿态参考。'),
   key('HDG','航向模式',-134,-115,'选择航向模式。上方的旋钮设置目标航向。'),
@@ -212,7 +213,7 @@ export const operation:Record<Control,'基础可操作'|'部分可用'|'仅行�
   Throttle:'基础可操作',Mixture:'部分可用',FuelShutoff:'基础可操作',FuelSelector:'部分可用',ParkBrake:'部分可用',
   Flaps:'基础可操作',TrimWheel:'部分可用',AltStatic:'仅行程',Roll:'基础可操作',Pitch:'基础可操作',Rudder:'基础可操作',
   BrakeL:'部分可用',BrakeR:'部分可用',Backup:'基础可操作',Heading:'基础可操作',Course:'部分可用',Baro:'部分可用',
-  Altitude:'基础可操作',Range:'部分可用',NAV:'部分可用',COM:'部分可用',NAVVolume:'仅行程',COMVolume:'仅行程'
+  Altitude:'基础可操作',Range:'部分可用',NAV:'部分可用',COM:'基础可操作',NAVVolume:'仅行程',COMVolume:'仅行程'
 }
 
 export function capability(d:Device) {

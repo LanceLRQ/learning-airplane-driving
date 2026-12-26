@@ -202,10 +202,10 @@ export default function Cockpit(props:Props) {
     setInspecting(readOnly)
     setYoke(true)
     setDevice(undefined)
-    setGroup(isEngineScene(start)?1:0)
+    setGroup(start==='lights'?3:isEngineScene(start)?1:0)
     setActed(undefined)
     setHover(undefined)
-    seat.focus(start==='mfd-boot'?'mfd':start==='standby'?'display':'home')
+    seat.focus(start==='lights'?'power':start==='mfd-boot'?'mfd':start==='standby'?'display':'home')
   }
   function locate(move:boolean,demo=false) {
     if (!goal?.target) return

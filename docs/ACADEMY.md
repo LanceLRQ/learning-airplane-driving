@@ -60,6 +60,20 @@
 - [磁电机检查，4-30](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=148)。起动机需主电源，磁电机靠发动机带动，关主电源不等于熄火。课堂从约 1800 RPM 开始，按 BOTH、R、BOTH、L、BOTH 比较同一油门下的转速。只演示单路略降、双路恢复，不判断降幅或两侧差值。
 - [停放收尾，4-22](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=140)。正常关车用面板大红柄切断混合比，中央台小红钮仅供断油情景对照。确认停转后关点火和主电源，检查仍可供电的备用电池。黑屏没有转速证据。网页用有效的 RPM 核对实际模拟状态，游戏里还要看桨叶。手册列出安装操纵锁及将选油器置 LEFT 或 RIGHT 防止串流。网页仅操作选油器，游戏按本局支持和清单核对。
 
+### 灯光与加温
+
+在 `/#/cockpit` 选择「开关排」。机外观察窗按机头向上俯视，ON 只表示开关位置。试着保持开关不动，切断 BAT，再用 STBY BATT 的 ARM 档给左屏供电。两条主电气母线仍无电，接通白色航电开关也点不亮机外灯。
+
+| 电路 | 可观察的变化 |
+|---|---|
+| 主电气母线 1 | BCN 红色信标在垂尾顶，LAND 白光从左翼前缘照向远处。两侧阅读灯可分别开关，后舱 DOME 和翼下迎宾灯联动 |
+| 主电气母线 2 | TAXI 白光从左翼前缘照亮近处。NAV 左红、右绿、尾白，也给左座驾驶盘下的地图灯供电。STROBE 在两侧翼尖发白光。PITOT HEAT 给左翼下的空速管加温元件供电 |
+| 面板调光 | SW / CB 调开关与断路器铭牌，PEDESTAL 调中央台。STBY IND 调备用表与罗盘，必要母线单独供电时仍可用。AVIONICS 调屏幕和按键，最低档让屏幕按日夜自动调亮度，按键背光关闭 |
+
+地图灯要先开 NAV 再调驾驶盘下的旋钮。前排实机灯可调光和转向，课堂保留固定方向及亮度。闪光用静态星芒表示。停机时点左屏或右屏发动机栏的 AMPS，负号表示电池放电。课堂只比较用电方向，基础负载包含仪表和背光，不模拟调光耗电曲线、温度或结冰。发电机供电时 M 示范主电池充电，不能用它读出各设备耗电。
+
+依据 [172S NAV III GFC 700，172SPHBUS-02 修订 2 图 7-7](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=263)、[灯光 7-59 至 7-61](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=273)、[空速管 7-64](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=278)和 [FAA Airplane Flying Handbook 第 11 章的航行灯图](https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/12_afh_ch11.pdf#page=6)。采用 LAND、TAXI 分立方案，未装左右翼 LED 组合灯。光束、色彩和读数只作示意，未按特定 MSFS 2024 构建校准，不计分。
+
 ## 滑行识图
 
 进入 `/companion/#taxi`。两张图均为虚构的美国机场，机头朝图上方。字母、编号和行进方向只适用于各自的练习图。

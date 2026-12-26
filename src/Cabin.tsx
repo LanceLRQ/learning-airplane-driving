@@ -10,7 +10,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { describeHit, location, screenNodes, type Device } from './guide'
 import { capability } from './devices'
 import { items } from './catalog'
-import { type controls, handles, identify, parts, positionHandles, positionParts } from './parts'
+import { type controls, handles, identify, parts, pfdRightEdge, positionHandles, positionParts } from './parts'
 import { Instruments } from './Instruments'
 import { readings, type Control, type Panel } from './panel'
 
@@ -82,15 +82,29 @@ function prepare(scene: Object3D) {
   const mapLight = new PointLight('#ffc78a',0,.36)
   mapLight.position.set(.006,-.041,.006)
   m.YokeMapLamp.add(mapLight)
+  // GLB 的航电铭牌共用网格。按三角面拆分，音频板与右屏同属航电 2。
+  const ink = m.AvionicsInk.geometry.clone()
+  const left:number[]=[], right:number[]=[]
+  const indices = ink.index!.array
+  for (let i=0; i<indices.length; i+=3) {
+    const group=ink.attributes.position.getX(indices[i])<pfdRightEdge ? left : right
+    group.push(indices[i],indices[i+1],indices[i+2])
+  }
+  ink.setIndex(left.concat(right))
+  ink.addGroup(0,left.length,0)
+  ink.addGroup(left.length,right.length,1)
+  m.AvionicsInk.geometry=ink
   const lights = {
     mapLight,
     panel: emitter(m.Legend,'#ffda98'), standby: emitter(m.StandbyInk,'#ffcd91'),
     compass: emitter(m.CompassInk,'#ffcd91'), pedestal: emitter(m.PedestalInk,'#ffcc93'),
-    avionics: emitter(m.AvionicsInk,'#f0f3ec'), test: emitter(m.TestLamp,'#42ff76'),
+    pfdKeys: emitter(m.AvionicsInk,'#f0f3ec'), mfdKeys: emitter(m.AvionicsInk,'#f0f3ec'),
+    test: emitter(m.TestLamp,'#42ff76'),
     left: emitter(m.FloodLeftLens,'#ffd49d'), right: emitter(m.FloodRightLens,'#ffd49d'),
     dome: emitter(m.DomeLens,'#ffdda2'), courtesy: emitter(m.CourtesyLens,'#ffd49d'),
     map: emitter(m.YokeMapLamp,'#ffb57e')
   }
+  m.AvionicsInk.material=[lights.pfdKeys,lights.mfdKeys]
   return { root, m, lights, cloned, reflection }
 }
 
@@ -162,11 +176,12 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     lights.panel.emissiveIntensity = 1.18*r.flood
     lights.compass.emissiveIntensity = lights.standby.emissiveIntensity = 1.26*r.standby
     lights.pedestal.emissiveIntensity = 1.1*r.pedestal
-    lights.avionics.emissiveIntensity = r.avionics
+    lights.pfdKeys.emissiveIntensity = r.pfdKeys
+    lights.mfdKeys.emissiveIntensity = r.mfdKeys
     lights.test.emissiveIntensity = r.testLamp ? 3.8 : 0
-    lights.left.emissiveIntensity = c.FloodLeft*c.Bat*3.2
-    lights.right.emissiveIntensity = c.FloodRight*c.Bat*3.2
-    lights.dome.emissiveIntensity = lights.courtesy.emissiveIntensity = c.DomeSwitch*c.Bat*3
+    lights.left.emissiveIntensity = r.lights.FloodLeft*3.2
+    lights.right.emissiveIntensity = r.lights.FloodRight*3.2
+    lights.dome.emissiveIntensity = lights.courtesy.emissiveIntensity = r.lights.DomeSwitch*3
     lights.map.emissiveIntensity = r.mapLight*2.8
     lights.mapLight.intensity = r.mapLight*.055
     invalidate()
@@ -202,10 +217,11 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
       canvas.removeAttribute('aria-label')
       canvas.style.cursor = ''
       cloned.forEach(material => material.dispose())
+      m.AvionicsInk.geometry.dispose()
       reflection.dispose()
       reflection.geometry.dispose()
     }
-  }, [canvas, ready, cloned, reflection, gl, invalidate])
+  }, [canvas, ready, cloned, m, reflection, gl, invalidate])
 
   useEffect(() => {
     if (locked) return

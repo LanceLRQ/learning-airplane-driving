@@ -35,6 +35,9 @@ export function parts(root: Object3D) {
   return result
 }
 
+// GLB 中主屏右缘与音频板左缘之间的分界（米）。
+export const pfdRightEdge = .15
+
 export const dimmerAngle = (dim: number) => (.5 - dim) * (Math.PI - 1.16)
 
 export const handles = ['AltStatic','Flaps','FuelShutoff','FuelSelector','ParkBrake'] as const

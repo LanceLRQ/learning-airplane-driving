@@ -10,7 +10,6 @@ export function Lighting({ night, p }: { night:boolean; p:Panel }) {
     return aim
   }, [])
   const r = readings(p,night)
-  const c = p.controls
 
   return <>
     <Environment files="/scenery/airfield.hdr" background
@@ -35,8 +34,8 @@ export function Lighting({ night, p }: { night:boolean; p:Panel }) {
     <pointLight position={[-.155,-.1,-.45]} intensity={night ? r.flood*.054 : 0} distance={.46} color="#ff9651"/>
     <pointLight position={[.18,-.219,-.49]} intensity={night ? r.standby*.028 : 0} distance={.37} color="#ffb572"/>
     <pointLight position={[.19,-.55,-.39]} intensity={night ? r.pedestal*.034 : 0} distance={.44} color="#ffac66"/>
-    <pointLight position={[.062,.225,-.09]} intensity={c.Bat*c.FloodLeft*.31} distance={1.19} color="#ffd59d"/>
-    <pointLight position={[.29,.225,-.09]} intensity={c.Bat*c.FloodRight*.31} distance={1.19} color="#ffd59d"/>
-    <pointLight position={[.173,.20,.7]} intensity={c.Bat*c.DomeSwitch*.43} distance={1.55} color="#ffddab"/>
+    <pointLight position={[.062,.225,-.09]} intensity={r.lights.FloodLeft*.31} distance={1.19} color="#ffd59d"/>
+    <pointLight position={[.29,.225,-.09]} intensity={r.lights.FloodRight*.31} distance={1.19} color="#ffd59d"/>
+    <pointLight position={[.173,.20,.7]} intensity={r.lights.DomeSwitch*.43} distance={1.55} color="#ffddab"/>
   </>
 }

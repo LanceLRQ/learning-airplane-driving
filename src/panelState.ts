@@ -15,7 +15,7 @@ export const initial = {
 }
 export type Control = keyof typeof initial
 export type EngineScene = 'dry-start' | 'primed-start' | 'fuel-cut' | 'magnetos' | 'shutdown'
-export type Ground = 'mfd-off' | 'mfd-boot' | 'standby' | EngineScene
+export type Ground = 'mfd-off' | 'mfd-boot' | 'standby' | 'lights' | EngineScene
 export type Start = 'cold' | 'powered' | Ground
 export function isEngineScene(input:Start):input is EngineScene {
   return input==='dry-start' || input==='primed-start' || input==='fuel-cut' || input==='magnetos' || input==='shutdown'
@@ -46,7 +46,8 @@ export function initialPanel(input: Start): Panel {
   const controls = { ...initial }
   if (input !== 'cold') {
     controls.ParkBrake = 1
-    if (input === 'standby') controls.Standby = 1
+    if (input === 'lights') controls.Standby = controls.Landing = 1
+    else if (input === 'standby') controls.Standby = 1
     else {
       controls.Bat = controls.Bus1 = 1
       if (input !== 'mfd-off') controls.Bus2 = 1
@@ -199,7 +200,17 @@ export function readings(p: Panel, night = false) {
   const charging = !!c.Alt && p.engine === 'running' && p.rpm >= 700
   const voltage = charging ? 28.1 : starter(c) ? 21.7 : 24.5
   const flow = !supplied(c) ? 0 : p.engine === 'running' ? 1.8 + c.Throttle * 10 : pump(c) ? 3.6 : 0
-  const load = 4 + 2*c.Bus1 + 4*c.Bus2 + 3*c.FuelPump + 5*c.Pitot + 2*c.Landing + 2*c.Taxi + c.Beacon
+  // 分立灯具（7-59 至 7-61）。电气母线 1、2 共用主电源，不受两个航电开关控制。
+  const lights = {
+    Beacon:c.Bat*c.Beacon, Landing:c.Bat*c.Landing, DomeSwitch:c.Bat*c.DomeSwitch,
+    FloodLeft:c.Bat*c.FloodLeft, FloodRight:c.Bat*c.FloodRight,
+    Taxi:c.Bat*c.Taxi, NavLight:c.Bat*c.NavLight, Strobe:c.Bat*c.Strobe, Pitot:c.Bat*c.Pitot
+  }
+  const mapLight = lights.NavLight*c.YokeMapKnob
+  // 只比较开关负载。基础负载包含仪表和背光，未标定调光曲线及实际电流。
+  const load = 4 + 2*c.Bus1 + 4*c.Bus2 + 3*c.FuelPump + 5*lights.Pitot +
+    3*lights.Landing + 2*lights.Taxi + lights.Beacon + lights.NavLight + 2*lights.Strobe +
+    lights.FloodLeft + lights.FloodRight + lights.DomeSwitch + Number(mapLight>0)
   return {
     power, pfd, mfd, backup, eis, charging, steady: p.steadyTicks===30 && settled(p,c), testLamp: c.Standby === -1,
     rpm: visible ? p.rpm : null, oil: visible ? p.oil : null, flow: visible ? flow : null,
@@ -210,6 +221,7 @@ export function readings(p: Panel, night = false) {
     standbyAmps: c.Standby === 1 ? c.Bat ? 0 : -3 : null,
     flood: c.Bat*c.Dim, pedestal: c.Bat*c.DimPedestal, standby: power.standbyLights ? c.DimStandby : 0,
     avionics: power.pfd || power.mfd ? c.DimAvionics || (night ? .44 : .87) : 0,
-    mapLight: c.Bat*c.NavLight*c.YokeMapKnob
+    pfdKeys: power.main ? c.DimAvionics : 0, mfdKeys: power.av2 ? c.DimAvionics : 0,
+    lights, mapLight
   }
 }

@@ -5,7 +5,7 @@ import { groups, items } from './catalog'
 import { Group, Mesh, MeshStandardMaterial } from 'three'
 import { GLTFLoader } from 'three-stdlib'
 import { expect, test } from 'vitest'
-import { controls, dimmerAngle, parts, names, positionParts } from './parts'
+import { controls, dimmerAngle, parts, names, pfdRightEdge, positionParts } from './parts'
 
 test('必需部件缺失或重复时不能开始测试', () => {
   const g = new Group()
@@ -57,6 +57,14 @@ async function setup() {
   sync()
   return { m, c, state, click, sync }
 }
+
+test('共享的航电铭牌网格在主屏与音频板之间没有跨区三角面',async()=>{
+  const {m}=await setup()
+  const {index,attributes}=m.AvionicsInk.geometry
+  const side=Array.from(index!.array,i=>attributes.position.getX(i)<pfdRightEdge)
+  expect(new Set(side).size).toBe(2)
+  expect(side.every((left,i)=>i%3===0 || side[i-1]===left)).toBe(true)
+})
 
 test('所有状态对应唯一一条中文控件记录', () => {
   expect(Object.keys(items).sort()).toEqual(Object.keys(initial).sort())

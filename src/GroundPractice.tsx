@@ -2,6 +2,8 @@ import { Crosshair } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { GroundRound, GroundStep } from './ground'
 import { isEngineScene, readings, type Panel } from './panel'
+import { LightWatch } from './LightWatch'
+import { lightSamples } from './lightGround'
 import { engineSample } from './engineGround'
 import { FuelPath } from './Briefing'
 import { PowerDiagram } from './PowerDiagram'
@@ -10,9 +12,10 @@ type Props={round:GroundRound;p:Panel;step?:GroundStep;locate:()=>void;children?
 export function GroundPractice({round,p,step,locate,children}:Props) {
   const {pfd,mfd,power,backup,rpm,flow,steady}=readings(p)
   const engine=isEngineScene(round.scene)
+  const lights=round.scene==='lights'
   const state=steady?'稳定运转':{stopped:'停转',cranking:'带转',firing:'已点着',running:'运转',coasting:'惯性转动'}[p.engine]
   return <div className="ground">
-    {engine && rpm!==null ? <div className="ground-pair">
+    {lights ? null : engine && rpm!==null ? <div className="ground-pair">
       <span>{state} · {Math.round(rpm/10)*10} RPM</span>
       <span>FFLOW {flow?.toFixed(1)} GPH</span>
     </div> : <div className="ground-pair">
@@ -27,11 +30,12 @@ export function GroundPractice({round,p,step,locate,children}:Props) {
       <p>{step.help}</p>
       {round.message && <p role="status">{round.message}</p>}
     </>}
+    {lights && <LightWatch p={p}/>}
     {children}
     {step && <>
-      {engine && round.picks.length>0 && <small>本轮取样 · 历史读数</small>}
+      {(engine || lights) && round.picks.length>0 && <small>本轮取样 · 历史读数</small>}
       {round.picks.map((item,i)=><div key={i} className="row sample">
-        <span>{item.screen==='mfd'?'右':'左'} · {engine?engineSample(round.scene,i,item.row):item.label.split(' · ').at(-1)}</span><b>{item.value}</b>
+        <span>{item.screen==='mfd'?'右':'左'} · {lights?lightSamples[i]:engine?engineSample(round.scene,i,item.row):item.label.split(' · ').at(-1)}</span><b>{item.value}</b>
       </div>)}
     </>}
     {engine && <details>

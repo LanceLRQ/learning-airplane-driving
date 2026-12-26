@@ -34,15 +34,15 @@ test('每个操作都能反查，检索子控件可直接定位到部件',()=>{
 
 test('图号、输入、仪表和选装件按课堂能力区分，屏框键没有输入',()=>{
   const counts=Object.values(operation)
-  expect(counts.filter(s=>s==='基础可操作')).toHaveLength(20)
-  expect(counts.filter(s=>s==='部分可用')).toHaveLength(18)
-  expect(counts.filter(s=>s==='仅行程')).toHaveLength(8)
+  expect(counts.filter(s=>s==='基础可操作')).toHaveLength(18)
+  expect(counts.filter(s=>s==='部分可用')).toHaveLength(21)
+  expect(counts.filter(s=>s==='仅行程')).toHaveLength(7)
   for (const id of Object.keys(initial) as (keyof typeof initial)[])
     expect(capability(explain(id)!),id).toBe(operation[id])
   for (const [term,level] of Object.entries({
     '01':'基础可操作','03':'动态读数','05':'部分可用','07':'部分可用','10':'部分可用',
     '13':'选装未装','14':'仅辨认','27':'仅辨认','32':'部分可用','COM 换频':'仅辨认',
-    'FMS':'仅辨认','配平键':'仅辨认','STROBE':'仅行程','油压':'动态读数'
+    'FMS':'仅辨认','配平键':'仅辨认','STROBE':'部分可用','阅读灯':'部分可用','油压':'动态读数'
   })) expect(capability(findDevices(term)[0]),term).toBe(level)
   expect(devices.filter(d=>capability(d)==='仅辨认')).toHaveLength(12)
   expect(details.filter(d=>capability(d)==='动态读数')).toHaveLength(5)

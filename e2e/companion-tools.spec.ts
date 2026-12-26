@@ -137,6 +137,9 @@ test('局域网 HTTP 也能显示正确段落的二维码，不能访问剪贴�
   await expect(button(page,/第 4 段/)).toHaveAttribute('aria-current','step')
   await page.reload()
   await expect(button(page,/第 4 段/)).toHaveAttribute('aria-current','step')
+  // 先离开模拟地址，再等待重载触发的图片请求完成，避免响应随测试上下文一起释放。
+  await page.goto('about:blank')
+  await page.unrouteAll({behavior:'wait'})
 })
 
 test('清掉缓存后重开伴学能识别旧注册已不完整',async({page})=>{

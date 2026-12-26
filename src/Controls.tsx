@@ -5,6 +5,7 @@ import { Aircraft } from './LazyPlane'
 import { Deflections } from './FlightLab'
 import { DeviceIndex } from './DeviceIndex'
 import { groundScenes, type GroundRound, type GroundStep } from './ground'
+import { LightWatch } from './LightWatch'
 import { GroundPractice } from './GroundPractice'
 import { capability, type Device } from './devices'
 import { controlValue } from './guide'
@@ -170,6 +171,7 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled,startP
 }
 
 export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
+  const [watch,setWatch]=useState(false)
   const [observe,setObserve]=useState(false)
   const metrics = useRef<HTMLDialogElement>(null)
   const { p,start,playing,recorded,replay,send } = aircraft
@@ -178,6 +180,7 @@ export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,
   const active = groups[group]
   const ids = device ? device.controls ?? [] : active.ids
   const master = ids.includes('Bat') || ids.includes('Alt')
+  const lightGroup=ids.some(id=>['Beacon','Landing','Taxi','NavLight','Strobe','Pitot','YokeMapKnob','DomeSwitch'].includes(id))
   const settings = useRef<HTMLDivElement>(null)
   useLayoutEffect(()=>{
     if (settings.current) settings.current.scrollTop = 0
@@ -214,6 +217,12 @@ export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,
           <ControlRow id="Mixture" p={p} send={send}/>
         </fieldset>}
       </GroundPractice> : <Status p={p}/>}
+      {ground?.scene!=='lights' && <>
+        {!lightGroup && <button className="observe" aria-expanded={watch} onClick={()=>setWatch(!watch)}>
+          观察机外灯光<ChevronDown/>
+        </button>}
+        {(watch || lightGroup) && <LightWatch p={p}/>}
+      </>}
       <button className="observe" aria-expanded={observe} onClick={()=>setObserve(!observe)}>
         观察外部舵面<ChevronDown/>
       </button>

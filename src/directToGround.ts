@@ -23,7 +23,7 @@ export function navigationBlocker(p:Panel):GroundStep|undefined {
   if (m.menu!==null || m.load!==null || m.pointer) return {title:'退出右屏菜单或指针',help:'短按右屏 CLR，保留原值。',target:navigationKey('mfd','CLR')}
 }
 
-const top=(title:string,help:string):GroundStep=>({screen:'display',row:20,title,help,
+export const top=(title:string,help:string):GroundStep=>({screen:'display',row:20,title,help,
   target:{no:'05',name:'导航状态',mark:'GPS',view:'display',point:[-15,-31,-619],note:''}})
 
 export function navigationReadStep(round:GroundRound,p:Panel,id:string):GroundStep {

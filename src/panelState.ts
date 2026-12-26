@@ -1,3 +1,4 @@
+import { isLegScene, legRoute, type LegScene } from './activeLeg'
 import { emptyPlan, isPlanScene, type FlightPlan, type PlanScene } from './flightPlan'
 import { airportPoints, isWaypointScene, type WaypointScene } from './waypoint'
 import { emptyDirect, isDirectScene, type DirectScene, type DirectTo } from './directTo'
@@ -36,9 +37,9 @@ export type MfdScene='map'|'map-alt'|'map-start'
 export function isMfdScene(input:Start):input is MfdScene {
   return input==='map' || input==='map-alt' || input==='map-start'
 }
-export type AvionicsScene = PlanScene | WaypointScene | DirectScene | 'nearest' | 'nearest-alt' | MfdScene | AltimeterScene | CdiScene | EisScene
+export type AvionicsScene = LegScene | PlanScene | WaypointScene | DirectScene | 'nearest' | 'nearest-alt' | MfdScene | AltimeterScene | CdiScene | EisScene
 export function isAvionicsScene(input:Start):input is AvionicsScene {
-  return isPlanScene(input) || isWaypointScene(input) || isDirectScene(input) || isEisScene(input) || isCdiScene(input) || isAltimeterScene(input) || isMfdScene(input) || input==='nearest' || input==='nearest-alt'
+  return isLegScene(input) || isPlanScene(input) || isWaypointScene(input) || isDirectScene(input) || isEisScene(input) || isCdiScene(input) || isAltimeterScene(input) || isMfdScene(input) || input==='nearest' || input==='nearest-alt'
 }
 export type Ground = AvionicsScene | RadioScene | 'mfd-off' | 'mfd-boot' | 'standby' | 'lights' | 'configuration' | EngineScene
 export type Start = 'cold' | 'powered' | Ground
@@ -128,7 +129,8 @@ export function initialPanel(input: Start): Panel {
   }
   if (isRadioScene(input) || isAvionicsScene(input)) {
     p.mfdTicks=boot
-    if (isPlanScene(input)) {
+    if (isPlanScene(input) || isLegScene(input)) {
+      if (input==='leg') p.plan={...emptyPlan,points:legRoute.slice(),leg:1}
       p.navSource=0
       controls.Range=4
     }

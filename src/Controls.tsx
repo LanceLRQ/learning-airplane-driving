@@ -1,3 +1,4 @@
+import { canActivate, isLegScene } from './activeLeg'
 import { isPlanScene } from './flightPlan'
 import { isWaypointScene } from './waypoint'
 import { ChevronDown, Crosshair, Pause, Play, RefreshCw, Square, Timer, X } from 'lucide-react'
@@ -265,7 +266,7 @@ function Softkeys({p,send}:Operate) {
     <div className="segments">
       <button disabled={!!plan || !canOpenDirect(p,'display')} aria-pressed={!!draft} onClick={()=>fms('direct')}>D→</button>
       <button disabled={!!draft || !canOpenDirect(p,'display')} aria-pressed={!!plan} onClick={()=>fms('fpl')}>FPL</button>
-      {draft && <button disabled={!p.direct.active} onClick={()=>fms('menu')}>MENU</button>}
+      {(draft || plan) && <button disabled={plan?!canActivate(p.plan,plan):!p.direct.active} onClick={()=>fms('menu')}>MENU</button>}
     </div>
     {(plan || p.nearest.list || draft) && <div role="group" aria-label="左屏 FMS">
       <div className="segments">
@@ -294,14 +295,14 @@ function RightKeys({p,send}:Operate) {
     <small>MFD · </small><output>{backup?(mfd==='off'?'无电':mfd==='boot'?'自检':'DISPLAY BACKUP'):plan?planStatus(p,'mfd'):draft?directStatus(draft):mfdStatus(m)}</output>
     <div className="segments">
       <button aria-label="右屏 D→" disabled={!!plan || !canOpenDirect(p,'mfd')} aria-pressed={!!draft} onClick={()=>f('direct')}>D→</button>
-      {plan?<button aria-label="右屏长按 CLR" onClick={()=>f('home')}>长按 CLR</button>:
-        <button disabled={!!draft && !p.direct.active} onClick={()=>f('menu')}>MENU</button>}
+      <button disabled={plan?!canActivate(p.plan,plan):!!draft && !p.direct.active} onClick={()=>f('menu')}>MENU</button>
       <button onClick={()=>f('ent')}>ENT</button>
       <button onClick={()=>f('clr')}>CLR</button>
     </div>
     <div className="segments">
       <button className="cursor-key" aria-pressed={plan?.cursor??draft?.cursor??!!m.cursor} onClick={()=>f('push')}>FMS PUSH CRSR</button>
       <button aria-label="右屏 FPL" disabled={!!draft || !canOpenDirect(p,'mfd')} aria-pressed={!!plan} onClick={()=>f('fpl')}>FPL</button>
+      {plan && <button disabled={!canActivate(p.plan,plan)} onClick={()=>f('actLeg')}>ACT Leg</button>}
       {!plan && !draft && (m.page==='airports'?<>
         <button disabled={!enabled} aria-pressed={enabled && m.cursor==='apt'} onClick={()=>f('apt')}>APT</button>
         <button disabled={!enabled} aria-pressed={enabled && m.cursor==='freq'} onClick={()=>f('freq')}>FREQ</button>
@@ -313,6 +314,7 @@ function RightKeys({p,send}:Operate) {
       <button aria-label="右屏 FMS 内圈减" onClick={()=>f('inner',-1)}>内圈 −</button>
       <button aria-label="右屏 FMS 内圈加" onClick={()=>f('inner')}>内圈 +</button>
     </div>
+    {plan && <button className="text" aria-label="右屏长按 CLR" onClick={()=>f('home')}>长按 CLR</button>}
     {!plan && !draft && <>
     <div className="segments">
       <button onClick={()=>f('home')}>长按 CLR</button>
@@ -371,7 +373,8 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
   const direct=isDirectScene(start)
   const waypoint=isWaypointScene(start)
   const plan=isPlanScene(start)
-  const avionicsTopic=plan?'fpl':waypoint?'waypoint':direct?'direct':eis?'eis':cdi?'cdi':altitude?'altimeter':right?'map':'nearest'
+  const leg=isLegScene(start)
+  const avionicsTopic=leg?'leg':plan?'fpl':waypoint?'waypoint':direct?'direct':eis?'eis':cdi?'cdi':altitude?'altimeter':right?'map':'nearest'
   const nav=start==='nav'
   const xpdr=start==='xpdr'
   const audio=start==='monitor' || start==='transmit'
@@ -433,6 +436,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
           <button aria-pressed={direct} onClick={()=>reset(direct?start:'direct')}>列表直飞</button>
           <button aria-pressed={waypoint} onClick={()=>reset(waypoint?start:'waypoint')}>输入航点</button>
           <button aria-pressed={plan} onClick={()=>reset(plan?start:'fpl')}>飞行计划</button>
+          <button aria-pressed={leg} onClick={()=>reset(leg?start:'leg')}>恢复航段</button>
         </div>
         <div className="row">
           {start!=='map-start' && <button className="text" onClick={()=>reset(alternate?avionicsTopic:`${avionicsTopic}-alt`)}>换组初值</button>}

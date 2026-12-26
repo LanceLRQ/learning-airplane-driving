@@ -1,3 +1,4 @@
+import { legLabel } from './activeLeg'
 import { closestLeg, guidance, planOrder } from './flightPlan'
 import { readings, type Panel } from './panelState'
 import { airports, type FmsInput } from './pfdNearest'
@@ -16,7 +17,8 @@ export function planStatus(p:Panel,screen:FmsInput['screen']) {
   const w=p.plan[screen]!
   const order=planOrder(p.plan)||'空计划'
   const row=p.plan.points[w.row]?.id??'追加'
-  const status=w.modified?'另一屏已修改 · ENT':w.remove?'Remove '+row+'?':w.entry?directStatus({...w.entry,phase:'preview'},true):
+  const status=w.activate?(w.activate==='menu'?'MENU · Activate Leg':w.activate==='cancel'?'Cancel':'Activate?')+' · '+legLabel(p.plan,w.row):
+    w.modified?'另一屏已修改 · ENT':w.remove?'Remove '+row+'?':w.entry?directStatus({...w.entry,phase:'preview'},true):
     w.cursor?'插入位置 · '+row:'CRSR OFF'
   return 'FPL · '+order+' · '+status+' · GPS '+guidance(p).label
 }

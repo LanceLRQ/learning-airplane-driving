@@ -11,6 +11,7 @@ import { yokeKey } from './parts'
 export { devices, details, findDevices, type Device } from './devices'
 
 export function resolveDevice(d: Device, p: Panel): Device {
+  if (d.mark==='ACT Leg' && !p.plan.mfd) return {...d,scope:'当前未打开右屏飞行计划。按右屏 FPL 后，此键才显示 ACT Leg。'}
   if (!d.readout) return d
   const screens = readings(p).eis
   if (!screens.display && !screens.mfd) return {...d,view:'display',node:undefined,point:undefined,scope:'屏幕未就绪，通电并完成自检后再读表。'}
@@ -225,7 +226,7 @@ export function describeHit(obj:Object3D, hit:Vector3, p:Panel, id?:Control):Dev
     const key = details.find(d=>d.no==='05' && !d.node && d.point &&
       Math.abs(y-d.point[1])<4 && (d.mark==='SOFTKEY' ? Math.abs(dx)<102 : Math.abs(dx-d.point[0])<7))
     if (key) return {...key,view:right?'mfd':'display',point:[x,y,z],
-      note:right && key.mark==='SOFTKEY'?'右屏软键随当前页面变化。机场页按 APT、FREQ，地图页按 Detail。':key.note}
+      note:right && key.mark==='SOFTKEY'?'右屏软键随当前页面变化。机场页按 APT、FREQ，地图页按 Detail，飞行计划页按 ACT Leg。':key.note}
   }
   if (Math.abs(z+618)<15 && Math.abs(y+249)<40 && x>49 && x<301)
     return devices[x<132 ? 5 : x<218 ? 7 : 8]

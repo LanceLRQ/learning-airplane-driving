@@ -159,6 +159,8 @@ test('真实模型两个初态下定位到实物，未安装件不能出现透�
       const system=entry.readout===396 || entry.readout===430
       p.eis.mfd=system?'system':entry.mark==='System'?'engine':'home'
       p.mfdPage.page=entry.mark==='APT' || entry.mark==='FREQ'?'airports':'map'
+      // ACT Leg 与地图 Detail 共用键帽，点亮后按计划页上的铭牌核验。
+      p.plan.mfd=mode==='powered' && entry.mark==='ACT Leg'?{row:0,cursor:false}:null
       const d = resolveDevice(entry,p)
       if (!d.view || (mode==='cold' && d.readout)) continue
       const v = views[d.view]

@@ -44,6 +44,8 @@ export const figures:Record<DetailSpot,Figure> = {
     box:[67.8,54.4,1.3,1.4],focus:[71,49,4.2],side:'above'},
   freq:{file:'double',name:'右屏频率栏',mark:'FREQ',alt:'右屏下沿从左数第 7 枚按键，图示为地图，切到最近机场后才标 FREQ',
     box:[70.5,54.3,1.3,1.4],focus:[71,49,4.2],side:'above'},
+  actLeg:{file:'double',name:'右屏激活航段',mark:'ACT Leg',alt:'右屏下沿第 10 枚按键，图示地图页，仅对照实体位置，打开飞行计划后使用',
+    box:[74.6,53.9,1.3,1.4],focus:[71,49,4.2],side:'above'},
   detail:{file:'double',name:'地图细节',mark:'Detail',alt:'课堂地图页下沿从左数第 10 枚按键，旧图仅用于辨认实体位置',
     box:[74.6,53.9,1.3,1.4],focus:[71,49,4.2],side:'above'},
   cdi:{file:'display-detail',name:'导航源',mark:'CDI',alt:'左屏下沿第六枚黑键，上方屏幕首页显示 CDI',

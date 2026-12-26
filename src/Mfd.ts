@@ -142,6 +142,11 @@ export function drawMap(g: CanvasRenderingContext2D, left: number, range: number
   const {points}=plan
   for (let i=1;i<points.length;i++) if (i!==leg) route(points[i-1],points[i],false)
   if (active) route(leg===null?airportPoints[0]:points[leg-1],active,true)
+  // 目标名放在航段延伸的一侧，边缘处折回。相邻符号和文字优先让出目标位置。
+  const targetY=active?(active.y-dy)*scale:0
+  const south=active && active.y>(leg===null?0:points[leg-1].y)
+  const originOffset=range===1?65:40
+  const targetOffset=active && !active.x && !active.y?Math.max(48,originOffset):targetY < -235 || targetY<230 && south?25:-24
   // 保持航点和机场符号的像素大小，放大时只改变它们的相对位置。
   for (const {id,x,y,airport} of waypoints) {
     const selected=id===active?.id
@@ -149,6 +154,9 @@ export function drawMap(g: CanvasRenderingContext2D, left: number, range: number
     if (!selected && !planned && (m.detail===1 || m.detail===2 && !airport)) continue
     const px = (x-dx)*scale, py = (y-dy)*scale
     if (Math.abs(px)>width/2-36 || Math.abs(py)>268 || (x && Math.hypot(x,y)*scale<(selected || planned?30:82))) continue
+    const offset=selected?targetOffset:!x?originOffset:y>0 && py<100?25:-24
+    const gap=active && !selected?Math.abs((x-active.x)*scale)-10*active.id.length:Infinity
+    if (x && !planned && gap<14 && Math.abs(py-targetY-targetOffset)<25) continue
     g.save()
     g.translate(px, py)
     if (airport && x) {
@@ -164,8 +172,8 @@ export function drawMap(g: CanvasRenderingContext2D, left: number, range: number
       fill('M0 -9L10 8H-10Z', ink)
       fill('M0 -5L6 6H-6Z', '#eda5ff')
     }
-    const offset = y > 0 && py < 100 ? 25 : -24
-    text(id, 0, x ? offset : range === 1 ? 65 : 40, selected?26:airport ? 21 : 17, selected?'#ff9af4':airport ? light : '#f8bcff')
+    if (gap>8*id.length || Math.abs(py+offset-targetY-targetOffset)>29)
+      text(id, 0, offset, selected?26:airport ? 21 : 17, selected?'#ff9af4':airport ? light : '#f8bcff')
     g.restore()
   }
 

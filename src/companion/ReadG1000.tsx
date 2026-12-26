@@ -178,7 +178,7 @@ function FlightPanel({actual,selected}:Flight) {
   </svg>
 }
 
-const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频','右屏与地图','气压与高度','导航源','发动机与油量','航电考核','列表直飞','输入航点','飞行计划']
+const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频','右屏与地图','气压与高度','导航源','发动机与油量','航电考核','列表直飞','输入航点','飞行计划','恢复航段']
 const counts=[engineCases.length,radios.length,flights.length,navQuestions.length]
 
 export default function ReadG1000() {
@@ -211,6 +211,35 @@ export default function ReadG1000() {
         if (i!==lesson) { setLesson(i); reset(0) }
       }}>{name}</button>)}
     </div>
+  if (lesson===13) return <div className="g1000" key="leg">
+    {tabs}
+    <div className="g-practice" ref={content} tabIndex={-1}>
+      <Figure spot="actLeg"/>
+      <div className="g-task g-direct">
+        <div className="kicker">C172 · G1000 · 固定机位</div>
+        <h2>取消直飞后，GPS 指向哪里？</h2>
+        <p>网页 A 组已有 SIMC → ABC → MABIX。游戏中用本局的三点计划和一个计划外机场。图中只看实体位置，进入右屏 FPL 后再找 ACT Leg。</p>
+        <details>
+          <summary>记住活动段，临时直飞</summary>
+          <p>在左屏顶栏读 SIMC → ABC，看右屏品红线。按 RANGE 下方的 D→，反向转 FMS 内圈找候选，选 SIMB。按 ENT 核对 Activate?，再按 ENT 激活。</p>
+          <p>再按 D→，短按 CLR。窗口关闭后，顶栏仍是 D→ SIMB。若没有变化，检查是否停在确认窗，或误选了频率。</p>
+          {check('已比较关窗前后的引导')}
+        </details>
+        <details>
+          <summary>取消直飞，核对恢复段</summary>
+          <p>按 D→ 和右邻的 MENU，选 Cancel Direct-To NAV，按 ENT。按 D→ 下方的 FPL，逐行核对三点仍在。</p>
+          <p>机位离第二段更近。看品红箭头和左屏顶栏，恢复的是 ABC → MABIX。即使 ABC 更近，也要看整段。B 组从空计划直飞再取消，核对 NO LEG。</p>
+          {check('已比较有计划与无计划')}
+        </details>
+        <details>
+          <summary>先放弃，再激活指定航段</summary>
+          <p>右屏 FPL 按 FMS 中心开光标，左屏可直接选行。用外圈选终点 ABC。按右屏下沿第 10 键 ACT Leg，或在任一屏按 MENU，选 Activate Leg 后按 ENT。</p>
+          <p>看到 Activate? 先按 CLR，原段应保留。再试一次，核对 SIMC → ABC 后按 ENT。若看到 Remove?，按 CLR 放弃删除。若另一屏改了计划，回列表重新选终点。</p>
+          {check('已核对激活前后的两端')}
+        </details>
+      </div>
+    </div>
+  </div>
   if (lesson===12) return <div className="g1000" key="fpl">
     {tabs}
     <div className="g-practice" ref={content} tabIndex={-1}>
@@ -292,7 +321,7 @@ export default function ReadG1000() {
         <details>
           <summary>区分关窗与取消</summary>
           <p>按 D→ 再按 CLR，查看原目标仍在。重新按 D→，用旁边的 MENU 选 Cancel Direct-To NAV，按 ENT 取消。</p>
-          <p>无活动计划时直飞引导消失，课堂显示 NO LEG。若有计划，取消后可能恢复某个航段，重新看目标和地图。</p>
+          <p>无活动计划时直飞引导消失，课堂显示 NO LEG。若有活动计划，取消后恢复最近航段，重新看目标和地图。</p>
           {check('已核对取消结果')}
         </details>
       </div>

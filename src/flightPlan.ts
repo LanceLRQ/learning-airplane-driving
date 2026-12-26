@@ -1,14 +1,15 @@
+import { operateLeg } from './activeLeg'
 import type { Panel } from './panelState'
 import type { FmsInput } from './pfdNearest'
 import { turnWaypoint, waypointEntry, waypoints, type Waypoint, type WaypointEntry } from './waypoint'
 
 export type PlanScene='fpl'|'fpl-alt'
 export const isPlanScene=(scene:string):scene is PlanScene=>scene==='fpl' || scene==='fpl-alt'
-type PlanWindow={cursor:boolean;row:number;entry?:WaypointEntry;remove?:boolean;modified?:boolean}
+export type PlanWindow={activate?:'menu'|'confirm'|'cancel';cursor:boolean;row:number;entry?:WaypointEntry;remove?:boolean;modified?:boolean}
 export type FlightPlan={points:Waypoint[];leg:number|null;display:PlanWindow|null;mfd:PlanWindow|null}
 export const emptyPlan:FlightPlan={points:[],leg:null,display:null,mfd:null}
 export const planOrder=(plan:FlightPlan)=>plan.points.map(w=>w.id).join(' → ')
-export const visiblePlanList=(w:PlanWindow|null)=>w && !w.entry && !w.remove && !w.modified?w:null
+export const visiblePlanList=(w:PlanWindow|null)=>w && !w.entry && !w.remove && !w.modified && !w.activate?w:null
 export const firstPlanRow=(w:PlanWindow)=>Math.max(0,w.row-5)
 export const planY=(i:number)=>240+i*54
 
@@ -35,7 +36,8 @@ export function guidance({direct,plan}:Pick<Panel,'direct'|'plan'>) {
   return {leg,from,target,label,course,status:target?label+' · '+target.nm+' NM':label}
 }
 
-export function operatePlan(p:Panel,{screen,action,steps}:FmsInput):Partial<Panel> {
+export function operatePlan(p:Panel,input:FmsInput):Partial<Panel> {
+  const {screen,action,steps}=input
   const {plan}=p,w=plan[screen],left=screen==='display'
   const show=(next:PlanWindow|null)=>({plan:{...plan,[screen]:next}})
   if (!w) return show({cursor:left,row:0})
@@ -43,6 +45,7 @@ export function operatePlan(p:Panel,{screen,action,steps}:FmsInput):Partial<Pane
   if (action==='fpl') return show(null)
   const {cursor,row,entry,remove,modified}=w
   if (modified) return action==='ent' || action==='clr'?show({cursor,row}):{}
+  if (w.activate || action==='menu' || action==='actLeg') return operateLeg(p,input,w)
   if (action==='clr') {
     if (entry || remove) return show({cursor,row})
     if (cursor && row<plan.points.length) return show({cursor,row,remove:true})
@@ -72,6 +75,6 @@ export function operatePlan(p:Panel,{screen,action,steps}:FmsInput):Partial<Pane
   const shifted=previous && previous.row+(previous.row>=row && target?1:previous.row>row && remove?-1:0)
   return {plan:{...plan,points,leg:closestLeg(points),
     [screen]:{cursor,row:target?row+1:row},
-    [other]:previous && {cursor:previous.cursor,row:shifted,modified:!!(previous.modified || previous.entry || previous.remove)}
+    [other]:previous && {cursor:previous.cursor,row:shifted,modified:!!(previous.modified || previous.entry || previous.remove || previous.activate)}
   }}
 }

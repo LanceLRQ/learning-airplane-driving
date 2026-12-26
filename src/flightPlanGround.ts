@@ -1,6 +1,6 @@
 import type { Screen } from './assessment'
 import { closeDirect, navigationKey } from './directToGround'
-import { planY, visiblePlanList, type PlanScene } from './flightPlan'
+import { planY, visiblePlanList, type PlanScene, type PlanWindow } from './flightPlan'
 import type { GroundRound, GroundStep } from './ground'
 import { readings, type Command, type Panel } from './panel'
 import { waypoints } from './waypoint'
@@ -25,6 +25,28 @@ export function planReadRow(round:GroundRound,p:Panel) {
   if (round.planPhase!=='inserted' || p.navSource || p.direct.active || p.plan.leg!==1) return
   const i=round.picks.length
   return i<3?22+i:i===3?20:undefined
+}
+
+export function planRowStep(screen:Screen,i:number,id:string):GroundStep {
+  return {screen,row:22+i,title:'读回第 '+(i+1)+' 行 · '+id,help:'从上往下点 FPL 的三行标识。品红箭头指向活动段终点，青色小三角表示插入位置。',
+    target:{no:screen==='display'?'05':'10',name:'计划航点',mark:id,view:screen,note:'',
+      point:[(screen==='display'?0:346)+(770-512)*211/1024,(384-planY(i))*158/768-100,-619]}}
+}
+
+export function selectLegStep(screen:Screen,w:PlanWindow,row:number,id:string):GroundStep {
+  const button=(mark:string,title:string,help:string):GroundStep=>({title,help,target:navigationKey(screen,mark)})
+  if (w.modified || w.entry || w.remove) return button('CLR','回到计划列表','短按 CLR 放弃当前操作，重新核对行号。')
+  if (w.activate) {
+    if (w.row!==row) return button('CLR','返回计划列表','短按 CLR，保留原航段。')
+    if (w.activate==='menu') return button('ENT','选择 Activate Leg','按 ENT 进入确认。顶栏仍显示当前引导。')
+    if (w.activate==='cancel') return button('FMS','选回 Activate?','向下拖内圈一格，核对高亮。')
+    return button('ENT','确认激活至 '+id,'核对起点和终点，按 ENT 激活。')
+  }
+  if (!w.cursor) return button('FMS','打开计划光标','点右下角 FMS 中心 PUSH CRSR。')
+  if (w.row!==row) return {title:'高亮终点 '+id,help:'向'+(w.row<row?'上':'下')+'拖 FMS 外圈 '+Math.abs(w.row-row)+' 格，每格约 9 像素。青色高亮只选行。',
+    target:{...navigationKey(screen,'FMS'),point:[screen==='display'?119:465,-180,-605]}}
+  return screen==='mfd'?button('ACT Leg','选择至 '+id+' 的航段','按右屏下沿第 10 键 ACT Leg，或按 MENU 选 Activate Leg，再按 ENT。'):
+    button('MENU','打开选段菜单','按 D→ 旁的 MENU，核对 Activate Leg。')
 }
 
 export function planStep(scene:PlanScene,round:GroundRound,p:Panel):GroundStep {
@@ -57,6 +79,8 @@ export function planStep(scene:PlanScene,round:GroundRound,p:Panel):GroundStep {
   if (!w) return button('FPL','打开飞行计划','按'+(screen==='display'?'左':'右')+'屏 D→ 正下方的 FPL。'+(ids.length?'核对 '+ids.join(' → ')+'。':'从空计划逐点录入 SIMA → '+end+'。'))
   const {cursor,row,entry,remove,modified}=w
   if (modified) return button('ENT','核对另一屏的修改','按 ENT 回列表，重新确认行号和标识。')
+  // 三点顺序没变，保留已读的行。先让学员选回第一段，再继续取样。
+  if (phase==='inserted' && round.picks.length<4 && plan.leg!==1) return selectLegStep(screen,w,1,via)
   const deleting=phase?1:prefix
   const extra=!phase && prefix<ids.length
   const mustDelete=!read && (extra || !!phase)
@@ -68,12 +92,8 @@ export function planStep(scene:PlanScene,round:GroundRound,p:Panel):GroundStep {
     return button('ENT','确认删除 '+ids[row],'核对 Remove '+ids[row]+'?，按 ENT。'+(extra?'移除多余点，再按顺序录入。':'看活动段与列表一起更新。'))
   }
   if (entry && (read || mustDelete || row!==desired)) return button('CLR','先退出输入','短按 CLR 取消未确认的输入，核对插入位置。')
-  if (read) {
-    const i=round.picks.length
-    return {screen,row:read,title:'读回第 '+(i+1)+' 行 · '+ids[i],help:'从上往下点 FPL 的三行标识。品红箭头指向活动段终点，青色小三角表示插入位置。',
-      target:{no:screen==='display'?'05':'10',name:'计划航点',mark:ids[i],view:screen,note:'',
-        point:[(screen==='display'?0:346)+(770-512)*211/1024,(384-planY(i))*158/768-100,-619]}}
-  }
+  if (w.activate) return button('CLR','退出选段','短按 CLR，不改变当前活动段。')
+  if (read) return planRowStep(screen,read-22,ids[read-22])
   if (!cursor) return button('FMS','激活光标','点右下角 FMS 小旋钮中心 PUSH CRSR，观察青色高亮。')
   if (row!==desired) {
     const delta=desired-row

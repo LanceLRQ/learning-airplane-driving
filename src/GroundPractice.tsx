@@ -1,3 +1,5 @@
+import { isLegScene } from './activeLeg'
+import { legTask } from './activeLegGround'
 import { isPlanScene } from './flightPlan'
 import { planTask } from './flightPlanGround'
 import { isWaypointScene } from './waypoint'
@@ -37,7 +39,8 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
   const direct=isDirectScene(scene)
   const waypoint=isWaypointScene(scene)
   const plan=isPlanScene(scene)
-  const nearest=!plan && !waypoint && !direct && !eis && avionics && !right && !altitude && !cdi?nearestTarget(scene):null
+  const leg=isLegScene(scene)
+  const nearest=!leg && !plan && !waypoint && !direct && !eis && avionics && !right && !altitude && !cdi?nearestTarget(scene):null
   const audio=round.scene==='monitor' || round.scene==='transmit'
   const xpdr=round.scene==='xpdr'
   const nav=round.scene==='nav'
@@ -62,7 +65,7 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
       <span>MFD · {mfd==='off'?'无电':mfd==='boot'?'自检中':backup?'备份':p.plan.mfd?'FPL':p.mfdPage.page==='map'?'地图':p.mfdPage.page==='startup'?'启动':'NRST'}</span>
     </div>}
     {!step?<p>正在回放本轮操作，暂停取证。</p>:independent?<p>
-      {plan?planTask(scene):waypoint?waypointTask(scene):direct?'从 SIMA 直飞 '+directTarget(scene)+'。预览退出后激活，点左屏目标、右屏路线。再开窗退出，取消直飞并点左屏无引导状态。':eis?eisTask:cdi?cdiTask(scene):altitude?altimeterTask(scene):right==='map-start'?'确认右屏启动，切到显示备份再恢复地图。':
+      {leg?legTask(scene):plan?planTask(scene):waypoint?waypointTask(scene):direct?'从 SIMA 直飞 '+directTarget(scene)+'。预览退出后激活，点左屏目标、右屏路线。再开窗退出，取消直飞并点左屏无引导状态。':eis?eisTask:cdi?cdiTask(scene):altitude?altimeterTask(scene):right==='map-start'?'确认右屏启动，切到显示备份再恢复地图。':
         right?'从右屏最近机场查 '+mapAirport(right)+'，装入并读回 COM2 待用。保留 COM1 两栏、COM2 现用和 MIC 1 发话。返回地图，缩放、平移、回中，最后调整细节。':
         nearest?'从左屏最近机场查 '+nearest.id+'，用 COM'+nearest.radio+' 收听，保留 MIC 1 和另一台频率。请在屏上读回待用和 RX。':xpdr?'设置 0421 和 ALT，短按 Ident，再点主屏有效读数。':nav?(round.navFind!==undefined?step.title:'将 NAV1 换到 113.95，点选待用、现用，开启监听与 ID 后点台标。用同样设置核对 NAV2 现用 112.20。'):audio?(round.scene==='monitor'?'保持 COM1 发话，加听 COM2 的 120.825，按住并松开 PTT。':'改用 COM2 发话，按住并松开 PTT，恢复 120.825 接收。'):<>
       {round.scene.startsWith('com1')?'交换 COM1 后换回原值。':'把 COM2 换到 120.825，保留 COM1。'}
@@ -78,11 +81,19 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
     {lights && <LightWatch p={p}/>}
     {children}
     {step && !(avionics && independent) && <>
-      {(engine || lights || altitude || cdi || eis || direct || waypoint || plan) && samples.length>0 && <small>本轮取样 · 历史读数</small>}
-      {eis && samples.length>0 ? <div ref={history} className="eis-history" role="log" aria-label="本轮仪表读数" tabIndex={0}>
+      {(engine || lights || altitude || cdi || eis || direct || waypoint || plan || leg) && samples.length>0 && <small>本轮取样 · 历史读数</small>}
+      {(eis || leg) && samples.length>0 ? <div ref={history} className="eis-history" role="log" aria-label="本轮仪表读数" tabIndex={0}>
         {samples}
       </div>:samples}
     </>}
+    {leg && !quiet && <details>
+      <summary>关窗、取消直飞和选段</summary>
+      <p>{legTask(scene)}</p>
+      <p>D→ 窗口按 CLR 只关窗。取消直飞用 D→、MENU、ENT。若有活动计划，核对最近航段和右屏品红线。</p>
+      <p>FPL 选终点，右屏先按 FMS 中心。按 MENU、ENT 或右屏第 10 键 ACT Leg，看到 Activate? 后按 CLR 放弃或 ENT 确认。若看到 Remove?，按 CLR 保留航点。</p>
+      <p>键盘在「飞行仪表」选按键。在左座视区用方向键瞄准，Shift 微调，Enter 读回。</p>
+      <a href="/companion/#g1000" target="_blank" rel="noopener">打开 G1000 读屏伴学</a>
+    </details>}
     {plan && !quiet && <details>
       <summary>插入、改点和调整顺序</summary>
       <p>{planTask(scene)} 选末尾空行可以追加。外圈换行，内圈上拖开空白窗手输，下拖选课堂候选。按 ENT 立即写入。</p>

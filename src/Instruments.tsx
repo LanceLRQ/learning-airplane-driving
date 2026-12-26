@@ -1,3 +1,4 @@
+import { canActivate, legLabel } from './activeLeg'
 import { firstPlanRow, guidance, planY } from './flightPlan'
 import { fields, fieldLabels, matchLabel, waypoints } from './waypoint'
 import { useLayoutEffect, useMemo } from 'react'
@@ -170,7 +171,7 @@ function frame(g: CanvasRenderingContext2D, page: Page, d: Data, main:boolean) {
     const x = i * 1024 / keys.length
     if (i) line(x, 721, x, 768, 2, grey)
     const engineKey=menu!=='home' || key==='Engine'
-    const enabled=engineKey?d.engineKey[screen]:!main && d.mfdPageKeys && (key==='FREQ' || key==='APT' || key==='Detail') || main && (key==='CDI' || key==='NRST' || key==='PFD Opt' || (d.keys==='units' || d.keys==='options') && !!key && key!=='Alerts') || main && d.xpdr && (key==='XPDR' || key==='Code' || key==='Back' || key==='Ident' && d.mode!=='STBY' ||
+    const enabled=key==='ACT Leg'?d.plan.mfd && canActivate(d.plan,d.plan.mfd):engineKey?d.engineKey[screen]:!main && d.mfdPageKeys && (key==='FREQ' || key==='APT' || key==='Detail') || main && (key==='CDI' || key==='NRST' || key==='PFD Opt' || (d.keys==='units' || d.keys==='options') && !!key && key!=='Alerts') || main && d.xpdr && (key==='XPDR' || key==='Code' || key==='Back' || key==='Ident' && d.mode!=='STBY' ||
       d.keys==='mode' && ['STBY','ON','ALT'].includes(key) || d.keys==='code' && (i<8 || key==='BKSP'))
     if (key==='NRST' && main && d.nearest.list) box(x+2,723,81,43,'#265a6c')
     if (!main && enabled && key===m.cursor?.toUpperCase()) box(x+2,723,81,43,'#265a6c')
@@ -178,7 +179,8 @@ function frame(g: CanvasRenderingContext2D, page: Page, d: Data, main:boolean) {
       const [top,bottom]=key.split(' ')
       label(top,x+43,735,20)
       label(bottom,x+43,756,20)
-    } else if (key==='Detail') {
+    } else if (key==='ACT Leg') label(key,x+43,745,18,enabled?white:grey)
+    else if (key==='Detail') {
       label('Detail',x+43,735,19,enabled?white:grey)
       label(m.detail?'-'+m.detail:'All',x+43,756,20,enabled?cyan:grey)
     } else label(key, x + 43, 745, enabled?22:18, enabled?white:grey)
@@ -513,6 +515,19 @@ function navigationWindow(g:CanvasRenderingContext2D,d:Data,screen:'display'|'mf
     }
     line(654,540,1002,540,2,grey)
     label(w.cursor?'CRSR   '+(w.row+1)+' / '+(points.length+1):'CRSR OFF',830,577,24,grey)
+    if (w.activate) {
+      const menu=w.activate==='menu',cancel=w.activate==='cancel'
+      box(544,270,464,194,grey)
+      box(547,273,458,188)
+      label(menu?'Page Menu':legLabel(d.plan,w.row),776,311,28)
+      box(menu?632:cancel?810:588,341,menu?288:180,42,cyan)
+      if (menu) label('Activate Leg',776,362,28,black)
+      else {
+        label('Activate?',678,362,27,cancel?white:black)
+        label('Cancel',900,362,27,cancel?black:white)
+      }
+      label('ENT   Select       CLR   Cancel',776,427,23,grey)
+    }
     if (w.remove || w.modified) {
       box(538,291,472,163,grey)
       box(541,294,466,157)

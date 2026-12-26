@@ -6,8 +6,8 @@ import { figures } from './figures'
 test('图鉴保留 34 组和原 60 个细项，补充盘上控件与 21 个断路器，图号、名称、铭牌和别名可用',()=>{
   const all=searchAtlas('  ')
   expect(devices).toHaveLength(34)
-  expect(details).toHaveLength(113)
-  for (const name of ['右屏飞行计划','右屏直飞','右屏飞行管理旋钮','右屏确认','右屏清除','右屏页面菜单','右屏机场栏','右屏频率栏','地图细节','地图量程','发动机菜单','发动机系统页','滑油温度','排气温度','左油箱油量','右油箱油量','发动机工时','累计已用油量','计算剩余油量']) {
+  expect(details).toHaveLength(114)
+  for (const name of ['右屏激活航段','右屏飞行计划','右屏直飞','右屏飞行管理旋钮','右屏确认','右屏清除','右屏页面菜单','右屏机场栏','右屏频率栏','地图细节','地图量程','发动机菜单','发动机系统页','滑油温度','排气温度','左油箱油量','右油箱油量','发动机工时','累计已用油量','计算剩余油量']) {
     const entry=searchAtlas(name)[0]
     expect(entry.device.view).toBe('mfd')
     expect(entry.spot).toBeTruthy()

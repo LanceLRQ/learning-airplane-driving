@@ -11,7 +11,7 @@ export type Nearest = {
   list:{cell:number;cursor:boolean;info:boolean}|null
 }
 export type FmsInput = {
-  type:'FMS'; screen:'display'|'mfd'; action:'fpl'|'direct'|'nrst'|'inner'|'outer'|'push'|'ent'|'clr'|'home'|'menu'|'apt'|'freq'|'detail'|'pointer'|'panX'|'panY'; steps:number
+  type:'FMS'; screen:'display'|'mfd'; action:'actLeg'|'fpl'|'direct'|'nrst'|'inner'|'outer'|'push'|'ent'|'clr'|'home'|'menu'|'apt'|'freq'|'detail'|'pointer'|'panX'|'panY'; steps:number
 }
 export const airports=(nearest:Nearest)=>nearest.alternate?b:a
 

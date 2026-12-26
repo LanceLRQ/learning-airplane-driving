@@ -86,6 +86,10 @@
 .ac-progress > span { gap: 4px }
 .ac-progress i { height: 4px; width: clamp(14px, 1.18vw, 22px); background: #3d4551; border-radius: 1px }
 .ac-progress i.is-complete { background: var(--accent) }
+.ac-ground { min-height: 44px; color: var(--accent); font-size: .93em; white-space: nowrap; justify-content: start }
+.ac-ground:hover { color: white }
+.ac-path .ac-ground { margin-left: auto }
+.ac-path .ac-ground + .ac-more { margin-left: 0 }
 .ac-more { min-height: 38px; gap: 8px; margin-left: auto }
 .ac-more .lucide { width: 1.2em; height: 1.2em }
 
@@ -312,8 +316,9 @@
   .ac-stage .ac-actions > * { flex: 1; font-size: 16px; min-height: 46px; padding-inline: 4px; gap: .5em }
   .ac-home .ac-actions { gap: 8px }
   .ac-home .ac-actions > * { font-size: 14px; gap: 5px }
-  .ac-courses .ac-heading h1 { flex: 1 0 48% }
-  .ac-courses .ac-heading .basics-access { margin-right: 10px }
+  .ac-path .ac-heading, .ac-courses .ac-heading { display: grid; grid-template-columns: 1fr 1fr; row-gap: 4px }
+  .ac-path .ac-ground { margin-left: 0 }
+  .ac-path .ac-more, .ac-path .ac-progress { justify-self: end }
   .ac-hangar h1 { font-size: 30px }
   .ac-hangar h1 small { display: inline; margin-left: 10px }
   .ac-hangar .ac-specs { justify-content: space-between; font-size: 14px; margin-top: 1.2em }

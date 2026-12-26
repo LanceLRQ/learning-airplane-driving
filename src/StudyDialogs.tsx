@@ -1,5 +1,8 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronRight, LockKeyhole, X } from 'lucide-react'
+import { exams, type Paper } from './groundProgress'
+import { GroundHistory } from './GroundHistory'
+import { tasks } from './groundExam'
 import { lessonTitles, type Lesson } from './lessons'
 import { timeLabel } from './timeline'
 import type { Study } from './useTraining'
@@ -16,18 +19,43 @@ function useDialog() {
 }
 
 export function Confirm({study,ready}:{study:Study;ready:boolean}) {
-  const {pending,run,confirm,cancel} = study
+  const {pending,run,round,confirm,cancel} = study
+  const [paper,setPaper]=useState<Paper>(round?.paper ?? 'dual')
   const ref = useDialog()
   if (!pending) return null
-  const leave = run?.lesson==='exam' ? '本轮尚未提交，退出后不记成绩。' : '当前操作将清空，已完成的小课和成绩会保留。'
+  const cold=paper==='dual' || paper==='reserve'
+  const variant=paper==='reserve' || paper==='charge'
+  if (pending==='ground') return <dialog ref={ref} aria-label="选择地面考核" onCancel={cancel} className="decision">
+    <span className="eyebrow">C172 · 无提示</span>
+    <h2>地面考核</h2>
+    <div className="segments subjects" role="group" aria-label="考核起点">
+      <button aria-pressed={cold} onClick={()=>setPaper(variant?'reserve':'dual')}>冷舱</button>
+      <button aria-pressed={!cold} onClick={()=>setPaper(variant?'charge':'stop')}>发动机运转</button>
+    </div>
+    <div className="choices" role="group" aria-label="考核题目">
+      {(cold?['dual','reserve'] as const:['stop','charge'] as const).map((key,i)=>
+        <button key={key} aria-pressed={key===paper} onClick={()=>setPaper(key)}>
+          <i/>{i?'变化':'正常'} · {exams[key]}
+        </button>)}
+    </div>
+    <p>{tasks[paper].goal}</p>
+    <p className="quiet">在三维屏幕取两处读数并判断。仅评网页情景，开始后清空当前操作。</p>
+    <div className="row">
+      <button className="text" onClick={cancel}>取消</button>
+      <button className="primary" disabled={!ready} onClick={()=>study.startGround(paper)}>开始地面考核<ArrowRight/></button>
+    </div>
+  </dialog>
+  const leave = round?.drill ? '退出后会清空本轮补练，已交卷的成绩保留。' :
+    round && !round.result || run?.lesson==='exam' ? '本轮尚未提交，退出后不记成绩。' : '当前操作将清空，已完成的小课和成绩会保留。'
   const [title,note,action] = pending==='submit'
     ? ['提交本次考核？','交卷后将按当前机况和已选证据判定，未作答的项目会列入复盘。','确认交卷']
     : pending==='clear'
-    ? ['清除学习记录？','此浏览器里的 C172 小课进度、考核记录和偏好都会删除，当前练习也将结束。航空基础答题记录会保留。','确认清除']
+    ? ['清除学习记录？','此浏览器里的 C172 小课进度、独立考核记录和偏好都会删除，当前练习也将结束。地面考核与航空基础答题记录会保留。','确认清除']
     : pending==='exam'
     ? ['独立考核','从冷舱完成启动，再在仪表上取证，分别判断发动机、滑油压力和供电。交卷后查看结果。','开始考核']
     : pending==='inspect' ? ['切换到认识座舱？',leave+'点选控件只会显示说明。','进入辨认']
     : pending==='free' ? ['返回自由练习？',leave,'返回自由练习']
+    : pending==='retry' && round ? ['重置本题？','恢复本题的固定起点，清空本轮操作和作答。','确认重置']
     : pending==='retry' ? ['重练本课？',leave,'开始练习']
     : ['开始第 '+pending+' 课？',leave,'开始练习']
   return <dialog ref={ref} aria-label={title} onCancel={cancel} className="decision">
@@ -81,6 +109,8 @@ export function Records({study,ready,close}:{study:Study;ready:boolean;close:()=
       </div>
       {item.mistakes.length>0 && <small>重练 · {item.mistakes.join('、')}</small>}
     </div>)}
+    <GroundHistory log={study.log}/>
+    {(study.log.data.total>0 || study.log.warning) && <button className="text" onClick={study.clearGround}>清除地面考核记录</button>}
     <div className="row archive">
       <span>{warning ? '新记录仅本次有效' : '仅保存在当前浏览器'}</span>
       <button className="text" onClick={()=>choose('clear')}>清除记录</button>

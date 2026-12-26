@@ -122,7 +122,7 @@ function ControlRow({p,id,send,focus}: Operate & {id:Control;focus?:(view:View)=
         const pressed = value === position
         if (option !== 'START' && option !== 'TEST')
           return <button key={option} aria-pressed={pressed} onClick={()=>set(position)}>{option}</button>
-        return <button key={option} aria-pressed={pressed} title={'按住 '+option+'，松开回位'}
+        return <button key={option} aria-pressed={pressed} title={focus ? '按住 '+option+'，松开回位' : undefined}
           onPointerDown={e=>{
             if (e.button !== 0) return
             e.currentTarget.setPointerCapture(e.pointerId)

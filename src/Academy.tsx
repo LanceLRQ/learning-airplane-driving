@@ -5,6 +5,8 @@ import {
 } from 'lucide-react'
 import { courseInfo, courseStatus, lessons, lessonTitles, recommended, type Course } from './courses'
 import { measure, type StudyBook } from './studyBook'
+import { GroundHistory } from './GroundHistory'
+import type { GroundLog } from './groundProgress'
 import type { Progress } from './progress'
 import { timeLabel } from './timeLabel'
 import { topics } from './companion/topics'
@@ -17,8 +19,9 @@ type Props = {
   setBook:(book:StudyBook)=>void
   hash:string
   data:Progress
+  log:GroundLog
   warning:string
-  launch:(mode:Course|'free')=>void
+  launch:(mode:Course|'free'|'ground')=>void
 }
 
 const courseList = [...lessons,'exam'] as const
@@ -66,6 +69,7 @@ function Home({data,launch}:Props) {
       <div className="ac-heading">
         <h2><a className="path-entry" href="#/path" aria-label="查看完整学习路线">学习路线<ChevronRight/></a></h2>
         <CourseProgress completed={data.completed}/>
+        <button className="ac-ground" onClick={()=>launch('ground')}><Trophy/>地面考核</button>
         <a className="ac-more" href="#/courses">全部课程<ArrowRight/></a>
       </div>
       <div className="ac-tiles">
@@ -96,6 +100,7 @@ function CourseCenter({hash,data,launch}:Props) {
     <div className="ac-heading">
       <h1>课程中心</h1>
       <CourseProgress completed={data.completed}/>
+      <button className="ac-ground" onClick={()=>launch('ground')}><Trophy/>地面考核</button>
       <a className="basics-access" href="#/basics"><BookOpen/>航空基础课</a>
       <a className="basics-access" href="/companion/"><TabletSmartphone/>游戏伴学</a>
       <a className="basics-access" href="/companion/#flight"><Plane/>飞行任务</a>
@@ -229,7 +234,7 @@ function PopUp({name,icon,children}:{name:string;icon:ReactNode;children:ReactNo
   </>
 }
 
-function Logbook({data,warning,book}:Props) {
+function Logbook({data,warning,book,log}:Props) {
   const stats=measure(book)
   return <>
     <p>Cessna 172 Skyhawk · G1000</p>
@@ -251,6 +256,7 @@ function Logbook({data,warning,book}:Props) {
       <span>用时 {timeLabel(item.duration)}</span>
       {item.mistakes.length>0 && <p>待复习 · {item.mistakes.join('、')}</p>}
     </div>)}
+    <GroundHistory log={log}/>
     <p className="ac-note">{warning || '学习记录仅保存在当前浏览器。'}</p>
   </>
 }

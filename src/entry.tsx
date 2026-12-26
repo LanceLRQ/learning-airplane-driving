@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { chapters } from './basics'
 import { readBook, routePractice } from './studyBook'
 import { courseStatus, type Course } from './courses'
+import { readGroundLog } from './groundProgress'
 import { readProgress } from './progress'
 import './screen.css'
 import Academy from './Academy'
@@ -40,9 +41,10 @@ function pageFor(hash:string) {
 
 function Entry() {
   const [storage,setStorage] = useState(readProgress)
+  const [log,setLog] = useState(readGroundLog)
   const [book,setBook] = useState(readBook)
   const [{hash,index},setRoute] = useState({hash:location.hash,index:history.state?.index ?? 0})
-  const [mode,setMode] = useState<Course|'free'>('free')
+  const [mode,setMode] = useState<Course|'free'|'ground'>('free')
   const leave = useRef('')
   const scroll = useRef<Partial<Record<keyof typeof titles,number>>>({})
   const page = pageFor(hash)
@@ -68,16 +70,16 @@ function Entry() {
     window.scrollTo(0,topic?0:scroll.current[page] ?? 0)
   },[page,topic])
 
-  function launch(choice:Course|'free') {
-    if (choice!=='free' && courseStatus(storage.data,choice)==='locked') return
+  function launch(choice:Course|'free'|'ground') {
+    if (choice!=='free' && choice!=='ground' && courseStatus(storage.data,choice)==='locked') return
     setMode(choice)
     location.hash = '/cockpit'
   }
 
-  if (page!=='cockpit') return <Academy page={page} hash={hash} {...storage} book={book} setBook={setBook} launch={launch}/>
+  if (page!=='cockpit') return <Academy log={log} page={page} hash={hash} {...storage} book={book} setBook={setBook} launch={launch}/>
   return <CockpitBoundary>
     <Suspense fallback={<div className="placeholder" role="status">正在加载座舱</div>}>
-      <Cockpit key={hash} locate={hash.split('/')[3]} storage={storage} setStorage={setStorage} mode={mode} leave={leave}/>
+      <Cockpit log={log} setLog={setLog} key={hash} locate={hash.split('/')[3]} storage={storage} setStorage={setStorage} mode={mode} leave={leave}/>
     </Suspense>
   </CockpitBoundary>
 }

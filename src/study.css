@@ -152,3 +152,18 @@ section:focus-visible .reticle::before {
   footer .tools, .views { gap:3px }
   header nav { gap:10px }
 }
+
+.decision .subjects, .ground-exam .summary, .records .attempt + h3 { margin-top:18px }
+.ground-exam .settings { padding-top:16px }
+.ground-exam h2 { margin-top:4px }
+.ground-exam .evidence { margin:16px 0 10px }
+.ground-exam .sample-title { margin-top:2px }
+.ground-exam .choices { margin-top:8px }
+.ground-exam .choices button { padding-block:6px; font-size:13px }
+.ground-exam .finding .text { color:var(--accent) }
+.ground-exam .check-list { border-top:1px solid var(--line) }
+.ground-exam .check-list summary { justify-content:start; font-size:13px; color:var(--grey) }
+.ground-exam .check-list summary svg:last-child { margin-left:auto }
+.ground-exam p.ok { color:#84d7b6 }
+.records .ac-test time { display:block }
+.records .ac-test p { font-size:13px; margin-top:4px }

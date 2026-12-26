@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import { cue, type Guidance } from './coach'
 import { groups, items } from './catalog'
-import { controlValue, findDevices, resolveDevice, type Device } from './guide'
+import { controlValue, explain, findDevices, resolveDevice, type Device } from './guide'
 import { capability } from './devices'
 import { controls } from './parts'
 import { isEngineScene, type Command, type Control, type Panel, type Start } from './panel'
@@ -21,6 +21,7 @@ import { groundRead, groundStep, groundTransition, type GroundRound } from './gr
 import { Probe, type Measurement } from './Probe'
 import { useTraining, type ProgressState } from './useTraining'
 import type { Course } from './courses'
+import { GroundExam } from './GroundExamPanel'
 import { Training } from './Training'
 import { Confirm, Records } from './StudyDialogs'
 import { timeLabel } from './timeline'
@@ -78,15 +79,17 @@ function Locator({ seat }: { seat: ReturnType<typeof useSeat> }) {
   </button>
 }
 
-type Props = ProgressState & {mode:Course|'free';leave:RefObject<string>;locate?:string}
+type Props = ProgressState & {mode:Course|'free'|'ground';leave:RefObject<string>;locate?:string}
 
 export default function Cockpit(props:Props) {
   const aircraft = useAircraft()
   const { p,send,pause,paused,playing } = aircraft
   const study = useTraining(aircraft,reset,props)
-  const {run,goal,exam,data,frame,request} = study
+  const {run,round,goal,data,frame,request} = study
+  const exam = study.exam || !!round && !round.result
+  const active = run || round
   const night = data.night
-  const review = !!run?.result
+  const review = !!active?.result
   const state = frame?.snapshot ?? p
   const sound = useSound(p,paused || review && !playing,data.sound)
   const [ground,setGround] = useState<GroundRound>()
@@ -95,7 +98,7 @@ export default function Cockpit(props:Props) {
   const [guidance,setGuidance] = useState<Guidance>('按需求助')
   const center = useRef<(()=>void) | null>(null)
   const find = goal?.kind==='find'
-  const assess = !!study.topic
+  const assess = !!study.topic || !!round && !review && (!round.drill || round.drill==='reading')
   const home = ()=>{
     seat.reset()
     if (goal?.kind==='home') study.mark()
@@ -108,6 +111,7 @@ export default function Cockpit(props:Props) {
   const opening = useRef(props.mode)
   const leave = props.leave
   const notice = review ? '离开后将无法再查看本轮复盘，已保存的成绩和进度会保留。确定离开座舱？'
+    : round?.drill ? '离开将结束本轮补练，地面考核成绩会保留。确定离开座舱？'
     : exam ? '本轮考核尚未提交，离开后将放弃本轮，不记成绩。确定离开座舱？'
     : run ? '本课尚未保存的操作将丢失，已保存的进度会保留。确定离开座舱？'
     : aircraft.recorded ? '离开后将丢失本轮自由练习的操作和回放。确定离开座舱？' : ''
@@ -129,8 +133,10 @@ export default function Cockpit(props:Props) {
   const following = !!goal && guidance==='全程指引' && sidebar && !immersive
   const showMarker = marker && marker.id===goal?.id
   const hint = ground && !playing ? groundStep(ground,p) : undefined
-  const showHint = hint?.target && marker?.id===hint.title
-  const target = goal && (showMarker || following) ? goal.target : showHint ? hint.target : selected
+  const drill=round?.drill && round.drill!=='reading' ? explain(round.drill) : undefined
+  const practiceTarget=drill ?? hint?.target
+  const showHint = practiceTarget && marker?.id===(round?.drill ?? hint?.title)
+  const target = goal && (showMarker || following) ? goal.target : showHint ? practiceTarget : selected
   const action = goal && showMarker && marker.demo ? cue(goal,p) : undefined
   const device = target && !(playing && target.readout) ? resolveDevice(target,p) : undefined
   // DOM 先于三维帧切到下一步，旧帧不能把新目标标在上一个控件上。
@@ -213,6 +219,18 @@ export default function Cockpit(props:Props) {
     const {view} = resolveDevice(goal.target,p)
     if (move && view) focus(view)
   }
+  function locatePractice() {
+    if (round?.drill==='reading') return focus(round.paper==='stop' || round.paper==='reserve'?'display':'mfd')
+    const id=round?.drill ?? hint?.title
+    if (!practiceTarget?.view || !id) return
+    inspect(false)
+    setDevice(undefined)
+    setMarker({id,demo:false})
+    const control=practiceTarget.controls?.[0]
+    if ((drill || ground?.scene==='configuration') && control) setGroup(groups.findIndex(g=>g.ids.includes(control)))
+    if (practiceTarget.node==='Yoke') setYoke(true)
+    seat.focus(practiceTarget.view)
+  }
   const lessonView = following && !paused && !study.pending && !records ? device?.view : undefined
   // 持续拖动、按住点火或测试开关时保留当前视角，待松手后再跟到下一步。
   useLayoutEffect(()=>{
@@ -263,18 +281,22 @@ export default function Cockpit(props:Props) {
     <header inert={paused}>
       {paused ? <div/> : back}
       <nav aria-label="学习模式">
-        <button aria-pressed={!run} disabled={!ready} onClick={()=>{
-          if (run) return request('inspect')
+        <button aria-pressed={!active} disabled={!ready} onClick={()=>{
+          if (active) return request('inspect')
           inspect(true)
         }}>认识座舱</button>
         <button aria-pressed={!!goal} disabled={!ready || measuring} onClick={()=>{
           if (goal) return setSidebar(true)
           request(data.current)
         }}>跟随教练</button>
-        <button aria-pressed={exam || review} disabled={!ready || measuring} onClick={()=>{
-          if (exam || review) return setSidebar(true)
+        <button aria-pressed={!!run && (exam || review)} disabled={!ready || measuring} onClick={()=>{
+          if (run && (exam || review)) return setSidebar(true)
           request('exam')
-        }}>{review ? '本轮复盘' : '独立考核'}</button>
+        }}>{run && review ? '本轮复盘' : '独立考核'}</button>
+        <button aria-pressed={!!round} disabled={!ready || measuring} onClick={()=>{
+          if (round) return setSidebar(true)
+          request('ground')
+        }}>地面考核</button>
         <button disabled={exam || measuring || props.mode!=='free' && scene==='loading'} onClick={()=>setRecords(true)}><BookOpen/>学习记录</button>
       </nav>
       <div className="tools">
@@ -291,7 +313,7 @@ export default function Cockpit(props:Props) {
         <button className="tool" title="沉浸视图" aria-label="沉浸视图" onClick={()=>{setInspecting(false);setImmersive(true)}}><Expand/></button>
       </div>
     </header>
-    <main inert={paused} className={study.pending==='exam'?'awaiting-exam':undefined}>
+    <main inert={paused} className={study.pending==='exam' || study.pending==='ground'?'awaiting-exam':undefined}>
       <div className="viewport">
         <section aria-label="左座视区" {...seat.bind} onKeyDown={e=>{
           if (e.key==='Enter' && e.target===e.currentTarget && (assess || find || inspecting || ground)) center.current?.()
@@ -312,14 +334,14 @@ export default function Cockpit(props:Props) {
                 <Lighting night={night} p={state}/>
                 <Seat pose={seat.pose}/>
                 <Cabin p={state} night={night} input={input} ready={loaded} yoke={yoke} look={seat.look}
-                  device={device} guiding={!!goal || !!showHint} center={center} read={assess ? study.read : ground ? (screen,row)=>{
+                  device={device} guiding={!!goal || !!showHint} center={center} read={assess ? round ? study.readGround : study.read : ground ? (screen,row)=>{
                     setMarker(undefined)
                     setDevice(undefined)
                     setSidebar(true)
                     setGround(groundRead(ground,p,screen,row,aircraft.session.elapsed()))
                   } : undefined}
                   inspect={find ? study.find : inspecting ? setDevice : undefined}
-                  recognize={run ? undefined : d=>{setMarker(undefined);setDevice(d);setActed(undefined);setHover(undefined);setSidebar(true)}}
+                  recognize={active ? undefined : d=>{setMarker(undefined);setDevice(d);setActed(undefined);setHover(undefined);setSidebar(true)}}
                   pin={pin} hover={setHover} locked={playing || paused || review || goal?.kind==='home' || goal?.kind==='done'}/>
                 {measuring && <Probe done={done} night={night}/>}
               </Canvas>
@@ -338,7 +360,7 @@ export default function Cockpit(props:Props) {
             <button className="exit tool" onClick={()=>setImmersive(false)} aria-label="退出沉浸视图"><Shrink/></button>
           </>}
           {label && (acted || !immersive) && <output className="notice">{label}</output>}
-          {immersive && !run && !playing && device && !acted && capability(device)==='仅辨认' &&
+          {immersive && !active && !playing && device && !acted && capability(device)==='仅辨认' &&
             <output className="notice">{device.mark} · {device.name} · 仅辨认　{device.note}</output>}
           {frame && <button className="replay" onClick={()=>study.setFrame(undefined)}>
             {timeLabel(frame.at)} · {run?.lesson==='exam' ? '返回交卷时刻' : '返回结课时刻'}</button>}
@@ -359,7 +381,7 @@ export default function Cockpit(props:Props) {
             </div>
           </div>
           <div className="tools">
-            {!run && <button className="text identify" aria-pressed={inspecting} disabled={!ready || playing}
+            {!active && <button className="text identify" aria-pressed={inspecting} disabled={!ready || playing}
               onClick={()=>inspect(!inspecting)}><ScanSearch/>{inspecting ? '返回操作' : '辨认控件'}</button>}
             <div className="zoom">
               <button className="tool" title="后退" aria-label="后退" onClick={()=>seat.lean(-.22)}><Minus/></button>
@@ -379,18 +401,11 @@ export default function Cockpit(props:Props) {
         records={()=>setRecords(true)} locate={locate}
         guidance={guidance} onGuidance={v=>{setGuidance(v);setMarker(undefined)}}
         quiet={!ready || paused || records || !!study.pending || immersive}/>}
-      {sidebar && !run && <Controls aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>seat.focus(view)}
+      {sidebar && round && <GroundExam study={study} round={round} aircraft={aircraft} ready={ready} locate={locatePractice}
+        group={group} onGroup={setGroup} close={()=>setSidebar(false)}/>}
+      {sidebar && !active && <Controls aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>seat.focus(view)}
         reset={reset} select={select} device={selected && device} inspecting={inspecting}
-        ground={ground} hint={hint} locate={()=>{
-          if (!hint?.target?.view) return
-          inspect(false)
-          setDevice(undefined)
-          setMarker({id:hint.title,demo:false})
-          const id=hint.target.controls?.[0]
-          if (ground?.scene==='configuration' && id) setGroup(groups.findIndex(g=>g.ids.includes(id)))
-          if (hint.target.node==='Yoke') setYoke(true)
-          seat.focus(hint.target.view)
-        }}
+        ground={ground} hint={hint} locate={locatePractice}
         onClose={()=>{setDevice(undefined);setInspecting(false);setSidebar(false)}} ready={ready}
         measuring={measuring} measure={()=>{setReport(null);setMeasuring(!measuring)}} report={report}/>}
     </main>

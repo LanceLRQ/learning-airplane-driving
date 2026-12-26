@@ -27,7 +27,7 @@ type Props = {
   quiet:boolean
 }
 
-function Sample({pick}:{pick:Reading}) {
+export function Sample({pick}:{pick:Reading}) {
   return <div className="sample">
     <div className="row"><span>{pick.screen==='display' ? 'PFD' : 'MFD'}{pick.row ? ' · '+pick.label : ''}</span>
       <time>{timeLabel(pick.at)}</time></div>

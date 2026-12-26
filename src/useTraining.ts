@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { assess,capture,emptyChecks,invalidate,observe,
   type Answers,type Checks,type Screen,type Topic,type Verdict } from './assessment'
+import { assessGround, examPanel, examTransition, takeReading, type ExamRound } from './groundExam'
+import { updateGroundLog, type Paper, type GroundLog } from './groundProgress'
+import { items } from './catalog'
 import { goalFor,matches,type Lesson } from './lessons'
 import { addAttempt,clearProgress,emptyProgress,finishLesson,readProgress,writeProgress,type Progress } from './progress'
 import { appendMoment,type Moment } from './timeline'
@@ -21,14 +24,18 @@ export type Run = {
   exercise?:{p?:Panel;checks:Checks}
 }
 type Mode = Run['lesson']|'free'|'inspect'
-type Action = Mode|'retry'|'submit'|'clear'
+type Action = Mode|'ground'|'retry'|'submit'|'clear'
 type Storage = ReturnType<typeof readProgress>
-export type ProgressState = {storage:Storage;setStorage:(next:Storage)=>void}
+export type ProgressState = {
+  storage:Storage;setStorage:(next:Storage)=>void
+  log:GroundLog;setLog:(next:GroundLog)=>void
+}
 
 export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start:Start,p?:Panel,inspect?:boolean)=>void,
-  {storage,setStorage}:ProgressState) {
+  {storage,setStorage,log,setLog}:ProgressState) {
   const {p,session} = aircraft
   const {data,warning} = storage
+  const [round,setRound]=useState<ExamRound>()
   const [run,setRun] = useState<Run>()
   const [decision,setDecision] = useState<{action:Action;onCancel?:()=>void}>()
   const pending = decision?.action
@@ -45,7 +52,39 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     setStorage({data:next,warning:source.warning || writeProgress(next,source.data)})
   }
 
+  function startGround(paper:Paper,drill?:ExamRound['drill']) {
+    setDecision(undefined)
+    setRun(undefined)
+    setQuestion(undefined)
+    setFrame(undefined)
+    reset('cold',examPanel(paper,drill))
+    setRound({paper,drill,inputs:{},answer:{picks:[]}})
+    session.listen((at,before,after,input)=>setRound(r=>r &&
+      examTransition(r,before,after,at,input?.type==='SET'?input.id:undefined)))
+  }
+  function finishGround() {
+    if (!round || round.result || round.drill || session.frozen() || aircraft.paused) return
+    session.freeze()
+    const result=assessGround(round,p,session.elapsed())
+    setRound({...round,result})
+    setLog(updateGroundLog(log,{paper:round.paper,date:Date.now(),duration:result.duration,
+      passed:!result.issues.length,mistakes:result.issues.map(f=>f.kind+' · '+(f.target==='reading'?'判读':items[f.target].mark))}))
+  }
+  function readGround(screen:Screen,row:number) {
+    const at=session.elapsed()
+    setRound(r=>r && !r.result ? takeReading(r,p,screen,row,at) : r)
+  }
+  function chooseGround(choice?:string) {
+    const chosenAt=session.elapsed()
+    setRound(r=>r && {...r,chosenAt,answer:choice?{...r.answer,choice}:{picks:[]}})
+  }
+  function clearGround() {
+    if (window.confirm('清除本机地面考核记录？冷舱课程、独立考核与偏好会保留。'))
+      setLog(updateGroundLog(log))
+  }
+
   function start(action:Mode,exercise?:Run['exercise']) {
+    setRound(undefined)
     setFrame(undefined)
     setQuestion(undefined)
     setPicked('')
@@ -101,21 +140,24 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   }
 
   function request(action:Action,onCancel?:()=>void) {
-    if (action==='clear' || action==='submit' || action==='retry' || action==='exam' && !run?.result ||
-        !run?.result && (run || aircraft.recorded)) {
+    const active=run ?? round
+    if (action==='ground' || action==='clear' || action==='submit' || action==='retry' ||
+        action==='exam' && !run?.result || !active?.result && (active || aircraft.recorded)) {
       session.release()
       setDecision({action,onCancel})
     } else start(action)
   }
   function confirm() {
     setDecision(undefined)
-    if (pending==='submit') finish()
+    if (pending==='ground') return
+    if (pending==='submit') round ? finishGround() : finish()
     else if (pending==='clear') {
       const message = clearProgress()
       setStorage(message ? {data,warning:message} : {data:emptyProgress(),warning:''})
-      if (!message && run) start('free')
+      if (!message && (run || round)) start('free')
     } else if (pending==='retry') {
-      if (run) start(run.lesson,run.exercise)
+      if (round) startGround(round.paper,round.drill)
+      else if (run) start(run.lesson,run.exercise)
     } else if (pending) start(pending)
   }
   function cancel() {
@@ -147,7 +189,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   function discard() {
     if (run && topic) setRun({...run,answers:{...run.answers,[topic]:undefined}})
   }
-  return {run,data,warning,save,exam,goal,topic,answer,read,choose,discard,setQuestion,frame,setFrame,
+  return {round,log,startGround,readGround,chooseGround,clearGround,run,data,warning,save,exam,goal,topic,answer,read,choose,discard,setQuestion,frame,setFrame,
     mark,find,picked,finish,pending,request,practice,confirm,cancel}
 }
 export type Study = ReturnType<typeof useTraining>

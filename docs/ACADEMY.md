@@ -91,6 +91,15 @@
 
 参考 172S NAV III GFC 700，172SPHBUS-02 修订 2 的[操纵与配平 7-7 至 7-9](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=221)、[襟翼 7-22](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=236)、[操纵锁 7-28](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=242)、[制动 7-46](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=260)和 [FAA PHAK 第 6 章 Trim Tabs](https://www.faa.gov/sites/faa.gov/files/08_phak_ch6.pdf#page=10)。手册中的襟翼手柄向右让过机械止挡，网页简化为上下换档。偏转角、速度和训练行程只作示意，不计分。未模拟液压、滑行、气动力和杆力，未核实同版本游戏的按键、联锁和装机差异。
 
+### 地面考核的判定范围
+
+考核沿用上文的 C172S NAV III GFC 700 机型资料和网页简化条件。所有题都在固定停机位进行，采用真实的座舱输入、机型反馈和你在三维屏幕选取的读数。时长、样例电压和电流、游戏手柄绑定、交互方式及未核实的装机差异不评分。
+
+- **双屏准备**检查驻车、两路航电、右屏就绪与电池供电。自检画面不能代替仪表读数。
+- **备用供电**比较开关、手柄与实际效果。主母线栏的横线表示没有示值，不能读成零伏。
+- **关车核对**检查正常关车至停转的过程。只看交卷时全部开关的位置无法确认停转原因。本题要求保留主电源核对仪表。断开 BAT 后，备用电池仍可维持左屏读数，但本题的供电条件已改变，需恢复主电源并重新取证。完整停放另见上文「停放收尾」。
+- **恢复发电**在发动机运转时检查充电方向、滑行灯和襟翼实际位置。改动供电或显示后，已经失效的读数需要重取。
+
 ## 滑行识图
 
 进入 `/companion/#taxi`。两张图均为虚构的美国机场，机头朝图上方。字母、编号和行进方向只适用于各自的练习图。

@@ -292,6 +292,42 @@ test.each(['menu','pointer','outer'] as const)('查频 B 漏回图看交卷帧�
   expect(issues()).toEqual([])
 })
 
+test('查频 B 先探索再装载，漏回图看交卷，纠正后再离开看当次操作，同拍也能区分',()=>{
+  const {fms,read,issues}=exam('freqB')
+  const load=()=>{
+    fms('outer'); fms('apt'); fms('inner',2); fms('freq')
+    fms('ent'); fms('outer',2); fms('ent')
+    read(4)
+  }
+  fms('outer'); fms('home')
+  load()
+  expect.soft(issues()[0].moment.title).toBe('交卷')
+  fms('home'); fms('menu')
+  expect.soft(issues()[0].moment.snapshot.mfdPage.menu).toBe(0)
+  fms('clr'); fms('pointer'); fms('panX')
+  expect.soft(issues()[0].moment.snapshot.mfdPage.pointer).toEqual({x:0,y:0})
+  fms('home')
+  load()
+  expect.soft(issues()[0].moment.title).toBe('交卷')
+  fms('home')
+  expect(issues()).toEqual([])
+})
+
+test('发动机考核在单屏 NRST 和右屏 MENU 内不能取证，退出后可补读',()=>{
+  const {fms,read,set,key,tape,targets}=exam('eisB')
+  fms('nrst'); read(170); fms('clr')
+  expect(targets()).toContain('rpm')
+  read(170)
+  set('Bus2'); tape.step(25)
+  const menu=()=>tape.send({type:'FMS',screen:'mfd',action:'menu',steps:1})
+  menu(); read(498,'mfd'); menu()
+  read(499,'mfd')
+  key(1); key(3); read(430,'mfd'); key(11)
+  expect(targets()).toEqual(['tanks'])
+  read(498,'mfd')
+  expect(targets()).toEqual([])
+})
+
 test.each(['display','mfd'] as const)('在 %s 误取分箱指示时记录当时的非正常双屏状态，后续可更正',screen=>{
   const {read,set,key,tape,issues}=exam('eisA')
   read(170)

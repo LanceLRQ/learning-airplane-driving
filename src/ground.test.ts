@@ -107,6 +107,33 @@ test('单屏取证时误点和断电不能完成练习，重新上电必须等�
   expect(a.round().restored).toBeUndefined()
 })
 
+test('单屏备份打开 NRST 或 PFD Opt 仍能读左侧电气栏，先前读数不失效',()=>{
+  const a=practice('standby')
+  a.send({type:'FMS',screen:'display',action:'nrst',steps:1})
+  expect(a.p().nearest.list).not.toBeNull()
+  a.read('display',604)
+  a.send({type:'PFD',key:4})
+  expect(a.p().altimeter.menu).toBe('options')
+  a.read('display',680)
+  expect(a.round().picks.map(x=>x.value)).toEqual(['M — / E 24.5 V','M — / S -3 A'])
+})
+
+test('右屏 MENU 和装载窗口不遮住电气栏，Engine 仍不可按',()=>{
+  const a=practice('mfd-off')
+  a.set('Bus2',1)
+  a.step(30)
+  const fms=(action:'menu'|'clr'|'outer'|'freq'|'ent')=>a.send({type:'FMS',screen:'mfd',action,steps:1})
+  fms('outer'); fms('freq'); fms('ent')
+  expect(a.p().mfdPage.load).toBe(1)
+  a.send({type:'EIS',screen:'mfd',key:1})
+  expect(a.p().eis.mfd).toBe('home')
+  a.read('mfd',604)
+  fms('clr'); fms('menu')
+  expect(a.p().mfdPage.menu).toBe(0)
+  a.read('mfd',680)
+  expect(a.round().picks.map(x=>x.row)).toEqual([604,680])
+})
+
 test('回放不重取读数，切掉副屏再接通时必须重新比较两块屏幕',()=>{
   const a=practice('mfd-boot')
   a.step(30)

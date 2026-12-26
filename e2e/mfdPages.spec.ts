@@ -113,6 +113,36 @@ test('1280 窗口按键能切页、改错和暂停，关闭提示与收展后不
   await expect(button('关闭提示')).toBeVisible()
 })
 
+test('右屏弹窗与指针模式禁用对应软键，退出后恢复光标和键盘操作',async({page})=>{
+  const {keys}=await setup(page)
+  const button=(name:string)=>keys.getByRole('button',{name,exact:true})
+  const key=(name:string)=>button(name).press('Enter')
+  for (const mode of ['MENU','RANGE PUSH PAN']) {
+    await key(mode)
+    await expect(button('Detail')).toBeDisabled()
+    await key('CLR')
+    await expect(button('Detail')).toBeEnabled()
+  }
+  await key('右屏 FMS 外圈加')
+  await key('FREQ')
+  for (const mode of ['MENU','ENT']) {
+    await key(mode)
+    if (mode==='ENT') {
+      await key('右屏 FMS 内圈减')
+      await expect(keys).toContainText('COM1 Active')
+    }
+    for (const name of ['APT','FREQ']) {
+      await expect(button(name)).toBeDisabled()
+      await expect(button(name)).toHaveAttribute('aria-pressed','false')
+    }
+    await key('CLR')
+    await expect(button('APT')).toBeEnabled()
+    await expect(button('FREQ')).toHaveAttribute('aria-pressed','true')
+  }
+  await key('APT')
+  await expect(keys).toContainText('Airports · APT')
+})
+
 test('离线伴学可在 320 宽查右屏、读分段引导并从图鉴区分同名旋钮',async({page,context})=>{
   await page.setViewportSize({width:320,height:568})
   await page.goto('/companion/#g1000')

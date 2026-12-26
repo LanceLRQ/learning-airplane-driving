@@ -4,7 +4,7 @@ import { eisAvailable, engineKeys, isEisScene } from './eis'
 import { isCdiScene, sources } from './cdi'
 import { isAltimeterScene } from './altimeter'
 import { FlightControls } from './FlightControls'
-import { mfdStatus } from './mfdPages'
+import { mfdPageKeysAvailable, mfdStatus } from './mfdPages'
 import { pfdKey, softkeys } from './transponder'
 import { KnowledgeCard } from './Briefing'
 import { DeviceIndex } from './DeviceIndex'
@@ -278,6 +278,7 @@ function RightKeys({p,send}:Operate) {
   const {backup,mfd}=readings(p)
   const m=p.mfdPage
   const map=m.page==='map' && m.menu===null
+  const enabled=mfdPageKeysAvailable(m)
   const f=(action:FmsInput['action'],steps=1)=>send({type:'FMS',screen:'mfd',action,steps})
   return <fieldset className="xpdr" disabled={backup} role="group" aria-label="右屏操纵">
     <output>{backup?(mfd==='off'?'MFD 无电':mfd==='boot'?'MFD 自检':'DISPLAY BACKUP'):mfdStatus(m)}</output>
@@ -290,9 +291,9 @@ function RightKeys({p,send}:Operate) {
     <div className="segments">
       <button className="cursor-key" aria-pressed={!!m.cursor} onClick={()=>f('push')}>FMS PUSH CRSR</button>
       {m.page==='airports'?<>
-        <button aria-pressed={m.cursor==='apt'} onClick={()=>f('apt')}>APT</button>
-        <button aria-pressed={m.cursor==='freq'} onClick={()=>f('freq')}>FREQ</button>
-      </>:<button className="cursor-key" disabled={!map || !!m.pointer} onClick={()=>f('detail')}>Detail</button>}
+        <button disabled={!enabled} aria-pressed={enabled && m.cursor==='apt'} onClick={()=>f('apt')}>APT</button>
+        <button disabled={!enabled} aria-pressed={enabled && m.cursor==='freq'} onClick={()=>f('freq')}>FREQ</button>
+      </>:<button className="cursor-key" disabled={!enabled} onClick={()=>f('detail')}>Detail</button>}
     </div>
     <div className="segments">
       <button aria-label="右屏 FMS 外圈减" onClick={()=>f('outer',-1)}>外圈 −</button>

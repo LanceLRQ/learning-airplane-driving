@@ -15,6 +15,8 @@ export type MfdPage={
 }
 export const destinations=['COM1 Active','COM1 Standby','COM2 Active','COM2 Standby']
 export const detailLabel=(d:number)=>d?'Detail-'+d:'Detail All'
+export const mfdPageKeysAvailable=(m:MfdPage)=>
+  (m.page==='map' || m.page==='airports') && m.menu===null && m.load===null && !m.pointer
 export const mfdMenu=(m:MfdPage)=>m.page==='map'?['Declutter    '+detailLabel(m.detail)]:['Select Airport Window','Select Frequency Window']
 // 实体软键与画面按同一顺序排列。灰色铭牌保留位置，没有课堂动作。
 export const mfdKeys={
@@ -50,6 +52,11 @@ export function operateMfd(p:Panel,{action,steps}:FmsInput):Panel {
   const clear={menu:null,load:null,cursor:null,pointer:null}
   if (m.page==='startup') return action==='ent'?update({page:'map'}):p
   if (action==='home') return update({...clear,page:'map',airport:0})
+  const declutter=()=>update({detail:m.detail?m.detail-1:3,menu:null})
+  if (mfdPageKeysAvailable(m)) {
+    if (m.page==='map' && action==='detail') return declutter()
+    if (m.page==='airports' && (action==='apt' || action==='freq')) return update({cursor:action})
+  }
   if (m.load!==null) {
     if (turn) return update({load:next(m.load,3)})
     if (action==='clr') return update({load:null})
@@ -61,7 +68,6 @@ export function operateMfd(p:Panel,{action,steps}:FmsInput):Panel {
     const key=m.load===0?'active1':m.load===2?'active2':'standby2'
     return {...result,com:{...p.com,[key]:frequency}}
   }
-  const declutter=()=>update({detail:m.detail?m.detail-1:3,menu:null})
   if (m.menu!==null) {
     if (turn) return update({menu:next(m.menu,mfdMenu(m).length-1)})
     if (action==='clr' || action==='menu' || action==='push') return update({menu:null})
@@ -77,11 +83,9 @@ export function operateMfd(p:Panel,{action,steps}:FmsInput):Panel {
       const offset=m.pointer[axis]+steps*ranges[p.controls.Range]/5
       return update({pointer:{...m.pointer,[axis]:Math.max(-60,Math.min(60,offset))}})
     }
-    if (action==='detail') return declutter()
   }
   if (action==='menu' && m.page!=='intersections') return update({menu:0})
   if (m.page==='airports') {
-    if (action==='apt' || action==='freq') return update({cursor:action})
     if (action==='push') return update({cursor:m.cursor?null:'apt'})
     if (action==='clr' && m.cursor) return update({cursor:null})
     if (m.cursor==='freq' && action==='ent') return update({load:1})

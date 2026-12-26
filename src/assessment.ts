@@ -58,7 +58,7 @@ export function capture(p:Panel, screen:Screen, row:number, at:number):Pick {
   const page = screen==='display' ? d.pfd : screen==='mfd' ? d.mfd : undefined
   const e = d.eis
   const pick = (label:string,value:string):Pick => ({screen,row,at,label,value})
-  if (e && (page==='startup' || d.engineKey[screen]) && eisWindows(p.eis[screen]).some(w=>w.row===row)) {
+  if (e && d.eisVisible[screen] && eisWindows(p.eis[screen]).some(w=>w.row===row)) {
     switch (row) {
       case 170: return pick('RPM',Math.round(e.rpm/10)*10+' RPM')
       case 281: return pick('FFLOW · GPH',e.flow.toFixed(1)+' GPH')

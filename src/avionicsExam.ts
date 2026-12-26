@@ -3,7 +3,7 @@ import { captureAltitude } from './altimeterGround'
 import { capture, captureCom, type Pick, type Screen } from './assessment'
 import { cdiCases, cdiData } from './cdi'
 import { captureCdi } from './cdiGround'
-import { fixedEisRun } from './eis'
+import { eisAvailable, fixedEisRun } from './eis'
 import { mfdLoad } from './mfdPages'
 import { airports, loadedAirport } from './pfdNearest'
 import { initialPanel, mhz, navMHz, readings, type Panel } from './panel'
@@ -78,8 +78,9 @@ export function avionicsTransition(round:AvionicsRound,a:Panel,b:Panel,at:number
 
 export function readAvionics(round:AvionicsRound,p:Panel,screen:Screen,row:number,at:number):AvionicsRound {
   if (round.result) return round
+  // 航电题只接受退出弹窗后的发动机取证。旧课可直接读取没有被遮挡的仪表。
   const pick=captureAltitude(p,screen,row,at) ?? captureCdi(p,screen,row,at) ??
-    captureCom(p,screen,row,at) ?? capture(p,screen,row,at)
+    captureCom(p,screen,row,at) ?? capture(p,screen,eisAvailable(p,screen)?row:0,at)
   const title=(row===17?'':screen==='display'?'PFD · ':'MFD · ')+(pick.row?pick.label:'点选位置')
   const event:Observation={at,title,detail:pick.value,lesson:5,important:true,snapshot:p,pick,attempted:row}
   return {...round,moments:[...round.moments,event]}
@@ -134,9 +135,11 @@ export function assessAvionics({paper,drill,moments}:AvionicsRound,p:Panel,durat
       else if (pick && !swapped && !picks.has(4)) miss('load')
       check('receive',13,swapped && r.audio.mic===1 && r.audio.source===2 && !!r.audio.volume && !r.audio.tx)
       if (pick && swapped && row!==13) miss('receive')
-      if (operated.has('map') && onMap(a) && !onMap(b)) miss('map')
-      if (!dual) operated.delete('map')
-      if (input?.type==='FMS' && a.mfdPage.page!=='map' && b.mfdPage.page==='map') operated.add('map')
+      // 每次确认装载后重新核对回图。正常查表不算误离地图，已纠正的偏离不再回看。
+      if (right || onMap(b)) delete first.map
+      else if (operated.has('map') && onMap(a)) miss('map')
+      if (!dual || right) operated.delete('map')
+      else if (input?.type==='FMS' && input.screen==='mfd' && a.mfdPage.page!=='map' && b.mfdPage.page==='map') operated.add('map')
     } else if (card.kind==='alt') {
       const s=altimeterCases[card.scene]
       function dial(target:Target,id:'Baro'|'StandbyBaro'|'Altitude',row:number,goal:number) {

@@ -5,7 +5,7 @@ import { cdiData, cdiWindows, cdiX } from './cdi'
 import { eisAvailable, eisSample, screenKeys } from './eis'
 import { format } from './catalog'
 import { airports } from './pfdNearest'
-import { destinations, mfdMenu } from './mfdPages'
+import { destinations, mfdMenu, mfdPageKeysAvailable } from './mfdPages'
 import { drawMap } from './Mfd'
 import { mhz, navMHz, lowVoltage, oilBand, ranges, readings, type Panel } from './panel'
 
@@ -26,7 +26,8 @@ export function instrumentData(p: Panel, night = false) {
     alert:r.pfd!=='on' ? null : lowVoltage(mainVolts) ? 'LOW VOLTS' :
       standbyAmps!==null && standbyAmps<0 ? 'STBY BATT' : null,
     labels:{display:screenKeys(p,'display',r),mfd:screenKeys(p,'mfd',r)},
-    eisPage:p.eis,engineKey:{display:eisAvailable(p,'display',r),mfd:eisAvailable(p,'mfd',r)},
+    eisVisible:r.eis,eisPage:p.eis,engineKey:{display:eisAvailable(p,'display',r),mfd:eisAvailable(p,'mfd',r)},
+    mfdPageKeys:mfdPageKeysAvailable(p.mfdPage),
     eis: rpm === null || oil === null || flow === null ? null :
       { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps, ...eisSample(p,r.steady) },
     nav:first?p.nav.vol1Ticks?'VOL '+Math.round(c.NAVVolume*100)+'%':navMHz(c.NAV):'',
@@ -156,17 +157,17 @@ function frame(g: CanvasRenderingContext2D, page: Page, d: Data, main:boolean) {
     const x = i * 1024 / keys.length
     if (i) line(x, 721, x, 768, 2, grey)
     const engineKey=menu!=='home' || key==='Engine'
-    const enabled=engineKey?d.engineKey[screen]:!main && (key==='FREQ' || key==='APT' || key==='Detail') || main && (key==='CDI' || key==='NRST' || key==='PFD Opt' || (d.keys==='units' || d.keys==='options') && !!key && key!=='Alerts') || main && d.xpdr && (key==='XPDR' || key==='Code' || key==='Back' || key==='Ident' && d.mode!=='STBY' ||
+    const enabled=engineKey?d.engineKey[screen]:!main && d.mfdPageKeys && (key==='FREQ' || key==='APT' || key==='Detail') || main && (key==='CDI' || key==='NRST' || key==='PFD Opt' || (d.keys==='units' || d.keys==='options') && !!key && key!=='Alerts') || main && d.xpdr && (key==='XPDR' || key==='Code' || key==='Back' || key==='Ident' && d.mode!=='STBY' ||
       d.keys==='mode' && ['STBY','ON','ALT'].includes(key) || d.keys==='code' && (i<8 || key==='BKSP'))
     if (key==='NRST' && main && d.nearest.list) box(x+2,723,81,43,'#265a6c')
-    if (!main && key===m.cursor?.toUpperCase()) box(x+2,723,81,43,'#265a6c')
+    if (!main && enabled && key===m.cursor?.toUpperCase()) box(x+2,723,81,43,'#265a6c')
     if (main && (key==='PFD Opt' || key==='ALT Units' || key==='STD Baro')) {
       const [top,bottom]=key.split(' ')
       label(top,x+43,735,20)
       label(bottom,x+43,756,20)
     } else if (key==='Detail') {
-      label('Detail',x+43,735,19)
-      label(m.detail?'-'+m.detail:'All',x+43,756,20,cyan)
+      label('Detail',x+43,735,19,enabled?white:grey)
+      label(m.detail?'-'+m.detail:'All',x+43,756,20,enabled?cyan:grey)
     } else label(key, x + 43, 745, enabled?22:18, enabled?white:grey)
     if (enabled && (key===d.mode || key===d.unit || menu!=='home' && key.toLowerCase()===menu)) line(x+22,762,x+64,762,4,green)
   })
@@ -543,7 +544,7 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
   useLayoutEffect(() => {
     frame(display.g, page, d, main)
     display.map.needsUpdate = true
-  }, [display, page, main, menu, d.engineKey.display, d.engineKey.mfd, right?.page, right?.cursor, right?.detail, !!nearest?.list, d.keys, d.unit, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navSource, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
+  }, [display, page, main, menu, d.engineKey.display, d.engineKey.mfd, d.mfdPageKeys, right?.page, right?.cursor, right?.detail, !!nearest?.list, d.keys, d.unit, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navSource, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
   useLayoutEffect(() => {
     if (page !== 'map' && page!=='startup') return
     rightPage(display.g,d)

@@ -139,6 +139,20 @@ test('右屏失电，误关第一路后修正，完成自检再到右屏取两�
   expect(await page.evaluate(()=>JSON.stringify(localStorage))).toBe(before)
 })
 
+test('右屏 MENU 打开时仍能在机内读取左侧 VOLTS 和 AMPS',async({page})=>{
+  const {choose,click,goal,hit}=await cockpit(page)
+  await choose('mfd-off')
+  await hit('让右屏获得电力')
+  await expect(goal).toHaveText('确认仪表换到右屏')
+  await page.getByLabel('控件分区').selectOption({label:'飞行仪表'})
+  await click('MENU')
+  await expect(page.getByRole('group',{name:'右屏操纵'})).toContainText('MENU ·')
+  await hit('确认仪表换到右屏')
+  await expect(page.locator('.sample')).toContainText('24.5 V')
+  await hit('检查电流方向')
+  await expect(goal).toHaveText('双屏已恢复')
+})
+
 test('自检自动推进，可暂停复位、回放，比较两屏的 RPM 后退出手动备份',async({page})=>{
   const {choose,click,goal,hit}=await cockpit(page)
   await choose('mfd-boot')

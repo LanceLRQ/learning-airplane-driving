@@ -67,8 +67,23 @@ function seat() {
     answers[topic] = {choice,picks:rows.map(row=>capture(state(),'mfd',row,1))}
   }
   const passed = () => assess(state(),checks,answers).passed
-  return {state,marks,goal,set,release,tick,ready,prime,ignite,start,answer,passed}
+  return {state,marks,goal,set,send,release,tick,ready,prime,ignite,start,answer,passed}
 }
+
+test('第五课打开 NRST 后按当前表值指引，右屏 MENU 不影响考核新旧读数',()=>{
+  const {ready,start,set,tick,send,goal,answer,passed}=seat()
+  ready(); start()
+  send({type:'FMS',screen:'display',action:'nrst',steps:1})
+  expect(goal(5,'confirm',366).hints[2]).toMatch(/OIL PRES 为 \d+ PSI/)
+  expect(goal(5,'confirm',604).hints[2]).toContain('28.1 V')
+  expect(goal(5,'confirm',680).hints[2]).toMatch(/M \+\d+ .* A/)
+  set('Bus1'); set('Bus2'); tick(30)
+  answer('engine','持续运转',170)
+  send({type:'FMS',screen:'mfd',action:'menu',steps:1})
+  answer('oil','压力在绿色区',366)
+  answer('power','发电机供电，主电池充电',604,680)
+  expect(passed()).toBe(true)
+})
 
 test('辨认五处地标只接受目标本身，误点同组按键或副屏不算，回正不改变座舱',()=>{
   const {state,goal,marks} = seat()

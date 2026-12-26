@@ -177,8 +177,11 @@ test('读回仅命中目标标识和当前地图品红线，缩放和平移使�
   const cell=(x:number,y:number,screen:'display'|'mfd')=>radioCell(new Vector3(
     ((x-512)*211/1024+(screen==='mfd'?346:0))/1000,((384-y)*158/768-100)/1000,-.619
   ),screen,false,p())
+  expect(cell(436,48,'mfd')).toBe(0)
   left('nrst');left('outer',2);left('direct');left('ent');left('ent')
   expect(cell(435,45,'display')).toBe(20)
+  expect(cell(436,48,'mfd')).toBe(20)
+  expect(cell(553,48,'mfd')).toBe(0)
   expect(cell(650,45,'display')).toBe(0)
   expect(cell(547,462,'mfd')).toBe(21)
   expect(cell(608,415,'mfd')).toBe(0)

@@ -53,6 +53,7 @@ section:focus-visible .reticle::before {
 .sample+.sample, .sample+.empty-sample { margin-top:6px }
 .empty-sample { border:1px dashed #ffffff36; background:transparent; color:var(--sub); text-align:center; padding:18px 0 }
 .choices { margin-top:14px; display:grid; gap:4px }
+.avionics-choices { grid-template-columns:repeat(2,minmax(0,1fr)) }
 .choices button { text-align:left; border-radius:6px; justify-content:start; padding:10px 12px; min-height:40px; color:var(--grey) }
 .choices button:enabled:hover, .lesson-list button:enabled:hover, .moments button:enabled:hover { background:var(--raised) }
 .choices button[aria-pressed=true] { color:var(--accent); background:#ffbd660e }
@@ -155,6 +156,8 @@ section:focus-visible .reticle::before {
 
 .decision .subjects, .ground-exam .summary, .records .attempt + h3 { margin-top:18px }
 .ground-exam .settings { padding-top:16px }
+.study-links { display:flex; flex-wrap:wrap; gap:14px; margin-block:12px; font-size:14px }
+.study-links a { color:var(--accent); text-underline-offset:3px }
 .ground-exam h2 { margin-top:4px }
 .ground-exam .evidence { margin:16px 0 10px }
 .ground-exam .sample-title { margin-top:2px }

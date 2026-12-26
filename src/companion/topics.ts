@@ -7,6 +7,11 @@ export const topics=[
   {hash:'#taxi',title:'滑行识图',summary:'辨认滑行道标牌和等待位置',icon:Signpost}
 ] as const
 
+export const navigationTopics={
+  direct:{lesson:'列表直飞',atlas:'DIRECT-TO'},waypoint:{lesson:'输入航点',atlas:'FMS'},
+  fpl:{lesson:'飞行计划',atlas:'FPL'},leg:{lesson:'恢复航段',atlas:'MENU'},proc:{lesson:'程序辨认',atlas:'PROC'}
+}
+
 export function issueTopic(id:string) {
   if (id==='red') return {hash:'#atlas/red',label:'对照两个红色手柄'}
   if (['cross','oil-location','moved'].includes(id)) return {hash:'#g1000',label:'练习读 G1000 发动机仪表'}

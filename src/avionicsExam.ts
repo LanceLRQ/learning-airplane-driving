@@ -1,6 +1,7 @@
 import { altimeterCases } from './altimeter'
 import { captureAltitude } from './altimeterGround'
-import { capture, captureCom, type Pick, type Screen } from './assessment'
+import { assessNavigation, navigationCards, navigationGoal, navigationStart, navigationTargets } from './navigationExam'
+import { capture, captureNavigation, captureCom, type Pick, type Screen } from './assessment'
 import { cdiCases, cdiData } from './cdi'
 import { captureCdi } from './cdiGround'
 import { eisAvailable, fixedEisRun } from './eis'
@@ -10,26 +11,31 @@ import { initialPanel, mhz, navMHz, readings, type Panel } from './panel'
 import type { Input } from './session'
 import { appendMoment, type Moment } from './timeline'
 
-export const subjects={freq:'查频',alt:'校表',cdi:'导航源',eis:'发动机读数'}
+export const subjects={freq:'查频',alt:'校表',cdi:'导航源',eis:'发动机读数',direct:'直飞',fpl:'改计划',leg:'恢复导航',proc:'辨认程序状态'}
 export const cards={
   freqA:{kind:'freq',scene:'nearest',id:'SIMB'},freqB:{kind:'freq',scene:'map-alt',id:'SIMC'},
   altA:{kind:'alt',scene:'altimeter'},altB:{kind:'alt',scene:'altimeter-alt'},
   cdiA:{kind:'cdi',scene:'cdi'},cdiB:{kind:'cdi',scene:'cdi-alt'},
-  eisA:{kind:'eis',scene:'eis'},eisB:{kind:'eis',scene:'eis-alt'}
+  eisA:{kind:'eis',scene:'eis'},eisB:{kind:'eis',scene:'eis-alt'},
+  ...navigationCards
 } as const
 export type AvionicsPaper=keyof typeof cards
+export function isNavigationCard(card:typeof cards[AvionicsPaper]) {
+  return card.kind==='direct' || card.kind==='fpl' || card.kind==='leg' || card.kind==='proc'
+}
 export const targets={
   load:'列表装载',receive:'换频与接收',map:'返回地图',baro:'主表指示',standby:'备用高度表',altitude:'预选高度',
-  source:'有效来源',course:'向台归中',rpm:'单屏转速',tanks:'分箱油量',remaining:'计算余量'
+  source:'有效来源',course:'向台归中',rpm:'单屏转速',tanks:'分箱油量',remaining:'计算余量',
+  ...navigationTargets
 }
 type Target=keyof typeof targets
 type Observation=Moment & {pick?:Pick;attempted?:number;input?:Input}
-type Finding={target:Target;moment:Moment;detail:string}
+export type Finding={target:Target;moment:Moment;detail:string}
 export type AvionicsRound={
   paper:AvionicsPaper
   drill?:Target
   moments:Observation[]
-  result?:{issues:Finding[];duration:number}
+  result?:{issues:Finding[];passed?:Finding[];duration:number}
 }
 const pressure=(n:number)=>(n/100).toFixed(2)
 
@@ -49,12 +55,14 @@ export function avionicsGoal(paper:AvionicsPaper) {
       return '选用 NAV'+s.radio+' 的 '+s.station+'（'+navMHz(s.frequency)+'），将航道向台归中。点选罗盘的来源和归中反馈。'
     }
     case 'eis':return '保持当前运转。单屏点左屏转速。恢复双屏，分别点右屏左箱、右箱油量和计算余量。交卷时恢复常规双屏地图。'
+    default:return navigationGoal(card)
   }
 }
 
 export function avionicsPanel(paper:AvionicsPaper,drill?:Target) {
   const card=cards[paper]
   const p=initialPanel(card.scene)
+  if (isNavigationCard(card)) return navigationStart(card,p,drill)
   if (drill==='receive' && card.kind==='freq') {
     p.com.selected=2
     p.com.standby2=airports(p.nearest).find(a=>a.id===card.id)!.frequency
@@ -79,9 +87,9 @@ export function avionicsTransition(round:AvionicsRound,a:Panel,b:Panel,at:number
 export function readAvionics(round:AvionicsRound,p:Panel,screen:Screen,row:number,at:number):AvionicsRound {
   if (round.result) return round
   // 航电题只接受退出弹窗后的发动机取证。旧课可直接读取没有被遮挡的仪表。
-  const pick=captureAltitude(p,screen,row,at) ?? captureCdi(p,screen,row,at) ??
+  const pick=captureNavigation(p,screen,row,at) ?? captureAltitude(p,screen,row,at) ?? captureCdi(p,screen,row,at) ??
     captureCom(p,screen,row,at) ?? capture(p,screen,eisAvailable(p,screen)?row:0,at)
-  const title=(row===17?'':screen==='display'?'PFD · ':'MFD · ')+(pick.row?pick.label:'点选位置')
+  const title=(row===17?'':screen==='display'?'PFD · ':'MFD · ')+(pick.row?pick.label:row===20 && screen==='mfd'?'右屏顶栏':'点选位置')
   const event:Observation={at,title,detail:pick.value,lesson:5,important:true,snapshot:p,pick,attempted:row}
   return {...round,moments:[...round.moments,event]}
 }
@@ -95,6 +103,7 @@ function onMap(p:Panel) {
 export function assessAvionics({paper,drill,moments}:AvionicsRound,p:Panel,duration:number) {
   const card=cards[paper],start=avionicsPanel(paper,drill)
   const final:Moment={at:duration,title:'交卷',detail:'本项缺少操作或读数。',lesson:5,important:true,snapshot:p}
+  if (isNavigationCard(card)) return assessNavigation(card,{paper,drill,moments},start,final)
   const issues:Finding[]=[]
   const first:Partial<Record<Target,Moment>>={}
   const picks=new Set<number>()

@@ -33,8 +33,8 @@ export function Confirm({study,ready}:{study:Study;ready:boolean}) {
     return <dialog ref={ref} aria-label="选择航电考核" onCancel={cancel} className="decision">
       <span className="eyebrow">C172 · 无提示</span>
       <h2>航电考核</h2>
-      <div className="choices" role="group" aria-label="航电题目">
-        {(['freq','alt','cdi','eis'] as const).map(k=><button key={k} aria-pressed={k===kind} onClick={()=>setTask(`${k}${variant}`)}>
+      <div className="choices avionics-choices" role="group" aria-label="航电题目">
+        {(['freq','alt','cdi','eis','direct','fpl','leg','proc'] as const).map(k=><button key={k} aria-pressed={k===kind} onClick={()=>setTask(`${k}${variant}`)}>
           <i/>{avionicsSubjects[k]}
         </button>)}
       </div>

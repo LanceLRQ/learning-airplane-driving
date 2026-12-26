@@ -181,8 +181,8 @@ function FlightPanel({actual,selected}:Flight) {
 const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频','右屏与地图','气压与高度','导航源','发动机与油量','航电考核','列表直飞','输入航点','飞行计划','恢复航段','程序辨认']
 const counts=[engineCases.length,radios.length,flights.length,navQuestions.length]
 
-export default function ReadG1000() {
-  const [lesson,setLesson]=useState(0)
+export default function ReadG1000({initial}:{initial?:string}) {
+  const [lesson,setLesson]=useState(initial?lessons.indexOf(initial):0)
   const [index,setIndex]=useState(0)
   const [answer,setAnswer]=useState('')
   const [checks,setChecks]=useState<Record<string,boolean>>({})
@@ -370,6 +370,14 @@ export default function ReadG1000() {
         <p>选用指定的有效台，点罗盘来源。转动或按压 CRS 向台归中，点归中反馈。换台或切源后重新读回。</p>
         <h2>发动机读数</h2>
         <p>单屏点左屏 RPM。恢复双屏，点右屏两箱指示和计算余量，再回常规地图。黑屏和自检不能读数。</p>
+        <h2>直飞</h2>
+        <p>复习「列表直飞」和「输入航点」。确认后点左屏当前目标和右屏地图品红线。预览时顶栏仍显示原引导。</p>
+        <h2>改计划</h2>
+        <p>复习「飞行计划」。按题目建立三点顺序，逐行点标识，再核对左屏活动段。高亮行与活动段可能不同。</p>
+        <h2>恢复导航</h2>
+        <p>复习「恢复航段」。取消直飞前后各点一次左屏顶栏，有计划看最近航段，空计划看引导是否消失。</p>
+        <h2>辨认程序状态</h2>
+        <p>复习「程序辨认」。比较 Load 和 Activate，点计划中的程序首点和左屏当前引导。课堂样例不用于真实进近。</p>
         <h2>交卷复盘</h2>
         <p>在座舱查看时间线，点错项回看当时画面。补练不计分，返回原题重考才会新增成绩。课堂样例只供模拟学习，游戏版本差异不评分。</p>
       </div>

@@ -102,7 +102,9 @@ export function radioFeedback(input:RadioInput,p:Panel) {
 export function radioCell(point:Vector3,screen:'display'|'mfd',backup=false,p?:Panel) {
   const x=512+(point.x*1000-(screen==='mfd'?346:0))*1024/211
   const y=384-(point.y*1000+100)*768/158
-  if (p && !backup && screen==='display' && Math.abs(x-440)<=70 && Math.abs(y-48)<=21) return 20
+  // 两侧都能点到引导标识。右屏没有引导或窗口时，此处显示地速。
+  if (p && !backup && Math.abs(x-440)<=70 && Math.abs(y-48)<=21 &&
+      (screen==='display' || guidance(p).target || p.proc.mfd || p.direct.mfd || p.plan.mfd)) return 20
   if (p?.plan[screen] && !backup && x>=690 && x<=850) {
     for (let i=0;i<6;i++) if (Math.abs(y-planY(i))<25) return 22+i
   }

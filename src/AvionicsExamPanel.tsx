@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { ArrowRight, ChevronDown, History, Keyboard, ListChecks, Pause, RotateCcw, Send, X } from 'lucide-react'
 import { PanelControls } from './Controls'
 import { Timeline } from './Training'
-import { assessAvionics, avionicsGoal, targets, type AvionicsRound } from './avionicsExam'
+import { navigationTopics } from './companion/topics'
+import { assessAvionics, avionicsGoal, cards, isNavigationCard, targets, type AvionicsRound } from './avionicsExam'
 import { avionicsExams } from './groundProgress'
 import type { useAircraft } from './session'
 import { timeLabel } from './timeLabel'
@@ -23,7 +24,7 @@ function Review({study,round,aircraft,ready}:Props) {
   const {result,moments,paper}=round
   const [timeline,setTimeline]=useState(!!frame || aircraft.playing)
   if (!result) return null
-  const {issues,duration}=result
+  const {issues,passed,duration}=result
   const final=issues.find(f=>!moments.includes(f.moment))?.moment
   return <>
     <div className="summary">
@@ -46,7 +47,12 @@ function Review({study,round,aircraft,ready}:Props) {
         <button className="text" disabled={!ready} onClick={()=>{setFrame(moment);setTimeline(true)}}>回看{targets[target]}</button>
         <button className="text" disabled={!ready} onClick={()=>startAvionics(paper,target)}>补练{targets[target]}<ArrowRight/></button>
       </div>)}
-      {moments.some(m=>m.pick) && <div className="finding">
+      {passed?.map(({target,moment})=><div className="finding" key={target}>
+        <h3>{targets[target]} · 已核对<time>{timeLabel(moment.at)}</time></h3>
+        <p>{moment.title} · {moment.detail}</p>
+        <button className="text" disabled={!ready} onClick={()=>{setFrame(moment);setTimeline(true)}}>回看{targets[target]}</button>
+      </div>)}
+      {!passed && moments.some(m=>m.pick) && <div className="finding">
         <h3>本轮读数</h3>
         {moments.map((m,i)=>m.pick && <p key={i}>{m.title} · {m.detail}</p>)}
       </div>}
@@ -63,6 +69,8 @@ export function AvionicsExam(props:Props) {
   const issue=drill && assessAvionics(round,aircraft.p,aircraft.session.elapsed()).issues[0]
   const picks=moments.filter(m=>m.pick)
   const latest=picks.at(-1)
+  const card=cards[paper],kind=card.kind
+  const reference=isNavigationCard(card)?navigationTopics[card.kind]:undefined
   return <aside className="study ground-exam" aria-label={title}>
     <div className="caption row">
       <h1>{title}</h1>
@@ -75,7 +83,12 @@ export function AvionicsExam(props:Props) {
     <div className="settings" key={paper+(result?'review':drill ?? 'exam')}>
       {avionicsLog.warning && <p className="warn" role="status">{avionicsLog.warning}</p>}
       <h2>{avionicsExams[paper]} 组</h2>
-      <p>{avionicsGoal(paper)}</p>
+      {!(reference && drill) && <p>{avionicsGoal(paper)}</p>}
+      {reference && (result || drill) && <div className="study-links">
+        <a href={'/companion/#g1000/'+kind} target="_blank" rel="noopener">{reference.lesson}</a>
+        {kind==='direct' && <a href="/companion/#g1000/waypoint" target="_blank" rel="noopener">输入航点</a>}
+        <a href={'/companion/#atlas/'+kind} target="_blank" rel="noopener">控件图鉴</a>
+      </div>}
       {result?<Review {...props}/>:<>
         {drill && <>
           <h3>只练{targets[drill]} · 不计成绩</h3>

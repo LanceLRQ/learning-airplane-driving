@@ -238,13 +238,20 @@ function EngineKeys({p,send,screen}:Operate & {screen:'display'|'mfd'}) {
   </div>
 }
 
-function Softkeys({p,send}:Operate) {
+function navigationOutput(p:Panel,screen:FmsInput['screen'],blind?:boolean) {
+  if (p.proc[screen]) return blind?'PROC':procStatus(p,screen)
+  if (p.plan[screen]) return blind?'FPL':planStatus(p,screen)
+  const draft=p.direct[screen]
+  if (draft) return blind?'D→':directStatus(draft)
+}
+
+function Softkeys({p,send,blind}:Operate & {blind?:boolean}) {
   const x=p.xpdr,{pfd,xpdr:ready}=readings(p)
   const page=p.altimeter.menu ?? x.page
   const proc=p.proc.display,plan=p.plan.display,draft=p.direct.display
   const fms=(action:FmsInput['action'],steps=1)=>send({type:'FMS',screen:'display',action,steps})
   return <div className="xpdr" role="group" aria-label="左屏操纵">
-    <small>PFD · </small><output>{proc?procStatus(p,'display'):plan?planStatus(p,'display'):draft?directStatus(draft):ready?'XPDR '+x.code+' '+x.mode+(x.ident?' · IDENT':'')+(x.page==='code'?' · Code '+x.draft.padEnd(4,'_'):''):'XPDR —'}</output>
+    <small>PFD · </small><output>{navigationOutput(p,'display',blind) ?? (ready?'XPDR '+x.code+' '+x.mode+(x.ident?' · IDENT':'')+(x.page==='code'?' · Code '+x.draft.padEnd(4,'_'):''):'XPDR —')}</output>
     {!proc && !plan && !draft && <div className="segments radio-keys" role="group" aria-label="主屏软键" onKeyDown={e=>{
       if (x.page!=='code' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
       const key=e.key==='Backspace'?10:/^[0-7]$/.test(e.key)?Number(e.key)+1:0
@@ -286,7 +293,7 @@ function Softkeys({p,send}:Operate) {
   </div>
 }
 
-function RightKeys({p,send}:Operate) {
+function RightKeys({p,send,blind}:Operate & {blind?:boolean}) {
   const {backup,mfd}=readings(p)
   const m=p.mfdPage
   const proc=p.proc.mfd,plan=p.plan.mfd,draft=p.direct.mfd
@@ -294,7 +301,7 @@ function RightKeys({p,send}:Operate) {
   const enabled=!draft && mfdPageKeysAvailable(m)
   const f=(action:FmsInput['action'],steps=1)=>send({type:'FMS',screen:'mfd',action,steps})
   return <fieldset className="xpdr" disabled={backup} role="group" aria-label="右屏操纵">
-    <small>MFD · </small><output>{backup?(mfd==='off'?'无电':mfd==='boot'?'自检':'DISPLAY BACKUP'):proc?procStatus(p,'mfd'):plan?planStatus(p,'mfd'):draft?directStatus(draft):mfdStatus(m)}</output>
+    <small>MFD · </small><output>{backup?(mfd==='off'?'无电':mfd==='boot'?'自检':'DISPLAY BACKUP'):navigationOutput(p,'mfd',blind) ?? mfdStatus(m)}</output>
     <div className="segments">
       <button aria-label="右屏 D→" disabled={!!proc || !!plan || !canOpenDirect(p,'mfd')} aria-pressed={!!draft} onClick={()=>f('direct')}>D→</button>
       <button disabled={!!proc || (plan?!canActivate(p.plan,plan):!!draft && !p.direct.active)} onClick={()=>f('menu')}>MENU</button>
@@ -355,12 +362,12 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled,startP
       {(ids.includes('Bat') || ids.includes('Alt')) && <Master p={p} send={send}/>}
       {leftKeys && <EngineKeys p={p} send={send} screen="display"/>}
       {rightKeys && <EngineKeys p={p} send={send} screen="mfd"/>}
-      {rightKeys && p.eis.mfd==='home' && !p.altimeter.sample && <RightKeys p={p} send={send}/>}
-      {leftKeys && p.eis.display==='home' && <Softkeys p={p} send={send}/>}
+      {rightKeys && p.eis.mfd==='home' && !p.altimeter.sample && <RightKeys p={p} send={send} blind={blind}/>}
+      {leftKeys && p.eis.display==='home' && <Softkeys p={p} send={send} blind={blind}/>}
       <AudioKeys p={p} send={send} ids={ids}/>
       {ids.map(id=>!(id in audioKeys) && id !== 'Bat' && id !== 'Alt' && !(startPair && (id==='Key' || id==='Mixture')) &&
         <ControlRow blind={blind} exam={exam} key={id} p={p} send={send} id={id} focus={focus}/>)}
-      {rightKeys && p.eis.mfd==='home' && p.altimeter.sample && <RightKeys p={p} send={send}/>}
+      {rightKeys && p.eis.mfd==='home' && p.altimeter.sample && <RightKeys p={p} send={send} blind={blind}/>}
     </fieldset>
   </>
 }

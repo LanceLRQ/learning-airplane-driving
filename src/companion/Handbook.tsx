@@ -4,7 +4,7 @@ import ControlAtlas from './ControlAtlas'
 import ReadG1000 from './ReadG1000'
 import SystemLab from './SystemLab'
 import TaxiLesson from './TaxiLesson'
-import { topics } from './topics'
+import { navigationTopics, topics } from './topics'
 import './handbook.css'
 
 // 保持下层伴学页挂载，查图前的展开状态和阅读位置由浏览器保留。
@@ -12,7 +12,9 @@ export default function Handbook() {
   const [hash,setHash]=useState(location.hash)
   const engine=hash==='#systems/engine'
   const red=hash==='#atlas/red'
-  const topic=topics.find(item=>item.hash===(engine?'#systems':red?'#atlas':hash))
+  const [section,key]=hash.split('/')
+  const navigation=Object.entries(navigationTopics).find(([id])=>id===key)?.[1]
+  const topic=topics.find(item=>item.hash===(engine?'#systems':red?'#atlas':navigation?section:hash))
   const panel=useRef<HTMLDialogElement>(null)
   const fromGuide=useRef(false)
   useLayoutEffect(()=>{
@@ -60,8 +62,8 @@ export default function Handbook() {
           <a href="/#/courses"><BookOpen/>课程中心</a>
         </div>
       </div>
-      {topic.hash==='#atlas' ? <ControlAtlas key={hash} initialQuery={red?'红色那个':''}/> : <div key={hash} className="topic-page">
-        {topic.hash==='#g1000' && <ReadG1000/>}
+      {topic.hash==='#atlas' ? <ControlAtlas key={hash} initialQuery={red?'红色那个':navigation?.atlas}/> : <div key={hash} className="topic-page">
+        {topic.hash==='#g1000' && <ReadG1000 initial={navigation?.lesson}/>}
         {topic.hash==='#systems' && <SystemLab initial={engine?'engine':'power'}/>}
         {topic.hash==='#taxi' && <TaxiLesson/>}
       </div>}

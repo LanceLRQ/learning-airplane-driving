@@ -16,6 +16,12 @@ export const softkeys={
   code:['0','1','2','3','4','5','6','7','Ident','BKSP','Back','Alerts']
 } as const
 
+export function pfdKey(page:Transponder['page'],key:number) {
+  return softkeys[page][key-1]==='NRST'
+    ? {type:'FMS',screen:'display',action:'nrst',steps:1} as const
+    : {type:'XPDR',key} as const
+}
+
 export function pressKey(x:Transponder,key:number):Transponder {
   const label=softkeys[x.page][key-1]
   switch (label) {

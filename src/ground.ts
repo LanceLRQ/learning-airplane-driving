@@ -1,12 +1,14 @@
 import { capture, invalidate, type Pick, type Screen } from './assessment'
 import { details, devices, explain, type Device } from './guide'
 import { radioRead, radioStep, radioTransition } from './radioGround'
-import { isRadioScene, isEngineScene, readings, type Command, type Control, type Ground, type Panel } from './panel'
+import { nearestRead, nearestStep, nearestTransition } from './nearestGround'
+import { isAvionicsScene, isRadioScene, isEngineScene, readings, type Command, type Control, type Ground, type Panel } from './panel'
 import { configurationStep, configurationTransition, type ConfigurationPhase } from './configurationGround'
 import { lightStep, lightTransition } from './lightGround'
 import { engineStep, engineTransition, type EngineStop } from './engineGround'
 
 export const groundScenes:Record<Ground,string> = {
+  nearest:'左屏查频','nearest-alt':'左屏查频 · B 组',
   xpdr:'XPDR 应答机',nav:'NAV 识别',monitor:'监听与发话',transmit:'改用 COM2',
   com1:'COM1 单台',com2:'COM2 双台','com1-alt':'COM1 单台 · B 组','com2-alt':'COM2 双台 · B 组',
   'mfd-off':'右屏黑了',
@@ -24,6 +26,7 @@ export const groundScenes:Record<Ground,string> = {
 export type GroundRound = {
   scene:Ground
   picks:Pick[]
+  frequency?:'loaded'|'swapped'
   navFind?:0|1|2
   message?:string
   restored?:boolean
@@ -45,6 +48,7 @@ export type GroundStep = {
 
 export function groundStep(round:GroundRound,p:Panel):GroundStep {
   const {scene,picks,restored}=round
+  if (isAvionicsScene(scene)) return nearestStep(scene,round,p)
   if (isRadioScene(scene)) return radioStep(scene,round,p)
   if (scene==='configuration') return configurationStep(round,p)
   if (scene==='lights') return lightStep(round,p)
@@ -91,6 +95,7 @@ export function groundStep(round:GroundRound,p:Panel):GroundStep {
 
 export function groundRead(round:GroundRound,p:Panel,screen:Screen,row:number,at:number):GroundRound {
   const step=groundStep(round,p)
+  if (isAvionicsScene(round.scene)) return nearestRead(round,p,step,screen,row,at)
   if (isRadioScene(round.scene)) return radioRead(round,p,step,screen,row,at)
   if (!step.screen) return round
   const pick=capture(p,screen,row,at)
@@ -104,6 +109,7 @@ export function groundRead(round:GroundRound,p:Panel,screen:Screen,row:number,at
 // 只有在当前两份证据仍有效时，紧随其后的恢复动作才能完成比较。复电不能复用旧读数。
 export function groundTransition(round:GroundRound,before:Panel,after:Panel,input?:Command):GroundRound {
   const {scene,picks}=round
+  if (isAvionicsScene(scene)) return nearestTransition(scene,round,before,after,input)
   if (isRadioScene(scene)) return radioTransition(scene,round,before,after,input)
   if (scene==='configuration') return configurationTransition(round,before,after)
   if (scene==='lights') return lightTransition(round,before,after)

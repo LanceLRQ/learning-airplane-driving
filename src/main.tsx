@@ -13,7 +13,7 @@ import { groups, items } from './catalog'
 import { radioFeedback, controlValue, explain, findDevices, resolveDevice, type Device } from './guide'
 import { capability } from './devices'
 import { controls } from './parts'
-import { readings, isRadioScene, isEngineScene, type RadioInput, type Command, type Control, type Panel, type Start } from './panel'
+import { readings, isAvionicsScene, isRadioScene, isEngineScene, type RadioInput, type Command, type Control, type Panel, type Start } from './panel'
 import { Cabin } from './Cabin'
 import { Lighting } from './Lighting'
 import { eye, Seat, useSeat, viewNames, type View } from './Seat'
@@ -62,7 +62,7 @@ function Locator({ seat }: { seat: ReturnType<typeof useSeat> }) {
   const { pose, reset, view } = seat
   const x = 80 + (eye(pose)[0]-.173)*74, y = 60+pose.z*53
   const width = 42*Math.tan(pose.fov*Math.PI/360)
-  return <button className="locator" aria-label="视野定位图，点击回正" onClick={reset}>
+  return <button className={view==='display' || view==='mfd'?'locator screen-view':'locator'} aria-label="视野定位图，点击回正" onClick={reset}>
     <svg viewBox="0 0 160 134" fill="none" stroke="#79838d" strokeWidth="1.35">
       <path d="M40 76H6V58L40 52M120 76h34V58l-34-6M41 72V35Q43 9 80 9T119 35V72Q119 121 91 125H69Q41 121 41 72Z"/>
       <path d="M43 28Q80 20 117 28M43 38H117M80 38V68M43 86H117M41 49h-7v25M119 49h7v25"/>
@@ -163,7 +163,7 @@ export default function Cockpit(props:Props) {
 
   const operate = useCallback((event:Command) => {
     send(event)
-    if (event.type==='XPDR') {
+    if (event.type==='XPDR' || event.type==='FMS') {
       setDevice(undefined)
       setHover(undefined)
       setActed(undefined)
@@ -221,7 +221,7 @@ export default function Cockpit(props:Props) {
     setInspecting(readOnly)
     setYoke(true)
     setDevice(undefined)
-    const radioStart=isRadioScene(start) || start==='powered' && !!checkpoint
+    const radioStart=isAvionicsScene(start) || isRadioScene(start) || start==='powered' && !!checkpoint
     setGroup(radioStart?8:start==='lights'?3:start==='configuration' || isEngineScene(start)?1:0)
     setActed(undefined)
     setHover(undefined)
@@ -241,7 +241,8 @@ export default function Cockpit(props:Props) {
     setDevice(undefined)
     setMarker({id,demo:false})
     const control=practiceTarget.controls?.[0]
-    if ((drill || ground?.scene==='configuration' || ground && isRadioScene(ground.scene)) && control) setGroup(groups.findIndex(g=>g.ids.includes(control)))
+    if ((drill || ground?.scene==='configuration' || ground && (isRadioScene(ground.scene) || isAvionicsScene(ground.scene))) && control) setGroup(groups.findIndex(g=>g.ids.includes(control)))
+    if (ground && isAvionicsScene(ground.scene) && practiceTarget.view==='display') setGroup(8)
     if (practiceTarget.node==='Yoke') setYoke(true)
     seat.focus(practiceTarget.view)
   }
@@ -378,7 +379,7 @@ export default function Cockpit(props:Props) {
                 action.gesture==='hold'?<Pointer/>:action.gesture==='tap'?<MousePointerClick/>:<ArrowUp/>}
             </i>}
           </div>}
-          {(assess || find || inspecting || navFind!==undefined || hint?.screen) && <div className="reticle" aria-hidden="true"/>}
+          {(assess || find || inspecting || navFind!==undefined || ground && isAvionicsScene(ground.scene) || hint?.screen) && <div className="reticle" aria-hidden="true"/>}
           {ready && seat.view !== 'home' && <Locator seat={{...seat,reset:home}}/>}
           {immersive && <>
             <button className="exit tool" onClick={()=>setImmersive(false)} aria-label="退出沉浸视图"><Shrink/></button>
@@ -434,7 +435,7 @@ export default function Cockpit(props:Props) {
           reset={reset} select={select} device={selected && device} inspecting={inspecting}
           ground={ground} hint={hint} locate={locatePractice}
           quiet={radioQuiet} onQuiet={setRadioQuiet}
-          onClose={()=>{setDevice(undefined);setInspecting(false);setSidebar(false)}} ready={ready}
+          onClose={()=>{setMarker(undefined);setDevice(undefined);setInspecting(false);setSidebar(false)}} ready={ready}
           measuring={measuring} measure={()=>{setReport(null);setMeasuring(!measuring)}} report={report}/>}
         <div className="broadcasts">
           <Broadcast session={(radio?.paper ?? aircraft.start)+playing} volume={paused || review?0:audio.volume}
@@ -464,6 +465,7 @@ export default function Cockpit(props:Props) {
         <dt>旋钮与推拉杆</dt><dd>上下拖动，选油器左右拖动</dd>
         <dt>COM 通信</dt><dd>点小旋钮选台，上下拖外圈调整数、内圈调小数，短按 ↔ 换频</dd>
         <dt>NAV 导航</dt><dd>左待用，右现用。选音频板 NAV 1 或 NAV 2，再按左上角 VOL 监听识别音</dd>
+        <dt>左屏查频</dt><dd>按 NRST，上下拖 FMS 选频率，点中心切换光标。ENT 装入待用，CLR 返回</dd>
         <dt>XPDR 应答机</dt><dd>按主屏下沿第 8 键，再按 Code。数字 0 至 7 与 BKSP 随页面出现</dd>
         <dt>监听与发话</dt><dd>MIC 选发话台，COM 加听。按住驾驶盘 PTT 或聚焦右栏 PTT 按住空格，松开结束。</dd>
         <dt>驾驶盘与脚蹬</dt><dd>拖动驾驶盘，按住脚蹬或脚刹</dd>

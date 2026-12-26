@@ -14,6 +14,14 @@ type Figure = {
 
 // 标记框为原图百分比。取景保留参照物，依次为水平中心、垂直中心和相对宽度。
 export const figures:Record<DetailSpot,Figure> = {
+  nrst:{file:'display-detail',name:'最近机场',mark:'NRST',alt:'主屏右下方 NRST 标签与正下方的实体软键，从右数第二个',
+    box:[75.6,86.2,5.7,12.7],focus:[78.4,78.4,2.3],side:'left'},
+  fms:{file:'display-detail',name:'飞行管理旋钮',mark:'FMS',alt:'左屏右下角双层旋钮，下方标有 PUSH CRSR',
+    box:[91.3,85.3,8.6,14.6],focus:[78.4,78.4,2.3],side:'left'},
+  clr:{file:'display-detail',name:'清除',mark:'CLR',alt:'左屏右侧 FMS 旋钮上方最下一排的左键',
+    box:[90.7,77.7,4.8,4.4],focus:[78.4,78.4,2.3],side:'left'},
+  ent:{file:'display-detail',name:'确认',mark:'ENT',alt:'左屏右侧 FMS 旋钮上方最下一排的右键',
+    box:[95.6,77.7,4.4,4.4],focus:[78.4,78.4,2.3],side:'above'},
   height:{file:'display-detail',name:'指示高度',mark:'指示高度',alt:'主屏右侧高度带的黑色读数窗，青色预选高度在带子上方',
     box:[73.3,20.5,10.2,34.6],focus:[63.6,45.3,1.35],side:'left'},
   vsi:{file:'display-detail',name:'升降率',mark:'VSI',alt:'高度带紧右侧的窄刻度是升降率指示，零线在中间，上正下负',

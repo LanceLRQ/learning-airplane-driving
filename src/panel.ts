@@ -1,4 +1,5 @@
 import { assign, setup } from 'xstate'
+import { operateFms } from './pfdNearest'
 import { pressKey } from './transponder'
 import { readings, advance, initialPanel, operateRadio, setControl, type Command, type Panel, type Start } from './panelState'
 export * from './panelState'
@@ -8,7 +9,12 @@ export const panel = setup({
 }).createMachine({
   context: ({ input }) => initialPanel(input),
   on: {
-    XPDR: { actions: assign(({context,event}) => readings(context).xpdr ? {xpdr:pressKey(context.xpdr,event.key)} : {}) },
+    FMS: { actions: assign(({context,event}) => operateFms(context,event)) },
+    XPDR: { actions: assign(({context,event}) => {
+      if (!readings(context).xpdr) return {}
+      const xpdr=pressKey(context.xpdr,event.key)
+      return xpdr.page!=='home' && context.nearest.list ? {xpdr,nearest:{...context.nearest,list:null}} : {xpdr}
+    }) },
     COM: { actions: assign(({context,event}) => operateRadio(context,event)) },
     NAV: { actions: assign(({context,event}) => operateRadio(context,event)) },
     SET: { actions: assign(({context, event}) => setControl(context, event)) },

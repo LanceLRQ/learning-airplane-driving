@@ -87,6 +87,7 @@ export function radioCell(point:Vector3,screen:'display'|'mfd') {
   if (screen==='display' && Math.abs(x-900)<124 && Math.abs(y-692)<22) return 11
   const row=Math.abs(y-20)<15?1:Math.abs(y-52)<15?3:0
   if (!row) return 0
+  if (Math.abs(x-827)<14) return row===1?12:13
   const index=row===1?5:8
   if (Math.abs(x-121)<47) return index
   if (Math.abs(x-251)<45) return index+1
@@ -142,8 +143,10 @@ export function describeHit(obj:Object3D, hit:Vector3, p:Panel, id?:Control):Dev
   if (name==='PowerOutlet') return devices[22]
   if (name==='AuxAudio' || Math.hypot(x-143,y+611,z+560)<9) return devices[23]
   if (name==='GoAround') return devices[26]
-  if (name.endsWith('FMS') || name.endsWith('FMSInner'))
-    return {...details.find(d=>d.mark==='FMS')!,node:name,point:[0,0,6],view:right?'mfd':'display'}
+  if (name.endsWith('FMS') || name.endsWith('FMSInner')) {
+    const d=details.find(d=>d.mark==='FMS')!
+    return {...d,node:name,point:[0,0,6],view:right?'mfd':'display',note:right?'副屏右下角的飞行管理旋钮。本课用左屏 FMS 查频。':d.note}
+  }
   if (Math.abs(z+618)<16) {
     if (Math.abs(x-516)<16 && Math.abs(y+46)<24) return devices[10]
     if (Math.abs(x-561)<22 && Math.abs(y+51)<13) return devices[11]
@@ -151,9 +154,12 @@ export function describeHit(obj:Object3D, hit:Vector3, p:Panel, id?:Control):Dev
     if (Math.abs(x+113)<51 && Math.abs(y+241)<40) return devices[31]
   }
   if (name==='Button' && Math.abs(dx)<145 && y>-192 && Math.abs(z+610)<6) {
+    if (!right && Math.abs(y+186.7)<3.5 && Math.abs(dx-75.825)<5.6 && p.xpdr.page==='home')
+      return details.find(d=>d.mark==='NRST')
     const key = details.find(d=>d.no==='05' && !d.node && d.point &&
       Math.abs(y-d.point[1])<4 && (d.mark==='SOFTKEY' ? Math.abs(dx)<102 : Math.abs(dx-d.point[0])<7))
-    if (key) return {...key,view:right?'mfd':'display',point:[x,y,z]}
+    if (key) return {...key,view:right?'mfd':'display',point:[x,y,z],
+      note:right && ['CLR','ENT','SOFTKEY'].includes(key.mark)?'副屏按键，当前仅供辨认。左屏可查最近机场。':key.note}
   }
   if (Math.abs(z+618)<15 && Math.abs(y+249)<40 && x>49 && x<301)
     return devices[x<132 ? 5 : x<218 ? 7 : 8]

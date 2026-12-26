@@ -111,6 +111,8 @@ section:active { cursor: grabbing }
 }
 .locator { bottom: 18px; width: clamp(98px, 9vw, 136px); flex-direction: column; padding: 6px 9px 9px; border: 1px solid #ffffff25; gap: 1px; font-size: 12px; background: #101317d9 }
 .locator svg { width: 100% }
+.locator.screen-view { flex-direction: row; bottom: 4px; width: auto; padding: 2px 8px; gap: 5px }
+.locator.screen-view svg { width: clamp(24px, 4vh, 48px) }
 .exit { top: 16px }
 .exit:hover { background: #33393e }
 .immersive { grid-template-rows: 1fr }
@@ -248,9 +250,10 @@ nav > button { white-space: nowrap; gap: 7px }
 .zoom .tool { min-width: 30px }
 footer .tools { white-space: nowrap; flex-shrink: 0 }
 .identify[aria-pressed=true] { color: var(--accent) }
-.start .segments { flex: 1; margin: 0 }
+.start .segments { flex: 1; flex-wrap: wrap; margin: 0 }
 .start .tool { border: 1px solid var(--line); height: 40px; width: 40px }
-.start .segments button { font-size: 13px }
+.start .segments button { flex-basis: 50%; font-size: 13px }
+.avionics [aria-pressed=true] { color: var(--accent) }
 .start .segments .radio-entry { color: var(--accent); white-space: nowrap }
 .ground a { display:inline-block; margin-top:8px; color:var(--accent) }
 .ground-select { margin-top: 10px }
@@ -330,6 +333,8 @@ fieldset:disabled { opacity: .65 }
 .xpdr { margin-top: 10px }
 .xpdr .segments { display: grid; grid-template-columns: repeat(4,1fr) }
 .xpdr .segments:not(:has(:nth-child(3))) { grid-template-columns: repeat(2,1fr) }
+.xpdr .cursor-key { grid-column: span 2 }
+.xpdr .home-keys { grid-template-columns: repeat(3,1fr) }
 .xpdr button[aria-pressed=true] { opacity: 1 }
 .radio-keys button[aria-pressed=true] { color: #91efb1; background: #203d34 }
 .radio-dock { display: contents }

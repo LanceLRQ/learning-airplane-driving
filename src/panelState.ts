@@ -1,3 +1,5 @@
+import type { FmsInput, Nearest } from './pfdNearest'
+export type { FmsInput } from './pfdNearest'
 import { advanceXpdr, standby, type Transponder } from './transponder'
 import { ranges } from './catalog'
 export { ranges }
@@ -23,7 +25,11 @@ export type RadioScene = 'xpdr' | 'nav' | 'monitor' | 'transmit' | 'com1' | 'com
 export function isRadioScene(input:Start):input is RadioScene {
   return input==='xpdr' || input==='nav' || input==='monitor' || input==='transmit' || input==='com1' || input==='com2' || input==='com1-alt' || input==='com2-alt'
 }
-export type Ground = RadioScene | 'mfd-off' | 'mfd-boot' | 'standby' | 'lights' | 'configuration' | EngineScene
+export type AvionicsScene = 'nearest' | 'nearest-alt'
+export function isAvionicsScene(input:Start):input is AvionicsScene {
+  return input==='nearest' || input==='nearest-alt'
+}
+export type Ground = AvionicsScene | RadioScene | 'mfd-off' | 'mfd-boot' | 'standby' | 'lights' | 'configuration' | EngineScene
 export type Start = 'cold' | 'powered' | Ground
 export function isEngineScene(input:Start):input is EngineScene {
   return input==='dry-start' || input==='primed-start' || input==='fuel-cut' || input==='magnetos' || input==='shutdown'
@@ -31,6 +37,7 @@ export function isEngineScene(input:Start):input is EngineScene {
 export type ComInput = {type:'COM'; action:'push'|'swap'|'inner'|'outer'; steps:number; screen:'display'|'mfd'}
 export type RadioInput = ComInput | {type:'NAV'; action:ComInput['action']|'id'; steps:number; screen:'display'|'mfd'}
 export type Command =
+  | FmsInput
   | RadioInput
   | { type:'XPDR'; key:number }
   | { type: 'SET'; id: Control; value: number; screen?:'display'|'mfd' }
@@ -41,6 +48,7 @@ export type Command =
 
 export type Panel = {
   controls: typeof initial
+  nearest:Nearest
   xpdr:Transponder
   // v1 的 controls.COM 始终是 COM1 待用值。
   com: {selected:1|2; active1:number; active2:number; standby2:number; volume2:number; vol1Ticks:number; vol2Ticks:number}
@@ -57,6 +65,7 @@ export type Panel = {
   oil: number
 }
 
+export const defaultNearest:Nearest={alternate:false,outer:0,inner:0,list:null}
 export const defaultCom:Panel['com']={selected:1,active1:118300,active2:123450,standby2:119800,volume2:.63,vol1Ticks:0,vol2Ticks:0}
 export const defaultNav:Panel['nav']={selected:1,active1:11260,active2:11220,standby2:10920,volume2:.52,vol1Ticks:0,vol2Ticks:0,id1:false,id2:false}
 export function navVolume(p:Panel,radio=p.nav.selected) {
@@ -88,10 +97,11 @@ export function initialPanel(input: Start): Panel {
     }
   }
   const p:Panel = {
+    nearest:{...defaultNearest,alternate:input==='nearest-alt'},
     controls, xpdr:{...standby}, com:{...defaultCom}, nav:{...defaultNav}, engine: 'stopped', pfdTicks: electrical(controls).pfd ? boot : 0, mfdTicks: input === 'powered' ? boot : 0,
     prime: 0, crankTicks: 0, flareTicks: 0, steadyTicks: 0, flapAngle: input === 'configuration' ? 12.5 : 0, rpm: 0, oil: 0
   }
-  if (isRadioScene(input)) {
+  if (isRadioScene(input) || isAvionicsScene(input)) {
     p.mfdTicks=boot
     if (input==='monitor' || input==='transmit') {
       p.com.selected=2
@@ -241,7 +251,8 @@ export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Pane
   const power = electrical(c)
   if (power.audio!==electrical(p.controls).audio || !power.com1) c.PttL=c.PttR=0
   return {
-    ...p, controls: c, xpdr:power.xpdr?p.xpdr:{...standby,code:p.xpdr.code},
+    ...p, controls:c, nearest:power.pfd || !p.nearest.list?p.nearest:{...p.nearest,list:null},
+    xpdr:power.xpdr?p.xpdr:{...standby,code:p.xpdr.code},
     steadyTicks: settled(p,c) ? p.steadyTicks : 0,
     pfdTicks: power.pfd ? p.pfdTicks : 0,
     mfdTicks: power.mfd ? p.mfdTicks : 0,

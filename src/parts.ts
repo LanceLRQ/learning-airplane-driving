@@ -1,4 +1,5 @@
 import { Mesh, type Object3D, type Vector3 } from 'three'
+import { pfdKey, type Transponder } from './transponder'
 import { audioButtons, items, momentary } from './catalog'
 import { comVolume, comPair, navPair, navVolume, initial, type Command, type Control, type Panel } from './panel'
 
@@ -9,7 +10,7 @@ const dials = ['Heading','Course','CourseInner','Altitude','AltitudeInner','Rang
   'NAVVolume','COM','COMInner','COMVolume'] as const
 const overhead = ['FloodLeft','FloodRight','DomeSwitch'] as const
 export const names = [
-  'Plate', 'Screen', 'Glass', 'MfdScreen', 'MfdGlass', 'Legend', 'StandbyInk', 'AvionicsInk',
+  'Plate', 'Screen', 'FMS','FMSInner', 'Glass', 'MfdScreen', 'MfdGlass', 'Legend', 'StandbyInk', 'AvionicsInk',
   'PedestalInk', 'CompassInk', 'FixedInk', 'Screw', 'TestLamp', 'Backup', 'Key', 'Standby',
   ...rockers, ...switches, ...knobs, ...dials, ...dials.map(n => `Mfd${n}` as const),
   'Throttle','Mixture','Flaps','FlapIndicator','AltStatic','CabinHeat','CabinAir','TrimWheel',
@@ -81,6 +82,8 @@ export function positionParts(m: ReturnType<typeof parts>, p: Panel) {
     m[`${side}BrakeL`].rotation.x = -.25*c.BrakeL
     m[`${side}BrakeR`].rotation.x = -.25*c.BrakeR
   }
+  m.FMS.rotation.z=-.24*p.nearest.outer
+  m.FMSInner.rotation.z=-.24*p.nearest.inner
   const standby=comPair(p)[1], nav=navPair(p)[1]
   for (const side of ['','Mfd'] as const) {
     for (const dial of dials) {
@@ -151,11 +154,21 @@ export function identify(object: Object3D,point?:Vector3) {
     if (hit) return {...hit, node:obj}
   }
 }
+// CLR、ENT 与其他键共用实体网格，限定在左屏右下角的两块键帽。
+export function fmsKey(object:Object3D,point:Vector3) {
+  if (object.name!=='Button' || Math.abs(point.y+.156)>.0035 || Math.abs(point.z+.61)>.006) return
+  if (Math.abs(point.x-.119)<.006) return 'clr'
+  if (Math.abs(point.x-.133)<.006) return 'ent'
+}
+
 export function controls(send: (command: Command) => void) {
   let drag: (Hit & Binding & {node:Object3D; value:number; held:boolean; moved:boolean; started:number}) | undefined
+  let fms:(Hit & {steps:number;moved:boolean})|undefined
+  const turn=(action:'inner'|'outer'|'push'|'ent'|'clr',steps=1)=>send({type:'FMS',screen:'display',action,steps})
   const set = (id:Control,value:number) => send({type:'SET', id, value})
 
   function cancel(pointerId?: number) {
+    if (pointerId===undefined || pointerId===fms?.pointerId) fms=undefined
     if (!drag || pointerId !== undefined && drag.pointerId !== pointerId) return
     const { held,id } = drag
     drag = undefined
@@ -165,10 +178,15 @@ export function controls(send: (command: Command) => void) {
 
   return {
     cancel,
-    dragging:()=>!!drag,
-    softkey:(key:number)=>send({type:'XPDR',key}),
+    dragging:()=>!!drag || !!fms,
+    fms:turn,
+    softkey:(page:Transponder['page'],key:number)=>send(pfdKey(page,key)),
     down(e: Hit, c: Panel['controls'], volume=c.COMVolume,navVol=c.NAVVolume) {
-      if (drag || e.button !== 0) return
+      if (drag || fms || e.button !== 0) return
+      if (e.object.name==='FMS' || e.object.name==='FMSInner') {
+        fms={...e,steps:0,moved:false}
+        return
+      }
       const hit = identify(e.object,e.point)
       if (!hit) return
       const {id} = hit
@@ -181,6 +199,14 @@ export function controls(send: (command: Command) => void) {
       if (id === 'Rudder') set(id,hit.direction!)
     },
     move(e: Pick<Hit,'pointerId'|'clientX'|'clientY'>) {
+      if (fms && fms.pointerId===e.pointerId) {
+        const up=fms.clientY-e.clientY
+        if (Math.hypot(up,e.clientX-fms.clientX)>4) fms.moved=true
+        const steps=Math.round(up/9)
+        if (steps!==fms.steps) turn(fms.object.name==='FMS'?'outer':'inner',steps-fms.steps)
+        fms.steps=steps
+        return
+      }
       if (!drag || drag.pointerId !== e.pointerId) return
       const {id, value, direction=1} = drag
       const dx = e.clientX - drag.clientX
@@ -213,6 +239,12 @@ export function controls(send: (command: Command) => void) {
       }
     },
     up(e: Hit) {
+      if (fms && fms.pointerId===e.pointerId) {
+        if (!fms.moved && e.button===0 && e.object===fms.object && Math.hypot(e.clientY-fms.clientY,e.clientX-fms.clientX)<=4)
+          turn(fms.object.name==='FMS'?'outer':'push',fms.shiftKey?-1:1)
+        fms=undefined
+        return
+      }
       const from = drag
       if (!from || from.pointerId !== e.pointerId) return
       if (from.id==='PttL' || from.id==='PttR') {

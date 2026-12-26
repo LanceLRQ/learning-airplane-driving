@@ -255,3 +255,25 @@ test('上下拖配平轮时朝向飞行员的轮面和指针同向，驾驶盘�
   }
   expect(state().controls.TrimWheel).toBeCloseTo(0)
 })
+
+test('左屏 FMS 两圈各自转动，按下切光标不带转，退出资料不会让旋钮跳一格',async()=>{
+  const {m,c,state,click,sync}=await setup('powered')
+  c.softkey('home',11)
+  const outer=m.FMS.rotation.z,inner=m.FMSInner.rotation.z
+  click(m.FMS)
+  expect(m.FMS.rotation.z).not.toBe(outer)
+  expect(m.FMSInner.rotation.z).toBeCloseTo(inner)
+  const moved=m.FMS.rotation.z
+  const event=hit(m.FMSInner)
+  c.down(event,state().controls)
+  c.move({...event,clientY:-9})
+  c.up(event)
+  sync()
+  expect(m.FMS.rotation.z).toBe(moved)
+  expect(m.FMSInner.rotation.z).not.toBe(inner)
+  c.fms('ent')
+  c.fms('clr')
+  click(m.FMSInner)
+  expect(state().nearest.list).toMatchObject({cursor:false,cell:4})
+  expect(m.FMS.rotation.z).toBe(moved)
+})

@@ -39,6 +39,19 @@ export function observe(checks:Checks, before:Panel, after:Panel):Checks {
   return {tested,primed,startReady}
 }
 
+// 只取屏上当前可见的数字或 RX 标志，不从机型底层读出被 VOL 遮住的频率。
+export function captureCom(p:Panel,screen:Screen,row:number,at:number):Pick|undefined {
+  const d=instrumentData(p)
+  const page=screen==='display'?d.pfd:d.mfd
+  if (page==='off' || page==='boot') return
+  const standby=row===2?d.com:row===4?d.com2:''
+  if (standby && !standby.startsWith('VOL'))
+    return {screen,row,at,label:'COM'+(row/2)+' 待用',value:standby}
+  const signal=row===12?d.signal1:row===13?d.signal2:''
+  if (signal==='RX')
+    return {screen,row,at,label:'COM'+(row-11)+' 接收',value:(row===12?d.comActive:d.com2Active)+' RX'}
+}
+
 export function capture(p:Panel, screen:Screen, row:number, at:number):Pick {
   const d = instrumentData(p)
   const page = screen==='display' ? d.pfd : screen==='mfd' ? d.mfd : undefined

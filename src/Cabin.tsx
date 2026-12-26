@@ -10,7 +10,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { radioCell, describeHit, location, screenNodes, type Device } from './guide'
 import { capability } from './devices'
 import { audioButtons, items } from './catalog'
-import { type controls, handles, identify, parts, pfdRightEdge, positionHandles, positionParts } from './parts'
+import { type controls, fmsKey, handles, identify, parts, pfdRightEdge, positionHandles, positionParts } from './parts'
 import { Instruments } from './Instruments'
 import { comVolume, navVolume, readings, type Control, type Panel } from './panel'
 
@@ -271,9 +271,15 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     }
     const key=softkey(object,point)
     if (key) {
-      input.softkey(key)
+      input.softkey(p.xpdr.page,key)
       return true
     }
+    const button=fmsKey(object,point)
+    if (button) {
+      input.fms(button)
+      return true
+    }
+    if (object.name==='FMS' || object.name==='FMSInner') return false
     if (read && screenNodes.includes(object.name)) {
       const device = describeHit(object,point,p)
       const screen=object.name.startsWith('Mfd') ? 'mfd' : 'display'
@@ -314,7 +320,12 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
       canvas.style.cursor = describeHit(hit?.node ?? e.object,e.point,p,id) ? 'help' : ''
       return
     }
-    if (!locked && softkey(e.object,e.point)) {
+    if (!locked && (e.object.name==='FMS' || e.object.name==='FMSInner')) {
+      canvas.style.cursor='ns-resize'
+      hover()
+      return
+    }
+    if (!locked && (softkey(e.object,e.point) || fmsKey(e.object,e.point))) {
       canvas.style.cursor='pointer'
       hover()
       return

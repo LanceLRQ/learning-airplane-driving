@@ -1,7 +1,9 @@
+import type { Input } from './session'
+import { loadedAirport } from './pfdNearest'
 import { softkeys } from './transponder'
 import { capture, startIssues } from './assessment'
 import { format, items, momentary } from './catalog'
-import { comPair, comVolume, mhz, navPair, navVolume, navMHz, greenOil, readyPrime, readings, supplied, throttleOpen, type Command, type Control, type Panel } from './panel'
+import { comPair, comVolume, mhz, navPair, navVolume, navMHz, greenOil, readyPrime, readings, supplied, throttleOpen, type Control, type Panel } from './panel'
 
 export type Moment = {at:number; title:string; detail:string; lesson:2|3|4|5; important:boolean; snapshot:Panel; missing?:string[]}
 type Drag = {id:Control; before:Panel; both?:boolean}
@@ -10,8 +12,14 @@ const setting = (p:Panel,id:Control) => id==='NAVVolume'?navVolume(p):id==='COMV
 
 export { timeLabel } from './timeLabel'
 
-export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,input?:Extract<Command,{type:'SET'|'RELEASE'|'COM'|'NAV'|'XPDR'}>):Moment[] {
+export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,input?:Input):Moment[] {
   const a = before.controls, c = after.controls
+  if (input?.type==='FMS') {
+    const airport=loadedAirport(before,after,input)
+    const title=airport?airport.id+' 装入 COM'+after.com.selected+' 待用':'PFD · '+input.action.toUpperCase()
+    const detail=airport?mhz(airport.frequency)+' MHz':after.nearest.list?.info?'机场资料':after.nearest.list?'最近机场':'关闭最近机场'
+    return [...list,{at,title,detail,lesson:5,important:false,snapshot:after}]
+  }
   if (input?.type==='XPDR' || before.xpdr.code!==after.xpdr.code) {
     const {code,mode,draft}=after.xpdr
     const action=input?.type==='XPDR'?softkeys[before.xpdr.page][input.key-1]:'代码生效'

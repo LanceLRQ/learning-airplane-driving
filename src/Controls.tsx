@@ -1,6 +1,6 @@
 import { ChevronDown, Crosshair, Pause, Play, RefreshCw, Square, Timer, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { softkeys } from './transponder'
+import { pfdKey, softkeys } from './transponder'
 import { KnowledgeCard } from './Briefing'
 import { DeviceIndex } from './DeviceIndex'
 import { groundScenes, type GroundRound, type GroundStep } from './ground'
@@ -9,7 +9,7 @@ import { ConfigurationWatch, SurfaceWatch } from './ConfigurationWatch'
 import { GroundPractice } from './GroundPractice'
 import { capability, type Device } from './devices'
 import { controlValue, navStatus } from './guide'
-import { audioKeys, comVolume, comPair, navVolume, navPair, isRadioScene, readings, type Command, type Control, type Panel, type Start, type Ground } from './panel'
+import { audioKeys, comVolume, comPair, navVolume, navPair, isAvionicsScene, isRadioScene, readings, type Command, type Control, type Panel, type Start, type Ground } from './panel'
 import { audioButtons, groups, items, format, momentary } from './catalog'
 import type { Measurement } from './Probe'
 import type { View } from './Seat'
@@ -216,23 +216,39 @@ function AudioKeys({p,send,ids}:Operate & {ids:Control[]}) {
 }
 
 function Softkeys({p,send}:Operate) {
-  const x=p.xpdr,ready=readings(p).xpdr
+  const x=p.xpdr,{pfd,xpdr:ready}=readings(p)
+  const fms=(action:'push'|'inner'|'outer'|'clr'|'ent',steps=1)=>send({type:'FMS',screen:'display',action,steps})
   return <div className="xpdr">
     <output>{ready?'XPDR '+x.code+' '+x.mode+(x.ident?' · IDENT':'')+(x.page==='code'?' · Code '+x.draft.padEnd(4,'_'):''):'XPDR —'}</output>
-    <div className="segments radio-keys" role="group" aria-label="主屏软键" onKeyDown={e=>{
+    <div className={'segments radio-keys'+(x.page==='home'?' home-keys':'')} role="group" aria-label="主屏软键" onKeyDown={e=>{
       if (x.page!=='code' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
       const key=e.key==='Backspace'?10:/^[0-7]$/.test(e.key)?Number(e.key)+1:0
       if (key) {
         e.preventDefault()
-        send({type:'XPDR',key})
+        send(pfdKey(x.page,key))
       }
     }}>
       {softkeys[x.page].map((name,i)=>{
+        if (name==='NRST') return <button key={i} disabled={pfd!=='on'} aria-pressed={!!p.nearest.list}
+          onClick={()=>send(pfdKey(x.page,i+1))}>NRST</button>
         if (!name || x.page==='home' && i!==7 && i!==8 || name==='Alerts' || name==='VFR') return null
         return <button key={i} disabled={!ready || name==='Ident' && x.mode==='STBY' || name==='BKSP' && !x.draft} aria-pressed={['STBY','ON','ALT'].includes(name)?name===x.mode:undefined}
-          onClick={()=>send({type:'XPDR',key:i+1})}>{name}</button>
+          onClick={()=>send(pfdKey(x.page,i+1))}>{name}</button>
       })}
     </div>
+    {p.nearest.list && <div role="group" aria-label="左屏 FMS">
+      <div className="segments">
+        <button onClick={()=>fms('clr')}>CLR</button>
+        <button onClick={()=>fms('ent')}>ENT</button>
+        <button className="cursor-key" aria-pressed={p.nearest.list.cursor} onClick={()=>fms('push')}>FMS PUSH CRSR</button>
+      </div>
+      <div className="segments">
+        <button aria-label="FMS 外圈减" onClick={()=>fms('outer',-1)}>外圈 −</button>
+        <button aria-label="FMS 外圈加" onClick={()=>fms('outer')}>外圈 +</button>
+        <button aria-label="FMS 内圈减" onClick={()=>fms('inner',-1)}>内圈 −</button>
+        <button aria-label="FMS 内圈加" onClick={()=>fms('inner')}>内圈 +</button>
+      </div>
+    </div>}
   </div>
 }
 
@@ -252,7 +268,7 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled,startP
     </div>}
     <fieldset disabled={disabled}>
       {(ids.includes('Bat') || ids.includes('Alt')) && <Master p={p} send={send}/>}
-      {(device?device.mark==='SOFTKEY' && device.view==='display':ids.includes('COM')) && <Softkeys p={p} send={send}/>}
+      {(device?['SOFTKEY','FMS','ENT','CLR','NRST','PFD'].includes(device.mark) && device.view==='display':ids.includes('COM')) && <Softkeys p={p} send={send}/>}
       <AudioKeys p={p} send={send} ids={ids}/>
       {ids.map(id=>!(id in audioKeys) && id !== 'Bat' && id !== 'Alt' && !(startPair && (id==='Key' || id==='Mixture')) &&
         <ControlRow exam={exam} key={id} p={p} send={send} id={id} focus={focus}/>)}
@@ -263,6 +279,7 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled,startP
 export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
   const { p,start,playing,recorded,replay,send } = aircraft
   const radio=isRadioScene(start)
+  const avionics=isAvionicsScene(start)
   const nav=start==='nav'
   const xpdr=start==='xpdr'
   const audio=start==='monitor' || start==='transmit'
@@ -297,6 +314,8 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
             </button>)}
           <button className="radio-entry" aria-pressed={radio} disabled={!ready || measuring}
             onClick={()=>{if (!radio) reset('com1')}}>无线电带练</button>
+          <button className="radio-entry" aria-pressed={avionics} disabled={!ready || measuring}
+            onClick={()=>{if (!avionics) reset('nearest')}}>航电带练</button>
         </div>
         <button className="tool" aria-label="重新开始" title="重新开始" onClick={()=>reset(start)}><RefreshCw/></button>
       </div>
@@ -311,6 +330,11 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
         <button className="tool" aria-label="暂停练习" title="暂停练习" disabled={!ready || playing || measuring || aircraft.paused}
           onClick={aircraft.pause}><Pause/></button>
       </div>
+      {avionics && <div className="row avionics" role="group" aria-label="航电带练">
+        <button className="text" aria-pressed="true" onClick={()=>reset(start)}>左屏查频</button>
+        <button className="text" onClick={()=>reset(alternate?'nearest':'nearest-alt')}>换组初值</button>
+        <button className="text" onClick={()=>{select();onQuiet(!quiet)}}>{quiet?'显示提示':'关闭提示'}</button>
+      </div>}
       {radio && <>
         <div className="segments radio-lessons" role="group" aria-label="无线电带练">
           <button aria-pressed={first} onClick={()=>reset(alternate?'com1-alt':'com1')}>COM1 单台</button>
@@ -334,16 +358,16 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
           <ControlRow id="Mixture" p={p} send={send}/>
         </fieldset>}
       </GroundPractice> : <Status p={p}/>}
-      {!radio && !configuration && ground?.scene!=='lights' && <>
+      {!avionics && !radio && !configuration && ground?.scene!=='lights' && <>
         {!lightGroup && <button className="observe" aria-expanded={watch} onClick={()=>setWatch(!watch)}>
           观察机外灯光<ChevronDown/>
         </button>}
         {(watch || lightGroup) && <LightWatch p={p}/>}
       </>}
-      {!radio && !configuration && <button className="observe" aria-expanded={observe} onClick={()=>setObserve(!observe)}>
+      {!avionics && !radio && !configuration && <button className="observe" aria-expanded={observe} onClick={()=>setObserve(!observe)}>
         观察外部舵面<ChevronDown/>
       </button>}
-      {!radio && !configuration && observe && !measuring && <SurfaceWatch p={p} free/>}
+      {!avionics && !radio && !configuration && observe && !measuring && <SurfaceWatch p={p} free/>}
       {device && <div className="selected">
         <div className="row">
           <span className="inline"><span className="number">{device.no}</span><h2>{device.name}</h2></span>

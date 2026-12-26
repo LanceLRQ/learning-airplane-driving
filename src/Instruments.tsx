@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo } from 'react'
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Mesh } from 'three'
 import { softkeys } from './transponder'
+import { airports } from './pfdNearest'
 import { drawMap } from './Mfd'
 import { mhz, navMHz, lowVoltage, oilBand, ranges, readings, type Panel } from './panel'
 
@@ -17,7 +18,7 @@ export function instrumentData(p: Panel, night = false) {
   const mfd: Page = r.mfd !== 'on' ? r.mfd : backup ? 'backup' : 'map'
   const { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps } = r
   return {
-    pfd, mfd, brightness:r.avionics, secondary:power.nav2 && power.com2 && r.mfd === 'on',
+    pfd, mfd, nearest:p.nearest, brightness:r.avionics, secondary:power.nav2 && power.com2 && r.mfd === 'on',
     xpdr:r.xpdr, mode:p.xpdr.mode, code:p.xpdr.code, keys:p.xpdr.page, draft:p.xpdr.draft, ident:p.xpdr.ident>0,
     alert:r.pfd!=='on' ? null : lowVoltage(mainVolts) ? 'LOW VOLTS' :
       standbyAmps!==null && standbyAmps<0 ? 'STBY BATT' : null,
@@ -148,9 +149,10 @@ function frame(g: CanvasRenderingContext2D, page: Page, d: Data, main:boolean) {
   keys.forEach((key, i) => {
     const x = i * 1024 / keys.length
     if (i) line(x, 721, x, 768, 2, grey)
-    const enabled=main && d.xpdr && (key==='XPDR' || key==='Code' || key==='Back' || key==='Ident' && d.mode!=='STBY' ||
+    const enabled=main && key==='NRST' || main && d.xpdr && (key==='XPDR' || key==='Code' || key==='Back' || key==='Ident' && d.mode!=='STBY' ||
       d.keys==='mode' && ['STBY','ON','ALT'].includes(key) || d.keys==='code' && (i<8 || key==='BKSP'))
     const title=!i && page==='backup' && (!main || d.keys==='home')?'ENGINE':key
+    if (key==='NRST' && main && d.nearest.list) box(x+2,723,81,43,'#265a6c')
     label(title, x + 43, 745, enabled?22:18, enabled?white:grey)
     if (enabled && key===d.mode) line(x+22,762,x+64,762,4,green)
   })
@@ -358,6 +360,40 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   }
 }
 
+function nearestWindow(g:CanvasRenderingContext2D,nearest:Panel['nearest']) {
+  const {list}=nearest
+  if (!list) return
+  const {box,label,line}=brushes(g)
+  const {cursor,cell,info}=list
+  const rows=airports(nearest)
+  const selected=rows[Math.floor(cell/2)]
+  box(613,384,404,240,grey)
+  box(616,387,398,234)
+  box(618,389,394,44,'#213449')
+  label(info?'AIRPORT INFORMATION':'NEAREST AIRPORTS',815,412,26)
+  if (info) {
+    label(selected.id,711,475,31,cyan)
+    label(selected.nm+' NM',900,475,26)
+    label('COM   '+mhz(selected.frequency),815,524,28)
+    if (cursor) box(756,561,118,42,cyan)
+    label('BACK',815,583,25,cursor?black:white)
+    return
+  }
+  label('APT',686,459,21,grey)
+  label('NM',790,459,21,grey)
+  label('COM',920,459,21,grey)
+  line(626,477,1004,477,2,grey)
+  rows.forEach(({id,nm,frequency},i)=>{
+    const y=502+i*46
+    const idFocus=cursor && cell===2*i, comFocus=cursor && cell===2*i+1
+    if (idFocus) box(631,y-19,110,38,cyan)
+    if (comFocus) box(846,y-19,148,38,cyan)
+    label(id,686,y,28,idFocus?black:cyan)
+    label(nm,790,y,25)
+    label(mhz(frequency),920,y,30,comFocus?black:cyan)
+  })
+}
+
 function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main:boolean) {
   const display = useMemo(() => {
     const canvas = document.createElement('canvas')
@@ -380,11 +416,12 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
   }, [screen, display])
 
   // 各区域只依赖实际绘出的量，转速更新不重画地图，背光只改材质。
+  const nearest=main?d.nearest:null
   const e = page === 'map' || page === 'backup' ? d.eis : null
   useLayoutEffect(() => {
     frame(display.g, page, d, main)
     display.map.needsUpdate = true
-  }, [display, page, main, d.keys, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
+  }, [display, page, main, !!nearest?.list, d.keys, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
   useLayoutEffect(() => {
     if (page !== 'map') return
     drawMap(display.g, strip, d.range)
@@ -393,8 +430,9 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
   useLayoutEffect(() => {
     if (page !== 'primary' && page !== 'backup') return
     flight(display.g, page === 'backup' ? strip : 0, d, c)
+    if (nearest) nearestWindow(display.g,nearest)
     display.map.needsUpdate = true
-  }, [display, page, d.heading, d.course, d.altitude, d.baro, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
+  }, [display, page, nearest, d.heading, d.course, d.altitude, d.baro, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
   useLayoutEffect(() => {
     if (!e) return
     engine(display.g, e)

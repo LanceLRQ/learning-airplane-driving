@@ -302,3 +302,20 @@ test('9.3 存档续读补待机码，检查点仅保留有效码和模式，非�
   stored.set(key,JSON.stringify(next,(k,v)=>k==='code'?'0189':v))
   expect(readProgress().warning).toContain('损坏')
 })
+
+test('9.4 个人检查点续存保留 COM 与应答机，退出课堂不带入最近机场窗口',()=>{
+  const point=cold()
+  point.p.controls.COM=122425
+  point.p.xpdr.code='2613'
+  const raw=JSON.stringify(finishLesson(emptyProgress(),1,point),(key,value)=>key==='nearest'?undefined:value)
+  stored.set(key,raw)
+  const {data,warning}=readProgress()
+  expect(warning).toBe('')
+  expect(data.starts[2]?.p).toMatchObject({controls:{COM:122425},xpdr:{code:'2613'},nearest:{alternate:false,list:null}})
+  expect(stored.get(key)).toBe(raw)
+  const actor=createActor(panel,{input:'powered'}).start()
+  actor.send({type:'FMS',action:'nrst',screen:'display',steps:1})
+  const next=finishLesson(data,2,{p:actor.getSnapshot().context,checks:point.checks})
+  expect(next.starts[3]?.p.nearest.list).toBeNull()
+  expect(writeProgress(next,data)).toBe('')
+})

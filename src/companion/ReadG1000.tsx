@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { adjust, engineCases, engineOptions, engineReading, swap, type Engine, type Flight, type Values } from './g1000'
+import Figure from './Figure'
 import './g1000.css'
 
 const cyan='#63ebff', green='#61e972', red='#ff4242', black='#04080d'
@@ -177,7 +178,7 @@ function FlightPanel({actual,selected}:Flight) {
   </svg>
 }
 
-const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别']
+const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频']
 const counts=[engineCases.length,radios.length,flights.length,navQuestions.length]
 
 export default function ReadG1000() {
@@ -200,6 +201,27 @@ export default function ReadG1000() {
     content.current?.scrollIntoView({block:'nearest'})
   }
 
+  const tabs=<div className="g-tabs" role="group" aria-label="读屏练习">
+      {lessons.map((name,i)=><button key={name} aria-pressed={i===lesson} onClick={()=>{
+        if (i!==lesson) { setLesson(i); reset(0) }
+      }}>{name}</button>)}
+    </div>
+  if (lesson===4) return <div className="g1000">
+    {tabs}
+    <div className="g-practice" ref={content} tabIndex={-1}>
+      <Figure spot="nrst"/>
+      <div className="g-task">
+        <div className="kicker">固定机位 · 左屏 PFD</div>
+        <h2>查机场频率</h2>
+        <p>按 NRST（Nearest），转右下角 FMS，把高亮移到目标机场的 COM 数字。光标消失时按旋钮。误入资料按 CLR 返回。</p>
+        <h2>装入待用</h2>
+        <p>按 COM 小旋钮选青框所在行。按 ENT 后读回右栏，左栏应保持原值。显示 VOL 时等频率恢复。</p>
+        <h2>交换与收听</h2>
+        <p>短按 COM ↔，核对左栏和 RX。加听第二台按音频板 COM 2，保留 MIC 1。松开 PTT，检查 VOL。</p>
+        <p>课堂 A 组用 COM2 查 SIMB，B 组用 COM1 查 SIMC。网页静音看字幕。机场和播报均为虚构，游戏请按实际显示核对。</p>
+      </div>
+    </div>
+  </div>
   let panel,controls,question,tip,correct,options,explanation
   if (lesson===0) {
     const e=engineCases[index]
@@ -259,11 +281,7 @@ export default function ReadG1000() {
   }
 
   return <div className="g1000">
-    <div className="g-tabs" role="group" aria-label="读屏练习">
-      {lessons.map((name,i)=><button key={name} aria-pressed={i===lesson} onClick={()=>{
-        if (i!==lesson) { setLesson(i); reset(0) }
-      }}>{name}</button>)}
-    </div>
+    {tabs}
     <div className="g-practice" ref={content} tabIndex={-1}>
       <div className="g-display">
         {panel}

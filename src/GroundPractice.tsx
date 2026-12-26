@@ -1,16 +1,24 @@
 import { Crosshair } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { GroundRound, GroundStep } from './ground'
-import { readings, type Panel } from './panel'
+import { isEngineScene, readings, type Panel } from './panel'
+import { engineSample } from './engineGround'
+import { FuelPath } from './Briefing'
 import { PowerDiagram } from './PowerDiagram'
 
-type Props={round:GroundRound;p:Panel;step?:GroundStep;locate:()=>void}
-export function GroundPractice({round,p,step,locate}:Props) {
-  const {pfd,mfd,power,backup}=readings(p)
+type Props={round:GroundRound;p:Panel;step?:GroundStep;locate:()=>void;children?:ReactNode}
+export function GroundPractice({round,p,step,locate,children}:Props) {
+  const {pfd,mfd,power,backup,rpm,flow,steady}=readings(p)
+  const engine=isEngineScene(round.scene)
+  const state=steady?'稳定运转':{stopped:'停转',cranking:'带转',firing:'已点着',running:'运转',coasting:'惯性转动'}[p.engine]
   return <div className="ground">
-    <div className="ground-pair">
+    {engine && rpm!==null ? <div className="ground-pair">
+      <span>{state} · {Math.round(rpm/10)*10} RPM</span>
+      <span>FFLOW {flow?.toFixed(1)} GPH</span>
+    </div> : <div className="ground-pair">
       <span>PFD · {pfd==='off'?'无电':pfd==='boot'?'自检中':backup?'备份':'就绪'}</span>
       <span>MFD · {mfd==='off'?'无电':mfd==='boot'?'自检中':backup?'备份':'地图'}</span>
-    </div>
+    </div>}
     {!step?<p>正在回放本轮操作，暂停取证。</p>:<>
       <div className="row">
         <h2>{step.title}</h2>
@@ -18,16 +26,26 @@ export function GroundPractice({round,p,step,locate}:Props) {
       </div>
       <p>{step.help}</p>
       {round.message && <p role="status">{round.message}</p>}
-      {round.picks.map(item=><div key={item.screen+item.row} className="row sample">
-        <span>{item.screen==='mfd'?'右':'左'} · {item.label.split(' · ').at(-1)}</span><b>{item.value}</b>
+    </>}
+    {children}
+    {step && <>
+      {engine && round.picks.length>0 && <small>本轮取样 · 历史读数</small>}
+      {round.picks.map((item,i)=><div key={i} className="row sample">
+        <span>{item.screen==='mfd'?'右':'左'} · {engine?engineSample(round.scene,i,item.row):item.label.split(' · ').at(-1)}</span><b>{item.value}</b>
       </div>)}
     </>}
+    {engine && <details>
+      <summary>供油、点火与示例条件</summary>
+      <FuelPath panel={p}/>
+      <p>起动机靠主电源带转。发动机带动磁电机，断电后点火仍可能继续。滑油压力 OIL PRES 另看 PSI。</p>
+      <p>按 172S NAV III 第 4、7 节简化。单路点火按 4-30 演示下降趋势。预注、时长、转速和压力都是课堂示例，不计分。</p>
+    </details>}
     <details>
       <summary>供电路径与示例条件</summary>
       <PowerDiagram panel={p}/>
       <p>必要母线{power.essential?'有电':'无电'}，供 COM 1 和备用表照明。它与航电 1 都可供主屏、大气与姿态、NAV 1 和发动机数据。</p>
       <p>航电 1 · 前部和主屏风扇{power.frontFans?'有电':'无电'}。航电 2 · 右屏、第二组电台、应答机和音频板{power.audio?'有电':'无电'}。</p>
-      <p>固定停机位，发动机初始停转。按 172S NAV III 图 7-7 简化。数值、时长和灯光只作示例，不计分。旧例 E 23.8 V 偏低，不能当作正常示范。</p>
+      <p>固定停机位。按 172S NAV III 图 7-7 简化。数值、时长和灯光只作示例，不计分。旧例 E 23.8 V 偏低，不能当作正常示范。</p>
     </details>
   </div>
 }

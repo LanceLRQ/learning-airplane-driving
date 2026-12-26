@@ -14,8 +14,12 @@ export const initial = {
   NAV: 11390, COM: 121700, NAVVolume: .52, COMVolume: .63
 }
 export type Control = keyof typeof initial
-export type Ground = 'mfd-off' | 'mfd-boot' | 'standby'
+export type EngineScene = 'dry-start' | 'primed-start' | 'fuel-cut' | 'magnetos' | 'shutdown'
+export type Ground = 'mfd-off' | 'mfd-boot' | 'standby' | EngineScene
 export type Start = 'cold' | 'powered' | Ground
+export function isEngineScene(input:Start):input is EngineScene {
+  return input==='dry-start' || input==='primed-start' || input==='fuel-cut' || input==='magnetos' || input==='shutdown'
+}
 export type Command =
   | { type: 'SET'; id: Control; value: number }
   | { type: 'TICK'; ticks: number }
@@ -48,10 +52,28 @@ export function initialPanel(input: Start): Panel {
       if (input !== 'mfd-off') controls.Bus2 = 1
     }
   }
-  return {
+  const p:Panel = {
     controls, engine: 'stopped', pfdTicks: input === 'cold' ? 0 : boot, mfdTicks: input === 'powered' ? boot : 0,
     prime: 0, crankTicks: 0, flareTicks: 0, steadyTicks: 0, flapAngle: 0, rpm: 0, oil: 0
   }
+  if (isEngineScene(input)) {
+    controls.Standby = controls.Alt = controls.Beacon = 1
+    controls.Key = 3
+    if (input==='dry-start' || input==='primed-start') {
+      controls.Bus1 = controls.Bus2 = 0
+      controls.Throttle = .1
+      if (input==='primed-start') p.prime = readyPrime
+    } else {
+      controls.Mixture = 1
+      controls.Throttle = input==='magnetos' ? runupThrottle : .18
+      p.engine = 'running'
+      p.rpm = runningRpm(controls)
+      p.oil = oilPressure(p.rpm)
+      p.mfdTicks = boot
+      p.steadyTicks = 30
+    }
+  }
+  return p
 }
 
 const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n))
@@ -91,14 +113,17 @@ export function electrical(c: typeof initial) {
 }
 const starter = (c: typeof initial) => !!c.Bat && c.Key === 4
 const pump = (c: typeof initial) => !!(c.FuelPump && c.Bat && c.FuelShutoff)
-// 模型、课程与复盘共用的状态边界，仅适用于本网页的冷车情景。
+// 模型、课程与复盘共用的状态边界，仅适用于本网页的地面情景。
 export const readyPrime = 6
-export const supplied = (c:typeof initial) => !!c.FuelShutoff && c.Mixture>.18
+export const mixtureOpen = (c:typeof initial) => c.Mixture>.18
+export const supplied = (c:typeof initial) => !!c.FuelShutoff && mixtureOpen(c)
 export const lowVoltage = (v:number|null) => v!==null && v<24.5
 export const oilBand = {low:20,from:50,to:90,high:115}
 export const throttleOpen = (c:typeof initial) => c.Throttle>.015
 export const greenOil = (oil:number) => oil>=oilBand.from && oil<=oilBand.to
-const runningRpm = (c:typeof initial) => Math.round(680 + c.Throttle*1720)
+// 172S NAV III 4-30。固定试车位约 1800 RPM，单路降幅只演示趋势，未经游戏标定。
+export const runupThrottle = .65
+const runningRpm = (c:typeof initial) => Math.round(680 + c.Throttle*1720) - (c.Key===1 || c.Key===2 ? 90 : 0)
 const oilPressure = (rpm:number) => Math.min(76,Math.round(rpm*.077))
 const settled = (p:Panel,c:typeof initial) => p.engine==='running' && c.Key>0 && supplied(c) &&
   p.rpm===runningRpm(c) && p.oil===oilPressure(p.rpm)
@@ -173,8 +198,7 @@ export function readings(p: Panel, night = false) {
   const eis = {display:visible && pfd === 'on' && backup, mfd:visible && mfd === 'on'}
   const charging = !!c.Alt && p.engine === 'running' && p.rpm >= 700
   const voltage = charging ? 28.1 : starter(c) ? 21.7 : 24.5
-  const flow = p.engine === 'running' ? 1.8 + c.Throttle * 10 :
-    pump(c) && supplied(c) ? 3.6 : 0
+  const flow = !supplied(c) ? 0 : p.engine === 'running' ? 1.8 + c.Throttle * 10 : pump(c) ? 3.6 : 0
   const load = 4 + 2*c.Bus1 + 4*c.Bus2 + 3*c.FuelPump + 5*c.Pitot + 2*c.Landing + 2*c.Taxi + c.Beacon
   return {
     power, pfd, mfd, backup, eis, charging, steady: p.steadyTicks===30 && settled(p,c), testLamp: c.Standby === -1,

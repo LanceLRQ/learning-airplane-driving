@@ -3,7 +3,7 @@ import { BookOpen, ChevronDown, Fuel, Square, Volume2, Zap } from 'lucide-react'
 import { createNarrator, type NarrationState } from './narration'
 import { fuelPath, knowledge } from './coach'
 import type { Device } from './guide'
-import type { Panel } from './panel'
+import { mixtureOpen, type Panel } from './panel'
 import { PowerDiagram } from './PowerDiagram'
 import './briefing.css'
 
@@ -34,14 +34,16 @@ export function Narration({text,blocked}:{text:string;blocked:boolean}) {
   </div>
 }
 
-function FuelPath({panel}:{panel:Panel}) {
+export function FuelPath({panel}:{panel:Panel}) {
   const path=fuelPath(panel)
   const running=panel.engine==='running'
   const through=path.feed && (running || path.pump)
   const items=[
-    [path.tank,'油箱',true], [path.open?'打开':'关闭','切断阀',path.open],
-    [path.power,'供油动力',path.open && (path.pump || running)],
-    [path.feed?'允许供油':panel.controls.Mixture>.18?'上游已断':'切断','混合比',through]
+    [path.tank,'选油器',true],
+    [path.pump?'接通':panel.controls.FuelPump?'无电':'关闭','辅助电泵',path.pump],
+    [path.open?'打开':'关闭','切断阀',path.open],
+    [running?'发动机运转':'未持续运转','发动机驱动泵',path.open && running],
+    [path.feed?'允许供油':mixtureOpen(panel.controls)?'上游已断':'切断','混合比',through]
   ] as const
   return <>
     <div className="fuel-steps">
@@ -51,7 +53,7 @@ function FuelPath({panel}:{panel:Panel}) {
       <div className={path.flow?'flowing':''}><span>流量 FFLOW</span>
         <b>{path.flow===null?'暂不可读':path.flow.toFixed(1)+' GPH'}</b></div>
     </div>
-    <p>{!path.open?'切断阀关闭，油箱到发动机的通路断开。':
+    <p>{path.power}。{!path.open?'切断阀关闭，油箱到发动机的通路断开。':
       !path.feed?'红杆在切断区。即使接通电泵，也看不到持续的燃油流量。':
       running?'发动机运转后，供油能继续维持。电泵的开关位置不能单独说明流量。':
       path.pump?'电泵正在供油。观察流量和转速，两者不必同时上升。':

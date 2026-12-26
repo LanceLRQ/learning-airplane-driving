@@ -147,8 +147,8 @@ function ControlRow({p,id,send,focus}: Operate & {id:Control;focus?:(view:View)=
   </div>
 }
 
-export function PanelControls({p,send,group,onGroup,device,focus,disabled}:Operate &
-  Pick<Props,'group'|'onGroup'|'device'> & {focus?:Props['focus']; disabled:boolean}) {
+export function PanelControls({p,send,group,onGroup,device,focus,disabled,startPair}:Operate &
+  Pick<Props,'group'|'onGroup'|'device'> & {focus?:Props['focus']; disabled:boolean; startPair?:boolean}) {
   const active = groups[group]
   const ids = device ? device.controls ?? [] : active.ids
   return <>
@@ -163,7 +163,8 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled}:Opera
     </div>}
     <fieldset disabled={disabled}>
       {(ids.includes('Bat') || ids.includes('Alt')) && <Master p={p} send={send}/>}
-      {ids.map(id=>id !== 'Bat' && id !== 'Alt' && <ControlRow key={id} p={p} send={send} id={id} focus={focus}/>)}
+      {ids.map(id=>id !== 'Bat' && id !== 'Alt' && !(startPair && (id==='Key' || id==='Mixture')) &&
+        <ControlRow key={id} p={p} send={send} id={id} focus={focus}/>)}
     </fieldset>
   </>
 }
@@ -172,6 +173,8 @@ export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,
   const [observe,setObserve]=useState(false)
   const metrics = useRef<HTMLDialogElement>(null)
   const { p,start,playing,recorded,replay,send } = aircraft
+  const disabled=!ready || playing || aircraft.paused || inspecting
+  const startPair=!device && (start==='dry-start' || start==='primed-start')
   const active = groups[group]
   const ids = device ? device.controls ?? [] : active.ids
   const master = ids.includes('Bat') || ids.includes('Alt')
@@ -205,7 +208,12 @@ export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,
         </label>
         {ground && <button className="tool" aria-label="暂停练习" title="暂停练习" onClick={aircraft.pause}><Pause/></button>}
       </div>
-      {ground ? <GroundPractice round={ground} p={p} step={hint} locate={locate}/> : <Status p={p}/>}
+      {ground ? <GroundPractice round={ground} p={p} step={hint} locate={locate}>
+        {startPair && <fieldset disabled={disabled}>
+          <ControlRow id="Key" p={p} send={send} focus={focus}/>
+          <ControlRow id="Mixture" p={p} send={send}/>
+        </fieldset>}
+      </GroundPractice> : <Status p={p}/>}
       <button className="observe" aria-expanded={observe} onClick={()=>setObserve(!observe)}>
         观察外部舵面<ChevronDown/>
       </button>
@@ -228,13 +236,13 @@ export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,
       </div>}
       {inspecting && !device && <p className="feedback">在座舱里点选控件查看说明。按 Esc 返回操作。</p>}
       <PanelControls p={p} send={send} group={group} onGroup={onGroup} device={device}
-        focus={focus} disabled={!ready || playing || aircraft.paused || inspecting}/>
+        focus={focus} disabled={disabled} startPair={startPair}/>
       {!ground && !device && !inspecting && master && <p className="feedback">{p.controls.Standby === -1 ? '测试灯亮起，松开后开关回到 OFF。' :
         !p.controls.Bat ? '主电池已断开。观察 STBY BATT 在 OFF 和 ARM 时主屏的变化。' :
         !p.controls.Alt ? 'BAT 接通后主屏有电。观察两路航电开关对副屏和电流的影响。' :
         readings(p).charging ? '发电机正在供电。留意主母线电压和电池电流。' :
         'ALT 已接通。发电机是否在供电，还要结合转速和电气读数判断。'}</p>}
-      {!device && ids.includes('Key') && <p className="feedback">按住 START 带转，松手回到 BOTH。留意转速和油压的变化。</p>}
+      {!ground && !device && ids.includes('Key') && <p className="feedback">按住 START 带转，松手回到 BOTH。留意转速和油压的变化。</p>}
       {!device && ids.includes('Dim') && <p className="feedback">航电背光调到最低时使用自动亮度。地图灯跟随 NAV 供电。</p>}
     </div>
     <div className="metrics row">

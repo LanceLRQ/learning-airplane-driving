@@ -12,7 +12,7 @@ import { groups, items } from './catalog'
 import { controlValue, findDevices, resolveDevice, type Device } from './guide'
 import { capability } from './devices'
 import { controls } from './parts'
-import type { Command, Control, Panel, Start } from './panel'
+import { isEngineScene, type Command, type Control, type Panel, type Start } from './panel'
 import { Cabin } from './Cabin'
 import { Lighting } from './Lighting'
 import { eye, Seat, useSeat, viewNames, type View } from './Seat'
@@ -202,7 +202,7 @@ export default function Cockpit(props:Props) {
     setInspecting(readOnly)
     setYoke(true)
     setDevice(undefined)
-    setGroup(0)
+    setGroup(isEngineScene(start)?1:0)
     setActed(undefined)
     setHover(undefined)
     seat.focus(start==='mfd-boot'?'mfd':start==='standby'?'display':'home')

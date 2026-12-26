@@ -53,6 +53,13 @@
 
 依据 [Cessna 172S 点火与起动系统](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=250)、[燃油分配路径](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=253)和[冷机电池启动示例](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=130)。示例读数与变化节奏来自学院的简化模型。
 
+在 `/#/cockpit` 右栏选「地面练习」，可亲自操作。以下对照采用 172S NAV III GFC 700，172SPHBUS-02 修订 2。仅供固定机位游戏学习，未核实同构建 MSFS 2024 的输入、时序和读数，不用于评分。
+
+- [控制手柄，7-29](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=243)。红色 MIXTURE 端钮按下快释，旋转时顺时针推进、逆时针退出。黑色 THROTTLE 的基座摩擦环顺时针增阻、逆时针减阻。模型保留端钮和 FRICTION 标记，网页只操作推拉行程，未模拟细调油气比或锁环阻力。游戏独立热点待核对。
+- [电泵，7-43](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=257)与[发动机仪表，7-30](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=244)。预注时发动机未转也能看到 FFLOW 燃油流量。OIL PRES 是滑油压力，启动后另看绿色区。电泵位于切断阀上游，电泵有电仍可能没有流量。课堂双油箱都有油，省略储油箱、管路残油、预注过量和冷热差异。
+- [磁电机检查，4-30](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=148)。起动机需主电源，磁电机靠发动机带动，关主电源不等于熄火。课堂从约 1800 RPM 开始，按 BOTH、R、BOTH、L、BOTH 比较同一油门下的转速。只演示单路略降、双路恢复，不判断降幅或两侧差值。
+- [停放收尾，4-22](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=140)。正常关车用面板大红柄切断混合比，中央台小红钮仅供断油情景对照。确认停转后关点火和主电源，检查仍可供电的备用电池。黑屏没有转速证据。网页用有效的 RPM 核对实际模拟状态，游戏里还要看桨叶。手册列出安装操纵锁及将选油器置 LEFT 或 RIGHT 防止串流。网页仅操作选油器，游戏按本局支持和清单核对。
+
 ## 滑行识图
 
 进入 `/companion/#taxi`。两张图均为虚构的美国机场，机头朝图上方。字母、编号和行进方向只适用于各自的练习图。

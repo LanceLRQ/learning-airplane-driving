@@ -1,11 +1,17 @@
 import { capture, invalidate, type Pick, type Screen } from './assessment'
 import { details, devices, explain, type Device } from './guide'
-import { readings, type Control, type Ground, type Panel } from './panel'
+import { isEngineScene, readings, type Control, type Ground, type Panel } from './panel'
+import { engineStep, engineTransition, type EngineStop } from './engineGround'
 
 export const groundScenes:Record<Ground,string> = {
   'mfd-off':'右屏黑了',
   'mfd-boot':'右屏正在自检',
-  standby:'单屏备份'
+  standby:'单屏备份',
+  'dry-start':'只带转，没点着',
+  'primed-start':'预注后启动',
+  'fuel-cut':'运转中断油',
+  magnetos:'单磁电机对照',
+  shutdown:'正常关车'
 }
 
 export type GroundRound = {
@@ -13,6 +19,8 @@ export type GroundRound = {
   picks:Pick[]
   message?:string
   restored?:boolean
+  stop?:EngineStop
+  dryObserved?:boolean
 }
 
 export type GroundStep = {
@@ -25,6 +33,7 @@ export type GroundStep = {
 
 export function groundStep(round:GroundRound,p:Panel):GroundStep {
   const {scene,picks,restored}=round
+  if (isEngineScene(scene)) return engineStep(round,p)
   const c=p.controls, r=readings(p)
   const operate=(id:Control,title:string,help:string)=>({title,help,target:explain(id)})
   const read=(screen:Screen,row:number,title:string,help:string)=>({
@@ -71,12 +80,15 @@ export function groundRead(round:GroundRound,p:Panel,screen:Screen,row:number,at
   const pick=capture(p,screen,row,at)
   if (step.screen!==screen || step.row!==pick.row)
     return {...round,message:!pick.row && pick.value!=='位置已记录' ? pick.value+'，暂时不能读表。' : '表位不符，按「找位置」查看目标。'}
-  return {...round,picks:[...round.picks,pick],message:undefined}
+  const next={...round,picks:[...round.picks,pick],message:undefined}
+  if (round.scene==='dry-start' && round.stop==='dry' && row===170) next.dryObserved=true
+  return next
 }
 
 // 只有在当前两份证据仍有效时，紧随其后的恢复动作才能完成比较。复电不能复用旧读数。
 export function groundTransition(round:GroundRound,before:Panel,after:Panel):GroundRound {
   const {scene,picks}=round
+  if (isEngineScene(scene)) return engineTransition(round,before,after)
   const a=before.controls,c=after.controls
   if (round.restored && (!c.Bat || (scene==='mfd-boot' && (!c.Bus2 || c.Backup)) ||
       (scene==='standby' && c.Standby!==1))) return {scene,picks:[],message:'供电或显示改变，请重新比较。'}

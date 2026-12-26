@@ -197,6 +197,7 @@ export function controls(send: (command: Command) => void) {
     cancel,
     dragging:()=>!!drag || !!fms,
     fms:turn,
+    eis:(screen:FmsInput['screen'],key:number)=>send({type:'EIS',screen,key}),
     softkey:(page:keyof typeof softkeys,key:number)=>send(pfdKey(page,key)),
     down(e: Hit, c: Panel['controls'], volume=c.COMVolume,navVol=c.NAVVolume,pan=false,hpa=false) {
       if (drag || fms || e.button !== 0) return

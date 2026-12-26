@@ -38,7 +38,7 @@ const entries: Entry[] = [
     note:'右侧圆表独立设压。转左下旋钮，读右侧气压窗。短针指千英尺，长针指百英尺，每小格 20 英尺。',scope:'停电时仍可看指针。课堂用 NEG 提示负值，游戏仪表配置待核对。' },
   { name:'多功能显示器',mark:'MFD · EIS',aliases:'G1000 副屏 转速 RPM 燃油流量 机油 滑油压力 油压 OIL 电压 电流 发动机',
     view:'mfd',point:[346,-100,-620],controls:['Range'],
-    note:'右屏左侧显示转速、流量、油压和电气读数。转 RANGE 调整虚构航图量程。油量和油温横线表示未模拟。',scope:'两屏共用电台与飞行仪表设置。右屏 FMS 可选 NRST 页。自动驾驶键仅辨认，游戏布局待核对。' },
+    note:'右屏左侧显示转速、流量、油压和电气读数。转 RANGE 调整虚构航图量程。在「发动机与油量」对照两箱指示和 Engine → System 的计算余量。',scope:'两屏共用电台与飞行仪表设置。右屏 FMS 可选 NRST 页。自动驾驶键仅辨认，游戏布局待核对。' },
   { name:'应急定位发射机',mark:'ELT',view:'copilot',point:[519,-45,-612],
     note:'副屏右上侧的红色遥控件，用于应急定位设备。这里仅供辨认。' },
   { name:'小时计',mark:'HOURS · HOBBS',aliases:'计时器',view:'copilot',point:[561,-52,-619],
@@ -196,7 +196,7 @@ export const details:Device[] = [
   key('SOFTKEY','屏幕软键',25.275,-187,'主屏下沿第 8 键 XPDR 打开应答机菜单，再按 Code 输入四位码。按屏底标签选模式、退格或返回。Ident 短时识别。左屏第 11 键可查最近机场。','应答机 XPDR Code IDENT STBY BKSP'),
   {no:'10',view:'mfd',readout:170,name:'发动机转速',mark:'RPM',note:'看指针和数字。起动机也能让读数离开零，松开钥匙后再看能否维持。'},
   {no:'10',view:'mfd',readout:281,name:'燃油流量',mark:'FFLOW · GPH',note:'表示每小时通过的燃油量。与油箱里还剩多少燃油分开看。'},
-  {no:'10',view:'mfd',readout:366,name:'滑油压力',mark:'OIL PRES · PSI',aliases:'油压 机油',note:'这里是压力。下方 OIL TEMP 是温度，本练习没有模拟油温。'},
+  {no:'10',view:'mfd',readout:366,name:'滑油压力',mark:'OIL PRES · PSI',aliases:'油压 机油',note:'这里是压力。下方 OIL TEMP 是温度。System 页改看 Oil PSI。'},
   {no:'10',view:'mfd',readout:604,name:'母线电压',mark:'M BUS E · VOLTS',note:'左列为主母线，右列为必要母线。观察带转、停转与发电机工作时的差别。'},
   {no:'10',view:'mfd',readout:680,name:'电池电流',mark:'M BATT S · AMPS',note:'左列为主电池，右列为备用电池。正号表示充电，负号表示放电。'},
   {no:'A4',view:'home',node:'Yoke',point:[-89.6,71,61.3],name:'自动驾驶断开键',mark:'AP DISC',aliases:'断开自动驾驶',
@@ -231,7 +231,18 @@ export const details:Device[] = [
   {no:'10',view:'mfd',mark:'FREQ',name:'右屏频率栏',point:[354.425,-186.7,-610],
     note:'最近机场页下沿第 7 键。高亮所选机场的频率，按 ENT 打开装载窗口。仅在该页可用。'},
   {no:'10',view:'mfd',mark:'Detail',name:'地图细节',aliases:'Declutter 图层 简图',point:[404.975,-186.7,-610],
-    note:'右屏地图下沿第 10 键。反复按，在 All、-3、-2、-1 间循环，逐档简化道路、空域和机场信息。'}
+    note:'右屏地图下沿第 10 键。反复按，在 All、-3、-2、-1 间循环，逐档简化道路、空域和机场信息。'},
+  {no:'10',view:'mfd',mark:'Engine',name:'发动机菜单',aliases:'EIS',point:[253.325,-186.7,-610],
+    note:'右屏下沿第 1 键。按下后看 System。单屏或显示备份时，左屏也可在同一位置打开。'},
+  {no:'10',view:'mfd',mark:'System',name:'发动机系统页',aliases:'Fuel Calc',point:[287.025,-186.7,-610],
+    note:'先按 Engine，再按下沿第 3 键 System。看 Fuel Calc 下的流量和累计量。按第 11 键 Back 返回。'},
+  {no:'10',view:'mfd',readout:418,name:'滑油温度',mark:'OIL TEMP',aliases:'油温 油温表 Oil °F',note:'油压下方。运转样例用华氏度。System 页改看 Oil °F。'},
+  {no:'10',view:'mfd',readout:442,name:'排气温度',mark:'EGT',aliases:'排温',note:'常规栏油温下方。仅演示单个排气温度，未模拟气缸头温度 CHT。'},
+  {no:'10',view:'mfd',readout:498,name:'左油箱油量',mark:'FUEL QTY L',aliases:'左油量 GAL',note:'在 FUEL QTY 下读 L，表示左箱油量。两侧数字是指示值的教学辅助。'},
+  {no:'10',view:'mfd',readout:499,name:'右油箱油量',mark:'FUEL QTY R',aliases:'右油量 GAL',note:'在 FUEL QTY 下读 R，表示右箱油量。两箱指示与累计器独立。'},
+  {no:'10',view:'mfd',readout:532,name:'发动机工时',mark:'ENG HRS',aliases:'小时',note:'常规栏的油量与电气区之间，单位为小时。'},
+  {no:'10',view:'mfd',readout:396,name:'累计已用油量',mark:'GAL Used',aliases:'Fuel Calc',note:'按 Engine → System，在 Fuel Calc 下读已用量。按流量随时间累计。'},
+  {no:'10',view:'mfd',readout:430,name:'计算剩余油量',mark:'GAL REM',aliases:'计算余量 Fuel Calc',note:'按 Engine → System，在 GAL Used 下读余量。它取决于累计器起始量，不能代替分箱指示。'}
 ]
 
 // 按可完成的基础动作分级。一个图号可包含反馈不同的多个输入。
@@ -251,6 +262,7 @@ export function capability(d:Device) {
   if (!d.view) return '选装未装'
   if (d.readout || d.no==='03') return '动态读数'
   if (d.mark==='CDI') return '基础可操作'
+  if (['Engine','System','Back'].includes(d.mark)) return '部分可用'
   if (['SOFTKEY','PFD Opt','NRST','FMS','ENT','CLR'].includes(d.mark) && d.view==='display') return '部分可用'
   if (d.no==='10' && ['FMS','MENU','ENT','CLR','APT','FREQ','Detail'].includes(d.mark)) return '部分可用'
   if (!d.controls) return '仅辨认'

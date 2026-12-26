@@ -1,3 +1,5 @@
+import { isEisScene } from './eis'
+import { eisBack, eisStep, eisTransition } from './eisGround'
 import { isCdiScene } from './cdi'
 import { cdiRead, cdiStep, cdiTransition } from './cdiGround'
 import { isAltimeterScene } from './altimeter'
@@ -13,6 +15,7 @@ import { lightStep, lightTransition } from './lightGround'
 import { engineStep, engineTransition, type EngineStop } from './engineGround'
 
 export const groundScenes:Record<Ground,string> = {
+  eis:'发动机与油量','eis-alt':'发动机与油量 · B 组',
   cdi:'导航源','cdi-alt':'导航源 · B 组',
   altimeter:'气压与高度','altimeter-alt':'气压与高度 · B 组',
   nearest:'左屏查频','nearest-alt':'左屏查频 · B 组',
@@ -59,6 +62,9 @@ export type GroundStep = {
 
 export function groundStep(round:GroundRound,p:Panel):GroundStep {
   const {scene,picks,restored}=round
+  if (isEisScene(scene)) return eisStep(round,p)
+  if (p.eis.display!=='home' && (isAvionicsScene(scene) || isRadioScene(scene))) return eisBack('display')
+  if (p.eis.mfd!=='home' && isMfdScene(scene)) return eisBack('mfd')
   if (isCdiScene(scene)) return cdiStep(scene,round,p)
   if (isAltimeterScene(scene)) return altimeterStep(scene,round,p)
   if (isMfdScene(scene)) return mfdStep(scene,round,p)
@@ -111,7 +117,7 @@ export function groundRead(round:GroundRound,p:Panel,screen:Screen,row:number,at
   const step=groundStep(round,p)
   if (isCdiScene(round.scene)) return cdiRead(round,p,step,screen,row,at)
   if (isAltimeterScene(round.scene)) return altimeterRead(round,p,step,screen,row,at)
-  if (isAvionicsScene(round.scene)) return nearestRead(round,p,step,screen,row,at)
+  if (isAvionicsScene(round.scene) && !isEisScene(round.scene)) return nearestRead(round,p,step,screen,row,at)
   if (isRadioScene(round.scene)) return radioRead(round,p,step,screen,row,at)
   if (!step.screen) return round
   const pick=capture(p,screen,row,at)
@@ -125,6 +131,7 @@ export function groundRead(round:GroundRound,p:Panel,screen:Screen,row:number,at
 // 只有在当前两份证据仍有效时，紧随其后的恢复动作才能完成比较。复电不能复用旧读数。
 export function groundTransition(round:GroundRound,before:Panel,after:Panel,input?:Command):GroundRound {
   const {scene,picks}=round
+  if (isEisScene(scene)) return eisTransition(round,before,after)
   if (isCdiScene(scene)) return cdiTransition(round,before,after,input)
   if (isAltimeterScene(scene)) return altimeterTransition(scene,round,before,after,input)
   if (isMfdScene(scene)) return mfdTransition(scene,round,before,after,input)

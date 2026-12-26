@@ -18,9 +18,9 @@ export const detailLabel=(d:number)=>d?'Detail-'+d:'Detail All'
 export const mfdMenu=(m:MfdPage)=>m.page==='map'?['Declutter    '+detailLabel(m.detail)]:['Select Airport Window','Select Frequency Window']
 // 实体软键与画面按同一顺序排列。灰色铭牌保留位置，没有课堂动作。
 export const mfdKeys={
-  map:['ENGINE','','Map Opt','','','','','','','Detail','Charts',''],
-  airports:['ENGINE','','Map Opt','','APT','','FREQ','','','','',''],
-  intersections:['ENGINE','','Map Opt','','','','','','','','',''],
+  map:['Engine','','Map Opt','','','','','','','Detail','Charts',''],
+  airports:['Engine','','Map Opt','','APT','','FREQ','','','','',''],
+  intersections:['Engine','','Map Opt','','','','','','','','',''],
   startup:[]
 } as const
 

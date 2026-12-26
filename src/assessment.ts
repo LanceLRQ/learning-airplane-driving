@@ -1,3 +1,4 @@
+import { eisWindows } from './eis'
 import { instrumentData } from './Instruments'
 import { greenOil, lowVoltage, oilBand, readyPrime, readings, supplied, type Panel } from './panel'
 
@@ -57,12 +58,19 @@ export function capture(p:Panel, screen:Screen, row:number, at:number):Pick {
   const page = screen==='display' ? d.pfd : screen==='mfd' ? d.mfd : undefined
   const e = d.eis
   const pick = (label:string,value:string):Pick => ({screen,row,at,label,value})
-  if (e && (page==='backup' || page==='map' || page==='startup')) {
+  if (e && (page==='startup' || d.engineKey[screen]) && eisWindows(p.eis[screen]).some(w=>w.row===row)) {
     switch (row) {
       case 170: return pick('RPM',Math.round(e.rpm/10)*10+' RPM')
       case 281: return pick('FFLOW · GPH',e.flow.toFixed(1)+' GPH')
-      case 366: return pick('OIL PRES · PSI',e.oil.toFixed(0)+' PSI'+
+      case 366: return pick(p.eis[screen]==='system'?'Oil PSI':'OIL PRES · PSI',e.oil.toFixed(0)+' PSI'+
         (e.oil<=oilBand.low || e.oil>=oilBand.high ? '（红色）' : ''))
+      case 418: if (e.oilTemp!==null) return pick('OIL TEMP',e.oilTemp+' °F'); break
+      case 442: if (e.egt!==null) return pick('EGT',e.egt+' °F'); break
+      case 498: if (e.left!==null) return pick('FUEL QTY L',e.left+' GAL'); break
+      case 499: if (e.right!==null) return pick('FUEL QTY R',e.right+' GAL'); break
+      case 532: if (e.hours!==null) return pick('ENG HRS',e.hours.toFixed(1)+' HRS'); break
+      case 396: if (e.used!==null) return pick('GAL Used',e.used.toFixed(1)+' GAL'); break
+      case 430: if (e.remaining!==null) return pick('GAL REM',e.remaining+' GAL'); break
       case 604: {
         const low = [e.mainVolts,e.essentialVolts].some(lowVoltage)
         return pick('M BUS E · VOLTS','M '+(e.mainVolts?.toFixed(1) ?? '—')+
@@ -128,7 +136,7 @@ export function assess(p:Panel, checks:Checks, answers:Answers):Verdict {
   check(4,'供油与点火','供油已维持，电泵已关，钥匙在 BOTH',
     !supplied(c) && '供油中断，请检查混合比和油路',!!c.FuelPump && '电泵未关闭',c.Key!==3 && '钥匙未回到 BOTH')
   check(5,'持续运转','松手后转速已稳定',!steady && '松开钥匙后观察 RPM，确认转速能稳定维持')
-  check(5,'滑油压力范围','OIL PRES 指向绿色区',r.oil===null ? 'OIL PRES 不可见' : !green && 'OIL PRES 尚未指向绿色区')
+  check(5,'滑油压力范围','滑油压力在绿色范围内',r.oil===null ? 'OIL PRES 不可见' : !green && '滑油压力尚未进入绿色范围')
   check(5,'发电状态','发电机供电，主电池电流为正',r.rpm===null || r.amps===null ?
     '主电池电流不可见，暂时无法确认充电状态' : !charging && '尚未充电，请核对 ALT、母线电压与主电池电流方向')
   check(5,'航电与显示','两路航电已接通，双屏就绪',!c.Bus1 && 'BUS 1 未接通',!c.Bus2 && 'BUS 2 未接通',
@@ -144,12 +152,15 @@ export function assess(p:Panel, checks:Checks, answers:Answers):Verdict {
   const d = instrumentData(p)
   const screen = d.mfd==='map' || d.mfd==='startup' || d.mfd==='backup' ? 'mfd' : 'display'
   const value = (row:number) => capture(p,screen,row,0).value
+  const oil = capture(p,answers.oil?.picks[0]?.screen ?? screen,366,0)
   // 交卷时的解释只描述屏幕能支持的结论。等待中的指针不能代替稳定读数。
   const explanation = {
     engine:value(170)+'。'+(steady ? '松开钥匙后转速仍稳定，发动机能持续运转。' :
       p.engine==='stopped' ? '转速为零，发动机未运转。' :
       p.engine==='cranking' ? '起动机仍在带转，还不能确认持续运转。' : '还要观察松开钥匙后转速能否维持。'),
-    oil:'OIL PRES '+value(366)+'。'+(green ? '指针在绿色区，滑油压力已建立。' :
+    oil:!oil.row ? '当前屏幕看不到油压表。请在常规发动机栏取样。' :
+      oil.label==='Oil PSI' ? 'Oil PSI '+oil.value+'。System 页只显示数值，按 Back 返回常规栏核对 OIL PRES 色区。' :
+      'OIL PRES '+oil.value+'。'+(green ? '指针在绿色区，滑油压力已建立。' :
       p.oil===0 ? '压力未建立。' : '指针尚未进入绿色区。'),
     power:'VOLTS '+value(604)+'，AMPS '+value(680)+'。'+(charging ?
       '主电池 M 电流为正，发电机在供电并给主电池充电。' :
@@ -167,6 +178,7 @@ export function assess(p:Panel, checks:Checks, answers:Answers):Verdict {
     else if (answer.picks.length!==wanted.length || wanted.some(row=>!answer.picks.some(p=>p.row===row)))
       reason = '所选仪表不对或不完整'
     else if (answer.picks.some(pick=>!matches(p,pick))) reason = '当前屏幕或读数与记录不符'
+    else if (topic==='oil' && oil.label==='Oil PSI') reason = 'System 页只有油压数值，按 Back 返回常规栏'
     else if (!answer.choice) reason = '还未选择结论'
     else if (!expected[topic]) reason = '当前读数还不能支持结论'
     else if (answer.choice!==expected[topic]) reason = '结论与读数不符'

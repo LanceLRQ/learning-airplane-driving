@@ -1,6 +1,8 @@
 import { Crosshair } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import type { GroundRound, GroundStep } from './ground'
+import { eisTask } from './eisGround'
+import { isEisScene } from './eis'
 import { cdiTask } from './cdiGround'
 import { isCdiScene } from './cdi'
 import { isAltimeterScene } from './altimeter'
@@ -25,11 +27,19 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
   const right=isMfdScene(scene)?scene:null
   const altitude=isAltimeterScene(scene)
   const cdi=isCdiScene(scene)
-  const nearest=avionics && !right && !altitude && !cdi?nearestTarget(scene):null
+  const eis=isEisScene(scene)
+  const nearest=!eis && avionics && !right && !altitude && !cdi?nearestTarget(scene):null
   const audio=round.scene==='monitor' || round.scene==='transmit'
   const xpdr=round.scene==='xpdr'
   const nav=round.scene==='nav'
   const independent=(radio || avionics) && quiet && !step?.complete
+  const history=useRef<HTMLDivElement>(null)
+  useLayoutEffect(()=>{
+    if (history.current) history.current.scrollTop=history.current.scrollHeight
+  },[round.picks,independent,!!step])
+  const samples=round.picks.map((item,i)=><div key={i} className="row sample">
+    <span>{item.row===17?'':item.screen==='mfd'?'右 · ':'左 · '}{lights?lightSamples[i]:engine?engineSample(round.scene,i,item.row):eis?item.label.split(' · ')[0]:item.label.split(' · ').at(-1)}</span><b>{item.value}</b>
+  </div>)
   const state=steady?'稳定运转':{stopped:'停转',cranking:'带转',firing:'已点着',running:'运转',coasting:'惯性转动'}[p.engine]
   return <div className="ground">
     {lights || round.scene==='configuration' ? null : engine && rpm!==null ? <div className="ground-pair">
@@ -43,7 +53,7 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
       <span>MFD · {mfd==='off'?'无电':mfd==='boot'?'自检中':backup?'备份':p.mfdPage.page==='map'?'地图':p.mfdPage.page==='startup'?'启动':'NRST'}</span>
     </div>}
     {!step?<p>正在回放本轮操作，暂停取证。</p>:independent?<p>
-      {cdi?cdiTask(scene):altitude?altimeterTask(scene):right==='map-start'?'确认右屏启动，切到显示备份再恢复地图。':
+      {eis?eisTask:cdi?cdiTask(scene):altitude?altimeterTask(scene):right==='map-start'?'确认右屏启动，切到显示备份再恢复地图。':
         right?'从右屏最近机场查 '+mapAirport(right)+'，装入并读回 COM2 待用。保留 COM1 两栏、COM2 现用和 MIC 1 发话。返回地图，缩放、平移、回中，最后调整细节。':
         nearest?'从左屏最近机场查 '+nearest.id+'，用 COM'+nearest.radio+' 收听，保留 MIC 1 和另一台频率。请在屏上读回待用和 RX。':xpdr?'设置 0421 和 ALT，短按 Ident，再点主屏有效读数。':nav?(round.navFind!==undefined?step.title:'将 NAV1 换到 113.95，点选待用、现用，开启监听与 ID 后点台标。用同样设置核对 NAV2 现用 112.20。'):audio?(round.scene==='monitor'?'保持 COM1 发话，加听 COM2 的 120.825，按住并松开 PTT。':'改用 COM2 发话，按住并松开 PTT，恢复 120.825 接收。'):<>
       {round.scene.startsWith('com1')?'交换 COM1 后换回原值。':'把 COM2 换到 120.825，保留 COM1。'}
@@ -59,12 +69,19 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
     {lights && <LightWatch p={p}/>}
     {children}
     {step && !(avionics && independent) && <>
-      {(engine || lights) && round.picks.length>0 && <small>本轮取样 · 历史读数</small>}
-      {(altitude || cdi) && round.picks.length>0 && <small>本轮取样 · 历史读数</small>}
-      {round.picks.map((item,i)=><div key={i} className="row sample">
-        <span>{item.row===17?'':item.screen==='mfd'?'右 · ':'左 · '}{lights?lightSamples[i]:engine?engineSample(round.scene,i,item.row):item.label.split(' · ').at(-1)}</span><b>{item.value}</b>
-      </div>)}
+      {(engine || lights || altitude || cdi || eis) && samples.length>0 && <small>本轮取样 · 历史读数</small>}
+      {eis && samples.length>0 ? <div ref={history} className="eis-history" role="log" aria-label="本轮仪表读数" tabIndex={0}>
+        {samples}
+      </div>:samples}
     </>}
+    {eis && !quiet && <details>
+      <summary>分箱、流量与累计器</summary>
+      <p>{eisTask}</p>
+      <p>FUEL QTY 的 L、R 来自两箱指示。FFLOW 是每小时流量。System 中的 GAL REM 用上次设定量减去 GAL Used，加油后起始量可能没同步。对照换组前后的三处读数。</p>
+      <p>数字和刻度为固定样例，横线表示没有示例值。VAC 和气缸头温度 CHT 未模拟。课堂不推算航程。</p>
+      <p>键盘在供电与航电分区按 BUS 2，在飞行仪表分区操作屏底键和显示备份。聚焦视区，方向键转头，Shift 微调，Enter 读回。</p>
+      <a href="/companion/#g1000" target="_blank" rel="noopener">打开 G1000 读屏伴学</a>
+    </details>}
     {cdi && !quiet && <details>
       <summary>选源、航道和偏差杆</summary>
       <p>{cdiTask(scene)}</p>

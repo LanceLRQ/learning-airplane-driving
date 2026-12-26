@@ -1,4 +1,5 @@
 import type { Input } from './session'
+import { engineKeys } from './eis'
 import { cdiData } from './cdi'
 import { pressureLabel } from './altimeter'
 import { mfdLoad, mfdStatus } from './mfdPages'
@@ -17,6 +18,11 @@ export { timeLabel } from './timeLabel'
 
 export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,input?:Input):Moment[] {
   const a = before.controls, c = after.controls
+  if (input?.type==='EIS') {
+    const title=(input.screen==='mfd'?'MFD':'PFD')+' · '+engineKeys[input.key-1]
+    const detail=after.eis[input.screen]==='system'?'Fuel Calc':'发动机常规栏'
+    return [...list,{at,title,detail,lesson:5,important:false,snapshot:after}]
+  }
   if (input?.type==='CRS' || input?.type==='PFD' && before.navSource!==after.navSource) {
     const {source,feedback}=cdiData(after)
     const title=input.type==='CRS'?'CRS 归中':'PFD · CDI'

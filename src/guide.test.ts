@@ -46,7 +46,7 @@ test('图号、输入、仪表和选装件按课堂能力区分，COM 换频支�
     'FMS':'部分可用','NRST':'部分可用','CDI':'基础可操作','CLR':'部分可用','ENT':'部分可用','配平键':'仅辨认','STROBE':'部分可用','阅读灯':'部分可用','油压':'动态读数'
   })) expect(capability(findDevices(term)[0]),term).toBe(level)
   expect(devices.filter(d=>capability(d)==='仅辨认')).toHaveLength(10)
-  expect(details.filter(d=>capability(d)==='动态读数')).toHaveLength(5)
+  expect(details.filter(d=>capability(d)==='动态读数')).toHaveLength(12)
   expect(details.filter(d=>d.no==='05' && capability(d)==='仅辨认')).toHaveLength(16)
 })
 
@@ -76,12 +76,17 @@ test('手动备份时标记跟随点选的屏幕，搜索优先副屏，原屏�
   a.send({type:'SET',id:'Backup',value:1})
   const glass = new Object3D()
   const hit = (row:number,right:boolean)=>{
+    const x=row===498?-.095:row===499?-.076:-.0857
     glass.name = right ? 'MfdGlass' : 'Glass'
-    const point = new Vector3(right ? .2603 : -.0857,(384-row)*.158/768-.1,-.62)
+    const point = new Vector3((right ? .346 : 0)+x,(384-row)*.158/768-.1,-.62)
     return describeHit(glass,point,state())!
   }
   for (const d of details) {
     if (!d.readout) continue
+    if (d.readout===396) for (const screen of ['display','mfd'] as const) {
+      a.send({type:'EIS',screen,key:1})
+      a.send({type:'EIS',screen,key:3})
+    }
     expect(resolveDevice(hit(d.readout,false),state())).toMatchObject({name:d.name,view:'display',node:'Screen'})
     expect(resolveDevice(hit(d.readout,true),state())).toMatchObject({name:d.name,view:'mfd',node:'MfdScreen'})
     expect(resolveDevice(findDevices(d.name)[0],state()).node).toBe('MfdScreen')
@@ -108,6 +113,34 @@ test('左右驾驶盘的通话键均位于各自的右侧握把',()=>{
   }
 })
 
+test('下沿软键按屏幕当前铭牌辨认，地图、单屏和手动备份分别切换',()=>{
+  const actor=createActor(panel,{input:'eis'}).start()
+  const button=new Object3D()
+  button.name='Button'
+  const hit=(screen:'display'|'mfd',key:number)=>{
+    const x=(screen==='mfd'?346:0)+(key-6.5)*16.85
+    return describeHit(button,new Vector3(x,-186.7,-610).multiplyScalar(.001),actor.getSnapshot().context)?.mark
+  }
+  const menu=(screen:'display'|'mfd')=>{
+    expect.soft(hit(screen,1)).toBe('Engine')
+    actor.send({type:'EIS',screen,key:1})
+    expect.soft(hit(screen,3)).toBe('System')
+    expect.soft(hit(screen,11)).toBe('Back')
+    actor.send({type:'EIS',screen,key:3})
+    expect.soft(hit(screen,11)).toBe('Back')
+    actor.send({type:'EIS',screen,key:11})
+  }
+  menu('display')
+  expect(hit('display',11)).toBe('NRST')
+  actor.send({type:'SET',id:'Bus2',value:1})
+  actor.send({type:'TICK',ticks:24})
+  expect.soft(hit('mfd',3)).toBe('Map Opt')
+  menu('mfd')
+  actor.send({type:'SET',id:'Backup',value:1})
+  expect.soft(hit('mfd',3)).not.toBe('System')
+  menu('display'); menu('mfd')
+})
+
 test('真实模型两个初态下定位到实物，未安装件不能出现透视标记',async ()=>{
   const bytes = readFileSync(new URL('../public/c172/cockpit.glb', import.meta.url))
   const loader = new GLTFLoader().register(()=>({name:'Materials',loadMaterial:async()=>new MeshStandardMaterial()}))
@@ -123,6 +156,9 @@ test('真实模型两个初态下定位到实物，未安装件不能出现透�
     positionParts(m,p)
     scene.updateMatrixWorld(true)
     for (const entry of [...devices,...details]) {
+      const system=entry.readout===396 || entry.readout===430
+      p.eis.mfd=system?'system':entry.mark==='System'?'engine':'home'
+      p.mfdPage.page=entry.mark==='APT' || entry.mark==='FREQ'?'airports':'map'
       const d = resolveDevice(entry,p)
       if (!d.view || (mode==='cold' && d.readout)) continue
       const v = views[d.view]
@@ -144,6 +180,7 @@ test('真实模型两个初态下定位到实物，未安装件不能出现透�
         if (capability(d)==='仅辨认') expect.soft(control,d.name).toBeUndefined()
       }
     }
+    p.eis.mfd='home'
     for (const d of details.filter(d=>d.no==='05' && !d.controls)) {
       const [x,y,z]=d.point!
       const v=views.mfd
@@ -206,7 +243,7 @@ test('实物首命中随两座驾驶盘运动，拖盘上键不带动驾驶盘�
   }
 })
 
-test('取证命中真实表区，油温、姿态区和黑屏不能当发动机读数',()=>{
+test('取证命中真实表区，油温不能混作油压，姿态区和黑屏不能当发动机读数',()=>{
   const actor=createActor(panel,{input:'powered'}).start()
   const pane=new Object3D()
   pane.name='MfdGlass'
@@ -215,7 +252,9 @@ test('取证命中真实表区，油温、姿态区和黑屏不能当发动机�
   expect(row(262)).toBe(281)
   expect(row(345)).toBe(366)
   expect(row(400)).toBe(366)
-  expect(row(425)).toBeUndefined()
+  expect(row(425)).toBe(418)
+  expect(row(498,.25)).toBe(498)
+  expect(row(498,.27)).toBe(499)
   expect(row(571)).toBe(604)
   expect(row(648)).toBe(680)
   expect(row(346,.345)).toBeUndefined()

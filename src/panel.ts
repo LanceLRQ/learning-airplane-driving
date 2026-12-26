@@ -1,6 +1,7 @@
 import { assign, setup } from 'xstate'
 import { actualHeading, pressOption } from './altimeter'
 import { cdiData, cycleSource } from './cdi'
+import { pressEis } from './eis'
 import { operateMfd } from './mfdPages'
 import { operateFms } from './pfdNearest'
 import { pressKey } from './transponder'
@@ -12,9 +13,10 @@ export const panel = setup({
 }).createMachine({
   context: ({ input }) => initialPanel(input),
   on: {
-    FMS: { actions: assign(({context,event}) => event.screen==='mfd'?operateMfd(context,event):operateFms(context,event)) },
+    EIS: { actions: assign(({context,event}) => pressEis(context,event.screen,event.key)) },
+    FMS: { actions: assign(({context,event}) => context.eis[event.screen]!=='home'?{}:event.screen==='mfd'?operateMfd(context,event):operateFms(context,event)) },
     PFD: { actions: assign(({context,event}) => {
-      if (readings(context).pfd!=='on' || context.xpdr.page!=='home') return {}
+      if (context.eis.display!=='home' || readings(context).pfd!=='on' || context.xpdr.page!=='home') return {}
       return !context.altimeter.menu && event.key===6?cycleSource(context):pressOption(context,event.key)
     }) },
     CRS: { actions: assign(({context,event}) => {
@@ -23,7 +25,7 @@ export const panel = setup({
     }) },
     HDG: { actions: assign(({context,event}) => setControl(context,{type:'SET',id:'Heading',value:actualHeading(context.altimeter),screen:event.screen})) },
     XPDR: { actions: assign(({context,event}) => {
-      if (context.altimeter.menu || !readings(context).xpdr) return {}
+      if (context.eis.display!=='home' || context.altimeter.menu || !readings(context).xpdr) return {}
       const xpdr=pressKey(context.xpdr,event.key)
       return xpdr.page!=='home' && context.nearest.list ? {xpdr,nearest:{...context.nearest,list:null}} : {xpdr}
     }) },

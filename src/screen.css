@@ -265,6 +265,8 @@ footer .tools { white-space: nowrap; flex-shrink: 0 }
 .ground-pair { display: grid; grid-template-columns: 1fr 1fr; background: var(--raised); padding: 6px; margin-bottom: 4px; border-radius: 6px; text-align: center }
 .ground-pair span+span { border-left: 1px solid #46484c }
 .ground .sample { padding-top: 5px; color: #8de0be }
+.eis-history { max-height: 74px; overflow-y: auto; font-variant-numeric: tabular-nums }
+.eis-history .sample { line-height: 18px; padding-block: 8px }
 .ground details { margin-top: 8px }
 .ground summary { color: var(--sub); cursor: pointer }
 .ground details p { margin-top: 5px }

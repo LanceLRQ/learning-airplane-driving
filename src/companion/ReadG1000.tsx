@@ -178,7 +178,7 @@ function FlightPanel({actual,selected}:Flight) {
   </svg>
 }
 
-const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频','右屏与地图','气压与高度','导航源']
+const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频','右屏与地图','气压与高度','导航源','发动机与油量']
 const counts=[engineCases.length,radios.length,flights.length,navQuestions.length]
 
 export default function ReadG1000() {
@@ -206,6 +206,24 @@ export default function ReadG1000() {
         if (i!==lesson) { setLesson(i); reset(0) }
       }}>{name}</button>)}
     </div>
+  if (lesson===8) return <div className="g1000">
+    {tabs}
+    <div className="g-practice" ref={content} tabIndex={-1}>
+      <Figure spot="eisMenu"/>
+      <div className="g-task">
+        <div className="kicker">固定运转样例 · EIS</div>
+        <h2>追踪同一台发动机</h2>
+        <p>右屏无电时先点左屏 RPM。接通 BUS 2，等右屏自检完成，再到地图左侧找 RPM。清晰的零是读数，黑屏、横线或红叉不能读成零。</p>
+        <h2>按单位读常规栏</h2>
+        <p>FFLOW 是每小时流量，OIL PRES 是滑油压力。OIL TEMP 和 EGT 分别读滑油温度和排气温度。顺着 FUEL QTY 找左箱 L、右箱 R，记下合计加仑数。再点 ENG HRS 工时。</p>
+        <h2>核对计算量</h2>
+        <p>按右屏下沿 Engine → System。在 Fuel Calc 下点 GAL Used 累计已用量，再点 GAL REM 计算余量。用起始量减去已用量，换组比较。加油后若没同步起始量，余量可能与分箱指示之和不同。</p>
+        <h2>返回与备份</h2>
+        <p>按 Back 返回。按音频板下方 DISPLAY BACKUP，依次点左、右 RPM，再按红键恢复地图。误入其他页先退出发动机菜单，再长按右屏 CLR。</p>
+        <p>图只看按键位置。温度、油量与工时为定格示例，不推算航程。未模拟 VAC 或气缸头温度 CHT，键位和显示以游戏为准。</p>
+      </div>
+    </div>
+  </div>
   if (lesson===7) return <div className="g1000">
     {tabs}
     <div className="g-practice" ref={content} tabIndex={-1}>

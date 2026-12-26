@@ -12,6 +12,7 @@ import { cue, type Guidance } from './coach'
 import { groups, items } from './catalog'
 import { radioFeedback, controlValue, explain, findDevices, resolveDevice, type Device } from './guide'
 import { capability } from './devices'
+import { isEisScene } from './eis'
 import { isCdiScene } from './cdi'
 import { isAltimeterScene } from './altimeter'
 import { controls } from './parts'
@@ -165,11 +166,11 @@ export default function Cockpit(props:Props) {
 
   const operate = useCallback((event:Command) => {
     send(event)
-    if (event.type==='XPDR' || event.type==='FMS' || event.type==='PFD' || event.type==='CRS' || event.type==='HDG') {
+    if (event.type==='EIS' || event.type==='XPDR' || event.type==='FMS' || event.type==='PFD' || event.type==='CRS' || event.type==='HDG') {
       setDevice(undefined)
       setHover(undefined)
       setActed(undefined)
-      setGroup(event.type==='PFD' || event.type==='CRS' || event.type==='HDG' || event.type==='FMS' && event.screen==='mfd'?7:8)
+      setGroup(event.type==='EIS' || event.type==='PFD' || event.type==='CRS' || event.type==='HDG' || event.type==='FMS' && event.screen==='mfd'?7:8)
     }
     if (event.type === 'SET' || event.type==='COM' || event.type==='NAV') {
       const id=event.type==='SET'?event.id:event.type
@@ -224,7 +225,7 @@ export default function Cockpit(props:Props) {
     setYoke(true)
     setDevice(undefined)
     const radioStart=isAvionicsScene(start) || isRadioScene(start) || start==='powered' && !!checkpoint
-    setGroup(isMfdScene(start) || isAltimeterScene(start) || isCdiScene(start)?7:radioStart?8:start==='lights'?3:start==='configuration' || isEngineScene(start)?1:0)
+    setGroup(isEisScene(start) || isMfdScene(start) || isAltimeterScene(start) || isCdiScene(start)?7:radioStart?8:start==='lights'?3:start==='configuration' || isEngineScene(start)?1:0)
     setActed(undefined)
     setHover(undefined)
     seat.focus(isMfdScene(start)?'mfd':start==='monitor' || start==='transmit'?'center':radioStart?'display':start==='configuration'?'engine':start==='lights'?'power':start==='mfd-boot'?'mfd':start==='standby'?'display':'home')
@@ -244,8 +245,8 @@ export default function Cockpit(props:Props) {
     setMarker({id,demo:false})
     const control=practiceTarget.controls?.[0]
     if ((drill || ground?.scene==='configuration' || ground && (isRadioScene(ground.scene) || isAvionicsScene(ground.scene))) && control) setGroup(groups.findIndex(g=>g.ids.includes(control)))
-    if (!control && ground && isAvionicsScene(ground.scene) && practiceTarget.view==='display') setGroup(isAltimeterScene(ground.scene) || isCdiScene(ground.scene)?7:8)
-    if (ground && isMfdScene(ground.scene) && practiceTarget.view==='mfd') setGroup(7)
+    if (!control && ground && isAvionicsScene(ground.scene) && practiceTarget.view==='display') setGroup(isEisScene(ground.scene) || isAltimeterScene(ground.scene) || isCdiScene(ground.scene)?7:8)
+    if (ground && (isEisScene(ground.scene) || isMfdScene(ground.scene)) && practiceTarget.view==='mfd') setGroup(7)
     if (practiceTarget.node==='Yoke') setYoke(true)
     seat.focus(practiceTarget.view)
   }
@@ -468,6 +469,7 @@ export default function Cockpit(props:Props) {
         <dt>旋钮与推拉杆</dt><dd>上下拖动，选油器左右拖动</dd>
         <dt>COM 通信</dt><dd>点小旋钮选台，上下拖外圈调整数、内圈调小数，短按 ↔ 换频</dd>
         <dt>NAV 导航</dt><dd>左待用，右现用。选音频板 NAV 1 或 NAV 2，再按左上角 VOL 监听识别音</dd>
+        <dt>发动机与油量</dt><dd>在发动机栏读转速、流量和分箱指示。按 Engine、System 核对累计量，Back 返回</dd>
         <dt>右屏与地图</dt><dd>FMS 外圈换组，内圈翻页，按中心开光标。按 FREQ、ENT 选目的格，ENT 确认。长按 CLR 回地图。拖 RANGE 缩放，按下后拖动平移，再按回中</dd>
         <dt>左屏查频</dt><dd>按 NRST，上下拖 FMS 选频率，点中心切换光标。ENT 装入待用，CLR 返回</dd>
         <dt>XPDR 应答机</dt><dd>按主屏下沿第 8 键，再按 Code。数字 0 至 7 与 BKSP 随页面出现</dd>

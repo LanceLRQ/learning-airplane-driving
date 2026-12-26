@@ -1,6 +1,7 @@
 import { assess, capture, questions, type Answers, type Checks, type Topic } from './assessment'
 import { atSetting } from './catalog'
 import type { Lesson } from './courses'
+import { eisBack } from './eisGround'
 import { details, devices, explain, resolveDevice, type Device } from './guide'
 import { greenOil, lowVoltage, readings, readyPrime, supplied, throttleOpen, type Control, type Panel } from './panel'
 
@@ -197,8 +198,13 @@ export function goalFor(lesson:Lesson,p:Panel,checks:Checks,marks:string[],answe
   if (lesson===4) return done()
 
   const green = greenOil(p.oil)
-  if (!green || pending('oil')) return step('oil',green ? 'confirm' : 'operate',366,'核对滑油压力','发动机在转，还要看滑油压力是否建立。',
-    '看压力指针和绿色区的相对位置。','看'+where+'，燃油流量下方。','核对 OIL PRES 为 '+value(366)+'，指针进入绿色区。')
+  const oilBack = () => step('oil-back','operate',eisBack(screen).target,'返回常规发动机栏','System 页只有油压数值，还要核对指针位置。',
+    '先退出系统页。','看'+where+'下沿。','按第 11 键 Back，返回常规栏再看 OIL PRES。')
+  if (!green || pending('oil')) {
+    if (p.eis[screen]==='system') return oilBack()
+    return step('oil',green ? 'confirm' : 'operate',366,'核对滑油压力','发动机在转，还要看滑油压力是否建立。',
+      '看压力指针和绿色区的相对位置。','看'+where+'，燃油流量下方。','核对 OIL PRES 为 '+value(366)+'，指针进入绿色区。')
+  }
   const low = lowVoltage(r.mainVolts) || lowVoltage(r.essentialVolts)
   if (low || pending('volts')) return step('volts',low ? 'operate' : 'confirm',604,'检查电压与低压告警','两列电压分别对应主母线和必要母线。',
     '主母线低压时，主屏会显示 LOW VOLTS。','看'+where+'下部的 VOLTS 和主屏告警区。','核对 M BUS E 为 '+value(604)+'，主屏无 LOW VOLTS。')
@@ -218,6 +224,7 @@ export function goalFor(lesson:Lesson,p:Panel,checks:Checks,marks:string[],answe
   if (verdict.passed) return done()
   const finding = verdict.findings.find(f=>f.topic && !f.ok)!
   const topic = finding.topic!, answer = answers[topic]
+  if (topic==='oil' && p.eis[screen]==='system') return oilBack()
   const title = questions[topic].prompt
   const powerRow = !answer?.stale && answer?.picks.length===1 && answer.picks[0].row===604 ? 680 : 604
   const goal = topic==='engine' ? step(topic,'answer',170,title,'先点选支持判断的仪表，再选结论。',

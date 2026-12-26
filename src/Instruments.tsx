@@ -2,10 +2,10 @@ import { useLayoutEffect, useMemo } from 'react'
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Mesh } from 'three'
 import { altimeterData, bearing } from './altimeter'
 import { cdiData, cdiWindows, cdiX } from './cdi'
+import { eisAvailable, eisSample, screenKeys } from './eis'
 import { format } from './catalog'
-import { softkeys } from './transponder'
 import { airports } from './pfdNearest'
-import { destinations, mfdKeys, mfdMenu } from './mfdPages'
+import { destinations, mfdMenu } from './mfdPages'
 import { drawMap } from './Mfd'
 import { mhz, navMHz, lowVoltage, oilBand, ranges, readings, type Panel } from './panel'
 
@@ -25,8 +25,10 @@ export function instrumentData(p: Panel, night = false) {
     xpdr:r.xpdr, mode:p.xpdr.mode, code:p.xpdr.code, keys:p.altimeter.menu ?? p.xpdr.page, draft:p.xpdr.draft, ident:p.xpdr.ident>0,
     alert:r.pfd!=='on' ? null : lowVoltage(mainVolts) ? 'LOW VOLTS' :
       standbyAmps!==null && standbyAmps<0 ? 'STBY BATT' : null,
+    labels:{display:screenKeys(p,'display',r),mfd:screenKeys(p,'mfd',r)},
+    eisPage:p.eis,engineKey:{display:eisAvailable(p,'display',r),mfd:eisAvailable(p,'mfd',r)},
     eis: rpm === null || oil === null || flow === null ? null :
-      { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps },
+      { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps, ...eisSample(p,r.steady) },
     nav:first?p.nav.vol1Ticks?'VOL '+Math.round(c.NAVVolume*100)+'%':navMHz(c.NAV):'',
     navActive:first?navMHz(p.nav.active1):'',
     nav2:second?p.nav.vol2Ticks?'VOL '+Math.round(p.nav.volume2*100)+'%':navMHz(p.nav.standby2):'',
@@ -145,15 +147,17 @@ function frame(g: CanvasRenderingContext2D, page: Page, d: Data, main:boolean) {
   label('– – –°', 640, 48, 22, magenta)
 
   const m=d.mfdPage
-  const keys=page==='map' || page==='startup'?mfdKeys[m.page]:softkeys[main?d.keys:'home']
+  const screen=main?'display':'mfd'
+  const menu=d.eisPage[screen]
+  const keys=d.labels[screen]
   box(0, 720, 1024, 48)
   line(0, 721, 1024, 721, 2, grey)
   keys.forEach((key, i) => {
     const x = i * 1024 / keys.length
     if (i) line(x, 721, x, 768, 2, grey)
-    const enabled=!main && (key==='FREQ' || key==='APT' || key==='Detail') || main && (key==='CDI' || key==='NRST' || key==='PFD Opt' || (d.keys==='units' || d.keys==='options') && !!key && key!=='Alerts') || main && d.xpdr && (key==='XPDR' || key==='Code' || key==='Back' || key==='Ident' && d.mode!=='STBY' ||
+    const engineKey=menu!=='home' || key==='Engine'
+    const enabled=engineKey?d.engineKey[screen]:!main && (key==='FREQ' || key==='APT' || key==='Detail') || main && (key==='CDI' || key==='NRST' || key==='PFD Opt' || (d.keys==='units' || d.keys==='options') && !!key && key!=='Alerts') || main && d.xpdr && (key==='XPDR' || key==='Code' || key==='Back' || key==='Ident' && d.mode!=='STBY' ||
       d.keys==='mode' && ['STBY','ON','ALT'].includes(key) || d.keys==='code' && (i<8 || key==='BKSP'))
-    const title=!i && page==='backup' && (!main || d.keys==='home')?'ENGINE':key
     if (key==='NRST' && main && d.nearest.list) box(x+2,723,81,43,'#265a6c')
     if (!main && key===m.cursor?.toUpperCase()) box(x+2,723,81,43,'#265a6c')
     if (main && (key==='PFD Opt' || key==='ALT Units' || key==='STD Baro')) {
@@ -163,12 +167,12 @@ function frame(g: CanvasRenderingContext2D, page: Page, d: Data, main:boolean) {
     } else if (key==='Detail') {
       label('Detail',x+43,735,19)
       label(m.detail?'-'+m.detail:'All',x+43,756,20,cyan)
-    } else label(title, x + 43, 745, enabled?22:18, enabled?white:grey)
-    if (enabled && (key===d.mode || key===d.unit)) line(x+22,762,x+64,762,4,green)
+    } else label(key, x + 43, 745, enabled?22:18, enabled?white:grey)
+    if (enabled && (key===d.mode || key===d.unit || menu!=='home' && key.toLowerCase()===menu)) line(x+22,762,x+64,762,4,green)
   })
 }
 
-function engine(g: CanvasRenderingContext2D, e: EIS) {
+function engine(g: CanvasRenderingContext2D, e: EIS, system:boolean) {
   const { label, box, line, shape } = brushes(g)
   box(0, 72, strip, 648)
   line(strip-1, 72, strip-1, 720, 2, grey)
@@ -220,16 +224,38 @@ function engine(g: CanvasRenderingContext2D, e: EIS) {
     }
     shape(color, [x(value)-8, y+14, x(value)+8, y+14, x(value), y+25])
   }
-  gauge(262, 'flow')
-  gauge(343, 'oil')
-  // 未建模的传感器不填入虚构正常值。
-  for (const [i, name] of ['OIL TEMP', 'EGT', 'VAC', 'FUEL QTY GAL'].entries()) {
-    label(name, 79, 425+i*28, 17, grey)
-    label('—', 157, 425+i*28, 21, grey)
+  const field=(name:string,y:number,n:number|null,decimals=0,color=white)=>{
+    label(name,62,y,18,color)
+    label(n===null?'—':n.toFixed(decimals),151,y,22,n===null?grey:color)
   }
-  line(11, 539, 28, 539, 2, grey)
-  line(164, 539, 181, 539, 2, grey)
-  label('ELECTRICAL', 96, 540, 18, grey)
+  if (system) {
+    field('Oil PSI',267,e.oil,0,e.oil<=oilBand.low || e.oil>=oilBand.high?red:white)
+    field('Oil °F',300,e.oilTemp)
+    label('Fuel Calc',96,331,19,grey)
+    field('FFLOW GPH',362,e.flow,1)
+    field('GAL Used',396,e.used,1)
+    field('GAL REM',430,e.remaining)
+  } else {
+    gauge(262, 'flow')
+    gauge(341, 'oil')
+    field('OIL TEMP °F',418,e.oilTemp)
+    field('EGT °F',442,e.egt)
+    field('VAC',463,null,0,grey)
+    field('ENG HRS',532,e.hours,1)
+  }
+  label('FUEL QTY GAL',96,480,16,grey)
+  label('L  '+(e.left??'—'),48,499,21)
+  label('R  '+(e.right??'—'),144,499,21)
+  line(96,490,96,508,1,grey)
+  line(12,513,180,513,2,grey)
+  for (const [i,qty] of [e.left,e.right].entries()) {
+    if (qty===null) continue
+    const x=12+168*qty/26.5
+    shape(white,[x-4,i?520:506,x+4,i?520:506,x,513])
+  }
+  line(11, 553, 28, 553, 2, grey)
+  line(164, 553, 181, 553, 2, grey)
+  label('ELECTRICAL', 96, 553, 16, grey)
   for (const [i, pair] of [[e.mainVolts,e.essentialVolts],[e.amps,e.standbyAmps]].entries()) {
     const y = 572 + i*76
     label('M', 39, y, 20)
@@ -512,11 +538,12 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
   // 各区域只依赖实际绘出的量，转速更新不重画地图，背光只改材质。
   const nearest=main?d.nearest:null
   const right=main?null:d.mfdPage
+  const menu=d.eisPage[main?'display':'mfd']
   const e = page === 'map' || page === 'startup' || page === 'backup' ? d.eis : null
   useLayoutEffect(() => {
     frame(display.g, page, d, main)
     display.map.needsUpdate = true
-  }, [display, page, main, right?.page, right?.cursor, right?.detail, !!nearest?.list, d.keys, d.unit, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navSource, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
+  }, [display, page, main, menu, d.engineKey.display, d.engineKey.mfd, right?.page, right?.cursor, right?.detail, !!nearest?.list, d.keys, d.unit, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navSource, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
   useLayoutEffect(() => {
     if (page !== 'map' && page!=='startup') return
     rightPage(display.g,d)
@@ -530,9 +557,9 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
   }, [display, page, nearest, d.heading, d.actualHeading, d.course, d.navSource, d.cdi.feedback, d.cdi.deviation, d.altitude, d.indicated, d.baro, d.unit, d.standard, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
   useLayoutEffect(() => {
     if (!e) return
-    engine(display.g, e)
+    engine(display.g, e, menu==='system')
     display.map.needsUpdate = true
-  }, [display, e?.rpm, e?.flow, e?.oil, e?.mainVolts, e?.essentialVolts, e?.amps, e?.standbyAmps])
+  }, [display, menu, e?.oilTemp, e?.egt, e?.left, e?.right, e?.hours, e?.used, e?.remaining, e?.rpm, e?.flow, e?.oil, e?.mainVolts, e?.essentialVolts, e?.amps, e?.standbyAmps])
   useLayoutEffect(() => {
     display.material.color.setScalar(page === 'off' ? 1 : d.brightness)
   }, [display, page, d.brightness])

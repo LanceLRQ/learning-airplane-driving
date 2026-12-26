@@ -1,4 +1,5 @@
 import { atSetting, items, format } from './catalog'
+import { eisBack } from './eisGround'
 import { details, explain } from './guide'
 import type { GroundRound, GroundStep } from './ground'
 import { readings, readyPrime, runupThrottle, supplied, throttleOpen, type Control, type Panel } from './panel'
@@ -166,6 +167,7 @@ export function engineStep(round:GroundRound,p:Panel):GroundStep {
     if (!r.steady) return wait
     if (!n) return read(170,'核对持续转速','松开钥匙后，点左屏 RPM，确认转速仍能维持。')
     if (n===1) return read(281,'核对持续供油','点 FFLOW。电泵已关，发动机驱动油泵仍在送油。')
+    if (n===2 && p.eis.display==='system') return eisBack('display')
     if (n===2) return read(366,'检查滑油压力','点 FFLOW 下方的 OIL PRES，看 PSI 和绿色区。燃油流量不能证明润滑正常。')
     return {title:'已确认持续运转',help:'钥匙回到 BOTH 后仍有转速和燃油流量，滑油压力已进入绿色区。'}
   }

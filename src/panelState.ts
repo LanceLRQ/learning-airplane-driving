@@ -1,3 +1,4 @@
+import { defaultEis, isEisScene, sampleThrottle, type EisScene } from './eis'
 import { altimeterCases, defaultAltimeter, isAltimeterScene, type Altimeter, type AltimeterScene } from './altimeter'
 import { cdiCases, isCdiScene, type CdiScene } from './cdi'
 import type { MfdPage } from './mfdPages'
@@ -32,9 +33,9 @@ export type MfdScene='map'|'map-alt'|'map-start'
 export function isMfdScene(input:Start):input is MfdScene {
   return input==='map' || input==='map-alt' || input==='map-start'
 }
-export type AvionicsScene = 'nearest' | 'nearest-alt' | MfdScene | AltimeterScene | CdiScene
+export type AvionicsScene = 'nearest' | 'nearest-alt' | MfdScene | AltimeterScene | CdiScene | EisScene
 export function isAvionicsScene(input:Start):input is AvionicsScene {
-  return isCdiScene(input) || isAltimeterScene(input) || isMfdScene(input) || input==='nearest' || input==='nearest-alt'
+  return isEisScene(input) || isCdiScene(input) || isAltimeterScene(input) || isMfdScene(input) || input==='nearest' || input==='nearest-alt'
 }
 export type Ground = AvionicsScene | RadioScene | 'mfd-off' | 'mfd-boot' | 'standby' | 'lights' | 'configuration' | EngineScene
 export type Start = 'cold' | 'powered' | Ground
@@ -45,6 +46,7 @@ export type ComInput = {type:'COM'; action:'push'|'swap'|'inner'|'outer'; steps:
 export type RadioInput = ComInput | {type:'NAV'; action:ComInput['action']|'id'; steps:number; screen:'display'|'mfd'}
 export type Command =
   | FmsInput
+  | { type:'EIS'; screen:'display'|'mfd'; key:number }
   | RadioInput
   | { type:'PFD'; key:number }
   | { type:'HDG'; screen?:'display'|'mfd' }
@@ -58,6 +60,7 @@ export type Command =
 
 export type Panel = {
   controls: typeof initial
+  eis:typeof defaultEis
   navSource:0|1|2
   altimeter:Altimeter
   mfdPage:MfdPage
@@ -107,11 +110,11 @@ export function initialPanel(input: Start): Panel {
     else if (input === 'standby') controls.Standby = 1
     else {
       controls.Bat = controls.Bus1 = 1
-      if (input !== 'mfd-off') controls.Bus2 = 1
+      if (input !== 'mfd-off' && !isEisScene(input)) controls.Bus2 = 1
     }
   }
   const p:Panel = {
-    navSource:1,altimeter:{...defaultAltimeter},
+    eis:{...defaultEis},navSource:1,altimeter:{...defaultAltimeter},
     mfdPage:input==='map-start'?{...defaultMfd,page:'startup',startup:true}:{...defaultMfd},
     nearest:{...defaultNearest,alternate:input==='nearest-alt' || input==='map-alt'},
     controls, xpdr:{...standby}, com:{...defaultCom}, nav:{...defaultNav}, engine: 'stopped', pfdTicks: electrical(controls).pfd ? boot : 0, mfdTicks: input === 'powered' ? boot : 0,
@@ -119,7 +122,8 @@ export function initialPanel(input: Start): Panel {
   }
   if (isRadioScene(input) || isAvionicsScene(input)) {
     p.mfdTicks=boot
-    if (isCdiScene(input)) {
+    if (isEisScene(input)) p.eis.sample=input
+    else if (isCdiScene(input)) {
       const {radio,initial,frequency}=cdiCases[input]
       p.navSource=p.nav.selected=radio===1?2:1
       p.nav.active1=radio===1?frequency:11220
@@ -147,7 +151,7 @@ export function initialPanel(input: Start): Panel {
       p.com.standby2=121850
     }
   }
-  if (isEngineScene(input)) {
+  if (isEngineScene(input) || isEisScene(input)) {
     controls.Standby = controls.Alt = controls.Beacon = 1
     controls.Key = 3
     if (input==='dry-start' || input==='primed-start') {
@@ -156,11 +160,11 @@ export function initialPanel(input: Start): Panel {
       if (input==='primed-start') p.prime = readyPrime
     } else {
       controls.Mixture = 1
-      controls.Throttle = input==='magnetos' ? runupThrottle : .18
+      controls.Throttle = input==='magnetos' ? runupThrottle : sampleThrottle
       p.engine = 'running'
       p.rpm = runningRpm(controls)
       p.oil = oilPressure(p.rpm)
-      p.mfdTicks = boot
+      p.mfdTicks = controls.Bus2 ? boot : 0
       p.steadyTicks = 30
     }
   }
@@ -292,6 +296,8 @@ export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Pane
   if (power.audio!==electrical(p.controls).audio || !power.com1) c.PttL=c.PttR=0
   return {
     ...p, controls:c,
+    eis:c.Backup!==p.controls.Backup || !power.pfd && p.eis.display!=='home' || !power.mfd && p.eis.mfd!=='home'
+      ? {...defaultEis,sample:p.eis.sample} : p.eis,
     altimeter:!power.pfd && p.altimeter.menu?{...p.altimeter,menu:null}:
       id==='Baro' && p.altimeter.standard?{...p.altimeter,standard:false}:p.altimeter,
     nearest:power.pfd || !p.nearest.list?p.nearest:{...p.nearest,list:null},
@@ -346,6 +352,7 @@ export function advance(state: Panel, ticks: number) {
     p.oil += clamp(pressure - p.oil, -3, 2)
     p.steadyTicks = settled(p,c) ? Math.min(30,p.steadyTicks+1) : 0
   }
+  if (p.eis.display!=='home' && !readings(p).backup) p.eis={...p.eis,display:'home'}
   return p
 }
 

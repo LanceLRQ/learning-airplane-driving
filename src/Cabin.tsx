@@ -7,10 +7,10 @@ import {
 } from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { radioCell, describeHit, location, screenNodes, type Device } from './guide'
+import { radioCell, describeHit, softkey, location, screenNodes, type Device } from './guide'
 import { capability } from './devices'
 import { audioButtons, items } from './catalog'
-import { mfdKeys } from './mfdPages'
+import { screenKeys } from './eis'
 import { type controls, fmsDial, fmsKey, handles, identify, parts, pfdRightEdge, positionHandles, positionParts } from './parts'
 import { standbyAltimeter } from './StandbyAltimeter'
 import { altimeterData } from './altimeter'
@@ -33,13 +33,6 @@ type Props = {
   read?:(screen:'display'|'mfd',row:number)=>void
   center?:RefObject<(()=>void) | null>
   pin:RefObject<HTMLDivElement | null>
-}
-
-// 两块屏框共用 Button 网格，只接受屏框下沿命中的实体。
-function softkey(object:Object3D,point:Vector3) {
-  if (object.name!=='Button' || Math.abs(point.y+.1867)>.0035 || Math.abs(point.z+.61)>.006) return 0
-  const x=point.x*1000-(point.x>.2?346:0)
-  return Math.abs(x)<100?Math.round(x/16.85+6.5):0
 }
 
 function prepare(scene: Object3D) {
@@ -283,9 +276,11 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     const right=point.x>.2
     const key=softkey(object,point)
     if (key) {
-      if (!right) input.softkey(p.altimeter.menu ?? p.xpdr.page,key)
+      const screen=right?'mfd':'display'
+      const name=screenKeys(p,screen)[key-1]
+      if (p.eis[screen]!=='home' || name==='Engine') input.eis(screen,key)
+      else if (!right) input.softkey(p.altimeter.menu ?? p.xpdr.page,key)
       else {
-        const name=mfdKeys[p.mfdPage.page][key-1]
         if (name==='APT') input.fms('apt',1,'mfd')
         if (name==='FREQ') input.fms('freq',1,'mfd')
         if (name==='Detail') input.fms('detail',1,'mfd')

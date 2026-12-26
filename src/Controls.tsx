@@ -1,5 +1,6 @@
 import { ChevronDown, Crosshair, Pause, Play, RefreshCw, Square, Timer, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
+import { eisAvailable, engineKeys, isEisScene } from './eis'
 import { isCdiScene, sources } from './cdi'
 import { isAltimeterScene } from './altimeter'
 import { FlightControls } from './FlightControls'
@@ -220,6 +221,17 @@ function AudioKeys({p,send,ids}:Operate & {ids:Control[]}) {
   </>
 }
 
+function EngineKeys({p,send,screen}:Operate & {screen:'display'|'mfd'}) {
+  if (!eisAvailable(p,screen)) return null
+  const menu=p.eis[screen]
+  return <div className="segments radio-keys">
+    {engineKeys.map((name,i)=>name && (!i || menu!=='home') && <button key={i}
+      aria-pressed={i===10?undefined:menu===name.toLowerCase()} onClick={()=>send({type:'EIS',screen,key:i+1})}>
+      {screen==='mfd'?'右屏 ':'左屏 '}{name}
+    </button>)}
+  </div>
+}
+
 function Softkeys({p,send}:Operate) {
   const x=p.xpdr,{pfd,xpdr:ready}=readings(p)
   const page=p.altimeter.menu ?? x.page
@@ -306,7 +318,7 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled,startP
   const active = groups[group]
   const ids = device ? device.controls ?? [] : active.ids
   const rightKeys=device?device.no==='10' && !device.readout && device.view==='mfd':ids.includes('Range')
-  const leftKeys=device?['SOFTKEY','FMS','ENT','CLR','NRST','PFD','PFD Opt','BARO','CDI'].includes(device.mark) && device.view==='display':ids.includes('COM') || ids.includes('Baro')
+  const leftKeys=device?['SOFTKEY','Engine','System','Back','FMS','ENT','CLR','NRST','PFD','PFD Opt','BARO','CDI'].includes(device.mark) && device.view==='display':ids.includes('COM') || ids.includes('Baro')
   return <>
     {!device && <div className="group-head row">
       <div className="selector">
@@ -319,12 +331,14 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled,startP
     </div>}
     <fieldset disabled={disabled}>
       {(ids.includes('Bat') || ids.includes('Alt')) && <Master p={p} send={send}/>}
-      {rightKeys && !p.altimeter.sample && <RightKeys p={p} send={send}/>}
-      {leftKeys && <Softkeys p={p} send={send}/>}
+      {leftKeys && <EngineKeys p={p} send={send} screen="display"/>}
+      {rightKeys && <EngineKeys p={p} send={send} screen="mfd"/>}
+      {rightKeys && p.eis.mfd==='home' && !p.altimeter.sample && <RightKeys p={p} send={send}/>}
+      {leftKeys && p.eis.display==='home' && <Softkeys p={p} send={send}/>}
       <AudioKeys p={p} send={send} ids={ids}/>
       {ids.map(id=>!(id in audioKeys) && id !== 'Bat' && id !== 'Alt' && !(startPair && (id==='Key' || id==='Mixture')) &&
         <ControlRow exam={exam} key={id} p={p} send={send} id={id} focus={focus}/>)}
-      {rightKeys && p.altimeter.sample && <RightKeys p={p} send={send}/>}
+      {rightKeys && p.eis.mfd==='home' && p.altimeter.sample && <RightKeys p={p} send={send}/>}
     </fieldset>
   </>
 }
@@ -336,7 +350,8 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
   const right=isMfdScene(start)
   const altitude=isAltimeterScene(start)
   const cdi=isCdiScene(start)
-  const avionicsTopic=cdi?'cdi':altitude?'altimeter':right?'map':'nearest'
+  const eis=isEisScene(start)
+  const avionicsTopic=eis?'eis':cdi?'cdi':altitude?'altimeter':right?'map':'nearest'
   const nav=start==='nav'
   const xpdr=start==='xpdr'
   const audio=start==='monitor' || start==='transmit'
@@ -394,6 +409,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
           <button aria-pressed={start==='map-start'} onClick={()=>reset('map-start')}>右屏启动</button>
           <button aria-pressed={altitude} onClick={()=>reset(altitude?start:'altimeter')}>气压与高度</button>
           <button aria-pressed={cdi} onClick={()=>reset(cdi?start:'cdi')}>导航源</button>
+          <button aria-pressed={eis} onClick={()=>reset(eis?start:'eis')}>发动机与油量</button>
         </div>
         <div className="row">
           {start!=='map-start' && <button className="text" onClick={()=>reset(alternate?avionicsTopic:`${avionicsTopic}-alt`)}>换组初值</button>}

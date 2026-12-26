@@ -1,5 +1,6 @@
 import { Raycaster, type Camera, type Object3D, type Vector3 } from 'three'
 import { altitudeCell, pressureLabel } from './altimeter'
+import { eisWindows, screenKeys } from './eis'
 import { cdiWindows, cdiX } from './cdi'
 import { format } from './catalog'
 import { breakers, devices, details, type Device } from './devices'
@@ -12,8 +13,15 @@ export function resolveDevice(d: Device, p: Panel): Device {
   const screens = readings(p).eis
   if (!screens.display && !screens.mfd) return {...d,view:'display',node:undefined,point:undefined,scope:'屏幕未就绪，通电并完成自检后再读表。'}
   const right = screens.mfd && !(d.view==='display' && screens.display)
-  return {...d,view:right?'mfd':'display',node:right?'MfdScreen':'Screen',
-    point:[-85.7,(384-d.readout)*158/768,0]}
+  const view=right?'mfd':'display'
+  const page=p.eis[view]
+  const w=eisWindows(page).find(w=>w.row===d.readout)
+  if (!w) {
+    const key=page==='system'?11:page==='engine'?3:1
+    return {...d,view,point:[(right?346:0)+(key-6.5)*16.85,-186.7,-610],
+      scope:'当前页没有这项读数。先按标记处的 '+(key===11?'Back':key===3?'System':'Engine')+' 键。'}
+  }
+  return {...d,view,node:right?'MfdScreen':'Screen',point:[((w.x??96)-512)*211/1024,(384-w.y)*158/768,0]}
 }
 
 export function explain(id:Control) {
@@ -120,6 +128,13 @@ const audioKeys = [
   ['MAN','SQ','手动调节','静噪调节']
 ]
 
+// 两块屏框共用 Button 网格，只接受屏框下沿命中的实体。
+export function softkey(object:Object3D,point:Vector3) {
+  if (object.name!=='Button' || Math.abs(point.y+.1867)>.0035 || Math.abs(point.z+.61)>.006) return 0
+  const x=point.x*1000-(point.x>.2?346:0)
+  return Math.abs(x)<100?Math.round(x/16.85+6.5):0
+}
+
 // 只对已命中的表面做辨认。两块屏框共用布局，文字和小键可以合并在同一网格里。
 export function describeHit(obj:Object3D, hit:Vector3, p:Panel, id?:Control):Device|undefined {
   const name = obj.name
@@ -146,9 +161,9 @@ export function describeHit(obj:Object3D, hit:Vector3, p:Panel, id?:Control):Dev
     const view = right ? 'mfd' : 'display'
     if (dx < -66 && readings(p).eis[view]) {
       const row = 384-(y+100)*768/158
-      const item = details.find(d=>d.readout && Math.abs(row-d.readout)<(d.readout===170 ? 92 : 37)
-        && (d.readout!==170 || row<244))
-      if (item) return {...item,view}
+      const x=512+dx*1024/211
+      const w=eisWindows(p.eis[view]).find(w=>Math.abs(row-w.y)<w.h && (!w.x || Math.abs(x-w.x)<48))
+      if (w) return {...details.find(d=>d.readout===w.row)!,view}
     }
     return devices[right ? 9 : 4]
   }
@@ -167,6 +182,22 @@ export function describeHit(obj:Object3D, hit:Vector3, p:Panel, id?:Control):Dev
     if (Math.abs(x+113)<51 && Math.abs(y+241)<40) return devices[31]
   }
   if (name==='Button' && Math.abs(dx)<145 && y>-192 && Math.abs(z+610)<6) {
+    const index=softkey(obj,hit)
+    if (index) {
+      const view=right?'mfd':'display'
+      const r=readings(p)
+      if ((right?r.mfd:r.pfd)==='on') {
+        const mark=screenKeys(p,view,r)[index-1]
+        const item=details.find(d=>d.mark===mark && d.point?.[1]===-186.7 &&
+          (d.view===view || mark==='Engine' || mark==='System'))
+        const no=right?'10':'05'
+        if (item) return {...item,no,view,point:[x,y,z]}
+        if (mark==='Back') return {no,view,point:[x,y,z],mark,name:'返回',note:'按下返回上一级菜单。'}
+        if (mark==='Map Opt') return {no,view,point:[x,y,z],mark,name:'地图选项',note:'灰色铭牌仅供辨认。'}
+        const key=details.find(d=>d.mark==='SOFTKEY')!
+        return {...key,no,view,point:[x,y,z],note:right || p.eis.display!=='home'?'按当前屏底的白色标签选键。':key.note}
+      }
+    }
     if (right) {
       const mfd=details.find(d=>d.no==='10' && !d.node && d.point && Math.abs(y-d.point[1])<3.5 && Math.abs(x-d.point[0])<6)
       if (mfd) return mfd

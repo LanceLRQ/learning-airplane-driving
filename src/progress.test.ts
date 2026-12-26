@@ -372,3 +372,14 @@ test('旧档按 VOR1 恢复，保留原航道，新档保留选择并拒绝无�
     else expect(readProgress().warning).toContain('损坏')
   }
 })
+
+test('旧档补齐默认发动机栏，练习的累计器样例与未退出的菜单不能混入旧课',()=>{
+  const data=finishLesson(emptyProgress(),1,cold())
+  const old=JSON.parse(JSON.stringify(data))
+  delete old.starts[2].p.eis
+  stored.set(key,JSON.stringify(old))
+  expect(readProgress().data.starts[2]?.p.eis).toEqual({sample:null,display:'home',mfd:'home'})
+  old.starts[2].p.eis={sample:'eis-alt',display:'home',mfd:'system'}
+  stored.set(key,JSON.stringify(old))
+  expect(readProgress().warning).toContain('损坏')
+})

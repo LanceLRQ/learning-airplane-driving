@@ -14,6 +14,12 @@ type Figure = {
 
 // 标记框为原图百分比。取景保留参照物，依次为水平中心、垂直中心和相对宽度。
 export const figures:Record<DetailSpot,Figure> = {
+  eisMenu:{file:'double',name:'发动机菜单',mark:'Engine',alt:'右屏下沿从左数第 1 枚按键',
+    box:[62.5,54.8,1.3,1.4],focus:[67,49,4.2],side:'above'},
+  system:{file:'double',name:'发动机系统页',mark:'System',alt:'先按 Engine 再按第 3 键，旧图只看实体位置',
+    box:[65.3,54.6,1.3,1.4],focus:[67,49,4.2],side:'above'},
+  eisStrip:{file:'running',name:'右屏发动机栏',mark:'EIS',alt:'地图左边的发动机栏，旧图仅用于定位，不含油量样例',
+    box:[24.3,25.3,10.3,49.6],focus:[40,50,1.5]},
   mfdFms:{file:'double',name:'右屏飞行管理旋钮',mark:'FMS',alt:'右屏最右下角的 FMS 双层旋钮',
     box:[79.3,52,2.1,3.1],focus:[75,46,4.2],side:'left'},
   mfdEnt:{file:'double',name:'右屏确认',mark:'ENT',alt:'右屏 FMS 旋钮上方最下一排右键',

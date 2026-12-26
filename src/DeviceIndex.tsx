@@ -1,6 +1,6 @@
-import { ChevronRight, Search, X } from 'lucide-react'
+import { Search, X } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { findDevices, type Device } from './guide'
+import { capability, findDevices, type Device } from './devices'
 
 export function DeviceIndex({select}:{select:(device:Device)=>void}) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -30,11 +30,11 @@ export function DeviceIndex({select}:{select:(device:Device)=>void}) {
             select(d)
           }}>
             <span className="number">{d.no}</span><span>{d.name}<small>{d.mark}</small></span>
-            {d.view ? <ChevronRight/> : <small>未安装</small>}
+            <small>{d.view ? capability(d) : '选装 · 未安装'}</small>
           </button>
         )}
       </div>
-      <small>01–34 对应手册图 7-2　A 表示其他舱内设备</small>
+      <small>C172S NAV III · G1000　01–34 对应图 7-2，A 为补充项</small>
     </dialog>
   </>
 }

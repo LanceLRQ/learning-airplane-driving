@@ -1,4 +1,4 @@
-import { Mesh, type Object3D } from 'three'
+import { Mesh, type Object3D, type Vector3 } from 'three'
 import { items, momentary } from './catalog'
 import { initial, type Command, type Control, type Panel } from './panel'
 
@@ -108,12 +108,24 @@ function binding(name: string): Binding | undefined {
   if (Object.hasOwn(initial,key)) return {id:key as Control}
 }
 
-type Hit = Pick<PointerEvent, 'pointerId' | 'clientX' | 'clientY' | 'button' | 'shiftKey'> & { object: Object3D }
+type Hit = Pick<PointerEvent, 'pointerId' | 'clientX' | 'clientY' | 'button' | 'shiftKey'> & { object:Object3D; point?:Vector3 }
+
+// AP 有独立网格，双片配平和话筒键与装饰共用网格。只在实际命中的盘面用局部毫米坐标区分。
+export function yokeKey(object:Object3D,point?:Vector3) {
+  const yoke = object.name==='Yoke' || object.name==='RightYoke' ? object : object.parent
+  if (!yoke || yoke.name!=='Yoke' && yoke.name!=='RightYoke') return
+  if (object.name==='YokeAP') return {yoke,mark:'AP DISC'}
+  if (!point) return
+  const {x,y,z}=yoke.worldToLocal(point.clone()).multiplyScalar(1000)
+  if (z>56.8 && Math.abs(x-99)<=12.1 && Math.abs(y-71)<=12.1) return {yoke,mark:'MIC / PTT'}
+  if (yoke.name==='Yoke' && z>56.8 && Math.abs(x+101)<=7.8 && Math.abs(y-71)<=10.1) return {yoke,mark:'TRIM'}
+}
 
 // 随轴运动的轴帽、钥匙槽和握把共享父机构，双层旋钮和脚刹优先命中自身。
-export function identify(object: Object3D) {
+export function identify(object: Object3D,point?:Vector3) {
   for (let obj: Object3D | null = object; obj; obj=obj.parent) {
     const hit = binding(obj.name)
+    if (hit?.id==='Roll' && yokeKey(object,point)) return
     if (hit) return {...hit, node:obj}
   }
 }
@@ -133,7 +145,7 @@ export function controls(send: (command: Command) => void) {
     dragging:()=>!!drag,
     down(e: Hit, c: Panel['controls']) {
       if (drag || e.button !== 0) return
-      const hit = identify(e.object)
+      const hit = identify(e.object,e.point)
       if (!hit) return
       const {id} = hit
       const start = id === 'Key' && c.Key === 3 && !e.shiftKey
@@ -173,7 +185,7 @@ export function controls(send: (command: Command) => void) {
       const from = drag
       if (!from || from.pointerId !== e.pointerId) return
       cancel()
-      if (from.held || from.moved || e.button !== 0 || identify(e.object)?.node !== from.node ||
+      if (from.held || from.moved || e.button !== 0 || identify(e.object,e.point)?.node !== from.node ||
         Math.hypot(e.clientX-from.clientX,e.clientY-from.clientY) > 4) return
       const { id,value,shiftKey } = from
       const by = shiftKey ? -1 : 1

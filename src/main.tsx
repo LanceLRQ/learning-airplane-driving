@@ -8,8 +8,9 @@ import {
   RotateCcw, ScanSearch, Shrink, Sun, Volume2, VolumeX, X
 } from 'lucide-react'
 import { cue, type Guidance } from './coach'
-import { groups, items, format } from './catalog'
-import { findDevices, resolveDevice, type Device } from './guide'
+import { groups, items } from './catalog'
+import { controlValue, findDevices, resolveDevice, type Device } from './guide'
+import { capability } from './devices'
 import { controls } from './parts'
 import type { Command, Control, Panel, Start } from './panel'
 import { Cabin } from './Cabin'
@@ -163,6 +164,7 @@ export default function Cockpit(props:Props) {
   function select(device?:Device) {
     setDevice(device)
     setHover(undefined)
+    if (device?.node?.includes('Yoke')) setYoke(true)
     if (device?.view) seat.focus(resolveDevice(device,p).view!)
   }
   useLayoutEffect(()=>{
@@ -232,7 +234,7 @@ export default function Cockpit(props:Props) {
     return ()=>window.removeEventListener('keydown',escape)
   },[])
   const current = !exam && !review && !find && !assess && (acted ?? hover)
-  const label = current && items[current].name+' · '+items[current].mark+'  '+format(current,p.controls[current])
+  const label = current && items[current].name+' · '+items[current].mark+'  '+controlValue(current,p)
   const extra = moreViews.find(id=>id === seat.view)
 
   const back = <button className="brand" aria-label="返回学习首页" title="返回学习首页" onClick={()=>{
@@ -298,6 +300,7 @@ export default function Cockpit(props:Props) {
                 <Cabin p={state} night={night} input={input} ready={loaded} yoke={yoke} look={seat.look}
                   device={device} guiding={!!goal} center={center} read={assess ? study.read : undefined}
                   inspect={find ? study.find : inspecting ? setDevice : undefined}
+                  recognize={run ? undefined : d=>{setDevice(d);setActed(undefined);setHover(undefined);setSidebar(true)}}
                   pin={pin} hover={setHover} locked={playing || paused || review || goal?.kind==='home' || goal?.kind==='done'}/>
                 {measuring && <Probe done={done} night={night}/>}
               </Canvas>
@@ -316,6 +319,8 @@ export default function Cockpit(props:Props) {
             <button className="exit tool" onClick={()=>setImmersive(false)} aria-label="退出沉浸视图"><Shrink/></button>
           </>}
           {label && (acted || !immersive) && <output className="notice">{label}</output>}
+          {immersive && !run && !playing && device && !acted && capability(device)==='仅辨认' &&
+            <output className="notice">{device.mark} · {device.name} · 仅辨认　{device.note}</output>}
           {frame && <button className="replay" onClick={()=>study.setFrame(undefined)}>
             {timeLabel(frame.at)} · {run?.lesson==='exam' ? '返回交卷时刻' : '返回结课时刻'}</button>}
           {playing && <button className="replay" onClick={aircraft.replay}>正在回放 · 停止</button>}

@@ -8,6 +8,7 @@ import {
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { describeHit, location, screenNodes, type Device } from './guide'
+import { capability } from './devices'
 import { items } from './catalog'
 import { type controls, handles, identify, parts, positionHandles, positionParts } from './parts'
 import { Instruments } from './Instruments'
@@ -25,6 +26,7 @@ type Props = {
   device?:Device
   guiding:boolean
   inspect?:(device?:Device)=>void
+  recognize?:(device:Device)=>void
   read?:(screen:'display'|'mfd',row:number)=>void
   center?:RefObject<(()=>void) | null>
   pin:RefObject<HTMLDivElement | null>
@@ -124,7 +126,7 @@ function Marker({device,root,pin,guiding}:{device:Device;root:Object3D;pin:Props
   </mesh> : null
 }
 
-export function Cabin({ p, night, yoke, look, input, hover, ready, locked, device, guiding, inspect, read, center, pin }: Props) {
+export function Cabin({ p, night, yoke, look, input, hover, ready, locked, device, guiding, inspect, recognize, read, center, pin }: Props) {
   const { scene } = useGLTF('/c172/cockpit.glb', false, false)
   const { root, m, lights, cloned, reflection } = useMemo(() => prepare(scene), [scene])
   const gl = useThree(s => s.gl)
@@ -225,7 +227,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
 
   // 指针与键盘准星都只能读取视线中第一件实物，不能穿过驾驶盘或屏框。
   function pick(object:Object3D,point:Vector3) {
-    const hit = identify(object)
+    const hit = identify(object,point)
     if (inspect) {
       inspect(describeHit(hit?.node ?? object,point,p,hit?.id))
       return true
@@ -234,6 +236,10 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
       const device = describeHit(object,point,p)
       read(object.name.startsWith('Mfd') ? 'mfd' : 'display',device?.readout ?? 0)
       return true
+    }
+    if (!hit && recognize) {
+      const device=describeHit(object,point,p)
+      if (device && capability(device)==='仅辨认') recognize(device)
     }
     return !hit
   }
@@ -255,7 +261,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
   function move(e: ThreeEvent<PointerEvent>) {
     e.stopPropagation()
     if (e.buttons) return
-    const hit = !locked ? identify(e.object) : undefined
+    const hit = !locked ? identify(e.object,e.point) : undefined
     const id = hit?.id
     if (read && !locked && screenNodes.includes(e.object.name)) {
       canvas.style.cursor = 'crosshair'
@@ -263,6 +269,12 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     }
     if (inspect && !locked) {
       canvas.style.cursor = describeHit(hit?.node ?? e.object,e.point,p,id) ? 'help' : ''
+      return
+    }
+    if (!locked && !hit && recognize) {
+      const device=describeHit(e.object,e.point,p)
+      canvas.style.cursor = device && capability(device)==='仅辨认' ? 'help' : ''
+      hover()
       return
     }
     canvas.style.cursor = !id ? '' : id === 'Roll' ? 'move' : id === 'FuelSelector' ? 'ew-resize' :

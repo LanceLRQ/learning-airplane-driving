@@ -1,6 +1,8 @@
 import { Raycaster, type Camera, type Object3D, type Vector3 } from 'three'
+import { format } from './catalog'
 import { devices, details, type Device } from './devices'
 import { readings, type Control, type Panel } from './panel'
+import { yokeKey } from './parts'
 export { devices, details, findDevices, type Device } from './devices'
 
 function eisScreens(p: Panel) {
@@ -11,7 +13,7 @@ function eisScreens(p: Panel) {
 export function resolveDevice(d: Device, p: Panel): Device {
   if (!d.readout) return d
   const screens = eisScreens(p)
-  if (!screens.display && !screens.mfd) return {...d,view:'display',note:d.note+' 当前屏幕未就绪。'}
+  if (!screens.display && !screens.mfd) return {...d,view:'display',node:undefined,point:undefined,scope:'屏幕未就绪，通电并完成自检后再读表。'}
   const right = screens.mfd && !(d.view==='display' && screens.display)
   return {...d,view:right?'mfd':'display',node:right?'MfdScreen':'Screen',
     point:[-85.7,(384-d.readout)*158/768,0]}
@@ -21,20 +23,41 @@ export function explain(id:Control) {
   return details.find(d=>d.controls?.includes(id)) ?? devices.find(d=>d.controls?.includes(id))
 }
 
+// 旋钮可继续转动，但未就绪的屏幕无法确认预选值。
+export function controlValue(id:Control,p:Panel) {
+  if (['Heading','Course','Baro','Altitude','NAV','COM','Range'].includes(id)) {
+    const {pfd,mfd}=readings(p)
+    if (pfd!=='on' && mfd!=='on') return '屏幕未就绪'
+    if (id==='Range' && (mfd!=='on' || p.controls.Backup)) return '地图未显示'
+  }
+  return format(id,p.controls[id])
+}
+
 export const screenNodes = ['Screen','Glass','MfdGlass','MfdScreen']
+
+const audioKeys = [
+  ['MIC 1','COM 1','选择发话台','监听通信'],['MIC 2','COM 2','选择发话台','监听通信'],
+  ['MIC 3','COM 3','选择发话台','监听通信'],['COM','TEL','通信音频','电话音频'],
+  ['PA','SPKR','客舱广播','扬声器'],['MKR','SENS','指点标音频','指点标灵敏度'],
+  ['DME','NAV 1','测距设备音频','监听导航'],['ADF','NAV 2','自动定向音频','监听导航'],
+  ['AUX','MUSIC','辅助音源','音乐音源'],['PILOT','COPLT','驾驶员内话','副驾驶内话'],
+  ['MAN','SQ','手动调节','静噪调节']
+]
 
 // 只对已命中的表面做辨认。两块屏框共用布局，文字和小键可以合并在同一网格里。
 export function describeHit(obj:Object3D, hit:Vector3, p:Panel, id?:Control):Device|undefined {
   const name = obj.name
   const x = hit.x*1000, y = hit.y*1000, z = hit.z*1000
   const right = x>200
+  const button = yokeKey(obj,hit)
+  if (button) {
+    const d = button.mark==='MIC / PTT' ? devices[13] : details.find(item=>item.mark===button.mark)!
+    const node = button.yoke.name
+    return {...d,node,view:node==='Yoke'?'home':'copilot'}
+  }
   if (id) {
     const d = explain(id)!
-    if (id==='Roll') {
-      const local = obj.worldToLocal(hit.clone()).multiplyScalar(1000)
-      if (local.x>81 && local.y>53 && local.z>49) return {...devices[13],node:name,view:name==='Yoke'?'home':'copilot'}
-      if (name==='RightYoke') return details.find(item=>item.no==='A5')
-    }
+    if (id==='Roll' && name==='RightYoke') return details.find(item=>item.no==='A5')
     if (name.startsWith('Mfd')) return {...d,node:name,view:'mfd'}
     if (name==='Range') return {...d,node:name,view:'display'}
     if (name.startsWith('Copilot')) return {...d,node:name,view:'console'}
@@ -72,7 +95,15 @@ export function describeHit(obj:Object3D, hit:Vector3, p:Panel, id?:Control):Dev
   }
   if (Math.abs(z+618)<15 && Math.abs(y+249)<40 && x>49 && x<301)
     return devices[x<132 ? 5 : x<218 ? 7 : 8]
-  if (Math.abs(z+616)<16 && Math.abs(x-173)<18 && y>-194 && y<-5) return devices[6]
+  if (Math.abs(z+616)<20 && Math.abs(x-173)<18 && y>-194 && y<-5) {
+    const row=audioKeys[Math.round((-17-y)/12.25)]
+    const i=x<173?0:1
+    if ((name==='Button' && row) || name.startsWith('Intercom')) {
+      return {no:'07',view:'center',point:[x,y,z],name:row?.[i+2] ?? '内话音量',mark:row?.[i] ?? 'PASS / PILOT',
+        note:'两屏之间的音频面板。课堂仅下方红色 DISPLAY BACKUP 键可操作。',scope:devices[6].scope}
+    }
+    return devices[6]
+  }
   if (Math.abs(z+620)<14 && y<-310 && y>-400 && x>-182 && x<105) return devices[30]
 }
 

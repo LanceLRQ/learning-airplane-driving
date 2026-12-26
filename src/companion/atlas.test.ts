@@ -3,10 +3,12 @@ import { searchAtlas } from './atlas'
 import { details, devices } from '../devices'
 import { figures } from './figures'
 
-test('图鉴与座舱共用 34 组和 60 个细项，图号、名称、铭牌和别名都能找到原设备',()=>{
+test('图鉴保留 34 组和原 60 个细项，末尾补充两枚盘上控件，图号、名称、铭牌和别名可用',()=>{
   const all=searchAtlas('  ')
   expect(devices).toHaveLength(34)
-  expect(details).toHaveLength(60)
+  expect(details).toHaveLength(62)
+  expect(details.slice(59).map(d=>d.mark)).toEqual(['M BATT S · AMPS','AP DISC','TRIM'])
+  expect(new Set(all.map(e=>e.device.name)).size).toBe(all.length)
   expect(all.map(entry=>entry.device)).toEqual([...devices,...details])
   for (const {device,position,purpose,feedback} of all) {
     for (const query of [device.no,device.name,device.mark,...(device.aliases?.split(' ') ?? [])])

@@ -367,7 +367,10 @@ fieldset:disabled { opacity: .65 }
 .device-list { height: min(55dvh,465px); overflow-y: auto; scrollbar-width: thin; margin-bottom: 13px; border-bottom: 1px solid var(--line) }
 .device-list button { width: 100%; padding: 12px 8px; text-align: left; justify-content: flex-start; gap: 16px; border-radius: 6px }
 .device-list button:enabled:hover { background: var(--raised) }
-.device-list button> :last-child { margin-left: auto; color: var(--sub) }
+.device-list button> :last-child { margin-left: auto; white-space: nowrap }
+.selected .support, .selected .scope { color: var(--sub); font-size: 12px; line-height: 1.6 }
+.selected .support { white-space: nowrap }
+.selected .scope { margin: 5px 0 0 }
 .device-list button small { display:block; margin-top: 3px; font-size: 11px; letter-spacing: .045em; color: var(--sub) }
 .selected { margin-block: 12px 18px }
 .selected .text { color: var(--accent); font-size: 12px; letter-spacing: .04em }

@@ -4,7 +4,8 @@ import { KnowledgeCard } from './Briefing'
 import { Aircraft } from './LazyPlane'
 import { Deflections } from './FlightLab'
 import { DeviceIndex } from './DeviceIndex'
-import type { Device } from './guide'
+import { capability, type Device } from './devices'
+import { controlValue } from './guide'
 import { readings, type Command, type Control, type Panel, type Start } from './panel'
 import { groups, items, format, momentary } from './catalog'
 import type { Measurement } from './Probe'
@@ -91,12 +92,13 @@ function ControlRow({p,id,send,focus}: Operate & {id:Control;focus?:(view:View)=
   const hold = momentary(id)
   if (scale) {
     const [low,high,step] = scale
+    const display=controlValue(id,p)
     return <div className="adjust">
       <div className="row"><div className="inline">
         <label htmlFor={id}>{caption}</label>{locate}
-      </div><output>{format(id,value)}</output></div>
+      </div><output>{display}</output></div>
       <input type="range" id={id} aria-label={name} min={low} max={high} step={step}
-        value={value} aria-valuetext={format(id,value)} onChange={e => set(e.currentTarget.valueAsNumber)}
+        value={value} aria-valuetext={display} onChange={e => set(e.currentTarget.valueAsNumber)}
         style={{backgroundSize: (value-low)/(high-low)*100+'% 100%'}}
         onPointerUp={hold ? release : undefined} onPointerCancel={hold ? release : undefined}
         onKeyUp={hold ? release : undefined} onBlur={hold ? release : undefined}/>
@@ -201,8 +203,12 @@ export function Controls({ aircraft,device,inspecting,select,group,onGroup,focus
           <span className="inline"><span className="number">{device.no}</span><h2>{device.name}</h2></span>
           <button className="tool" onClick={()=>select()} aria-label="关闭定位" title="关闭定位"><X/></button>
         </div>
-        <button className="text" onClick={()=>focus(device.view!)}><Crosshair/>{device.mark}</button>
+        <div className="row">
+          <button className="text" onClick={()=>focus(device.view!)}><Crosshair/>{device.mark}</button>
+          <small className="support">{capability(device)}</small>
+        </div>
         <p className="feedback">{device.note}</p>
+        {device.scope && <p className="scope">{device.scope}</p>}
         <KnowledgeCard described key={device.no+device.mark} device={device} panel={p}/>
       </div>}
       {inspecting && !device && <p className="feedback">在座舱里点选控件查看说明。按 Esc 返回操作。</p>}

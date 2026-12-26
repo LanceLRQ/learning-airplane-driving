@@ -4,9 +4,10 @@ import { MeshStandardMaterial, Object3D, PerspectiveCamera, Raycaster, Vector2, 
 import { createActor } from 'xstate'
 import { test,expect } from 'vitest'
 import { items } from './catalog'
-import { describeHit, devices, findDevices, location, details, explain, resolveDevice } from './guide'
-import { initial, panel } from './panel'
-import { identify, parts,positionParts } from './parts'
+import { controlValue, describeHit, devices, findDevices, location, details, explain, resolveDevice } from './guide'
+import { capability, operation } from './devices'
+import { initial, initialPanel, panel } from './panel'
+import { controls, identify, parts,positionParts } from './parts'
 import { views } from './Seat'
 
 test('图 7-2 的 34 组可按中文、铭牌、编号和别名查找，未安装件无定位',()=>{
@@ -31,19 +32,41 @@ test('每个操作都能反查，检索子控件可直接定位到部件',()=>{
   expect(findDevices('FPL')[0]?.name).toBe('飞行计划')
 })
 
+test('图号、输入、仪表和选装件按课堂能力区分，屏框键没有输入',()=>{
+  const counts=Object.values(operation)
+  expect(counts.filter(s=>s==='基础可操作')).toHaveLength(20)
+  expect(counts.filter(s=>s==='部分可用')).toHaveLength(18)
+  expect(counts.filter(s=>s==='仅行程')).toHaveLength(8)
+  for (const id of Object.keys(initial) as (keyof typeof initial)[])
+    expect(capability(explain(id)!),id).toBe(operation[id])
+  for (const [term,level] of Object.entries({
+    '01':'基础可操作','03':'动态读数','05':'部分可用','07':'部分可用','10':'部分可用',
+    '13':'选装未装','14':'仅辨认','27':'仅辨认','32':'部分可用','COM 换频':'仅辨认',
+    'FMS':'仅辨认','配平键':'仅辨认','STROBE':'仅行程','油压':'动态读数'
+  })) expect(capability(findDevices(term)[0]),term).toBe(level)
+  expect(devices.filter(d=>capability(d)==='仅辨认')).toHaveLength(12)
+  expect(details.filter(d=>capability(d)==='动态读数')).toHaveLength(5)
+  expect(details.filter(d=>d.no==='05' && capability(d)==='仅辨认')).toHaveLength(22)
+})
+
 test('无电和自检中不标记油压，单屏转双屏时定位随仪表移动',()=>{
   const a = createActor(panel,{input:'cold'}).start()
   const d = findDevices('油压')[0]
   const target = ()=>resolveDevice(d,a.getSnapshot().context)
   expect(target().point).toBeUndefined()
+  expect(controlValue('COM',a.getSnapshot().context)).toBe('屏幕未就绪')
   a.send({type:'SET',id:'Bat',value:1})
   expect(target().point).toBeUndefined()
+  expect(controlValue('COM',a.getSnapshot().context)).toBe('屏幕未就绪')
   a.send({type:'TICK',ticks:25})
   expect(target()).toMatchObject({view:'display',node:'Screen'})
+  expect(controlValue('COM',a.getSnapshot().context)).toContain('MHz')
+  expect(controlValue('Range',a.getSnapshot().context)).toBe('地图未显示')
   a.send({type:'SET',id:'Bus2',value:1})
   expect(target().view).toBe('display')
   a.send({type:'TICK',ticks:25})
   expect(target()).toMatchObject({view:'mfd',node:'MfdScreen'})
+  expect(controlValue('Range',a.getSnapshot().context)).toContain('NM')
 })
 
 test('手动备份时标记跟随点选的屏幕，搜索优先副屏，原屏不再显示读数时改用可用屏幕',()=>{
@@ -110,14 +133,29 @@ test('真实模型两个初态下定位到实物，未安装件不能出现透�
       camera.updateProjectionMatrix()
       const point = location(d,scene,camera,new Vector3())
       expect.soft(point,mode+' '+d.no+' '+d.name).toBeTruthy()
-      if (point && mode==='powered') {
+      if (point) {
         ray.setFromCamera(new Vector2(point.x,point.y),camera)
         const hit = ray.intersectObject(scene,true)[0]
-        const control = identify(hit.object)
+        const control = identify(hit.object,hit.point)
         const entry = describeHit(control?.node ?? hit.object,hit.point,p,control?.id)
         expect.soft(entry?.no,d.name+' → '+entry?.name).toBe(d.no)
         if (details.includes(d) || d.readout) expect.soft(entry?.name,d.name).toBe(d.name)
+        if (capability(d)==='仅辨认') expect.soft(control,d.name).toBeUndefined()
       }
+    }
+    for (const d of details.filter(d=>d.no==='05' && !d.controls)) {
+      const [x,y,z]=d.point!
+      const v=views.mfd
+      camera.position.set(v.x,v.y,v.z)
+      camera.rotation.set(v.pitch,v.yaw,0,'YXZ')
+      camera.fov=v.fov
+      camera.updateProjectionMatrix()
+      camera.updateMatrixWorld()
+      const point=location({...d,point:[x+346,y,z]},scene,camera,new Vector3())!
+      ray.setFromCamera(new Vector2(point.x,point.y),camera)
+      const hit=ray.intersectObject(scene,true)[0]
+      expect(identify(hit.object,hit.point),d.mark).toBeUndefined()
+      expect(describeHit(hit.object,hit.point,p)).toMatchObject({mark:d.mark,view:'mfd'})
     }
   }
   const view=views.power
@@ -128,6 +166,44 @@ test('真实模型两个初态下定位到实物，未安装件不能出现透�
   camera.updateMatrixWorld()
   expect(location(devices[32],scene,camera,new Vector3())).toBeUndefined()
 },12000)
+
+test('实物首命中随两座驾驶盘运动，拖盘上键无命令，旁边的握把仍可斜拖双轴',async()=>{
+  const bytes=readFileSync(new URL('../public/c172/cockpit.glb',import.meta.url))
+  const loader=new GLTFLoader().register(()=>({name:'Materials',loadMaterial:async()=>new MeshStandardMaterial()}))
+  const {scene}=await loader.parseAsync(new Uint8Array(bytes).buffer,'')
+  const m=parts(scene)
+  scene.traverse(obj=>{if (obj.name.endsWith('Ink')) obj.raycast=()=>{}})
+  for (const mode of ['cold','powered'] as const) {
+    const p=initialPanel(mode)
+    Object.assign(p.controls,{Roll:.21,Pitch:-.4})
+    positionParts(m,p)
+    scene.updateMatrixWorld(true)
+    for (const yoke of [m.Yoke,m.RightYoke]) {
+      const seat=yoke===m.Yoke ? views.home : views.copilot
+      const origin=new Vector3(seat.x,seat.y,seat.z)
+      for (const [x,y,z,mark] of [[-89.6,71,61.3,'AP DISC'],[-105,71,61,'TRIM'],[-97,71,61,'TRIM'],
+        [93,71,59.7,'MIC / PTT'],[105,71,59.7,'MIC / PTT'],[110,40,40,'YOKE']] as const) {
+        const target=yoke.localToWorld(new Vector3(x,y,z).multiplyScalar(.001))
+        const ray=new Raycaster(origin,target.sub(origin).normalize())
+        const {object,point}=ray.intersectObject(scene,true)[0]
+        const input=identify(object,point)
+        const device=describeHit(input?.node ?? object,point,p,input?.id)!
+        const expected=yoke===m.RightYoke && x<0 ? 'YOKE' : mark
+        expect(device.mark,object.name+' '+x).toBe(expected)
+        expect(device.node).toBe(yoke.name)
+        const commands:unknown[]=[]
+        const drag=controls(c=>commands.push(c))
+        const event={object,point,clientX:0,clientY:0,pointerId:1,button:0,shiftKey:false}
+        drag.down(event,p.controls)
+        drag.move({...event,clientX:60,clientY:-30})
+        drag.up(event)
+        expect(commands).toEqual(expected==='YOKE' ? [
+          {type:'SET',id:'Roll',value:.5},{type:'SET',id:'Pitch',value:-.25},{type:'RELEASE'}
+        ] : [])
+      }
+    }
+  }
+})
 
 test('取证命中真实表区，油温、姿态区和黑屏不能当发动机读数',()=>{
   const actor=createActor(panel,{input:'powered'}).start()

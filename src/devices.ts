@@ -7,6 +7,7 @@ type Entry = {
   name:string
   mark:string
   note:string
+  scope?:string
   aliases?:string
   controls?: Control[]
   view?: View
@@ -17,34 +18,34 @@ type Entry = {
 
 const entries: Entry[] = [
   { name:'主电源',mark:'MASTER · ALT / BAT',aliases:'电瓶 总电门',view:'power',point:[-213,-180,-612],
-    controls:['Alt','Bat'],note:'红色双联开关。左半控制发电机，右半接通主电池。留意两片之间的联锁。' },
+    controls:['Alt','Bat'],note:'左屏左下的红色双联开关。左半控制发电机，右半接通主电池。接通 ALT 或断开 BAT，看另一片是否跟随。' },
   { name:'备用电池',mark:'STBY BATT',view:'power',node:'Standby',point:[0,0,15],controls:['Standby'],
-    note:'ARM 允许备用电池为必要设备供电。按住 Shift 点按红色拨杆可测试，松开回到 OFF。' },
+    note:'MASTER 上方的红色拨杆。ARM 可给主屏供电。按住 Shift 点按测试，松开回到 OFF。',scope:'绿灯跟随 TEST 档位，未模拟电池容量。' },
   { name:'测试指示灯',mark:'TEST',view:'power',node:'TestLamp',point:[0,0,0],
-    note:'备用电池开关右侧的绿色灯。在本机的正常状态演示中，保持 TEST 时亮起。' },
+    note:'备用电池开关右侧的绿色灯。保持 TEST 时亮起，松手熄灭。',scope:'只反映拨杆位置，不能判断容量。' },
   { name:'航电电源',mark:'AVIONICS · BUS 1 / 2',view:'power',point:[-178,-180,-612],controls:['Bus1','Bus2'],
-    note:'白色双联开关分别控制两路航电汇流条。观察 BUS 2 断开时发动机仪表移到哪块屏幕。' },
+    note:'MASTER 右侧的白色双联开关。断开 BUS 2，观察发动机仪表移到哪块屏幕。',scope:'BUS 1 只改变负载，未逐台模拟设备断电。' },
   { name:'主飞行显示器',mark:'PFD',aliases:'G1000 主屏 主飞显',view:'display',point:[0,-100,-620],
     controls:['Heading','Course','Baro','Altitude','NAV','COM','NAVVolume','COMVolume'],
-    note:'左侧大屏集中显示姿态、空速和高度。副屏不可用时，还能在左边缘看到发动机数据。' },
+    note:'左侧大屏的姿态、空速和高度为固定示意。转 HDG 看蓝色预选标记。副屏不可用时，左边缘显示发动机数据。',scope:'两侧屏框共用旋钮设置，按压功能和自动驾驶键未接入。游戏中键组分布待核对。' },
   { name:'备用空速表',mark:'AIRSPEED · KNOTS',view:'engine',point:[89,-249,-616],
-    note:'三个圆表中最左边的一个。刻度单位是节，表示飞机相对空气的速度。静态示意。' },
+    note:'三个圆表中最左边的一个。刻度单位是节，表示飞机相对空气的速度。',scope:'课堂用三只圆表，指针固定，背光可调。游戏仪表配置待核对。' },
   { name:'音频面板',mark:'AUDIO · DISPLAY BACKUP',view:'center',point:[173,-181,-608],controls:['Backup'],
-    note:'两块大屏中间的窄面板。下方红键可切换显示备份，收发话按键仅供辨认。' },
+    note:'两屏之间的窄面板。按下方红键切换显示备份，再按一次恢复。收发话按键仅供辨认。',scope:'手册与航电指南列出的音频型号不同。游戏型号待核对，MIC 3 铭牌不代表装有第三台电台。' },
   { name:'备用姿态仪',mark:'ATTITUDE',aliases:'人工地平仪',view:'engine',point:[175,-249,-616],
-    note:'蓝天与棕色地面之间的分界线可用来判断俯仰和坡度。静态示意。' },
+    note:'中间的圆表。蓝天与棕色地面之间的分界线可用来判断俯仰和坡度。',scope:'课堂用三只圆表，姿态固定，背光可调。游戏仪表配置待核对。' },
   { name:'备用高度表',mark:'ALTIMETER',view:'engine',point:[261,-249,-616],
-    note:'右侧圆表显示气压高度。右边的小窗是气压设定，本表独立于主屏的 BARO 旋钮。静态示意。' },
+    note:'右侧圆表显示气压高度。右边的小窗是气压设定，本表独立于主屏的 BARO 旋钮。',scope:'课堂用三只圆表，指针固定，背光可调。游戏仪表配置待核对。' },
   { name:'多功能显示器',mark:'MFD · EIS',aliases:'G1000 副屏 转速 RPM 燃油流量 机油 滑油压力 油压 OIL 电压 电流 发动机',
     view:'mfd',point:[346,-100,-620],controls:['Range'],
-    note:'右屏左侧的发动机仪表区显示转速、燃油流量、油压和电气读数。航图为虚构场景，可调整量程。' },
+    note:'右屏左侧显示转速、流量、油压和电气读数。转 RANGE 调整虚构航图量程。油量和油温横线表示未模拟。',scope:'两侧屏框共用旋钮设置。飞行管理和自动驾驶键仅辨认，游戏中键组分布待核对。' },
   { name:'应急定位发射机',mark:'ELT',view:'copilot',point:[519,-45,-612],
     note:'副屏右上侧的红色遥控件，用于应急定位设备。这里仅供辨认。' },
   { name:'小时计',mark:'HOURS · HOBBS',aliases:'计时器',view:'copilot',point:[561,-52,-619],
     note:'ELT 右侧的数字窗表示累计工作小时。末位为十分之一小时，本模型显示固定样本。' },
   { name:'自动定向接收机',mark:'KR 87 · ADF',note:'这是手册中的选装设备。本机在对应区域采用储物盒，未安装该接收机。' },
   { name:'驾驶盘通话键',mark:'MIC / PTT',aliases:'发话键',view:'copilot',node:'RightYoke',point:[99,71,60],
-    note:'驾驶盘右侧握把上的话筒键用于按住发话，仅供辨认。驾驶盘隐藏时请先恢复显示。' },
+    note:'驾驶盘右侧握把上的话筒键用于按住发话。课堂两座都有，未接入语音。',scope:'游戏中按键位置和绑定待核对。' },
   { name:'储物盒',mark:'GLOVE BOX',view:'copilot',point:[501,-228,-612],
     note:'副屏下方带锁扣的储物空间，位于副驾驶盘后侧。盒盖仅供辨认。' },
   { name:'暖风',mark:'CABIN HT',view:'air',node:'CabinHeat',point:[0,0,16],controls:['CabinHeat'],
@@ -52,40 +53,40 @@ const entries: Entry[] = [
   { name:'座舱进气',mark:'CABIN AIR',view:'air',node:'CabinAir',point:[0,0,16],controls:['CabinAir'],
     note:'暖风右侧的黑色拉钮。向下拖动拉出，演示舱外进气开度。' },
   { name:'襟翼手柄',mark:'WING FLAPS',view:'engine',node:'Flaps',point:[-6,0,35],controls:['Flaps'],
-    note:'右侧白柄选择档位，左侧小指针表示实际位置。断电时手柄仍能动，电动机构会停下。' },
+    note:'上下移动混合比右边的白柄选择档位，左侧小指针表示实际位置。断电时手柄仍能动，电动机构会停下。' },
   { name:'混合比',mark:'MIXTURE',aliases:'富油 贫油 红钮',view:'engine',node:'Mixture',point:[0,0,22],controls:['Mixture'],
-    note:'黑色油门右边的红色大旋钮。向上拖动推入增加供油，向下拖到底切断混合气。' },
+    note:'黑色油门右边的红色大旋钮。开泵后向上拖动推入，观察 FFLOW。向下拉到底切断供油。',scope:'仅区分供油与切断，未模拟精细调贫。' },
   { name:'手持话筒',mark:'HAND MIC',aliases:'麦克风 手咪',view:'console',point:[204,-493,-522],
     note:'配平轮右侧带卷线的手持话筒，侧面有发话按钮。仅供辨认。' },
   { name:'燃油切断阀',mark:'FUEL SHUTOFF',aliases:'油路 红钮',view:'console',node:'FuelShutoff',point:[0,0,32],controls:['FuelShutoff'],
-    note:'中央台下部的小红钮。拉出关闭供油通路，推入打开。下方的白柄另外负责选油。' },
+    note:'中央台下部的小红钮。拉出关闭供油通路，推入打开。在燃油卡核对通路。下方的白柄另外负责选油。' },
   { name:'选油器',mark:'FUEL SELECTOR',aliases:'油箱',view:'console',node:'FuelSelector',point:[0,20,-17],controls:['FuelSelector'],
-    note:'两座之间的白色旋柄。左右拖动选左油箱、两侧或右油箱。演示默认两侧都有燃油。' },
+    note:'两座之间的白色旋柄。左右拖动，对照 LEFT、BOTH 和 RIGHT 核对油箱。',scope:'两侧均有燃油，未计算各箱消耗。' },
   { name:'附件电源',mark:'POWER OUTLET · 12V',aliases:'插座',view:'console',point:[171,-609,-554],
     note:'中央台正面的带盖电源插座。仅供辨认。' },
   { name:'外部音频输入',mark:'AUX AUDIO',aliases:'插孔',view:'console',point:[143,-611,-560],
     note:'12V 附件插座旁的小圆孔，用来接入外部音源。仅供辨认。' },
   { name:'升降舵配平',mark:'ELEV TRIM',view:'console',point:[126,-498,-530],controls:['TrimWheel'],
-    note:'中央台左侧带凹槽的竖轮。上下拖动，观察旁边指针与 NOSE UP 和 DOWN 的相对位置。' },
+    note:'中央台左侧带凹槽的竖轮。上下拖动，观察旁边指针与 NOSE UP 和 DOWN 的相对位置。',scope:'指针随轮动，未模拟配平片和操纵力。' },
   { name:'油门',mark:'THROTTLE',aliases:'节流阀',view:'engine',node:'Throttle',point:[0,0,20],controls:['Throttle'],
     note:'混合比左边的黑色大旋钮。向上拖动推入，发动机运转后可在 RPM 表看到响应。' },
   { name:'复飞按钮',mark:'GA · GO AROUND',view:'engine',point:[138,-375,-615],
-    note:'油门左下的小黑按钮，与飞行指引的复飞模式有关。仅供辨认。' },
+    note:'课堂把 GA 放在油门左下，用于辨认飞行指引的复飞模式按钮。',scope:'图 7-2 的引线指向油门左上。游戏中的实体键位置与鼠标操作待核对。' },
   { name:'备用静压源',mark:'ALT STATIC',aliases:'红钮',view:'engine',node:'AltStatic',point:[0,0,5],controls:['AltStatic'],
     note:'黑色油门左上方的小红拉钮。这里只演示开关行程，不计算静压误差。' },
   { name:'地图灯',mark:'MAP LIGHT',view:'map',node:'YokeMapKnob',point:[0,-1,0],controls:['YokeMapKnob'],
     note:'左座驾驶盘下缘的调光轮。接通 NAV 后调亮，光源随驾驶盘移动。隐藏驾驶盘时请先恢复显示。' },
   { name:'停车刹车',mark:'PARK BRAKE',aliases:'驻车制动 手刹',view:'pedals',node:'ParkBrake',point:[-47,-3,14],controls:['ParkBrake'],
-    note:'左座仪表板下沿的手柄。向下拖动，观察它先拉出再旋转锁定。向上拖动松开，也可单击切换。' },
+    note:'左座仪表板下沿的手柄。向下拖动，观察它先拉出再旋转锁定。向上拖动松开，也可单击切换。',scope:'可核对锁定状态，未模拟脚刹联锁和制动力。' },
   { name:'断路器',mark:'CIRCUIT BREAKERS',aliases:'跳开关',view:'ignition',point:[-121,-356,-618],
     note:'钥匙旁排列的多行圆帽。用缩写辨认受保护的设备，部分额定值留空，未模拟跳闸。' },
   { name:'电气开关排',mark:'LIGHTS · FUEL PUMP · PITOT HEAT',aliases:'电泵',
     view:'lower',point:[-122,-229,-604],controls:['Beacon','Landing','Taxi','NavLight','Strobe','FuelPump','Pitot'],
-    note:'上排为机外灯，下排有燃油泵和空速管加温。开启电泵后可结合混合比观察燃油流量。' },
+    note:'上排为机外灯，下排有燃油泵和空速管加温。开启电泵后可结合混合比观察燃油流量。',scope:'部分开关改变用电负载，STROBE 只有行程。未模拟机外灯光。' },
   { name:'点火钥匙',mark:'MAGNETOS / START',aliases:'磁电机 起动 启动',view:'ignition',point:[-211,-351,-601],controls:['Key'],
-    note:'单击进一档，按 Shift 单击退一档。在 BOTH 按住钥匙带转，松手回到 BOTH。' },
+    note:'断路器排左侧。单击进档，Shift 加单击退档。在 BOTH 按住钥匙带转，松手回到 BOTH，再看转速能否维持。',scope:'R、L 和 BOTH 共用运转响应，不能比较单磁电机转速。' },
   { name:'面板调光',mark:'DIMMING',aliases:'亮度 背光',view:'power',point:[-215,-239,-599],controls:['Dim','DimStandby','DimPedestal','DimAvionics'],
-    note:'四个调光旋钮分别负责开关与断路器、备用仪表、中央台和航电。航电最低档使用自动亮度。' }
+    note:'MASTER 下方四个旋钮。转动后对照开关与断路器、备用仪表、中央台和航电的亮度。航电最低档使用自动亮度。' }
 ]
 
 export type Device = Entry & { no:string }
@@ -96,29 +97,31 @@ function part(no:string, id:Control, view:View, point:Device['point'], note:stri
   const {name,mark} = items[id]
   return {no,name,mark,view,node,point,controls:[id],note,aliases}
 }
-function key(mark:string, name:string, x:number, y:number, note:string): Device {
-  return {no:'05',name,mark,view:'display',point:[x,y,-610],note:note+'这里仅供辨认。'}
+function key(mark:string, name:string, x:number, y:number, note:string, aliases?:string): Device {
+  const side=mark==='SOFTKEY'?'下沿':x<0?'左侧':'右侧'
+  return {no:'05',name,mark,view:'display',point:[x,y,-610],note,aliases,
+    scope:'课堂两块屏框的'+side+'均有此控件，游戏布局待核对。'}
 }
 
 export const details:Device[] = [
   part('01','Bat','power',[0,0,6],'MASTER 右半片。主电池给母线供电，单独接通也能点亮主屏。'),
   part('01','Alt','power',[0,0,6],'MASTER 左半片。接通后仍要等发动机运转，再看电压和电流变化。'),
-  part('04','Bus1','power',[0,0,6],'白色联排开关的左半片。在本练习中可对照主电池电流观察负载变化。'),
-  part('04','Bus2','power',[0,0,6],'白色开关右半片。主电池接通时，观察右屏自检及左屏发动机读数的转移。'),
-  part('05','Heading','display',[0,0,8],'主屏左边的单层旋钮。转动后看罗盘外侧蓝色标记，机头朝向不会跟着变化。'),
-  part('05','Course','display',[0,0,7],'CRS / BARO 的内圈。转动后查看罗盘内绿色航道指针。','CourseInner'),
+  part('04','Bus1','power',[0,0,6],'白色联排开关左半片。用电池供电时可对照主电池电流看负载变化，未模拟逐台断电。'),
+  part('04','Bus2','power',[0,0,6],'白色开关右半片。主电池接通时，观察右屏自检及左屏发动机读数的转移。未逐台模拟航电设备。'),
+  part('05','Heading','display',[0,0,8],'屏框左边的单层旋钮。转动后看罗盘外侧蓝色标记，机头朝向不会跟着变化。未接入按压同步。'),
+  part('05','Course','display',[0,0,7],'CRS / BARO 的内圈。转动后看罗盘内绿色航道指针，未模拟导航信号和按压归中。','CourseInner'),
   part('05','Baro','display',[-7,0,7],'CRS / BARO 靠近面板的大外圈。调整后留意主屏高度带下方的气压值，当前高度为固定示意。','Course'),
   part('05','Altitude','display',[0,0,7],'左下角同轴旋钮，外圈按千英尺调整，内圈按百英尺调整。预选值显示在高度带上方。','AltitudeInner'),
-  part('05','NAV','display',[0,0,7],'左侧双层旋钮，外圈粗调，内圈细调。观察左上角 NAV1 待用频率。','NAVInner'),
-  part('05','COM','display',[0,0,7],'右侧双层旋钮。外圈调整数，内圈调小数。观察右上角 COM1 待用频率。','COMInner'),
+  part('05','NAV','display',[0,0,7],'左侧双层旋钮，外圈粗调，内圈细调。观察左上角 NAV1 待用频率。不能换频或选台。','NAVInner'),
+  part('05','COM','display',[0,0,7],'右侧双层旋钮，外圈调整数，内圈调小数。观察右上角 COM1 待用频率。不能换频或选台。','COMInner'),
   part('05','NAVVolume','display',[0,0,7],'左上角 VOL 控制导航接收音量。这里只演示旋钮行程，未接收电台。'),
-  part('05','COMVolume','display',[0,0,7],'右上角 VOL 控制通信音量。它不会改变本网页的发动机音效。'),
+  part('05','COMVolume','display',[0,0,7],'右上角 VOL 控制通信音量。这里只演示旋钮行程，未接入电台声音。'),
   part('07','Backup','center',[0,0,3],'音频面板下方的红键。两屏工作时按下，可比较备用显示和常规双屏布局。'),
-  part('10','Range','mfd',[0,0,7],'右屏右侧的量程旋钮，调整航图的显示范围。可在七档之间切换。','MfdRange'),
-  part('32','Beacon','power',[0,-5,15],'上排最左侧，控制防撞信标灯。可观察开关位置和用电变化。'),
-  part('32','Landing','power',[0,-5,15],'BCN 右侧，控制着陆灯。与相邻的 TAXI 滑行灯分开。'),
-  part('32','Taxi','power',[0,-5,15],'上排正中，控制滑行灯。可与左边的着陆灯分别开关。'),
-  part('32','NavLight','power',[0,-5,15],'上排右数第二个，控制航行灯。接通后还可试左座驾驶盘下的地图灯。'),
+  part('10','Range','mfd',[0,0,7],'屏框右侧的量程旋钮。转动后看副屏航图的七档量程变化，未接入按压平移。','MfdRange'),
+  part('32','Beacon','power',[0,-5,15],'上排最左侧，控制防撞信标灯。用电池供电时看电流变化，未模拟机外灯光。'),
+  part('32','Landing','power',[0,-5,15],'BCN 右侧，控制着陆灯。用电池供电时看电流变化，未模拟机外灯光。'),
+  part('32','Taxi','power',[0,-5,15],'上排正中，控制滑行灯。用电池供电时看电流变化，未模拟机外灯光。'),
+  part('32','NavLight','power',[0,-5,15],'上排右数第二个，控制航行灯。接通后可试左座驾驶盘下的地图灯，未模拟机外灯光。'),
   part('32','Strobe','power',[0,-5,15],'上排最右侧的频闪灯开关。这里只演示机械位置。'),
   part('32','FuelPump','power',[0,-5,15],'下排白色拨杆。电泵工作时，燃油通路和混合比会影响流量读数。','FuelPump','电泵'),
   part('32','Pitot','power',[0,-5,15],'下排绿色拨杆，控制空速管加温。可观察用电变化，不模拟结冰。'),
@@ -134,10 +137,10 @@ export const details:Device[] = [
   {no:'A5',name:'右座驾驶盘',mark:'YOKE',view:'copilot',node:'RightYoke',point:[0,0,42],controls:['Roll','Pitch'],
     note:'与左座相连。分别试试转动和推拉，再试试同时沿两个方向拖动。'},
   part('A6','Rudder','pedals',[0,85,38],'踩住下部横杆。两侧脚蹬相向运动，副座同步。','PedalL'),
-  part('A7','BrakeL','pedals',[0,51,-14],'左脚蹬上方的大踏面。按住观察踏面单独转动。'),
-  part('A8','BrakeR','pedals',[0,51,-14],'右脚蹬上方的大踏面。脚尖刹车与下部的方向舵横杆作用不同。'),
-  key('NAV ↔','导航换频',-119,-30,'在现用和待用导航频率之间切换。'),
-  key('COM ↔','通信换频',119,-30,'在现用和待用通信频率之间切换。'),
+  part('A7','BrakeL','pedals',[0,51,-14],'左脚蹬上方的大踏面。按住观察踏面单独转动，未模拟制动力。'),
+  part('A8','BrakeR','pedals',[0,51,-14],'右脚蹬上方的大踏面。按住观察踏面单独转动，未模拟制动力。'),
+  key('NAV ↔','导航换频',-119,-30,'左上角双箭头键用于交换现用和待用导航频率。课堂只可用旋钮调 NAV1 待用值。','NAV 换频 NAV换频'),
+  key('COM ↔','通信换频',119,-30,'右上角双箭头键用于交换现用和待用通信频率。课堂只可用旋钮调 COM1 待用值。','COM 换频 COM换频'),
   key('AP','自动驾驶',-134,-104,'控制自动驾驶接通和断开。'),
   key('FD','飞行指引',-119,-104,'控制飞行指引，指引杆给出姿态参考。'),
   key('HDG','航向模式',-134,-115,'选择航向模式。上方的旋钮设置目标航向。'),
@@ -156,14 +159,38 @@ export const details:Device[] = [
   key('PROC','飞行程序',133,-145,'查看离场、进场和进近程序。'),
   key('CLR','清除',119,-156,'取消输入或关闭菜单。'),
   key('ENT','确认',133,-156,'接受输入或选中当前条目。'),
-  key('FMS','飞行管理旋钮',126,-180,'双层旋钮用于翻页和输入，按下可切换光标。'),
+  key('FMS','飞行管理旋钮',126,-180,'右下角双层旋钮用于翻页和输入，按下可切换光标。课堂未接入页面和光标。'),
   key('SOFTKEY','屏幕软键',-9,-187,'底部十二个按键的作用取决于屏上相邻的标签。'),
   {no:'10',view:'mfd',readout:170,name:'发动机转速',mark:'RPM',note:'看指针和数字。起动机也能让读数离开零，松开钥匙后再看能否维持。'},
   {no:'10',view:'mfd',readout:281,name:'燃油流量',mark:'FFLOW · GPH',note:'表示每小时通过的燃油量。与油箱里还剩多少燃油分开看。'},
   {no:'10',view:'mfd',readout:366,name:'滑油压力',mark:'OIL PRES · PSI',aliases:'油压 机油',note:'这里是压力。下方 OIL TEMP 是温度，本练习没有模拟油温。'},
   {no:'10',view:'mfd',readout:604,name:'母线电压',mark:'M BUS E · VOLTS',note:'左列为主母线，右列为必要母线。观察带转、停转与发电机工作时的差别。'},
-  {no:'10',view:'mfd',readout:680,name:'电池电流',mark:'M BATT S · AMPS',note:'左列为主电池，右列为备用电池。正号表示充电，负号表示放电。'}
+  {no:'10',view:'mfd',readout:680,name:'电池电流',mark:'M BATT S · AMPS',note:'左列为主电池，右列为备用电池。正号表示充电，负号表示放电。'},
+  {no:'A4',view:'home',node:'Yoke',point:[-89.6,71,61.3],name:'自动驾驶断开键',mark:'AP DISC',aliases:'断开自动驾驶',
+    note:'左座驾驶盘左握把上的红键，用于断开自动驾驶。课堂未接入自动驾驶。',scope:'游戏中按键位置和绑定待核对。'},
+  {no:'A4',view:'home',node:'Yoke',point:[-105,71,61],name:'电动配平键',mark:'TRIM',aliases:'配平开关',
+    note:'左座驾驶盘左握把上，红键旁的双片开关用于电动配平。课堂请用中央台配平轮观察指针。',scope:'游戏中按键位置和绑定待核对。'}
 ]
+
+// 按可完成的基础动作分级。一个图号可包含反馈不同的多个输入。
+export const operation:Record<Control,'基础可操作'|'部分可用'|'仅行程'> = {
+  Bat:'基础可操作',Alt:'基础可操作',Standby:'部分可用',Bus1:'部分可用',Bus2:'部分可用',Key:'部分可用',
+  Beacon:'部分可用',Landing:'部分可用',Taxi:'部分可用',NavLight:'部分可用',Strobe:'仅行程',Pitot:'部分可用',FuelPump:'基础可操作',
+  Dim:'基础可操作',DimStandby:'基础可操作',DimPedestal:'基础可操作',DimAvionics:'基础可操作',YokeMapKnob:'基础可操作',
+  FloodLeft:'基础可操作',FloodRight:'基础可操作',DomeSwitch:'基础可操作',CabinHeat:'仅行程',CabinAir:'仅行程',
+  Throttle:'基础可操作',Mixture:'部分可用',FuelShutoff:'基础可操作',FuelSelector:'部分可用',ParkBrake:'部分可用',
+  Flaps:'基础可操作',TrimWheel:'部分可用',AltStatic:'仅行程',Roll:'基础可操作',Pitch:'基础可操作',Rudder:'基础可操作',
+  BrakeL:'仅行程',BrakeR:'仅行程',Backup:'基础可操作',Heading:'基础可操作',Course:'部分可用',Baro:'部分可用',
+  Altitude:'基础可操作',Range:'部分可用',NAV:'部分可用',COM:'部分可用',NAVVolume:'仅行程',COMVolume:'仅行程'
+}
+
+export function capability(d:Device) {
+  if (!d.view) return '选装未装'
+  if (d.readout || d.no==='03') return '动态读数'
+  if (!d.controls) return '仅辨认'
+  const first=operation[d.controls[0]]
+  return d.mark==='AUDIO · DISPLAY BACKUP' || d.controls.some(id=>operation[id]!==first) ? '部分可用' : first
+}
 
 export function findDevices(query:string) {
   const term = query.trim().toUpperCase()

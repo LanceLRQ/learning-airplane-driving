@@ -1,5 +1,4 @@
-import { format } from './catalog'
-import { resolveDevice, type Device } from './guide'
+import { controlValue, resolveDevice, type Device } from './guide'
 import { capture } from './assessment'
 import type { Goal } from './lessons'
 import { readings, type Panel } from './panel'
@@ -35,7 +34,7 @@ export function cue(goal:Goal,p:Panel):Cue|undefined {
 export function knowledge(d:Device,p:Panel) {
   const c=p.controls,r=readings(p)
   const id=d.controls?.length===1?d.controls[0]:undefined
-  const position=id ? format(id,c[id]) : ''
+  const position=id ? controlValue(id,p) : ''
   if (d.readout) {
     const screen=resolveDevice(d,p).view==='mfd'?'mfd':'display'
     const sample=capture(p,screen,d.readout,0)

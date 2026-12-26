@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, Box, ChevronRight, Search, X } from 'lucide-react'
 import { searchAtlas, type AtlasEntry } from './atlas'
+import { capability, details, devices } from '../devices'
 import Figure, { Inspection } from './Figure'
 
 export default function ControlAtlas({initialQuery=''}:{initialQuery?:string}) {
@@ -38,7 +39,7 @@ export default function ControlAtlas({initialQuery=''}:{initialQuery?:string}) {
       <div className="atlas-suggest">{['红色那个','油压','电瓶'].map(term=>
         <button key={term} aria-pressed={term===query} onClick={()=>filter(term)}>{term}</button>)}</div>
       <div className="atlas-count" role="status">
-        <span>C172 · G1000</span>{query.trim()?matches.length+' 个结果':'34 组设备 · 60 个细项'}
+        <span>C172 · G1000</span>{query.trim()?matches.length+' 个结果':devices.length+' 组设备 · '+details.length+' 个细项'}
       </div>
       {!matches.length && <p className="muted">没有匹配的控件，试试上面的常用说法。</p>}
       <ul key={query} aria-label="控件列表">{matches.map(entry=>{
@@ -67,6 +68,7 @@ export default function ControlAtlas({initialQuery=''}:{initialQuery?:string}) {
         <dt>位置</dt><dd>{shown.position}</dd>
         <dt>{device.view?'用途':'选装'}</dt><dd>{shown.purpose}</dd>
         {shown.feedback && <><dt>反馈</dt><dd>{shown.feedback}</dd></>}
+        <dt>三维课堂</dt><dd>{capability(device)}{device.scope && ' · '+device.scope}</dd>
       </dl>
       {device.view && <a className="atlas-locate" aria-label="在三维座舱定位" target="_blank" rel="noopener"
         href={'/#/cockpit/locate/'+encodeURIComponent(device.name)}><Box/>在三维座舱定位<small>电脑 · 新窗口</small></a>}

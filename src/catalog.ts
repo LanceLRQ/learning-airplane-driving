@@ -56,8 +56,20 @@ export const items: Record<Control,Item> = {
   NAV: { name:'导航待用频率', mark:'NAV', scale:[10800,11795,5] },
   COM: { name:'通信待用频率', mark:'COM', scale:[118000,136975,25] },
   NAVVolume: { name:'导航音量', mark:'NAV VOL', scale:[0,1,.01] },
+  Mic1: { name:'一号发话台', mark:'MIC 1' },
+  Mic2: { name:'二号发话台', mark:'MIC 2' },
+  Listen1: { name:'监听第一台', mark:'COM 1' },
+  Listen2: { name:'监听第二台', mark:'COM 2' },
+  PttL: { name:'左座通话键', mark:'MIC / PTT' },
+  PttR: { name:'右座通话键', mark:'MIC / PTT' },
   COMVolume: { name:'通信音量', mark:'COM VOL', scale:[0,1,.01] }
 }
+
+// 音频板按钮中心（毫米），与 GLB 中的共用 Button 网格对应。
+export const audioButtons=[
+  ['Mic1',165.5,-17],['Listen1',180.5,-17],
+  ['Mic2',165.5,-29.25],['Listen2',180.5,-29.25]
+] as const
 
 export const groups: { name: string; view: View; ids: Control[] }[] = [
   { name:'供电与航电', view:'power', ids:['Bat','Alt','Standby','Bus1','Bus2'] },
@@ -68,9 +80,9 @@ export const groups: { name: string; view: View; ids: Control[] }[] = [
   { name:'舱内设备', view:'overhead', ids:['FloodLeft','FloodRight','DomeSwitch','CabinHeat','CabinAir'] },
   { name:'操纵与脚蹬', view:'pedals', ids:['Roll','Pitch','Rudder','BrakeL','BrakeR'] },
   { name:'飞行仪表', view:'display', ids:['Heading','Course','Baro','Altitude','Range','Backup'] },
-  { name:'通信与导航', view:'display', ids:['COM','NAV','NAVVolume','COMVolume'] }
+  { name:'通信与导航', view:'display', ids:['COM','COMVolume','Mic1','Listen1','Mic2','Listen2','PttL','PttR','NAV','NAVVolume'] }
 ]
-export const momentary = (id: Control) => ['Roll','Pitch','Rudder','BrakeL','BrakeR'].includes(id)
+export const momentary = (id: Control) => ['Roll','Pitch','Rudder','BrakeL','BrakeR','PttL','PttR'].includes(id)
 
 // 手柄可能停在两个刻度之间。教学按可见百分比核对，供油和运转仍由机型判定。
 export function atSetting(id:Control,value:number,target:number) {

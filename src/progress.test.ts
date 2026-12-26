@@ -232,3 +232,28 @@ test('旧版 v1 检查点保留个人 COM1 待用值，补齐电台后可保存�
     expect(readProgress().warning).toContain('损坏')
   }
 })
+
+test.each(['8.6','9.1'])('%s 检查点保留频率与音量，音频板补默认选择，拒绝携带 PTT 的存档',version=>{
+  const point=cold()
+  Object.assign(point.p.controls,{COM:121925,COMVolume:.28})
+  Object.assign(point.p.com,{selected:2,active2:120825})
+  const old=finishLesson(emptyProgress(),1,point)
+  const raw=JSON.stringify(old,(k,v)=>{
+    if (k==='com') return version==='8.6'?undefined:{selected:2,active1:118300,active2:120825,standby2:119800}
+    return ['Mic1','Mic2','Listen1','Listen2','PttL','PttR'].includes(k)?undefined:v
+  })
+  stored.set(key,raw)
+  const {data,warning}=readProgress()
+  expect(warning).toBe('')
+  const p=data.starts[2]!.p
+  expect(p.controls).toMatchObject({Mic1:1,Listen1:1,PttL:0,COM:121925,COMVolume:.28})
+  expect(p.com.active2).toBe(version==='8.6'?123450:120825)
+  expect(stored.get(key)).toBe(raw)
+  expect(writeProgress({...data,night:true},data)).toBe('')
+  for (const change of [{PttR:1},{Mic1:0},{Listen1:0},{Mic2:undefined}]) {
+    const next=structuredClone(data)
+    Object.assign(next.starts[2]!.p.controls,change)
+    stored.set(key,JSON.stringify(next))
+    expect(readProgress().warning).toContain('损坏')
+  }
+})

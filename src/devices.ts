@@ -1,4 +1,4 @@
-import { items } from './catalog'
+import { audioButtons, items } from './catalog'
 import type { Control } from './panel'
 import type { View } from './Seat'
 
@@ -30,8 +30,8 @@ const entries: Entry[] = [
     note:'左侧大屏的姿态、空速和高度为固定示意。转 HDG 看蓝色预选标记。副屏不可用时，左边缘显示发动机数据。',scope:'两侧屏框共用旋钮设置，COM 可按压选台和换频，自动驾驶键未接入。游戏中键组分布待核对。' },
   { name:'备用空速表',mark:'AIRSPEED · KNOTS',view:'engine',point:[89,-249,-616],
     note:'三个圆表中最左边的一个。刻度单位是节，表示飞机相对空气的速度。',scope:'课堂用三只圆表，指针固定，背光可调。游戏仪表配置待核对。' },
-  { name:'音频面板',mark:'AUDIO · DISPLAY BACKUP',view:'center',point:[173,-181,-608],controls:['Backup'],
-    note:'两屏之间的窄面板。按下方红键切换显示备份，再按一次恢复。收发话按键仅供辨认。',scope:'手册与航电指南列出的音频型号不同。游戏型号待核对，MIC 3 铭牌不代表装有第三台电台。' },
+  { name:'音频面板',mark:'AUDIO · DISPLAY BACKUP',view:'center',point:[173,-181,-608],controls:['Backup','Mic1','Listen1','Mic2','Listen2'],
+    note:'两屏之间的窄面板。按下方红键切换显示备份，再按一次恢复。前两排左列 MIC 选发话台，右列 COM 加听。',scope:'手册与航电指南列出的音频型号不同。游戏型号待核对，MIC 3 铭牌不代表装有第三台电台。' },
   { name:'备用姿态仪',mark:'ATTITUDE',aliases:'人工地平仪',view:'engine',point:[175,-249,-616],
     note:'中间的圆表。蓝天与棕色地面之间的分界线可用来判断俯仰和坡度。',scope:'课堂用三只圆表，姿态固定，背光可调。游戏仪表配置待核对。' },
   { name:'备用高度表',mark:'ALTIMETER',view:'engine',point:[261,-249,-616],
@@ -44,8 +44,8 @@ const entries: Entry[] = [
   { name:'小时计',mark:'HOURS · HOBBS',aliases:'计时器',view:'copilot',point:[561,-52,-619],
     note:'ELT 右侧的数字窗表示累计工作小时。末位为十分之一小时，本模型显示固定样本。' },
   { name:'自动定向接收机',mark:'KR 87 · ADF',note:'这是手册中的选装设备。本机在对应区域采用储物盒，未安装该接收机。' },
-  { name:'驾驶盘通话键',mark:'MIC / PTT',aliases:'发话键',view:'copilot',node:'RightYoke',point:[99,71,60],
-    note:'驾驶盘右侧握把上的话筒键用于按住发话。课堂两座都有，未接入语音。',scope:'游戏中按键位置和绑定待核对。' },
+  { name:'驾驶盘通话键',controls:['PttL','PttR'],mark:'MIC / PTT',aliases:'发话键',view:'copilot',node:'RightYoke',point:[99,71,60],
+    note:'驾驶盘右侧握把上的话筒键用于按住发话。两座共用发话台。按住看 TX，松开恢复接收。课堂不采集语音。',scope:'游戏中按键位置和绑定待核对。' },
   { name:'储物盒',mark:'GLOVE BOX',view:'copilot',point:[501,-228,-612],
     note:'副屏下方带锁扣的储物空间，位于副驾驶盘后侧。盒盖仅供辨认。' },
   { name:'暖风',mark:'CABIN HT',view:'air',node:'CabinHeat',point:[0,0,16],controls:['CabinHeat'],
@@ -145,7 +145,7 @@ export const details:Device[] = [
   part('05','NAV','display',[0,0,7],'左侧双层旋钮，外圈粗调，内圈细调。观察左上角 NAV1 待用频率。不能换频或选台。','NAVInner'),
   part('05','COM','display',[0,0,7],'右侧 COM 小旋钮按下选台。青框指向待用值，外圈调 MHz，内圈调小数。绿色仍指发话台。','COMInner','PUSH 1–2 PUSH 1-2 COM1 COM2 通信选台 调谐 电台'),
   part('05','NAVVolume','display',[0,0,7],'左上角 VOL 控制导航接收音量。这里只演示旋钮行程，未接收电台。'),
-  part('05','COMVolume','display',[0,0,7],'右上角 VOL 控制通信音量。这里只演示旋钮行程，未接入电台声音。'),
+  part('05','COMVolume','display',[0,0,7],'右上角 VOL 调整青框所在台的接收音量，百分比短暂替代待用值。课堂频率 120.825 有天气示例。'),
   part('07','Backup','center',[0,0,3],'音频面板下方的红键。两屏工作时按下，可比较备用显示和常规双屏布局。'),
   part('10','Range','mfd',[0,0,7],'屏框右侧的量程旋钮。转动后看副屏航图的七档量程变化，未接入按压平移。','MfdRange'),
   part('32','Beacon','power',[0,-5,15],'上排最左侧。主电气母线 1 供电，垂尾顶红色信标用静态星芒表示。'),
@@ -201,6 +201,13 @@ export const details:Device[] = [
     note:'左座驾驶盘左握把上的红键，用于断开自动驾驶。课堂未接入自动驾驶。',scope:'游戏中按键位置和绑定待核对。'},
   {no:'A4',view:'home',node:'Yoke',point:[-105,71,61],name:'电动配平键',mark:'TRIM',aliases:'配平开关',
     note:'左座驾驶盘左握把上，红键旁的双片开关用于电动配平。课堂请用中央台配平轮观察指针。',scope:'游戏中按键位置和绑定待核对。'},
+  ...audioButtons.map(([id,x,y]):Device=>({
+    no:'07',name:items[id].name,mark:items[id].mark,controls:[id],view:'center',point:[x,y,-609.5],
+    note:id.startsWith('Mic')?'左列选发话台，同时选中同一行的接收。看灯与绿色现用值，按住驾驶盘 PTT 才出现 TX。':
+      '右列加听或取消加听。已选发话台保持接收。RX 表示有信号，听不到时检查选台和音量。'
+  })),
+  part('14','PttL','home',[99,71,60],devices[13].note,'Yoke','左座 PTT'),
+  part('14','PttR','copilot',[99,71,60],devices[13].note,'RightYoke','右座 PTT'),
   ...breakers
 ]
 
@@ -213,7 +220,8 @@ export const operation:Record<Control,'基础可操作'|'部分可用'|'仅行�
   Throttle:'基础可操作',Mixture:'部分可用',FuelShutoff:'基础可操作',FuelSelector:'部分可用',ParkBrake:'部分可用',
   Flaps:'基础可操作',TrimWheel:'部分可用',AltStatic:'仅行程',Roll:'基础可操作',Pitch:'基础可操作',Rudder:'基础可操作',
   BrakeL:'部分可用',BrakeR:'部分可用',Backup:'基础可操作',Heading:'基础可操作',Course:'部分可用',Baro:'部分可用',
-  Altitude:'基础可操作',Range:'部分可用',NAV:'部分可用',COM:'基础可操作',NAVVolume:'仅行程',COMVolume:'仅行程'
+  Altitude:'基础可操作',Range:'部分可用',NAV:'部分可用',COM:'基础可操作',NAVVolume:'仅行程',COMVolume:'基础可操作',
+  Mic1:'基础可操作',Mic2:'基础可操作',Listen1:'基础可操作',Listen2:'基础可操作',PttL:'部分可用',PttR:'部分可用'
 }
 
 export function capability(d:Device) {

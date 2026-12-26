@@ -1,7 +1,7 @@
 import { Raycaster, type Camera, type Object3D, type Vector3 } from 'three'
 import { format } from './catalog'
 import { breakers, devices, details, type Device } from './devices'
-import { comPair, mhz, readings, type ComInput, type Control, type Panel } from './panel'
+import { comVolume, comPair, mhz, readings, type ComInput, type Control, type Panel } from './panel'
 import { yokeKey } from './parts'
 export { devices, details, findDevices, type Device } from './devices'
 
@@ -20,11 +20,18 @@ export function explain(id:Control) {
 
 // 旋钮可继续转动，但未就绪的屏幕无法确认预选值。
 export function controlValue(id:Control,p:Panel) {
-  if (['Heading','Course','Baro','Altitude','NAV','COM','Range'].includes(id)) {
-    const {pfd,mfd}=readings(p)
+  const {audio,power,pfd,mfd}=readings(p)
+  if (id==='PttL' || id==='PttR') {
+    if (!audio.mic || id==='PttR' && !power.audio) return '通路不可用'
+    return 'COM'+audio.mic+(audio.tx?' TX':' · 松开')+(!power.audio?' · 左座直通':'')
+  }
+  if (id==='Mic1' || id==='Mic2' || id==='Listen1' || id==='Listen2')
+    return !power.audio?'音频板无电':p.controls[id]?'已选':'未选'
+  if (['Heading','Course','Baro','Altitude','NAV','COM','COMVolume','Range'].includes(id)) {
     if (pfd!=='on' && mfd!=='on') return '屏幕未就绪'
-    if (id==='COM') {
+    if (id==='COM' || id==='COMVolume') {
       if (p.com.selected===2 && mfd!=='on') return mfd==='off'?'COM2 无电':'COM2 自检中'
+      if (id==='COMVolume') return 'COM'+p.com.selected+' · '+format(id,comVolume(p))
       return 'COM'+p.com.selected+' 待用 '+format(id,comPair(p)[1])
     }
     if (id==='Range' && (mfd!=='on' || p.controls.Backup)) return '地图未显示'
@@ -68,7 +75,7 @@ export function describeHit(obj:Object3D, hit:Vector3, p:Panel, id?:Control):Dev
   const right = x>200
   const button = yokeKey(obj,hit)
   if (button) {
-    const d = button.mark==='MIC / PTT' ? devices[13] : details.find(item=>item.mark===button.mark)!
+    const d = button.mark==='MIC / PTT' ? explain(button.yoke.name==='Yoke'?'PttL':'PttR')! : details.find(item=>item.mark===button.mark)!
     const node = button.yoke.name
     return {...d,node,view:node==='Yoke'?'home':'copilot'}
   }
@@ -118,7 +125,7 @@ export function describeHit(obj:Object3D, hit:Vector3, p:Panel, id?:Control):Dev
     const i=x<173?0:1
     if ((name==='Button' && row) || name.startsWith('Intercom')) {
       return {no:'07',view:'center',point:[x,y,z],name:row?.[i+2] ?? '内话音量',mark:row?.[i] ?? 'PASS / PILOT',
-        note:'两屏之间的音频面板。课堂仅下方红色 DISPLAY BACKUP 键可操作。',scope:devices[6].scope}
+        note:'两屏之间的音频面板。此键仅供辨认，前两排收发键与下方 DISPLAY BACKUP 可操作。',scope:devices[6].scope}
     }
     return devices[6]
   }

@@ -1,6 +1,7 @@
 import { Component, createRef, Suspense, useCallback, useMemo, useRef, useState, useEffect, useLayoutEffect, type ReactNode, type RefObject } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { useAircraft } from './session'
+import { Broadcast } from './Broadcast'
 import { useSound } from './sound'
 import { AgXToneMapping, PCFShadowMap } from 'three'
 import {
@@ -12,7 +13,7 @@ import { groups, items } from './catalog'
 import { comFeedback, controlValue, explain, findDevices, resolveDevice, type Device } from './guide'
 import { capability } from './devices'
 import { controls } from './parts'
-import { isRadioScene, isEngineScene, type ComInput, type Command, type Control, type Panel, type Start } from './panel'
+import { readings, isRadioScene, isEngineScene, type ComInput, type Command, type Control, type Panel, type Start } from './panel'
 import { Cabin } from './Cabin'
 import { Lighting } from './Lighting'
 import { eye, Seat, useSeat, viewNames, type View } from './Seat'
@@ -53,7 +54,7 @@ const moreViews: View[] = [
 ]
 const panels: Partial<Record<View,number>> = {
   home:0, power:0, display:7, lower:3, engine:1, console:2, pedals:6, mfd:7, overhead:5, dome:5,
-  ignition:1, air:5, center:7, map:4
+  ignition:1, air:5, center:8, map:4
 }
 
 function Locator({ seat }: { seat: ReturnType<typeof useSeat> }) {
@@ -91,6 +92,7 @@ export default function Cockpit(props:Props) {
   const night = data.night
   const review = !!active?.result
   const state = frame?.snapshot ?? p
+  const {audio}=readings(p)
   const sound = useSound(p,paused || review && !playing,data.sound)
   const [ground,setGround] = useState<GroundRound>()
   const [records,setRecords] = useState(false)
@@ -212,7 +214,7 @@ export default function Cockpit(props:Props) {
     setGroup(isRadioScene(start)?8:start==='lights'?3:start==='configuration' || isEngineScene(start)?1:0)
     setActed(undefined)
     setHover(undefined)
-    seat.focus(isRadioScene(start)?'display':start==='configuration'?'engine':start==='lights'?'power':start==='mfd-boot'?'mfd':start==='standby'?'display':'home')
+    seat.focus(start==='monitor' || start==='transmit'?'center':isRadioScene(start)?'display':start==='configuration'?'engine':start==='lights'?'power':start==='mfd-boot'?'mfd':start==='standby'?'display':'home')
   }
   function locate(move:boolean,demo=false) {
     if (!goal?.target) return
@@ -361,6 +363,8 @@ export default function Cockpit(props:Props) {
           {immersive && <>
             <button className="exit tool" onClick={()=>setImmersive(false)} aria-label="退出沉浸视图"><Shrink/></button>
           </>}
+          <Broadcast session={aircraft.start+playing} volume={paused || review?0:audio.volume}
+            source={audio.source} enabled={sound.enabled}/>
           {label && (acted || !immersive) && <output className="notice">{label}</output>}
           {immersive && !active && !playing && device && !acted && capability(device)==='仅辨认' &&
             <output className="notice">{device.mark} · {device.name} · 仅辨认　{device.note}</output>}
@@ -430,6 +434,7 @@ export default function Cockpit(props:Props) {
         <dt>备用电池</dt><dd>单击切换，Shift 加按住测试</dd>
         <dt>旋钮与推拉杆</dt><dd>上下拖动，选油器左右拖动</dd>
         <dt>COM 通信</dt><dd>点小旋钮选台，上下拖外圈调整数、内圈调小数，短按 ↔ 换频</dd>
+        <dt>监听与发话</dt><dd>MIC 选发话台，COM 加听。按住驾驶盘 PTT 或聚焦右栏 PTT 按住空格，松开结束。</dd>
         <dt>驾驶盘与脚蹬</dt><dd>拖动驾驶盘，按住脚蹬或脚刹</dd>
         <dt>操作分区</dt><dd>点击右栏分区名切换，点定位查看</dd>
       </dl>

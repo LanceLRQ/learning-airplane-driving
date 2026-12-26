@@ -1,6 +1,6 @@
 import { Bvh, Outlines, useGLTF } from '@react-three/drei'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
-import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import {
   ConstantAlphaFactor, CustomBlending, Mesh, MeshStandardMaterial, OneMinusConstantAlphaFactor,
   PointLight, Raycaster, Vector2, Vector3, type Object3D
@@ -9,10 +9,10 @@ import { Reflector } from 'three/addons/objects/Reflector.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { comCell, describeHit, location, screenNodes, type Device } from './guide'
 import { capability } from './devices'
-import { items } from './catalog'
+import { audioButtons, items } from './catalog'
 import { type controls, handles, identify, parts, pfdRightEdge, positionHandles, positionParts } from './parts'
 import { Instruments } from './Instruments'
-import { readings, type Control, type Panel } from './panel'
+import { comVolume, readings, type Control, type Panel } from './panel'
 
 type Props = {
   p: Panel
@@ -138,6 +138,21 @@ function Marker({device,root,pin,guiding}:{device:Device;root:Object3D;pin:Props
     <meshBasicMaterial visible={false}/>
     <Outlines angle={0} color="#ffc16b" thickness={2.1} toneMapped={false}/>
   </mesh> : null
+}
+
+function AudioLights({p}:{p:Panel}) {
+  const {power,audio}=readings(p)
+  const [blink,setBlink]=useState(false)
+  useEffect(()=>{
+    if (!audio.tx) return
+    const timer=window.setInterval(()=>setBlink(prev=>!prev),350)
+    return ()=>window.clearInterval(timer)
+  },[audio.tx])
+  return power.audio && audioButtons.map(([id,x,y])=>p.controls[id] && !(audio.tx && id.startsWith('Mic') && blink) ?
+    <mesh key={id} position={[x/1000,(y+4.5)/1000,-.6098]}>
+      <boxGeometry args={[.005,.0013,.0008]}/>
+      <meshBasicMaterial color="#82ff99" toneMapped={false}/>
+    </mesh>:null)
 }
 
 export function Cabin({ p, night, yoke, look, input, hover, ready, locked, device, guiding, inspect, recognize, read, center, pin }: Props) {
@@ -273,7 +288,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     if (look.current || locked || e.button !== 0) return
     if (pick(e.object,e.point)) return
     canvas.setPointerCapture(e.pointerId)
-    input.down(e,c)
+    input.down(e,c,comVolume(p))
   }
   function move(e: ThreeEvent<PointerEvent>) {
     e.stopPropagation()
@@ -310,6 +325,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
         onPointerOut={() => { canvas.style.cursor = ''; hover() }}/>
     </Bvh>
     {device && <Marker root={root} device={device} pin={pin} guiding={guiding}/>}
+    <AudioLights p={p}/>
     <Instruments screen={m.Screen} mfd={m.MfdScreen} p={p} night={night}/>
   </>
 }

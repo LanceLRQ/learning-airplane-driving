@@ -10,10 +10,10 @@ export const panel = setup({
     COM: { actions: assign(({context,event}) => operateCom(context,event)) },
     SET: { actions: assign(({context, event}) => setControl(context, event)) },
     RESET: { actions: assign(({event}) => initialPanel(event.input)) },
-    RESTORE: { actions: assign(({event}) => event.state) },
+    RESTORE: { actions: assign(({event}) => ({...event.state,controls:{...event.state.controls,PttL:0,PttR:0}})) },
     TICK: { actions: assign(({context,event}) => advance(context,event.ticks)) },
     RELEASE: { actions: assign(({context}) => {
-      const c = { ...context.controls, Roll: 0, Pitch: 0, Rudder: 0, BrakeL: 0, BrakeR: 0 }
+      const c = { ...context.controls, PttL:0, PttR:0, Roll: 0, Pitch: 0, Rudder: 0, BrakeL: 0, BrakeR: 0 }
       if (c.Key === 4) c.Key = 3
       if (c.Standby === -1) c.Standby = 0
       return { controls: c, crankTicks: 0 }

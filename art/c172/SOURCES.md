@@ -2,6 +2,10 @@
 
 本项目采用 C172S NAV III、GFC 700、两块 G1000 和三只备用圆表的配置。机内设备、外观比例和装机差异参考下列公开资料。模型不是实机扫描件。未核实特定 MSFS 2024 构建的装机、尺寸、时序和读数，不能用于实际飞行。
 
+## 课堂播报
+
+[课堂天气示例](../../public/c172/classroom.mp3)的原创文本和字幕均为「课堂天气，信息 B。微风，能见度良好。」使用 [Qwen3-TTS 0.6B CustomVoice](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-0.6B-CustomVoice-8bit/tree/049ef77fe8816b536193c0c25f9a214d17921282) 预设 Serena 离线合成，经 FFmpeg 限频和压缩为 5.2 秒、24 kHz 单声道 MP3。权重页标记 Apache-2.0，仅用作制作工具。网页仅含成品 MP3，无模型、额外运行依赖或网络语音服务。
+
 ## 使用和再生成
 
 | 路径 | 内容 |

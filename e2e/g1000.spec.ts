@@ -45,6 +45,7 @@ test('交换 COM1 前先预测，改变 HDG 与 ALT 后仍能辨认实际值',as
   await press(page,'再试一次')
   await expect(screen).toHaveAccessibleName(/118\.300.*121\.700/)
   await press(page,'换一题')
+  await expect(screen).toHaveAccessibleName(/调谐 COM1.*MIC 2/)
   await press(page,'现用 120.600 待用 124.850')
   await correct(page)
   await page.setViewportSize({width:1024,height:768})

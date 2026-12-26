@@ -34,17 +34,17 @@ test('每个操作都能反查，检索子控件可直接定位到部件',()=>{
 
 test('图号、输入、仪表和选装件按课堂能力区分，COM 换频支持短按',()=>{
   const counts=Object.values(operation)
-  expect(counts.filter(s=>s==='基础可操作')).toHaveLength(19)
-  expect(counts.filter(s=>s==='部分可用')).toHaveLength(22)
-  expect(counts.filter(s=>s==='仅行程')).toHaveLength(5)
+  expect(counts.filter(s=>s==='基础可操作')).toHaveLength(24)
+  expect(counts.filter(s=>s==='部分可用')).toHaveLength(24)
+  expect(counts.filter(s=>s==='仅行程')).toHaveLength(4)
   for (const id of Object.keys(initial) as (keyof typeof initial)[])
     expect(capability(explain(id)!),id).toBe(operation[id])
   for (const [term,level] of Object.entries({
     '01':'基础可操作','03':'动态读数','05':'部分可用','07':'部分可用','10':'部分可用',
-    '13':'选装未装','14':'仅辨认','27':'仅辨认','32':'部分可用','COM 换频':'基础可操作','PUSH 1–2':'基础可操作',
+    '13':'选装未装','14':'部分可用','27':'仅辨认','32':'部分可用','COM 换频':'基础可操作','PUSH 1–2':'基础可操作',
     'FMS':'仅辨认','配平键':'仅辨认','STROBE':'部分可用','阅读灯':'部分可用','油压':'动态读数'
   })) expect(capability(findDevices(term)[0]),term).toBe(level)
-  expect(devices.filter(d=>capability(d)==='仅辨认')).toHaveLength(12)
+  expect(devices.filter(d=>capability(d)==='仅辨认')).toHaveLength(11)
   expect(details.filter(d=>capability(d)==='动态读数')).toHaveLength(5)
   expect(details.filter(d=>d.no==='05' && capability(d)==='仅辨认')).toHaveLength(21)
 })
@@ -167,7 +167,7 @@ test('真实模型两个初态下定位到实物，未安装件不能出现透�
   expect(location(devices[32],scene,camera,new Vector3())).toBeUndefined()
 },12000)
 
-test('实物首命中随两座驾驶盘运动，拖盘上键无命令，旁边的握把仍可斜拖双轴',async()=>{
+test('实物首命中随两座驾驶盘运动，拖盘上键不带动驾驶盘，旁边的握把仍可斜拖双轴',async()=>{
   const bytes=readFileSync(new URL('../public/c172/cockpit.glb',import.meta.url))
   const loader=new GLTFLoader().register(()=>({name:'Materials',loadMaterial:async()=>new MeshStandardMaterial()}))
   const {scene}=await loader.parseAsync(new Uint8Array(bytes).buffer,'')
@@ -199,7 +199,7 @@ test('实物首命中随两座驾驶盘运动，拖盘上键无命令，旁边�
         drag.up(event)
         expect(commands).toEqual(expected==='YOKE' ? [
           {type:'SET',id:'Roll',value:.5},{type:'SET',id:'Pitch',value:-.25},{type:'RELEASE'}
-        ] : [])
+        ] : expected==='MIC / PTT' ? [1,0].map(value=>({type:'SET',id:yoke===m.Yoke?'PttL':'PttR',value})) : [])
       }
     }
   }

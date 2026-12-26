@@ -57,7 +57,7 @@ const descriptions:Record<string,string> = {
   升降舵配平:'左侧带凹槽的竖轮。看旁边指针与 NOSE UP 和 DOWN 的相对位置。',
   左座驾驶盘:'转动和推拉分别控制滚转与俯仰。',
   右座驾驶盘:'与左座驾驶盘相连，两侧同步运动。',
-  通信音量:'右上角的 VOL 旋钮控制通信音量。'
+  通信音量:'右上角的 VOL 旋钮调整青框所在台的接收音量。待用栏短暂显示百分比。'
 }
 
 const atlas=[...devices,...details].map((device):AtlasEntry=>{

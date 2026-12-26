@@ -6,7 +6,7 @@ import { figures } from './figures'
 test('图鉴保留 34 组和原 60 个细项，补充盘上控件与 21 个断路器，图号、名称、铭牌和别名可用',()=>{
   const all=searchAtlas('  ')
   expect(devices).toHaveLength(34)
-  expect(details).toHaveLength(83)
+  expect(details).toHaveLength(89)
   expect(details.slice(59,62).map(d=>d.mark)).toEqual(['M BATT S · AMPS','AP DISC','TRIM'])
   expect(new Set(all.map(e=>e.device.name)).size).toBe(all.length)
   expect(all.map(entry=>entry.device)).toEqual([...devices,...details])

@@ -41,9 +41,9 @@ export function recorder(actor: ActorRefFrom<typeof panel>) {
     const before = state()
     const c = before.controls
     if (input.type === 'SET') {
-      if (input.id!=='COM' && constrain(input.id,input.value) === c[input.id]) return
+      if (input.id!=='COM' && input.id!=='COMVolume' && constrain(input.id,input.value) === c[input.id]) return
     } else if (input.type === 'RELEASE') {
-      if (c.Key !== 4 && c.Standby !== -1 && !c.Roll && !c.Pitch && !c.Rudder && !c.BrakeL && !c.BrakeR) return
+      if (!c.PttL && !c.PttR && c.Key !== 4 && c.Standby !== -1 && !c.Roll && !c.Pitch && !c.Rudder && !c.BrakeL && !c.BrakeR) return
     } else if (input.type!=='COM') return
     actor.send(input)
     if (before.controls===state().controls && before.com===state().com) return
@@ -110,7 +110,7 @@ export function recorder(actor: ActorRefFrom<typeof panel>) {
     reset,send,step,replay,stop,release,playing:()=>!!saved,recorded,duration:()=>end,
     listen(fn:Observer) { observer=fn },
     active:()=>!!saved || !frozen && (!!observer || !idle || recorded()),
-    freeze() { frozen=true },
+    freeze() { release(); frozen=true },
     frozen:()=>frozen, elapsed:()=>clock
   }
 }
@@ -121,19 +121,22 @@ export function useAircraft() {
   const [paused,setPaused] = useState(false)
   const [playing,setPlaying] = useState(false)
   const [start,setStart] = useState<Start>('powered')
-  const pause = useCallback(()=>{
+  const stopPlayback = useCallback(()=>{
     session.stop()
     session.release()
     setPlaying(false)
-    setPaused(true)
   },[session])
+  const pause = useCallback(()=>{
+    stopPlayback()
+    setPaused(true)
+  },[stopPlayback])
   useEffect(() => {
     function visibility() {
       last = performance.now()
       if (document.hidden && session.active()) pause()
     }
     document.addEventListener('visibilitychange',visibility)
-    window.addEventListener('blur',session.release)
+    window.addEventListener('blur',stopPlayback)
     let last = performance.now()
     const timer = window.setInterval(() => {
       if (paused || document.hidden) return
@@ -145,9 +148,9 @@ export function useAircraft() {
     return () => {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange',visibility)
-      window.removeEventListener('blur',session.release)
+      window.removeEventListener('blur',stopPlayback)
     }
-  },[pause,paused,session])
+  },[pause,paused,session,stopPlayback])
   return {
     p:state.context,start,playing,paused,pause,send:session.send,session,
     recorded: session.recorded(),

@@ -10,7 +10,7 @@ type Page = 'off' | 'boot' | 'primary' | 'backup' | 'map'
 export function instrumentData(p: Panel, night = false) {
   const c = p.controls
   const r = readings(p, night)
-  const { backup, power } = r
+  const { backup, power, audio } = r
   const first=power.com1 && r.pfd==='on', second=power.com2 && r.mfd==='on'
   const pfd: Page = r.pfd !== 'on' ? r.pfd : backup ? 'backup' : 'primary'
   const mfd: Page = r.mfd !== 'on' ? r.mfd : backup ? 'backup' : 'map'
@@ -23,9 +23,10 @@ export function instrumentData(p: Panel, night = false) {
     eis: rpm === null || oil === null || flow === null ? null :
       { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps },
     nav:power.nav1 && r.pfd === 'on' ? (c.NAV/100).toFixed(2) : '',
-    comActive:first?mhz(p.com.active1):'', com:first?mhz(c.COM):'',
-    com2Active:second?mhz(p.com.active2):'', com2:second?mhz(p.com.standby2):'',
-    tuning:(p.com.selected===1?first:second)?p.com.selected:null, mic:1,
+    comActive:first?mhz(p.com.active1):'', com:first?p.com.vol1Ticks?'VOL '+Math.round(c.COMVolume*100)+'%':mhz(c.COM):'',
+    com2Active:second?mhz(p.com.active2):'', com2:second?p.com.vol2Ticks?'VOL '+Math.round(p.com.volume2*100)+'%':mhz(p.com.standby2):'',
+    tuning:(p.com.selected===1?first:second)?p.com.selected:null, mic:audio.mic,
+    signal1:audio.tx===1?'TX':audio.rx1?'RX':'',signal2:audio.tx===2?'TX':audio.rx2?'RX':'',
     heading:bearing(c.Heading), course:bearing(c.Course), range:ranges[c.Range],
     altitude:c.Altitude, baro:(c.Baro/100).toFixed(2)
   }
@@ -103,9 +104,11 @@ function frame(g: CanvasRenderingContext2D, page: Page, d: Data) {
     label(i ? '109.20' : nav, 121, y, 25)
     label(i ? '112.20' : '112.60', 251, y, 25, i ? white : green)
     label(i ? com2Active : comActive, 763, y, 25, i+1===mic ? green : white)
-    label(i ? com2 : com, 895, y, 25)
+    label(i ? com2 : com, 895, y, 25, tuning===i+1?white:grey)
+    const signal=i?d.signal2:d.signal1
+    if (signal) label(signal,827,y,18)
     if (tuning===i+1) {
-      label('↔',827,y,23,cyan)
+      if (!signal) label('↔',827,y,23,cyan)
       g.lineWidth=2
       g.strokeStyle=cyan
       g.strokeRect(842,y-15,106,29)
@@ -359,7 +362,7 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls']) {
   useLayoutEffect(() => {
     frame(display.g, page, d)
     display.map.needsUpdate = true
-  }, [display, page, d.nav, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.secondary])
+  }, [display, page, d.nav, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
   useLayoutEffect(() => {
     if (page !== 'map') return
     drawMap(display.g, strip, d.range)

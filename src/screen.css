@@ -324,6 +324,14 @@ fieldset:disabled { opacity: .65 }
   background: #141516ed;
 }
 .notice { pointer-events: none }
+.radio-keys button[aria-pressed=true] { color: #91efb1; background: #203d34 }
+.broadcast {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 70px; z-index: 1;
+  min-width: max-content; padding: 7px 14px; border-radius: 7px; background: #111619ed;
+  font-size: 14px; color: white; user-select: none;
+}
+.broadcast .row { color: #90e2af; font-size: 12px; margin-bottom: 3px }
+.broadcast button { color: var(--accent); padding: 3px 7px }
 .pause { position: fixed; inset: 0; background: #0c10177a; display: grid; place-items: center }
 .pause .brand { position: absolute; top: 12px; left: 18px }
 .pause [role=alert] { max-width: 90%; padding: 20px; background: var(--side); border-radius: 8px }

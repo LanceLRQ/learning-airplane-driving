@@ -2,7 +2,9 @@ import { ranges } from './catalog'
 export { ranges }
 
 // 机械行程与仪表状态共用同一个输入边界。连续控制量用 0..1，操纵轴用 −1..1。
+export const audioKeys = { Mic1:1, Mic2:0, Listen1:1, Listen2:0, PttL:0, PttR:0 }
 export const initial = {
+  ...audioKeys,
   Bat: 0, Alt: 0, Standby: 0, Bus1: 0, Bus2: 0, Key: 0,
   Beacon: 0, Landing: 0, Taxi: 0, NavLight: 0, Strobe: 0, Pitot: 0, FuelPump: 0,
   Dim: .7, DimStandby: .72, DimPedestal: .72, DimAvionics: .82, YokeMapKnob: 0,
@@ -15,9 +17,9 @@ export const initial = {
 }
 export type Control = keyof typeof initial
 export type EngineScene = 'dry-start' | 'primed-start' | 'fuel-cut' | 'magnetos' | 'shutdown'
-export type RadioScene = 'com1' | 'com2' | 'com1-alt' | 'com2-alt'
+export type RadioScene = 'monitor' | 'transmit' | 'com1' | 'com2' | 'com1-alt' | 'com2-alt'
 export function isRadioScene(input:Start):input is RadioScene {
-  return input==='com1' || input==='com2' || input==='com1-alt' || input==='com2-alt'
+  return input==='monitor' || input==='transmit' || input==='com1' || input==='com2' || input==='com1-alt' || input==='com2-alt'
 }
 export type Ground = RadioScene | 'mfd-off' | 'mfd-boot' | 'standby' | 'lights' | 'configuration' | EngineScene
 export type Start = 'cold' | 'powered' | Ground
@@ -27,7 +29,7 @@ export function isEngineScene(input:Start):input is EngineScene {
 export type ComInput = {type:'COM'; action:'push'|'swap'|'inner'|'outer'; steps:number; screen:'display'|'mfd'}
 export type Command =
   | ComInput
-  | { type: 'SET'; id: Control; value: number }
+  | { type: 'SET'; id: Control; value: number; screen?:'display'|'mfd' }
   | { type: 'TICK'; ticks: number }
   | { type: 'RESET'; input: Start }
   | { type: 'RELEASE' }
@@ -36,7 +38,7 @@ export type Command =
 export type Panel = {
   controls: typeof initial
   // v1 的 controls.COM 始终是 COM1 待用值。
-  com: {selected:1|2; active1:number; active2:number; standby2:number}
+  com: {selected:1|2; active1:number; active2:number; standby2:number; volume2:number; vol1Ticks:number; vol2Ticks:number}
   engine: 'stopped' | 'cranking' | 'firing' | 'running' | 'coasting'
   pfdTicks: number
   mfdTicks: number
@@ -49,7 +51,10 @@ export type Panel = {
   oil: number
 }
 
-export const defaultCom:Panel['com']={selected:1,active1:118300,active2:123450,standby2:119800}
+export const defaultCom:Panel['com']={selected:1,active1:118300,active2:123450,standby2:119800,volume2:.63,vol1Ticks:0,vol2Ticks:0}
+export function comVolume(p:Panel,radio=p.com.selected) {
+  return radio===1?p.controls.COMVolume:p.com.volume2
+}
 export function comPair(p:Panel,radio=p.com.selected) {
   return radio===1 ? [p.com.active1,p.controls.COM] : [p.com.active2,p.com.standby2]
 }
@@ -74,6 +79,11 @@ export function initialPanel(input: Start): Panel {
   }
   if (isRadioScene(input)) {
     p.mfdTicks=boot
+    if (input==='monitor' || input==='transmit') {
+      p.com.selected=2
+      p.com.active2=120825
+      p.com.standby2=123450
+    }
     if (input.endsWith('-alt')) {
       controls.COM=120600
       p.com.active1=124850
@@ -181,10 +191,33 @@ export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Pane
   const id = event.id
   if (id==='COM') return operateCom(p,event)
   const c = { ...p.controls, [id]: constrain(id, event.value) }
+  if (id==='COMVolume') {
+    const {pfd,mfd}=readings(p)
+    if ((event.screen==='mfd'?mfd:pfd)!=='on' || p.com.selected===2 && mfd!=='on') return p
+    const volume=Math.round(c.COMVolume*100)/100
+    if (volume===comVolume(p)) return p
+    return p.com.selected===1 ? {...p,controls:{...c,COMVolume:volume},com:{...p.com,vol1Ticks:20}} :
+      {...p,com:{...p.com,volume2:volume,vol2Ticks:20}}
+  }
+  if (id==='Mic1' || id==='Mic2' || id==='Listen1' || id==='Listen2') {
+    if (!electrical(c).audio || c.PttL || c.PttR) return p
+    if (id==='Mic1' || id==='Mic2') {
+      c.Mic1=Number(id==='Mic1')
+      c.Mic2=1-c.Mic1
+    }
+    if (c.Mic1) c.Listen1=1
+    if (c.Mic2) c.Listen2=1
+    if (c[id]===p.controls[id]) return p
+  }
+  if ((id==='PttL' || id==='PttR') && c[id]) {
+    const {audio,power}=readings(p)
+    if (!audio.mic || id==='PttR' && !power.audio || audio.tx) return p
+  }
   // MASTER 两片联锁。BAT 可以单独使用，ALT 不能独立留在接通位。
   if (id === 'Alt' && c.Alt) c.Bat = 1
   if (!c.Bat) c.Alt = 0
   const power = electrical(c)
+  if (power.audio!==electrical(p.controls).audio || !power.com1) c.PttL=c.PttR=0
   return {
     ...p, controls: c,
     steadyTicks: settled(p,c) ? p.steadyTicks : 0,
@@ -200,6 +233,8 @@ export function advance(state: Panel, ticks: number) {
   const p = { ...state }
   const c = p.controls
   const power = electrical(c)
+  const {vol1Ticks,vol2Ticks}=state.com
+  if (vol1Ticks || vol2Ticks) p.com={...state.com,vol1Ticks:Math.max(0,vol1Ticks-ticks),vol2Ticks:Math.max(0,vol2Ticks-ticks)}
   for (let n = 0; n < ticks; n++) {
     if (power.pfd) p.pfdTicks = Math.min(boot, p.pfdTicks + 1)
     if (power.mfd) p.mfdTicks = Math.min(boot, p.mfdTicks + 1)
@@ -261,12 +296,20 @@ export function readings(p: Panel, night = false) {
     Taxi:c.Bat*c.Taxi, NavLight:c.Bat*c.NavLight, Strobe:c.Bat*c.Strobe, Pitot:c.Bat*c.Pitot
   }
   const mapLight = lights.NavLight*c.YokeMapKnob
+  // GMA 无电时只演示左座直通第一台。信号、接收选择和耳机音量分别判断。
+  const mic=power.audio && c.Mic2 ? (mfd==='on'?2:null) : pfd==='on'?1:null
+  const tx=c.PttL || power.audio && c.PttR ? mic : null
+  const rx1=tx!==1 && pfd==='on' && p.com.active1===120825
+  const rx2=tx!==2 && mfd==='on' && p.com.active2===120825
+  const listen1=rx1 && (!power.audio || !!c.Listen1) ? c.COMVolume : 0
+  const listen2=rx2 && power.audio && c.Listen2 ? p.com.volume2 : 0
+  const audio={mic,tx,rx1,rx2,volume:tx?0:Math.max(listen1,listen2),source:listen2>listen1?2:1}
   // 只比较开关负载。基础负载包含仪表和背光，未标定调光曲线及实际电流。
   const load = 4 + 2*c.Bus1 + 4*c.Bus2 + 3*c.FuelPump + 5*lights.Pitot +
     3*lights.Landing + 2*lights.Taxi + lights.Beacon + lights.NavLight + 2*lights.Strobe +
     lights.FloodLeft + lights.FloodRight + lights.DomeSwitch + Number(mapLight>0)
   return {
-    power, pfd, mfd, backup, eis, charging, steady: p.steadyTicks===30 && settled(p,c), testLamp: c.Standby === -1,
+    power, audio, pfd, mfd, backup, eis, charging, steady: p.steadyTicks===30 && settled(p,c), testLamp: c.Standby === -1,
     rpm: visible ? p.rpm : null, oil: visible ? p.oil : null, flow: visible ? flow : null,
     mainVolts: c.Bat ? voltage : null,
     // 备用供电示例沿用静态电池电压，M 无示例读数，不表示测得零伏。

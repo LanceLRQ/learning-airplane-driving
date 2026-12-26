@@ -8,8 +8,8 @@ import { ConfigurationWatch, SurfaceWatch } from './ConfigurationWatch'
 import { GroundPractice } from './GroundPractice'
 import { capability, type Device } from './devices'
 import { controlValue } from './guide'
-import { comPair, isRadioScene, readings, type Command, type Control, type Panel, type Start, type Ground } from './panel'
-import { groups, items, format, momentary } from './catalog'
+import { audioKeys, comVolume, comPair, isRadioScene, readings, type Command, type Control, type Panel, type Start, type Ground } from './panel'
+import { audioButtons, groups, items, format, momentary } from './catalog'
 import type { Measurement } from './Probe'
 import type { View } from './Seat'
 import type { useAircraft } from './session'
@@ -25,7 +25,7 @@ type Props = {
   group: number
   onGroup: (index:number) => void
   focus: (view:View) => void
-  reset: (input:Start) => void
+  reset: (input:Start,checkpoint?:Panel) => void
   onClose: () => void
   measuring: boolean
   measure: () => void
@@ -88,7 +88,7 @@ function Master({p,send}:Operate) {
 
 function ControlRow({p,id,send,focus}: Operate & {id:Control;focus?:(view:View)=>void}) {
   const { name,mark,scale,options,view,min=0 } = items[id]
-  const value = id==='COM'?comPair(p)[1]:p.controls[id]
+  const value = id==='COM'?comPair(p)[1]:id==='COMVolume'?comVolume(p):p.controls[id]
   const set = (value:number) => send({type:'SET',id,value})
   const release = () => send({type:'RELEASE'})
   const caption = <span className="control-label">{name}<small>{mark}</small></span>
@@ -160,6 +160,38 @@ function ControlRow({p,id,send,focus}: Operate & {id:Control;focus?:(view:View)=
   </div>
 }
 
+function AudioKeys({p,send,ids}:Operate & {ids:Control[]}) {
+  const {power}=readings(p)
+  const c=p.controls
+  const buttons=audioButtons.filter(([id])=>ids.includes(id))
+  const seats=(['PttL','PttR'] as const).filter(id=>ids.includes(id))
+  return <>
+    {!!buttons.length && <div className="segments radio-keys" role="group" aria-label="选发话台和监听">
+      {buttons.map(([id])=><button key={id} aria-pressed={power.audio && !!c[id]}
+        onClick={()=>send({type:'SET',id,value:1-c[id]})}>{items[id].mark}</button>)}
+    </div>}
+    {!!seats.length && <div className="segments radio-keys" role="group" aria-label="按住发话">
+      {seats.map(id=>{
+        const set=(value:number)=>send({type:'SET',id,value})
+        const release=()=>set(0)
+        return <button key={id} aria-pressed={!!c[id]} onPointerDown={e=>{
+          if (e.button!==0) return
+          e.currentTarget.setPointerCapture(e.pointerId)
+          set(1)
+        }} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release} onBlur={release}
+          onKeyDown={e=>{
+            if (e.key===' ' || e.key==='Enter') {
+              e.preventDefault()
+              if (!e.repeat) set(1)
+            }
+          }} onKeyUp={e=>{if (e.key===' ' || e.key==='Enter') release()}}>
+          {id==='PttL'?'左座':'右座'} PTT
+        </button>
+      })}
+    </div>}
+  </>
+}
+
 export function PanelControls({p,send,group,onGroup,device,focus,disabled,startPair}:Operate &
   Pick<Props,'group'|'onGroup'|'device'> & {focus?:Props['focus']; disabled:boolean; startPair?:boolean}) {
   const active = groups[group]
@@ -176,7 +208,8 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled,startP
     </div>}
     <fieldset disabled={disabled}>
       {(ids.includes('Bat') || ids.includes('Alt')) && <Master p={p} send={send}/>}
-      {ids.map(id=>id !== 'Bat' && id !== 'Alt' && !(startPair && (id==='Key' || id==='Mixture')) &&
+      <AudioKeys p={p} send={send} ids={ids}/>
+      {ids.map(id=>!(id in audioKeys) && id !== 'Bat' && id !== 'Alt' && !(startPair && (id==='Key' || id==='Mixture')) &&
         <ControlRow key={id} p={p} send={send} id={id} focus={focus}/>)}
     </fieldset>
   </>
@@ -186,6 +219,7 @@ export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,
   const { p,start,playing,recorded,replay,send } = aircraft
   const [quiet,setQuiet]=useState(false)
   const radio=isRadioScene(start)
+  const audio=start==='monitor' || start==='transmit'
   const alternate=start.endsWith('-alt')
   const first=start.startsWith('com1')
   const [watch,setWatch]=useState(false)
@@ -234,14 +268,18 @@ export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,
       {radio && <>
         <div className="segments" role="group" aria-label="无线电带练">
           <button aria-pressed={first} onClick={()=>reset(alternate?'com1-alt':'com1')}>COM1 单台</button>
-          <button aria-pressed={!first} onClick={()=>reset(alternate?'com2-alt':'com2')}>COM2 双台</button>
+          <button aria-pressed={!first && !audio} onClick={()=>reset(alternate?'com2-alt':'com2')}>COM2 双台</button>
+          <button aria-pressed={audio} onClick={()=>reset('monitor')}>监听与发话</button>
         </div>
         <div className="row">
-          <button className="text" onClick={()=>reset(first?alternate?'com1':'com1-alt':alternate?'com2':'com2-alt')}>换组初值</button>
+          {audio?<button className="text" onClick={()=>reset('transmit',p)}>改用 COM2</button>:
+            <button className="text" onClick={()=>reset(first?alternate?'com1':'com1-alt':alternate?'com2':'com2-alt')}>换组初值</button>}
           <button className="text" onClick={()=>{select();setQuiet(!quiet)}}>{quiet?'显示提示':'关闭提示'}</button>
         </div>
       </>}
       {ground ? <GroundPractice round={ground} p={p} step={hint} locate={locate} quiet={quiet}>
+        {radio && !audio && !first && ground.picks.length===2 && !playing &&
+          <button className="primary" onClick={()=>reset('monitor',p)}>接着练监听</button>}
         {configuration && <ConfigurationWatch p={p} phase={playing?undefined:ground.phase} measuring={measuring}/>}
         {startPair && <fieldset disabled={disabled}>
           <ControlRow id="Key" p={p} send={send} focus={focus}/>

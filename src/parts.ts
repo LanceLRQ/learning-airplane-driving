@@ -1,6 +1,6 @@
 import { Mesh, type Object3D, type Vector3 } from 'three'
-import { items, momentary } from './catalog'
-import { comPair, initial, type Command, type Control, type Panel } from './panel'
+import { audioButtons, items, momentary } from './catalog'
+import { comVolume, comPair, initial, type Command, type Control, type Panel } from './panel'
 
 const rockers = ['Alt','Bat','Bus1','Bus2'] as const
 const switches = ['Beacon','Landing','Taxi','NavLight','Strobe','FuelPump','Pitot'] as const
@@ -86,7 +86,7 @@ export function positionParts(m: ReturnType<typeof parts>, p: Panel) {
     for (const dial of dials) {
       const {id,step} = binding(dial)!
       const tick = step ?? items[id].scale![2]
-      const value = dial==='COMInner' ? standby%1000 : dial==='COM' ? standby : c[id]
+      const value = dial==='COMInner' ? standby%1000 : dial==='COM' ? standby : id==='COMVolume' ? comVolume(p) : c[id]
       const angle = id.endsWith('Volume') ? dimmerAngle(value) : -.24*Math.floor(value/tick)
       m[`${side}${dial}`].rotation.z = angle
     }
@@ -128,6 +128,10 @@ export function yokeKey(object:Object3D,point?:Vector3) {
 
 // 随轴运动的轴帽、钥匙槽和握把共享父机构，双层旋钮和脚刹优先命中自身。
 export function identify(object: Object3D,point?:Vector3) {
+  if (object.name==='Button' && point && Math.abs(point.z*1000+610)<3) {
+    const key=audioButtons.find(([,x,y])=>Math.abs(point.x*1000-x)<=5.5 && Math.abs(point.y*1000-y)<=3.3)
+    if (key) return {id:key[0],node:object}
+  }
   if (object.name==='Button' && point && Math.abs(point.y*1000+30)<3.3 && Math.abs(point.z*1000+610)<3) {
     const right=point.x>.2
     if (Math.abs(point.x*1000-(right?465:119))<5.3)
@@ -135,8 +139,12 @@ export function identify(object: Object3D,point?:Vector3) {
   }
   for (let obj: Object3D | null = object; obj; obj=obj.parent) {
     const hit = binding(obj.name)
-    if (hit?.id==='COM') hit.screen=obj.name.startsWith('Mfd')?'mfd':'display'
-    if (hit?.id==='Roll' && yokeKey(object,point)) return
+    if (hit?.id==='COM' || hit?.id==='COMVolume') hit.screen=obj.name.startsWith('Mfd')?'mfd':'display'
+    if (hit?.id==='Roll') {
+      const key=yokeKey(object,point)
+      if (key?.mark==='MIC / PTT') return {id:obj.name==='Yoke'?'PttL' as const:'PttR' as const,node:obj}
+      if (key) return
+    }
     if (hit) return {...hit, node:obj}
   }
 }
@@ -146,25 +154,26 @@ export function controls(send: (command: Command) => void) {
 
   function cancel(pointerId?: number) {
     if (!drag || pointerId !== undefined && drag.pointerId !== pointerId) return
-    const { held } = drag
+    const { held,id } = drag
     drag = undefined
-    if (held) send({ type:'RELEASE' })
+    if (id==='PttL' || id==='PttR') set(id,0)
+    else if (held) send({ type:'RELEASE' })
   }
 
   return {
     cancel,
     dragging:()=>!!drag,
-    down(e: Hit, c: Panel['controls']) {
+    down(e: Hit, c: Panel['controls'], volume=c.COMVolume) {
       if (drag || e.button !== 0) return
       const hit = identify(e.object,e.point)
       if (!hit) return
       const {id} = hit
       const start = id === 'Key' && c.Key === 3 && !e.shiftKey
       const test = id === 'Standby' && e.shiftKey
-      drag = { ...e, ...hit, started:performance.now(), value:id==='COM'?0:c[id], held:start || test || momentary(id), moved:false }
+      drag = { ...e, ...hit, started:performance.now(), value:id==='COM'?0:id==='COMVolume'?volume:c[id], held:start || test || momentary(id), moved:false }
       if (start) set('Key',4)
       if (test) set('Standby',-1)
-      if (id === 'BrakeL' || id === 'BrakeR') set(id,1)
+      if (id === 'BrakeL' || id === 'BrakeR' || id==='PttL' || id==='PttR') set(id,1)
       if (id === 'Rudder') set(id,hit.direction!)
     },
     move(e: Pick<Hit,'pointerId'|'clientX'|'clientY'>) {
@@ -194,7 +203,8 @@ export function controls(send: (command: Command) => void) {
         const scale = items[id].scale
         if (!scale) return
         const distance = Math.abs(dx)>Math.abs(up) ? dx : up*direction
-        if (scale[2] === .01) set(id,value+distance/140)
+        if (id==='COMVolume') send({type:'SET',id,value:value+distance/140,screen:drag.screen})
+        else if (scale[2] === .01) set(id,value+distance/140)
         else set(id,value + Math.round(distance/9)*(drag.step ?? scale[2]))
       }
     },
@@ -203,7 +213,7 @@ export function controls(send: (command: Command) => void) {
       if (!from || from.pointerId !== e.pointerId) return
       cancel()
       const hit=identify(e.object,e.point)
-      if (from.held || from.moved || e.button !== 0 || hit?.node !== from.node ||
+      if (from.held || from.moved || e.button !== 0 || hit?.node !== from.node || hit.id!==from.id ||
         Math.hypot(e.clientX-from.clientX,e.clientY-from.clientY) > 4) return
       const { id,value,shiftKey } = from
       const by = shiftKey ? -1 : 1

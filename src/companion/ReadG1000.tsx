@@ -90,7 +90,7 @@ function Horizon() {
 }
 
 function ComPanel({pair,com1Mic}:{pair:typeof radios[number];com1Mic:boolean}) {
-  return <svg viewBox="0 0 430 300" role="img" aria-label={`COM1 左 ${pair.active}，右 ${pair.standby}。COM2 左 123.450，右 119.800。`}>
+  return <svg viewBox="0 0 430 300" role="img" aria-label={`COM1 左 ${pair.active}，右 ${pair.standby}。COM2 左 123.450，右 119.800。调谐 COM1，发话 MIC ${com1Mic?1:2}。`}>
     <g transform="translate(-30 104) scale(1.4)">
       <Horizon/>
       <rect x="235" y="30" width="82" height="145" fill="#0d1a2a99"/>
@@ -194,11 +194,11 @@ export default function ReadG1000() {
     const pair=(r:typeof before)=>`现用 ${r.active} 待用 ${r.standby}`
     panel=<ComPanel pair={answer?after:before} com1Mic={index!==1}/>
     question='短按交换键后，COM1 会怎样？'
-    tip=answer?'图中已交换。对比上排两格，下排 COM2 保持原样。':'看主屏右上角的 COM1。现用是当前通话用的频率，待用是准备切换的频率。选完看交换结果。'
+    tip=answer?'图中已交换。对比上排两格，下排 COM2 保持原样。':'青框在 COM1，左边是现用，右边是待用。绿色由音频板的 MIC 选择决定。'
     correct=pair(after)
     options=[pair(before),correct]
     if (index===1) options.reverse()
-    explanation=`左边现用 ${after.active}，右边待用 ${after.standby} MHz。绿色表示选作发话电台，白色也可以是现用频率。`
+    explanation=`左边现用 ${after.active}，右边待用 ${after.standby} MHz。MIC ${index===1?2:1} 选中发话台。按住 PTT 才显示 TX，收到信号时显示 RX。`
   } else {
     const f=adjusted??flights[index]
     panel=<FlightPanel {...f}/>

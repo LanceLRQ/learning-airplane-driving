@@ -1,6 +1,6 @@
 import type { Checks } from './assessment'
 import type { Lesson } from './lessons'
-import { constrain, defaultCom, initial, readings, supplied, type Control, type Panel } from './panelState'
+import { audioKeys, constrain, defaultCom, initial, readings, supplied, type Control, type Panel } from './panelState'
 
 export type Checkpoint = {p:Panel; checks:Checks}
 export type Attempt = {date:number; passed:boolean; duration:number; mistakes:string[]}
@@ -20,7 +20,7 @@ export function emptyProgress():Progress {
 
 function stable(p:Panel) {
   const c = p.controls
-  if (c.Key===4 || c.Standby===-1 || c.Roll || c.Pitch || c.Rudder || c.BrakeL || c.BrakeR ||
+  if (c.PttL || c.PttR || c.Key===4 || c.Standby===-1 || c.Roll || c.Pitch || c.Rudder || c.BrakeL || c.BrakeR ||
     p.crankTicks || p.flareTicks) return false
   const r = readings(p)
   if ((r.pfd==='off' && p.pfdTicks) || (r.mfd==='off' && p.mfdTicks)) return false
@@ -52,14 +52,20 @@ function count(value:unknown,max=Number.MAX_SAFE_INTEGER):value is number {
 
 function validPanel(p:unknown):p is Panel {
   if (record(p,11) && !('com' in p)) p.com={...defaultCom}
-  if (!record(p,12) || !record(p.com,4)) return false
+  if (!record(p,12)) return false
+  if (record(p.com,4) && 'selected' in p.com && 'active1' in p.com && 'active2' in p.com && 'standby2' in p.com)
+    p.com={...defaultCom,...p.com}
+  if (!record(p.com,7) || !count(p.com.vol1Ticks,20) || !count(p.com.vol2Ticks,20) ||
+    typeof p.com.volume2!=='number' || constrain('COMVolume',p.com.volume2)!==p.com.volume2) return false
   const {selected,active1,active2,standby2}=p.com
   if ((selected!==1 && selected!==2) || ![active1,active2,standby2].every(n=>typeof n==='number' && constrain('COM',n)===n)) return false
+  if (record(p.controls,controls.length-Object.keys(audioKeys).length)) p.controls={...audioKeys,...p.controls}
   const c = p.controls
   return record(c,controls.length) && controls.every(id=>{
     const n = c[id]
     return typeof n==='number' && n===constrain(id,n)
-  }) && !(c.Alt && !c.Bat) && (p.engine==='stopped' || p.engine==='running') &&
+  }) && (c.Mic1===1 && c.Mic2===0 && c.Listen1===1 || c.Mic2===1 && c.Mic1===0 && c.Listen2===1) &&
+    !(c.Alt && !c.Bat) && (p.engine==='stopped' || p.engine==='running') &&
     count(p.pfdTicks,24) && count(p.mfdTicks,24) && count(p.prime,24) && count(p.steadyTicks,30) &&
     p.crankTicks===0 && p.flareTicks===0 && count(p.rpm,2400) && count(p.oil,76) &&
     typeof p.flapAngle==='number' && count(p.flapAngle*2,60)

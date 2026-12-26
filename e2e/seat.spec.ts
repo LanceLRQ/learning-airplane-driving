@@ -432,7 +432,7 @@ test('按中英文查询手册编号，定位和转头不替玩家开关电源�
   await expect(page.locator('.pin')).toHaveCount(0)
 })
 
-test('盘上键只辨认，拖握把才会同时改变两轴，松开回中',async({page})=>{
+test('盘上键不牵动握把，拖握把才会同时改变两轴，松开回中',async({page})=>{
   const {canvas,tap,click,move,drag,more,errors}=await cockpit(page)
   const card=page.locator('.selected')
   await tap('冷舱练习')
@@ -448,9 +448,9 @@ test('盘上键只辨认，拖握把才会同时改变两轴，松开回中',asy
   await expect(card).toContainText('仅辨认')
   await drag(375,707,60,-30)
   await expect(card).toContainText('电动配平键')
+  await tap('辨认控件')
   await drag(802,671,60,-30)
   await expect(card).toContainText('MIC / PTT')
-  await tap('辨认控件')
   await click(394,705)
   await expect(card).toContainText('电动配平键')
   await click(412,703)
@@ -464,9 +464,11 @@ test('盘上键只辨认，拖握把才会同时改变两轴，松开回中',asy
   await expect(canvas).toHaveAttribute('width','1600')
   await expect(card).toContainText('电动配平键')
   await more('副驾驶位')
+  await tap('辨认控件')
   await drag(1204,714,60,-30)
   await expect(card).toContainText('MIC / PTT')
   await expect(button(page,'操作回放')).toBeDisabled()
+  await tap('返回操作')
   await move(1193,750)
   await page.mouse.down()
   await move(1253,720,5)
@@ -480,7 +482,7 @@ test('盘上键只辨认，拖握把才会同时改变两轴，松开回中',asy
   expect(errors).toEqual([])
 })
 
-test('两侧屏框可换频，FMS 和音频键只辨认，冷舱读数与旋钮行程分开',async({page})=>{
+test('两侧屏框可换频，FMS 和未装音频键只辨认，冷舱读数与旋钮行程分开',async({page})=>{
   const {tap,click,drag,more,errors}=await cockpit(page)
   const card=page.locator('.selected')
   for (const side of ['G1000','多功能显示器']) {
@@ -496,8 +498,13 @@ test('两侧屏框可换频，FMS 和音频键只辨认，冷舱读数与旋钮�
     await expect(card).toContainText('仅辨认')
   }
   await more('音频面板')
+  await tap('辨认控件')
   await click(777,117)
   await expect(card).toContainText('MIC 1')
+  await expect(card).toContainText('基础可操作')
+  await tap('返回操作')
+  await click(777,190)
+  await expect(card).toContainText('MIC 3')
   await expect(card).toContainText('仅辨认')
   await expect(button(page,'操作回放')).toBeDisabled()
   await tap('冷舱练习')

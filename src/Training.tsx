@@ -8,7 +8,7 @@ import { KnowledgeCard, Narration } from './Briefing'
 import { cue, type Guidance } from './coach'
 import { questions, topics, type Pick as Reading, type Topic } from './assessment'
 import { lessonTitles, type Goal, type Lesson } from './lessons'
-import { timeLabel } from './timeline'
+import { timeLabel, type Moment } from './timeline'
 import type { useAircraft } from './session'
 import type { Study } from './useTraining'
 
@@ -138,14 +138,43 @@ function Exam({study}:{study:Study}) {
   </>
 }
 
+export function Timeline({study,aircraft,ready,events,all,setAll}:PickReview & {
+  events:Moment[];all?:boolean;setAll?:(all:boolean)=>void
+}) {
+  const {frame,setFrame}=study
+  const selected = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(()=>{
+    selected.current?.scrollIntoView({block:'nearest'})
+  },[frame,all])
+  return <>
+    <div className="row review-tools">
+      <button className="text" disabled={!ready || !aircraft.recorded} onClick={()=>{
+        setFrame(undefined)
+        aircraft.replay()
+      }}>{aircraft.playing ? <Square/> : <Play/>}{aircraft.playing ? '停止回放' : '操作回放'}</button>
+      {setAll && <button className="text" aria-pressed={all} onClick={()=>{
+        if (frame && !frame.important) setFrame(undefined)
+        setAll(!all)
+      }}>
+        {all ? '只看关键时刻' : '全部操作'}</button>}
+    </div>
+    {!events.length && <p className="quiet">{setAll && study.run?.moments.length ? '切换到全部操作查看本轮记录。' : '本轮没有座舱操作。'}</p>}
+    <ol className="moments">
+      {events.map((m,i)=><li key={i}>
+        <button ref={frame===m ? selected : undefined} disabled={aircraft.playing}
+          aria-pressed={frame===m} onClick={()=>setFrame(frame===m ? undefined : m)}>
+          <time>{timeLabel(m.at)}</time>
+          <span><strong>{m.title}</strong><small>{m.detail}</small></span>
+        </button>
+      </li>)}
+    </ol>
+  </>
+}
+
 function Review({study,aircraft,ready}:PickReview) {
   const {run,frame,setFrame,practice} = study
   const [timeline,setTimeline] = useState(!!frame || aircraft.playing)
   const [all,setAll] = useState(frame?.important===false)
-  const selected = useRef<HTMLButtonElement>(null)
-  useLayoutEffect(()=>{
-    selected.current?.scrollIntoView({block:'nearest'})
-  },[frame,timeline,all])
   if (!run?.result) return null
   const {passed,findings} = run.result
   const checks = findings.filter(f=>!f.topic)
@@ -167,29 +196,9 @@ function Review({study,aircraft,ready}:PickReview) {
       }}><ListChecks/>检查结果</button>
       <button aria-pressed={timeline} onClick={()=>setTimeline(true)}><History/>时间线</button>
     </div>
-    {timeline ? <>
-      <div className="row review-tools">
-        <button className="text" disabled={!ready || !aircraft.recorded} onClick={()=>{
-          setFrame(undefined)
-          aircraft.replay()
-        }}>{aircraft.playing ? <Square/> : <Play/>}{aircraft.playing ? '停止回放' : '操作回放'}</button>
-        <button className="text" aria-pressed={all} onClick={()=>{
-          if (frame && !frame.important) setFrame(undefined)
-          setAll(!all)
-        }}>
-          {all ? '只看关键时刻' : '全部操作'}</button>
-      </div>
-      {!events.length && <p className="quiet">{run.moments.length ? '切换到全部操作查看本轮记录。' : '本轮没有座舱操作。'}</p>}
-      <ol className="moments">
-        {events.map((m,i)=><li key={i}>
-          <button ref={frame===m ? selected : undefined} disabled={aircraft.playing}
-            aria-pressed={frame===m} onClick={()=>setFrame(frame===m ? undefined : m)}>
-            <time>{timeLabel(m.at)}</time>
-            <span><strong>{m.title}</strong><small>{m.detail}</small></span>
-          </button>
-        </li>)}
-      </ol>
-    </> : <>
+    {timeline ?
+      <Timeline study={study} aircraft={aircraft} ready={ready} events={events} all={all} setAll={setAll}/>
+    : <>
       {missed.length>0 && <div className="next-action">
         {missedStart ? <>
           <p>点火前，{missedStart.missing!.join('，')}。</p>

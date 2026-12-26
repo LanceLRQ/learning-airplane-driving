@@ -7,6 +7,11 @@ export type Paper = keyof typeof exams
 export const radioExams={
   comA:'通信 · A',comB:'通信 · B',navA:'导航 · A',navB:'导航 · B',xpdrA:'应答机 · A',xpdrB:'应答机 · B'
 }
+export const avionicsExams={
+  freqA:'查频 · A',freqB:'查频 · B',altA:'校表 · A',altB:'校表 · B',
+  cdiA:'导航源 · A',cdiB:'导航源 · B',eisA:'发动机读数 · A',eisB:'发动机读数 · B'
+}
+export type AvionicsLog=Log<keyof typeof avionicsExams>
 type Mark<T>=Attempt & {paper:T}
 type History<T>={total:number;passed:number;attempts:Mark<T>[]}
 type Log<T>={data:History<T>;warning:string;source?:string|null}
@@ -66,3 +71,4 @@ function historyStore<T extends string>(key:string,name:string,labels:Record<T,s
 
 export const {read:readGroundLog,update:updateGroundLog}=historyStore('learning-airplane-driving:c172-ground:v1','地面',exams)
 export const {read:readRadioLog,update:updateRadioLog}=historyStore('learning-airplane-driving:c172-radio:v1','无线电',radioExams)
+export const {read:readAvionicsLog,update:updateAvionicsLog}=historyStore('learning-airplane-driving:c172-avionics:v1','航电',avionicsExams)

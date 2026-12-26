@@ -6,8 +6,10 @@ const correct=(page:Page)=>expect(book(page).getByRole('status')).toContainText(
 
 test('常见笔记本尺寸下能直接找到实用专题和开始学习',async({page})=>{
   await page.goto('/#/courses')
-  for (const [width,height] of [[1280,720],[1366,768],[1440,900],[1920,1080]]) {
+  for (const [width,height] of [[1024,768],[1180,720],[1280,720],[1300,750],[1366,768],[1440,900],[1920,1080]]) {
     await page.setViewportSize({width,height})
+    for (const name of ['地面考核','无线电考核','航电考核'])
+      await expect(page.getByRole('button',{name,exact:true})).toBeInViewport({ratio:1})
     await expect(page.getByRole('link',{name:'G1000 读屏'})).toBeInViewport({ratio:1})
     await expect(page.getByRole('button',{name:/开始学习/})).toBeInViewport({ratio:1})
   }

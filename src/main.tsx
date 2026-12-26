@@ -25,6 +25,7 @@ import { groundRead, groundStep, groundTransition, type GroundRound } from './gr
 import { Probe, type Measurement } from './Probe'
 import { useTraining, type ProgressState } from './useTraining'
 import type { Course } from './courses'
+import { AvionicsExam } from './AvionicsExamPanel'
 import { RadioExam } from './RadioExamPanel'
 import { GroundExam } from './GroundExamPanel'
 import { Training } from './Training'
@@ -84,15 +85,15 @@ function Locator({ seat }: { seat: ReturnType<typeof useSeat> }) {
   </button>
 }
 
-type Props = ProgressState & {mode:Course|'free'|'ground'|'radio';leave:RefObject<string>;locate?:string}
+type Props = ProgressState & {mode:Course|'free'|'ground'|'radio'|'avionics';leave:RefObject<string>;locate?:string}
 
 export default function Cockpit(props:Props) {
   const aircraft = useAircraft()
   const { p,send,pause,paused,playing } = aircraft
   const study = useTraining(aircraft,reset,props)
-  const {run,round,radio,goal,data,frame,request} = study
-  const exam = study.exam || !!radio && !radio.result || !!round && !round.result
-  const active = run || round || radio
+  const {run,round,radio,avionics,goal,data,frame,request} = study
+  const exam = study.exam || !!avionics && !avionics.result || !!radio && !radio.result || !!round && !round.result
+  const active = run || round || radio || avionics
   const night = data.night
   const review = !!active?.result
   const state = frame?.snapshot ?? p
@@ -105,7 +106,7 @@ export default function Cockpit(props:Props) {
   const [guidance,setGuidance] = useState<Guidance>('按需求助')
   const center = useRef<(()=>void) | null>(null)
   const find = goal?.kind==='find'
-  const assess = !!study.topic || !!radio && !review || !!round && !review && (!round.drill || round.drill==='reading')
+  const assess = !!study.topic || !!avionics && !review || !!radio && !review || !!round && !review && (!round.drill || round.drill==='reading')
   const home = ()=>{
     seat.reset()
     if (goal?.kind==='home') study.mark()
@@ -118,6 +119,7 @@ export default function Cockpit(props:Props) {
   const opening = useRef(props.mode)
   const leave = props.leave
   const notice = review ? '离开后将无法再查看本轮复盘，已保存的成绩和进度会保留。确定离开座舱？'
+    : avionics?.drill ? '离开将结束本轮补练，航电考核成绩会保留。确定离开座舱？'
     : radio?.drill ? '离开将结束本轮补练，无线电考核成绩会保留。确定离开座舱？'
     : round?.drill ? '离开将结束本轮补练，地面考核成绩会保留。确定离开座舱？'
     : exam ? '本轮考核尚未提交，离开后将放弃本轮，不记成绩。确定离开座舱？'
@@ -210,7 +212,7 @@ export default function Cockpit(props:Props) {
   function reset(start:Start,checkpoint?:Panel,readOnly=false) {
     input.cancel()
     aircraft.reset(start,checkpoint)
-    if (start==='powered' || start==='cold') setGround(undefined)
+    if (start==='powered' || start==='cold' || checkpoint && isAvionicsScene(start)) setGround(undefined)
     else {
       setGround({scene:start,picks:[],navFind:start==='nav'?0:undefined})
       aircraft.session.listen((_,before,after,input)=>{
@@ -321,6 +323,10 @@ export default function Cockpit(props:Props) {
           if (radio) return setSidebar(true)
           request('radio')
         }}>无线电考核</button>
+        <button aria-pressed={!!avionics} disabled={!ready || measuring} onClick={()=>{
+          if (avionics) return setSidebar(true)
+          request('avionics')
+        }}>航电考核</button>
         <button disabled={exam || measuring || props.mode!=='free' && scene==='loading'} onClick={()=>setRecords(true)}><BookOpen/>学习记录</button>
       </nav>
       <div className="tools">
@@ -337,7 +343,7 @@ export default function Cockpit(props:Props) {
         <button className="tool" title="沉浸视图" aria-label="沉浸视图" onClick={()=>{setInspecting(false);setImmersive(true)}}><Expand/></button>
       </div>
     </header>
-    <main inert={paused} className={study.pending==='exam' || study.pending==='radio' || study.pending==='ground'?'awaiting-exam':undefined}>
+    <main inert={paused} className={study.pending==='avionics' || study.pending==='exam' || study.pending==='radio' || study.pending==='ground'?'awaiting-exam':undefined}>
       <div className="viewport">
         <section aria-label="左座视区" {...seat.bind} onKeyDown={e=>{
           if (e.key==='Enter' && e.target===e.currentTarget && (assess || find || inspecting || ground)) center.current?.()
@@ -358,7 +364,7 @@ export default function Cockpit(props:Props) {
                 <Lighting night={night} p={state}/>
                 <Seat pose={seat.pose}/>
                 <Cabin p={state} night={night} input={input} ready={loaded} yoke={yoke} look={seat.look}
-                  device={device} guiding={!!goal || !!showHint} center={center} read={assess ? radio ? study.takeRadio : round ? study.readGround : study.read : ground ? (screen,row)=>{
+                  device={device} guiding={!!goal || !!showHint} center={center} read={assess ? avionics ? study.takeAvionics : radio ? study.takeRadio : round ? study.readGround : study.read : ground ? (screen,row)=>{
                     setMarker(undefined)
                     setDevice(undefined)
                     setSidebar(true)
@@ -392,7 +398,7 @@ export default function Cockpit(props:Props) {
           {immersive && !active && !playing && device && !acted && capability(device)==='仅辨认' &&
             <output className="notice">{device.mark} · {device.name} · 仅辨认　{device.note}</output>}
           {frame && <button className="replay" onClick={()=>study.setFrame(undefined)}>
-            {timeLabel(frame.at)} · {run?.lesson==='exam' ? '返回交卷时刻' : '返回结课时刻'}</button>}
+            {timeLabel(frame.at)} · {avionics || run?.lesson==='exam' ? '返回交卷时刻' : '返回结课时刻'}</button>}
           {playing && <button className="replay" onClick={aircraft.replay}>正在回放 · 停止</button>}
         </section>
         <footer>
@@ -433,6 +439,8 @@ export default function Cockpit(props:Props) {
       {sidebar && round && <GroundExam study={study} round={round} aircraft={aircraft} ready={ready} locate={locatePractice}
         group={group} onGroup={setGroup} close={()=>setSidebar(false)}/>}
       <div className="radio-dock">
+        {sidebar && avionics && <AvionicsExam study={study} round={avionics} aircraft={aircraft} ready={ready}
+          group={group} onGroup={setGroup} close={()=>setSidebar(false)}/>}
         {sidebar && radio && <RadioExam study={study} round={radio} aircraft={aircraft} ready={ready}
           group={group} onGroup={setGroup} close={()=>setSidebar(false)}/>}
         {sidebar && !active && <Controls aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>seat.focus(view)}

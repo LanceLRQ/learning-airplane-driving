@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronRight, LockKeyhole, X } from 'lucide-react'
 import { exams, type Paper } from './groundProgress'
 import { GroundHistory } from './GroundHistory'
+import { avionicsGoal, cards as avionicsCards, subjects as avionicsSubjects, type AvionicsPaper } from './avionicsExam'
 import { cards, subjects, radioGoal, type RadioPaper } from './radioExam'
 import { tasks } from './groundExam'
 import { lessonTitles, type Lesson } from './lessons'
@@ -20,11 +21,34 @@ function useDialog() {
 }
 
 export function Confirm({study,ready}:{study:Study;ready:boolean}) {
-  const {pending,run,round,radio,confirm,cancel} = study
+  const {pending,run,round,radio,avionics,confirm,cancel} = study
+  const [task,setTask]=useState<AvionicsPaper>(avionics?.paper ?? 'freqA')
   const [card,setCard]=useState<RadioPaper>(radio?.paper ?? 'comA')
   const [paper,setPaper]=useState<Paper>(round?.paper ?? 'dual')
   const ref = useDialog()
   if (!pending) return null
+  if (pending==='avionics') {
+    const kind=avionicsCards[task].kind
+    const variant=task.endsWith('A')?'A':'B'
+    return <dialog ref={ref} aria-label="选择航电考核" onCancel={cancel} className="decision">
+      <span className="eyebrow">C172 · 无提示</span>
+      <h2>航电考核</h2>
+      <div className="choices" role="group" aria-label="航电题目">
+        {(['freq','alt','cdi','eis'] as const).map(k=><button key={k} aria-pressed={k===kind} onClick={()=>setTask(`${k}${variant}`)}>
+          <i/>{avionicsSubjects[k]}
+        </button>)}
+      </div>
+      <div className="segments subjects" role="group" aria-label="考核起点">
+        {(['A','B'] as const).map(v=><button key={v} aria-pressed={v===variant} onClick={()=>setTask(`${kind}${v}`)}>{v} 组</button>)}
+      </div>
+      <p>{avionicsGoal(task)}</p>
+      <p className="quiet">仅评网页课堂。开始后清空当前操作，未交卷的考核不记成绩。</p>
+      <div className="row">
+        <button className="text" onClick={cancel}>取消</button>
+        <button className="primary" disabled={!ready} onClick={()=>study.startAvionics(task)}>开始航电考核<ArrowRight/></button>
+      </div>
+    </dialog>
+  }
   if (pending==='radio') {
     const kind=cards[card].kind
     const variant=card.endsWith('A')?'A':'B'
@@ -69,17 +93,17 @@ export function Confirm({study,ready}:{study:Study;ready:boolean}) {
       <button className="primary" disabled={!ready} onClick={()=>study.startGround(paper)}>开始地面考核<ArrowRight/></button>
     </div>
   </dialog>
-  const leave = radio?.drill || round?.drill ? '退出后会清空本轮补练，已交卷的成绩保留。' :
-    radio && !radio.result || round && !round.result || run?.lesson==='exam' ? '本轮尚未提交，退出后不记成绩。' : '当前操作将清空，已完成的小课和成绩会保留。'
+  const leave = avionics?.drill || radio?.drill || round?.drill ? '退出后会清空本轮补练，已交卷的成绩保留。' :
+    avionics && !avionics.result || radio && !radio.result || round && !round.result || run?.lesson==='exam' ? '本轮尚未提交，退出后不记成绩。' : '当前操作将清空，已完成的小课和成绩会保留。'
   const [title,note,action] = pending==='submit'
     ? ['提交本次考核？','交卷后将按当前机况和已选证据判定，未作答的项目会列入复盘。','确认交卷']
     : pending==='clear'
-    ? ['清除学习记录？','此浏览器里的 C172 小课进度、独立考核记录和偏好都会删除，当前练习也将结束。地面考核、无线电考核与航空基础答题记录会保留。','确认清除']
+    ? ['清除学习记录？','此浏览器里的 C172 小课进度、独立考核记录和偏好都会删除，当前练习也将结束。地面考核、无线电考核、航电考核与航空基础答题记录会保留。','确认清除']
     : pending==='exam'
     ? ['独立考核','从冷舱完成启动，再在仪表上取证，分别判断发动机、滑油压力和供电。交卷后查看结果。','开始考核']
     : pending==='inspect' ? ['切换到认识座舱？',leave+'点选控件只会显示说明。','进入辨认']
     : pending==='free' ? ['返回自由练习？',leave,'返回自由练习']
-    : pending==='retry' && (round || radio) ? ['重置本题？','恢复本题的固定起点，清空本轮操作和作答。','确认重置']
+    : pending==='retry' && (round || radio || avionics) ? ['重置本题？','恢复本题的固定起点，清空本轮操作和作答。','确认重置']
     : pending==='retry' ? ['重练本课？',leave,'开始练习']
     : ['开始第 '+pending+' 课？',leave,'开始练习']
   return <dialog ref={ref} aria-label={title} onCancel={cancel} className="decision">
@@ -135,8 +159,10 @@ export function Records({study,ready,close}:{study:Study;ready:boolean;close:()=
     </div>)}
     <GroundHistory log={study.log}/>
     {(study.log.data.total>0 || study.log.warning) && <button className="text" onClick={study.clearGround}>清除地面考核记录</button>}
-    <GroundHistory log={study.radioLog} radio/>
+    <GroundHistory log={study.radioLog} name="无线电"/>
     {(study.radioLog.data.total>0 || study.radioLog.warning) && <button className="text" onClick={study.clearRadio}>清除无线电考核记录</button>}
+    <GroundHistory log={study.avionicsLog} name="航电"/>
+    {(study.avionicsLog.data.total>0 || study.avionicsLog.warning) && <button className="text" onClick={study.clearAvionics}>清除航电考核记录</button>}
     <div className="row archive">
       <span>{warning ? '新记录仅本次有效' : '仅保存在当前浏览器'}</span>
       <button className="text" onClick={()=>choose('clear')}>清除记录</button>

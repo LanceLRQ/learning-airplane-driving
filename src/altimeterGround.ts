@@ -17,7 +17,7 @@ export function captureAltitude(p:Panel,screen:Screen,row:number,at:number):Pick
 
 export function altimeterTask(scene:AltimeterScene) {
   const s=altimeterCases[scene]
-  return '设标准气压并用 hPa 读回。切回 inHg，先把主表调到 '+(s.pressure/100).toFixed(2)+' 并点指示高度，再调齐并点备用高度表。预选航向 '+bearing(s.turn)+' 后按压同步，预选 '+s.target+' ft。依次点指示和预选高度。'
+  return '备用表先保持 '+(s.initial/100).toFixed(2)+' inHg。主表设标准气压并用 hPa 读回。切回 inHg，先把主表调到 '+(s.pressure/100).toFixed(2)+' 并点指示高度，再调齐并点备用高度表。预选航向 '+bearing(s.turn)+' 后按压同步，预选 '+s.target+' ft。依次点指示和预选高度。'
 }
 
 export function altimeterStep(scene:AltimeterScene,round:GroundRound,p:Panel):GroundStep {

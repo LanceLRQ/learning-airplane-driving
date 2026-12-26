@@ -105,8 +105,8 @@ function Swap({radio,swap}:{radio:'COM'|'NAV';swap:()=>void}) {
     }}>{radio} ↔</button>
 }
 
-function ControlRow({p,id,send,focus,exam}: Operate & {id:Control;focus?:(view:View)=>void;exam?:boolean}) {
-  if (id==='Course' || id==='Heading' || id==='Baro' || id==='Altitude' || id==='StandbyBaro') return <FlightControls p={p} send={send} id={id} hide={exam && id==='Course'}/>
+function ControlRow({p,id,send,focus,exam,blind}: Operate & {id:Control;focus?:(view:View)=>void;exam?:boolean;blind?:boolean}) {
+  if (id==='Course' || id==='Heading' || id==='Baro' || id==='Altitude' || id==='StandbyBaro') return <FlightControls p={p} send={send} id={id} hide={blind || exam && id==='Course'}/>
   const { name,mark,scale,options,view,min=0 } = items[id]
   const value = id==='COM'?comPair(p)[1]:id==='COMVolume'?comVolume(p):
     id==='NAV'?navPair(p)[1]:id==='NAVVolume'?navVolume(p):p.controls[id]
@@ -118,17 +118,18 @@ function ControlRow({p,id,send,focus,exam}: Operate & {id:Control;focus?:(view:V
   const hold = momentary(id)
   if (scale) {
     const [low,high,step] = scale
+    const hidden=blind && (id==='COM' || id==='NAV')
     const display=controlValue(id,p)
     const tune=(action:'push'|'swap'|'outer'|'inner',steps=1)=>send({type:id==='NAV'?'NAV':'COM',screen:'display',action,steps})
     return <div className="adjust">
       <div className="row"><div className="inline">
         <label htmlFor={id}>{caption}</label>{locate}
-      </div><output>{display}</output></div>
-      <input type="range" id={id} aria-label={name} min={low} max={high} step={step}
+      </div>{!hidden && <output>{display}</output>}</div>
+      {!hidden && <input type="range" id={id} aria-label={name} min={low} max={high} step={step}
         value={value} aria-valuetext={display} onChange={e => set(e.currentTarget.valueAsNumber)}
         style={{backgroundSize: (value-low)/(high-low)*100+'% 100%'}}
         onPointerUp={hold ? release : undefined} onPointerCancel={hold ? release : undefined}
-        onKeyUp={hold ? release : undefined} onBlur={hold ? release : undefined}/>
+        onKeyUp={hold ? release : undefined} onBlur={hold ? release : undefined}/>}
       {(id==='COM' || id==='NAV') && <div className="com-input">
         <div className="segments">
           <button onClick={()=>tune('push')}>{id} PUSH 1–2</button>
@@ -313,8 +314,8 @@ function RightKeys({p,send}:Operate) {
   </fieldset>
 }
 
-export function PanelControls({p,send,group,onGroup,device,focus,disabled,startPair,exam}:Operate &
-  Pick<Props,'group'|'onGroup'|'device'> & {focus?:Props['focus']; disabled:boolean; startPair?:boolean;exam?:boolean}) {
+export function PanelControls({p,send,group,onGroup,device,focus,disabled,startPair,exam,blind}:Operate &
+  Pick<Props,'group'|'onGroup'|'device'> & {focus?:Props['focus']; disabled:boolean; startPair?:boolean;exam?:boolean;blind?:boolean}) {
   const active = groups[group]
   const ids = device ? device.controls ?? [] : active.ids
   const rightKeys=device?device.no==='10' && !device.readout && device.view==='mfd':ids.includes('Range')
@@ -337,7 +338,7 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled,startP
       {leftKeys && p.eis.display==='home' && <Softkeys p={p} send={send}/>}
       <AudioKeys p={p} send={send} ids={ids}/>
       {ids.map(id=>!(id in audioKeys) && id !== 'Bat' && id !== 'Alt' && !(startPair && (id==='Key' || id==='Mixture')) &&
-        <ControlRow exam={exam} key={id} p={p} send={send} id={id} focus={focus}/>)}
+        <ControlRow blind={blind} exam={exam} key={id} p={p} send={send} id={id} focus={focus}/>)}
       {rightKeys && p.eis.mfd==='home' && p.altimeter.sample && <RightKeys p={p} send={send}/>}
     </fieldset>
   </>

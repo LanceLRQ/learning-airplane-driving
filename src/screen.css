@@ -407,6 +407,9 @@ fieldset:disabled { opacity: .65 }
   .settings { padding-top: 14px; overflow: visible }
   .metrics button { min-height: 44px }
 }
+@media(max-width:600px) {
+  .app header nav { gap: 11px; overflow-x: auto; justify-content: safe center }
+}
 @media(max-width:540px) {
   header { padding-inline: 8px }
   nav { gap: 11px; font-size: 12px; overflow-x: auto; justify-content: safe center }

@@ -6,7 +6,7 @@ import {
 import { courseInfo, courseStatus, lessons, lessonTitles, recommended, type Course } from './courses'
 import { measure, type StudyBook } from './studyBook'
 import { GroundHistory } from './GroundHistory'
-import type { GroundLog, RadioLog } from './groundProgress'
+import type { AvionicsLog, GroundLog, RadioLog } from './groundProgress'
 import type { Progress } from './progress'
 import { timeLabel } from './timeLabel'
 import { topics } from './companion/topics'
@@ -20,9 +20,10 @@ type Props = {
   hash:string
   data:Progress
   log:GroundLog
+  avionicsLog:AvionicsLog
   radioLog:RadioLog
   warning:string
-  launch:(mode:Course|'free'|'ground'|'radio')=>void
+  launch:(mode:Course|'free'|'ground'|'radio'|'avionics')=>void
 }
 
 const courseList = [...lessons,'exam'] as const
@@ -103,6 +104,7 @@ function CourseCenter({hash,data,launch}:Props) {
       <CourseProgress completed={data.completed}/>
       <button className="ac-ground" onClick={()=>launch('ground')}><Trophy/>地面考核</button>
       <button className="ac-ground" onClick={()=>launch('radio')}><Trophy/>无线电考核</button>
+      <button className="ac-ground" onClick={()=>launch('avionics')}><Trophy/>航电考核</button>
       <a className="basics-access" href="#/basics"><BookOpen/>航空基础课</a>
       <a className="basics-access" href="/companion/"><TabletSmartphone/>游戏伴学</a>
       <a className="basics-access" href="/companion/#flight"><Plane/>飞行任务</a>
@@ -236,7 +238,7 @@ function PopUp({name,icon,children}:{name:string;icon:ReactNode;children:ReactNo
   </>
 }
 
-function Logbook({data,warning,book,log,radioLog}:Props) {
+function Logbook({data,warning,book,log,radioLog,avionicsLog}:Props) {
   const stats=measure(book)
   return <>
     <p>Cessna 172 Skyhawk · G1000</p>
@@ -259,7 +261,8 @@ function Logbook({data,warning,book,log,radioLog}:Props) {
       {item.mistakes.length>0 && <p>待复习 · {item.mistakes.join('、')}</p>}
     </div>)}
     <GroundHistory log={log}/>
-    <GroundHistory log={radioLog} radio/>
+    <GroundHistory log={radioLog} name="无线电"/>
+    <GroundHistory log={avionicsLog} name="航电"/>
     <p className="ac-note">{warning || '学习记录仅保存在当前浏览器。'}</p>
   </>
 }

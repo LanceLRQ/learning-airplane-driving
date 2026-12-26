@@ -228,7 +228,7 @@ test('双击确认只计一次，判读补练可就近取证，回原题不带�
 test('窄屏学习入口两列对齐',async({page})=>{
   await page.setViewportSize({width:390,height:844})
   await page.goto('/')
-  for (const [container,count] of [['.ac-path',4],['.ac-courses',7]] as const) {
+  for (const [container,count] of [['.ac-path',4],['.ac-courses',8]] as const) {
     const heading=page.locator(container+' > .ac-heading')
     await expect(heading).toBeVisible()
     const entries=heading.locator(':scope > :visible')
@@ -241,12 +241,16 @@ test('窄屏学习入口两列对齐',async({page})=>{
     else {
       await expect(entries.nth(2)).toHaveAccessibleName('地面考核')
       await expect(entries.nth(3)).toHaveAccessibleName('无线电考核')
-      await expect(entries.nth(6)).toHaveAccessibleName('飞行任务')
-      expect(boxes[2].x).toBe(boxes[4].x)
-      expect(boxes[3].x).toBe(boxes[5].x)
-      expect(boxes[6].x).toBe(boxes[2].x)
-      expect(boxes[6].width).toBe(boxes[3].right-boxes[2].x)
-      expect(boxes[6].y).toBeGreaterThanOrEqual(boxes[5].bottom)
+      await expect(entries.nth(4)).toHaveAccessibleName('航电考核')
+      await expect(entries.nth(5)).toHaveAccessibleName('航空基础课')
+      await expect(entries.nth(6)).toHaveAccessibleName('游戏伴学')
+      await expect(entries.nth(7)).toHaveAccessibleName('飞行任务')
+      expect(boxes[2].right).toBeLessThan(boxes[3].x)
+      for (let i=4;i<count;i++) {
+        expect(boxes[i].x).toBe(boxes[i-2].x)
+        expect(boxes[i].width).toBe(boxes[i-2].width)
+        expect(boxes[i].y).toBeGreaterThanOrEqual(boxes[i-2].bottom)
+      }
     }
   }
 })

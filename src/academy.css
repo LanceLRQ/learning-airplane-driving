@@ -237,6 +237,10 @@
   .academy .ac-topics { margin-bottom: 18px; padding-block: 3px }
   .ac-topics small { display: none }
 }
+@media(min-width: 980px) and (max-width: 1320px) {
+  .ac-courses .ac-heading { gap: 4px 1.3vw }
+  .ac-courses .ac-progress { flex-direction: column-reverse; gap: 4px }
+}
 @media(max-width: 1280px) {
   .ac-planes a { gap: .8em; padding-right: .8em }
   .ac-planes strong { font-size: 1.06em }
@@ -337,7 +341,6 @@
   .ac-courses { padding-block: 24px 36px }
   .ac-courses h1 { font-size: 24px }
   .ac-courses .ac-heading .ac-more { display: none }
-  .ac-courses .ac-heading .basics-access:nth-last-child(2) { grid-column: 1 / -1 }
   .ac-courses .ac-progress { margin-left: auto }
   .ac-lessons { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
   .ac-lessons a { padding: 8px 10px; gap: 3px }

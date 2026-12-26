@@ -1,0 +1,98 @@
+import { useState } from 'react'
+import { ArrowRight, ChevronDown, History, Keyboard, ListChecks, Pause, RotateCcw, Send, X } from 'lucide-react'
+import { PanelControls } from './Controls'
+import { Timeline } from './Training'
+import { assessAvionics, avionicsGoal, targets, type AvionicsRound } from './avionicsExam'
+import { avionicsExams } from './groundProgress'
+import type { useAircraft } from './session'
+import { timeLabel } from './timeLabel'
+import type { Study } from './useTraining'
+
+type Props={
+  study:Study
+  round:AvionicsRound
+  aircraft:ReturnType<typeof useAircraft>
+  ready:boolean
+  group:number
+  onGroup:(index:number)=>void
+  close:()=>void
+}
+
+function Review({study,round,aircraft,ready}:Props) {
+  const {frame,setFrame,startAvionics}=study
+  const {result,moments,paper}=round
+  const [timeline,setTimeline]=useState(!!frame || aircraft.playing)
+  if (!result) return null
+  const {issues,duration}=result
+  const final=issues.find(f=>!moments.includes(f.moment))?.moment
+  return <>
+    <div className="summary">
+      <span className={issues.length?'warn':'ok'}>{issues.length?'未通过':'通过'}</span>
+      <time>{timeLabel(duration)}</time>
+    </div>
+    <div className="segments report-tabs">
+      <button aria-pressed={!timeline} onClick={()=>{
+        if (aircraft.playing) aircraft.replay()
+        setFrame(undefined)
+        setTimeline(false)
+      }}><ListChecks/>检查结果</button>
+      <button aria-pressed={timeline} onClick={()=>setTimeline(true)}><History/>时间线</button>
+    </div>
+    {timeline?<Timeline study={study} aircraft={aircraft} ready={ready} events={final?[...moments,final]:moments}/>:<>
+      {issues.map(({target,moment,detail})=><div className="finding" key={target}>
+        <h3>{targets[target]}<time>{timeLabel(moment.at)}</time></h3>
+        <p>{moment.title} · {moment.detail}</p>
+        <p>{detail}</p>
+        <button className="text" disabled={!ready} onClick={()=>{setFrame(moment);setTimeline(true)}}>回看{targets[target]}</button>
+        <button className="text" disabled={!ready} onClick={()=>startAvionics(paper,target)}>补练{targets[target]}<ArrowRight/></button>
+      </div>)}
+      {moments.some(m=>m.pick) && <div className="finding">
+        <h3>本轮读数</h3>
+        {moments.map((m,i)=>m.pick && <p key={i}>{m.title} · {m.detail}</p>)}
+      </div>}
+    </>}
+  </>
+}
+
+export function AvionicsExam(props:Props) {
+  const {study,round,aircraft,ready,group,onGroup,close}=props
+  const {paper,drill,result,moments}=round
+  const {request,avionicsLog,startAvionics}=study
+  const disabled=!ready || aircraft.paused
+  const title=result?'航电复盘':drill?'单项补练':'航电考核'
+  const issue=drill && assessAvionics(round,aircraft.p,aircraft.session.elapsed()).issues[0]
+  const picks=moments.filter(m=>m.pick)
+  const latest=picks.at(-1)
+  return <aside className="study ground-exam" aria-label={title}>
+    <div className="caption row">
+      <h1>{title}</h1>
+      {!result && <>
+        <button className="tool" aria-label="暂停考核" onClick={aircraft.pause}><Pause/></button>
+        <button className="tool" aria-label="重置本题" onClick={()=>request('retry')}><RotateCcw/></button>
+      </>}
+      <button className="tool" aria-label="收起侧栏" onClick={close}><X/></button>
+    </div>
+    <div className="settings" key={paper+(result?'review':drill ?? 'exam')}>
+      {avionicsLog.warning && <p className="warn" role="status">{avionicsLog.warning}</p>}
+      <h2>{avionicsExams[paper]} 组</h2>
+      <p>{avionicsGoal(paper)}</p>
+      {result?<Review {...props}/>:<>
+        {drill && <>
+          <h3>只练{targets[drill]} · 不计成绩</h3>
+          <p className={issue?'quiet':'ok'} role="status">{issue?issue.detail:'补练完成'}</p>
+        </>}
+        <p className="quiet" aria-live="polite">{latest?'已点选 '+picks.length+' 次 · '+timeLabel(latest.at):'点选仪表，或用准星对准后按 Enter。'}</p>
+        <details className="check-list">
+          <summary><Keyboard/>操纵面板<ChevronDown/></summary>
+          <PanelControls p={aircraft.p} send={aircraft.send} group={group} onGroup={onGroup} disabled={disabled} exam blind/>
+        </details>
+      </>}
+    </div>
+    <div className="study-actions">
+      <button className="text" onClick={()=>request('free')}>{result?'自由练习':drill?'退出补练':'退出考核'}</button>
+      {drill?<button className="primary" disabled={disabled} onClick={()=>startAvionics(paper)}>返回原题重考</button>:
+        result?<button className="primary" disabled={disabled} onClick={()=>request('avionics')}>重考或换题</button>:
+          <button className="primary" disabled={disabled} onClick={()=>request('submit')}><Send/>提交考核</button>}
+    </div>
+  </aside>
+}

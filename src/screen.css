@@ -265,6 +265,8 @@ footer .tools { white-space: nowrap; flex-shrink: 0 }
 .ground summary { color: var(--sub); cursor: pointer }
 .ground details p { margin-top: 5px }
 .ground details svg { display: block; width: 100%; margin-top: 10px }
+.configuration { margin: 8px 0; padding: 6px 9px; background: var(--raised); border-radius: 6px; font-variant-numeric: tabular-nums }
+.configuration .row { font-size: 12px; color: var(--ink); line-height: 1.65 }
 .light-watch { color: #d4deea; background: #172634; padding: 8px; border-radius: 8px; margin-block: 7px; font-size: 12px }
 .night .light-watch { background: #0c1725 }
 .light-watch svg { display: block; width: 100%; max-height: 170px; margin-block: 4px }

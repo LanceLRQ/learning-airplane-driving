@@ -1,6 +1,7 @@
 import { capture, invalidate, type Pick, type Screen } from './assessment'
 import { details, devices, explain, type Device } from './guide'
 import { isEngineScene, readings, type Control, type Ground, type Panel } from './panel'
+import { configurationStep, configurationTransition, type ConfigurationPhase } from './configurationGround'
 import { lightStep, lightTransition } from './lightGround'
 import { engineStep, engineTransition, type EngineStop } from './engineGround'
 
@@ -13,7 +14,8 @@ export const groundScenes:Record<Ground,string> = {
   'fuel-cut':'运转中断油',
   magnetos:'单磁电机对照',
   shutdown:'正常关车',
-  lights:'灯光与空速管加温'
+  lights:'灯光与空速管加温',
+  configuration:'地面构型检查'
 }
 
 export type GroundRound = {
@@ -23,6 +25,7 @@ export type GroundRound = {
   restored?:boolean
   stop?:EngineStop
   dryObserved?:boolean
+  phase?:ConfigurationPhase
 }
 
 export type GroundStep = {
@@ -35,6 +38,7 @@ export type GroundStep = {
 
 export function groundStep(round:GroundRound,p:Panel):GroundStep {
   const {scene,picks,restored}=round
+  if (scene==='configuration') return configurationStep(round,p)
   if (scene==='lights') return lightStep(round,p)
   if (isEngineScene(scene)) return engineStep(round,p)
   const c=p.controls, r=readings(p)
@@ -91,6 +95,7 @@ export function groundRead(round:GroundRound,p:Panel,screen:Screen,row:number,at
 // 只有在当前两份证据仍有效时，紧随其后的恢复动作才能完成比较。复电不能复用旧读数。
 export function groundTransition(round:GroundRound,before:Panel,after:Panel):GroundRound {
   const {scene,picks}=round
+  if (scene==='configuration') return configurationTransition(round,before,after)
   if (scene==='lights') return lightTransition(round,before,after)
   if (isEngineScene(scene)) return engineTransition(round,before,after)
   const a=before.controls,c=after.controls

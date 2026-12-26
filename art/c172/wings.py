@@ -12,6 +12,11 @@ def _tail(x):
     return 6.32+.16*x, 7.035, 7.59-.12*x, .98, .029
 
 
+def _trim(x):
+    _,pivot,end,h,_ = _tail(x)
+    return x,pivot+(end-pivot)*.737,h
+
+
 def _pivot(part, x):
     _,s,_,h,_ = _tail(abs(x)) if part=='Elevator' else _wing(abs(x))
     # 单缝襟翼用下置支点近似滑轨放下时的后移。
@@ -27,6 +32,7 @@ HINGES = {
     for part,start,end in [('Flap',.55,2.539),('Aileron',2.553,5.254),('Elevator',.18,1.517)]
     for side,a,b in [('L',-end,-start),('R',start,end)]
 }
+HINGES['TrimTab'] = (_trim(.34), _trim(1.12))
 HINGES['Rudder'] = (_rudder(1.112), _rudder(2.536))
 
 
@@ -211,15 +217,15 @@ def build(emit):
             cut = d>0 and .34<=x<=1.12
             rows.append([(d*x,s,h+z) for s,z in _moving(pivot,end,r,ridge,stop=.70 if cut else 1)])
             if cut:
-                axis = pivot+(end-pivot)*.737
+                _,axis,_ = _trim(x)
                 tab.append([(x,s,h+z) for s,z in _moving(axis,end,.009,ridge*.65)])
         rows.extend([[(d*x,s,.98+z) for s,z in _moving(6.85+offset,7.59-.12*x-offset,.026*k)]
                      for x,offset,k in [(1.52,0,1),(1.68,0,1),(1.71,.012,.8),(1.723,.044,.34)]])
         loft(elevator,'Ivory',rows)
         if tab:
-            loft(elevator,'Ivory',tab)
+            loft('TrimTab','Ivory',tab)
             tube(elevator,'Alloy',(.49,7.292,.962),(.49,7.428,.95),.008)
-            tube(elevator,'Ivory',(.49,7.428,.95),(.49,7.428,.979),.011)
+            tube('TrimTab','Ivory',(.49,7.428,.95),(.49,7.428,.979),.011)
         for x in (.284,1.405):
             tube(elevator,'Alloy',(d*(x-.027),7.035,.98),(d*(x+.027),7.035,.98),.012)
 

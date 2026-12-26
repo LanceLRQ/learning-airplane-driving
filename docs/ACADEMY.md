@@ -74,6 +74,23 @@
 
 依据 [172S NAV III GFC 700，172SPHBUS-02 修订 2 图 7-7](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=263)、[灯光 7-59 至 7-61](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=273)、[空速管 7-64](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=278)和 [FAA Airplane Flying Handbook 第 11 章的航行灯图](https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/12_afh_ch11.pdf#page=6)。采用 LAND、TAXI 分立方案，未装左右翼 LED 组合灯。光束、色彩和读数只作示意，未按特定 MSFS 2024 构建校准，不计分。
 
+### 地面构型检查
+
+在 `/#/cockpit` 的「地面练习」选择「地面构型检查」。机身固定，先从仪表板右下角看 WING FLAPS，再用中央台视角比较两座脚蹬。机外观察窗跟随操作显示相应舵面。暂停后可继续，重新开始会恢复断电起点。
+
+| 怎样试 | 看哪里 |
+|---|---|
+| 从 30° 上拖白柄到 20°，再接 BAT | 白柄是指令，左侧小指针是实际位置。无电时停在 12.5°，复电后才走到所选档。再上拖到 UP，等指针和机翼后缘一起收回 |
+| 松开停车刹车，分别按住左右脚蹬下横杆、上踏面 | 下横杆操纵方向舵。上踏面只制动同侧主轮。两座同侧同步，松手回位 |
+| 下拉左座仪表板下方的 PARK BRAKE | 手册要求先踩两侧脚刹，再向后拉柄并向下旋转 90°。网页把这两步合为一次锁定动作，松脚仍保持双轮制动。上推或单击释放 |
+| 右转盘，松手后再向后拉盘 | 右转时左副翼下偏、右副翼上偏。后拉时两侧升降舵一起上偏，配平指针不动 |
+| 上拖中央台的黑色配平轮，再下拖越过中间刻度 | 上拖相当于轮顶向前滚。指针向 NOSE DOWN 移动，右升降舵后缘的蓝色配平片相对上偏。下拖向 NOSE UP，配平片相对下偏。停机时手轮不会直接带动升降舵 |
+| 核对装机和通风 | 若游戏装有操纵锁，按本局清单检查盘轴锁杆和点火开关前的警示旗，启动前确认移除。网页不装锁。副座前 CABIN HT 和 CABIN AIR 拉钮只演示行程 |
+
+用键盘时，在「找位置」按 Enter 切到目标分区。用 Tab 选中右栏的档位按钮或滑块。按 Home 或 End 到两端，松键释放脚蹬、脚刹和驾驶盘。配平轮用方向键微调，也可从任一端朝中间按五次 Page Up 或 Page Down。
+
+参考 172S NAV III GFC 700，172SPHBUS-02 修订 2 的[操纵与配平 7-7 至 7-9](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=221)、[襟翼 7-22](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=236)、[操纵锁 7-28](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=242)、[制动 7-46](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=260)和 [FAA PHAK 第 6 章 Trim Tabs](https://www.faa.gov/sites/faa.gov/files/08_phak_ch6.pdf#page=10)。手册中的襟翼手柄向右让过机械止挡，网页简化为上下换档。偏转角、速度和训练行程只作示意，不计分。未模拟液压、滑行、气动力和杆力，未核实同版本游戏的按键、联锁和装机差异。
+
 ## 滑行识图
 
 进入 `/companion/#taxi`。两张图均为虚构的美国机场，机头朝图上方。字母、编号和行进方向只适用于各自的练习图。

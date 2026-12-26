@@ -6,6 +6,7 @@ import { Deflections } from './FlightLab'
 import { DeviceIndex } from './DeviceIndex'
 import { groundScenes, type GroundRound, type GroundStep } from './ground'
 import { LightWatch } from './LightWatch'
+import { ConfigurationWatch } from './ConfigurationWatch'
 import { GroundPractice } from './GroundPractice'
 import { capability, type Device } from './devices'
 import { controlValue } from './guide'
@@ -176,6 +177,7 @@ export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,
   const metrics = useRef<HTMLDialogElement>(null)
   const { p,start,playing,recorded,replay,send } = aircraft
   const disabled=!ready || playing || aircraft.paused || inspecting
+  const configuration=ground?.scene==='configuration'
   const startPair=!device && (start==='dry-start' || start==='primed-start')
   const active = groups[group]
   const ids = device ? device.controls ?? [] : active.ids
@@ -212,22 +214,23 @@ export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,
         {ground && <button className="tool" aria-label="暂停练习" title="暂停练习" onClick={aircraft.pause}><Pause/></button>}
       </div>
       {ground ? <GroundPractice round={ground} p={p} step={hint} locate={locate}>
+        {configuration && <ConfigurationWatch p={p} phase={playing?undefined:ground.phase} measuring={measuring}/>}
         {startPair && <fieldset disabled={disabled}>
           <ControlRow id="Key" p={p} send={send} focus={focus}/>
           <ControlRow id="Mixture" p={p} send={send}/>
         </fieldset>}
       </GroundPractice> : <Status p={p}/>}
-      {ground?.scene!=='lights' && <>
+      {!configuration && ground?.scene!=='lights' && <>
         {!lightGroup && <button className="observe" aria-expanded={watch} onClick={()=>setWatch(!watch)}>
           观察机外灯光<ChevronDown/>
         </button>}
         {(watch || lightGroup) && <LightWatch p={p}/>}
       </>}
-      <button className="observe" aria-expanded={observe} onClick={()=>setObserve(!observe)}>
+      {!configuration && <button className="observe" aria-expanded={observe} onClick={()=>setObserve(!observe)}>
         观察外部舵面<ChevronDown/>
-      </button>
-      {observe && !measuring && <div className="observer">
-        <Aircraft initial="尾部" compact inputs={{...p.controls,flapAngle:p.flapAngle}}/>
+      </button>}
+      {!configuration && observe && !measuring && <div className="observer">
+        <Aircraft initial={p.controls.TrimWheel?'配平片':'尾部'} compact inputs={{...p.controls,flapAngle:p.flapAngle}}/>
         <Deflections value={{...p.controls,flapAngle:p.flapAngle}}/>
       </div>}
       {device && <div className="selected">

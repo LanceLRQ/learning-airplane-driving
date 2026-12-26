@@ -33,14 +33,14 @@ export function Airframe({part,pick,xray,inputs,motion}:Demonstration) {
     const faces:{base:MeshStandardMaterial;paint:MeshStandardMaterial;node:string}[]=[]
     const hinges:{obj:Object3D;axis:Vector3}[]=[]
     for (const group of root.children) {
-      if (group.userData.axis) hinges.push({obj:group,axis:new Vector3(...group.userData.axis)})
       group.traverse(child=>{
+        if (child.userData.axis) hinges.push({obj:child,axis:new Vector3(...child.userData.axis)})
         if (!(child instanceof Mesh)) return
         const base=child.material as MeshStandardMaterial
         child.castShadow=base.name!=='Glass'
         child.receiveShadow=true
         child.material=base.clone()
-        faces.push({base,paint:child.material,node:group.name})
+        faces.push({base,paint:child.material,node:child.name==='TrimTab'?child.name:group.name})
       })
     }
     return {root,faces,hinges}
@@ -54,7 +54,7 @@ export function Airframe({part,pick,xray,inputs,motion}:Demonstration) {
     }
     for (const {base,paint,node} of faces) {
       const angle=angles?.[node as keyof typeof angles]
-      const lit=part?.nodes.includes(node) || angle
+      const lit=part?.nodes.includes(node==='TrimTab'?'ElevatorR':node) || angle
       const hidden=xray && !angle && !['Seats','Propeller'].includes(node)
       paint.opacity=hidden ? .17 : base.opacity
       const transparent=!!hidden || base.transparent
@@ -64,8 +64,9 @@ export function Airframe({part,pick,xray,inputs,motion}:Demonstration) {
       }
       paint.depthWrite=!paint.transparent
       if (lit) {
-        paint.color.set('#f6ae42')
-        paint.emissive.set('#ad5214')
+        const tab=node==='TrimTab' && angle
+        paint.color.set(tab?'#0080c8':'#f6ae42')
+        paint.emissive.set(tab?'#004987':'#ad5214')
       } else {
         paint.color.copy(base.color)
         paint.emissive.copy(base.emissive)

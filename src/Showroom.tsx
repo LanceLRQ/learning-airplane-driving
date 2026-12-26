@@ -10,7 +10,13 @@ import './showroom.css'
 const directions = {
   全机:[-.87,.131,-.53],正面:[0,.015,-1],侧面:[-1,.028,0],俯视:[0,1,.001],尾部:[.56,.24,1]
 }
-export type View=keyof typeof directions
+// 机身不动，座舱的小观察窗只改变相机与观察点。
+const closeUps={
+  配平片:[[.74,.98,7.4],[1.83,1.56,8.18]],
+  方向舵:[[0,1.61,7.68],[1.94,4.71,10.79]],
+  襟翼:[[1.48,2.04,3.39],[3.05,1.18,7.3]]
+}
+export type View=keyof typeof directions|keyof typeof closeUps
 const views=Object.keys(directions) as View[]
 type Move = View|'left'|'right'|'up'|'down'|'in'|'out'
 const keys:Record<string,Move> = {
@@ -21,6 +27,15 @@ const keys:Record<string,Move> = {
 // 取实际轮廓在当前取景方向上的投影。窄屏、侧视和俯视各自保留翼尖及轮胎。
 function frame(orbit:Orbit,view:View,lesson:boolean) {
   const camera=orbit.object as PerspectiveCamera
+  if (view==='配平片' || view==='方向舵' || view==='襟翼') {
+    const [[x,y,z],[cx,cy,cz]]=closeUps[view]
+    camera.fov=23
+    camera.updateProjectionMatrix()
+    orbit.target.set(x,y,z-offset)
+    camera.position.set(cx,cy,cz-offset)
+    orbit.update()
+    return
+  }
   const back=lesson && view==='尾部' ? new Vector3(0,.27,1).normalize() : new Vector3(...directions[view]).normalize()
   const right=new Vector3().crossVectors(camera.up,back).normalize()
   const up=new Vector3().crossVectors(back,right)

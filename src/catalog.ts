@@ -76,6 +76,7 @@ export function format(id: Control, value: number) {
   const { options, min, scale } = items[id]
   if (options) return options[value-(min ?? 0)]
   switch (id) {
+    case 'TrimWheel': return value ? (value<0?'NOSE DOWN ':'NOSE UP ')+Math.round(Math.abs(value)*100)+'%' : '居中'
     case 'Heading': case 'Course': return String(value).padStart(3,'0') + '°'
     case 'Baro': return (value/100).toFixed(2)+' inHg'
     case 'NAV': return (value/100).toFixed(2)+' MHz'

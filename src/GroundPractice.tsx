@@ -15,7 +15,7 @@ export function GroundPractice({round,p,step,locate,children}:Props) {
   const lights=round.scene==='lights'
   const state=steady?'稳定运转':{stopped:'停转',cranking:'带转',firing:'已点着',running:'运转',coasting:'惯性转动'}[p.engine]
   return <div className="ground">
-    {lights ? null : engine && rpm!==null ? <div className="ground-pair">
+    {lights || round.scene==='configuration' ? null : engine && rpm!==null ? <div className="ground-pair">
       <span>{state} · {Math.round(rpm/10)*10} RPM</span>
       <span>FFLOW {flow?.toFixed(1)} GPH</span>
     </div> : <div className="ground-pair">

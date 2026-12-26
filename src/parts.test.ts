@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { createActor } from 'xstate'
-import { panel, initial } from './panel'
+import { brakes, panel, initial } from './panel'
 import { groups, items } from './catalog'
 import { Group, Mesh, MeshStandardMaterial } from 'three'
 import { GLTFLoader } from 'three-stdlib'
@@ -202,4 +202,48 @@ test('拉杆按推拉方向切换并保持，停车刹车先拉出再旋到锁�
   drag(m.FuelShutoff,-60)
   drag(m.AltStatic,-38)
   expect(state().controls).toMatchObject({ParkBrake:0,FuelShutoff:1,AltStatic:0})
+})
+
+test('左右座任一侧按上踏面只制动同侧，按下横杆只动方向舵，驻车松脚后保持',async()=>{
+  const {m,c,state,sync,click}=await setup()
+  for (const seat of ['','Copilot'] as const) for (const side of ['L','R'] as const) {
+    const left=side==='L'
+    c.down(hit(m[`${seat}Brake${side}`]),state().controls)
+    sync()
+    expect(brakes(state().controls)).toEqual({left,right:!left})
+    expect(state().controls.Rudder).toBe(0)
+    expect(m[`Brake${side}`].rotation.x).toBe(-.25)
+    expect(m[`CopilotBrake${side}`].rotation.x).toBe(-.25)
+    c.cancel()
+    c.down(hit(m[`${seat}Pedal${side}`]),state().controls)
+    sync()
+    expect(brakes(state().controls)).toEqual({left:false,right:false})
+    expect(state().controls.Rudder).toBe(left?-1:1)
+    expect(m[`Pedal${side}`].rotation.x).toBe(-.31)
+    expect(m[`CopilotPedal${side}`].rotation.x).toBe(-.31)
+    c.cancel()
+  }
+  click(m.ParkBrake)
+  c.down(hit(m.BrakeR),state().controls)
+  c.cancel()
+  expect(state().controls).toMatchObject({BrakeL:0,BrakeR:0,Rudder:0})
+  expect(brakes(state().controls)).toEqual({left:true,right:true})
+  click(m.ParkBrake)
+  expect(brakes(state().controls)).toEqual({left:false,right:false})
+})
+
+test('上下拖配平轮时朝向飞行员的轮面和指针同向，驾驶盘保持不动',async()=>{
+  const {m,c,state,sync}=await setup()
+  for (const y of [-56,112,-56]) {
+    const angle=m.TrimWheel.rotation.x
+    const pointer=m.TrimPointer.position.y
+    c.down(hit(m.TrimWheel),state().controls)
+    c.move({...hit(m.TrimWheel),clientY:y})
+    c.cancel()
+    sync()
+    expect(Math.sign(m.TrimWheel.rotation.x-angle)).toBe(Math.sign(y))
+    expect(Math.sign(m.TrimPointer.position.y-pointer)).toBe(-Math.sign(y))
+    expect(state().controls.Pitch).toBe(0)
+  }
+  expect(state().controls.TrimWheel).toBeCloseTo(0)
 })

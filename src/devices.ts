@@ -67,7 +67,7 @@ const entries: Entry[] = [
   { name:'外部音频输入',mark:'AUX AUDIO',aliases:'插孔',view:'console',point:[143,-611,-560],
     note:'12V 附件插座旁的小圆孔，用来接入外部音源。仅供辨认。' },
   { name:'升降舵配平',mark:'ELEV TRIM',view:'console',point:[126,-498,-530],controls:['TrimWheel'],
-    note:'中央台左侧带凹槽的竖轮。上下拖动，观察旁边指针与 NOSE UP 和 DOWN 的相对位置。',scope:'指针随轮动，未模拟配平片和操纵力。' },
+    note:'中央台左侧带凹槽的竖轮。上拖向 NOSE DOWN，指针上移，右升降舵后缘的配平片上偏。下拖相反。',scope:'停机时只动配平片，不模拟气流和操纵力。' },
   { name:'油门',mark:'THROTTLE',aliases:'节流阀 摩擦锁 摩擦环 FRICTION',view:'engine',node:'Throttle',point:[0,0,20],controls:['Throttle'],
     note:'混合比左边的黑色大旋钮。向上拖动推入，发动机运转后可在 RPM 表看到响应。',scope:'手册中基座摩擦环顺时针增加阻力。网页只操作油门推拉，摩擦锁无独立输入，游戏支持待核对。' },
   { name:'复飞按钮',mark:'GA · GO AROUND',view:'engine',point:[138,-375,-615],
@@ -77,7 +77,7 @@ const entries: Entry[] = [
   { name:'地图灯',mark:'MAP LIGHT',view:'map',node:'YokeMapKnob',point:[0,-1,0],controls:['YokeMapKnob'],
     note:'左座驾驶盘下缘的调光轮。接通 NAV 后调亮，光源随驾驶盘移动。隐藏驾驶盘时请先恢复显示。' },
   { name:'停车刹车',mark:'PARK BRAKE',aliases:'驻车制动 手刹',view:'pedals',node:'ParkBrake',point:[-47,-3,14],controls:['ParkBrake'],
-    note:'左座仪表板下沿的手柄。向下拖动，观察它先拉出再旋转锁定。向上拖动松开，也可单击切换。',scope:'可核对锁定状态，未模拟脚刹联锁和制动力。' },
+    note:'左座仪表板下沿的手柄。向下拖动，观察它先拉出再旋转锁定。向上拖动松开，也可单击切换。',scope:'手册要求先踩两侧脚刹。网页锁定动作合并双脚制动，松脚后仍保持。未模拟液压。' },
   { name:'断路器',mark:'CIRCUIT BREAKERS',aliases:'跳开关',view:'breakers',point:[-40,-356,-622],
     note:'钥匙旁排列的多行圆帽。点有字的圆帽查保护对象。无字盖不标设备，未模拟跳闸或复位。' },
   { name:'电气开关排',mark:'LIGHTS · FUEL PUMP · PITOT HEAT',aliases:'电泵',
@@ -167,8 +167,8 @@ export const details:Device[] = [
   {no:'A5',name:'右座驾驶盘',mark:'YOKE',view:'copilot',node:'RightYoke',point:[0,0,42],controls:['Roll','Pitch'],
     note:'与左座相连。分别试试转动和推拉，再试试同时沿两个方向拖动。'},
   part('A6','Rudder','pedals',[0,85,38],'踩住下部横杆。两侧脚蹬相向运动，副座同步。','PedalL'),
-  part('A7','BrakeL','pedals',[0,51,-14],'左脚蹬上方的大踏面。按住观察踏面单独转动，未模拟制动力。'),
-  part('A8','BrakeR','pedals',[0,51,-14],'右脚蹬上方的大踏面。按住观察踏面单独转动，未模拟制动力。'),
+  part('A7','BrakeL','pedals',[0,51,-14],'左脚蹬上方的大踏面。两座同侧联动，按住制动同侧主轮，松脚后看停车刹车是否保持。'),
+  part('A8','BrakeR','pedals',[0,51,-14],'右脚蹬上方的大踏面。两座同侧联动，按住制动同侧主轮，松脚后看停车刹车是否保持。'),
   key('NAV ↔','导航换频',-119,-30,'左上角双箭头键用于交换现用和待用导航频率。课堂只可用旋钮调 NAV1 待用值。','NAV 换频 NAV换频'),
   key('COM ↔','通信换频',119,-30,'右上角双箭头键用于交换现用和待用通信频率。课堂只可用旋钮调 COM1 待用值。','COM 换频 COM换频'),
   key('AP','自动驾驶',-134,-104,'控制自动驾驶接通和断开。'),
@@ -211,7 +211,7 @@ export const operation:Record<Control,'基础可操作'|'部分可用'|'仅行�
   FloodLeft:'部分可用',FloodRight:'部分可用',DomeSwitch:'基础可操作',CabinHeat:'仅行程',CabinAir:'仅行程',
   Throttle:'基础可操作',Mixture:'部分可用',FuelShutoff:'基础可操作',FuelSelector:'部分可用',ParkBrake:'部分可用',
   Flaps:'基础可操作',TrimWheel:'部分可用',AltStatic:'仅行程',Roll:'基础可操作',Pitch:'基础可操作',Rudder:'基础可操作',
-  BrakeL:'仅行程',BrakeR:'仅行程',Backup:'基础可操作',Heading:'基础可操作',Course:'部分可用',Baro:'部分可用',
+  BrakeL:'部分可用',BrakeR:'部分可用',Backup:'基础可操作',Heading:'基础可操作',Course:'部分可用',Baro:'部分可用',
   Altitude:'基础可操作',Range:'部分可用',NAV:'部分可用',COM:'部分可用',NAVVolume:'仅行程',COMVolume:'仅行程'
 }
 

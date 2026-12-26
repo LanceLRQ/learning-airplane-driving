@@ -64,3 +64,15 @@ it('长度、速度和气压换算有量纲及可核对的基准点',()=>{
   expect(standardUnits.pressure.convert(29.92)).toBeCloseTo(1013.2,1)
   expect(standardUnits.mach.convert(1)).toBeCloseTo(340.3,1)
 })
+
+it('配平片铰链随右升降舵，NOSE DOWN 只使配平片相对上偏',()=>{
+  const elevator=nodes.find((n:{name:string})=>n.name==='ElevatorR')
+  expect(nodes[elevator.children[0]].name).toBe('TrimTab')
+  for (const Pitch of [-1,0,1]) {
+    const down=surfaceAngles({...neutral,Pitch,TrimWheel:-1})
+    const up=surfaceAngles({...neutral,Pitch,TrimWheel:1})
+    expect(down.ElevatorR).toBe(up.ElevatorR)
+    expect(trailingEdge('TrimTab',down.TrimTab).y).toBeGreaterThan(0)
+    expect(trailingEdge('TrimTab',up.TrimTab).y).toBeLessThan(0)
+  }
+})

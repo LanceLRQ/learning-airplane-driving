@@ -35,8 +35,8 @@ test('每个操作都能反查，检索子控件可直接定位到部件',()=>{
 test('图号、输入、仪表和选装件按课堂能力区分，屏框键没有输入',()=>{
   const counts=Object.values(operation)
   expect(counts.filter(s=>s==='基础可操作')).toHaveLength(18)
-  expect(counts.filter(s=>s==='部分可用')).toHaveLength(21)
-  expect(counts.filter(s=>s==='仅行程')).toHaveLength(7)
+  expect(counts.filter(s=>s==='部分可用')).toHaveLength(23)
+  expect(counts.filter(s=>s==='仅行程')).toHaveLength(5)
   for (const id of Object.keys(initial) as (keyof typeof initial)[])
     expect(capability(explain(id)!),id).toBe(operation[id])
   for (const [term,level] of Object.entries({

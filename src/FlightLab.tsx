@@ -23,13 +23,14 @@ export function Structure() {
 
 const neutral:Inputs={Roll:0,Pitch:0,Rudder:0,flapAngle:0}
 export function Deflections({value}:{value:Inputs}) {
-  const {Roll,Pitch,Rudder,flapAngle}=value
+  const {Roll,Pitch,Rudder,flapAngle,TrimWheel=0}=value
   return <div className="deflections" role="status">
     {Roll!==0 && <span>{Roll>0?'左副翼下偏 · 右副翼上偏':'左副翼上偏 · 右副翼下偏'}</span>}
     {Pitch!==0 && <span>{Pitch>0?'升降舵上偏':'升降舵下偏'}</span>}
     {Rudder!==0 && <span>{Rudder>0?'方向舵右偏':'方向舵左偏'}</span>}
     {flapAngle>0 && <span>襟翼 {flapAngle}°</span>}
-    {!Roll && !Pitch && !Rudder && !flapAngle && <span>舵面居中 · 襟翼收起</span>}
+    {TrimWheel!==0 && <span>配平片相对升降舵{TrimWheel>0?'下偏':'上偏'}</span>}
+    {!Roll && !Pitch && !Rudder && !TrimWheel && !flapAngle && <span>舵面居中 · 襟翼收起</span>}
   </div>
 }
 

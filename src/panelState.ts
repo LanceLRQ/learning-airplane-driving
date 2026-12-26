@@ -15,7 +15,7 @@ export const initial = {
 }
 export type Control = keyof typeof initial
 export type EngineScene = 'dry-start' | 'primed-start' | 'fuel-cut' | 'magnetos' | 'shutdown'
-export type Ground = 'mfd-off' | 'mfd-boot' | 'standby' | 'lights' | EngineScene
+export type Ground = 'mfd-off' | 'mfd-boot' | 'standby' | 'lights' | 'configuration' | EngineScene
 export type Start = 'cold' | 'powered' | Ground
 export function isEngineScene(input:Start):input is EngineScene {
   return input==='dry-start' || input==='primed-start' || input==='fuel-cut' || input==='magnetos' || input==='shutdown'
@@ -46,7 +46,8 @@ export function initialPanel(input: Start): Panel {
   const controls = { ...initial }
   if (input !== 'cold') {
     controls.ParkBrake = 1
-    if (input === 'lights') controls.Standby = controls.Landing = 1
+    if (input === 'configuration') controls.Flaps = 3
+    else if (input === 'lights') controls.Standby = controls.Landing = 1
     else if (input === 'standby') controls.Standby = 1
     else {
       controls.Bat = controls.Bus1 = 1
@@ -54,8 +55,8 @@ export function initialPanel(input: Start): Panel {
     }
   }
   const p:Panel = {
-    controls, engine: 'stopped', pfdTicks: input === 'cold' ? 0 : boot, mfdTicks: input === 'powered' ? boot : 0,
-    prime: 0, crankTicks: 0, flareTicks: 0, steadyTicks: 0, flapAngle: 0, rpm: 0, oil: 0
+    controls, engine: 'stopped', pfdTicks: electrical(controls).pfd ? boot : 0, mfdTicks: input === 'powered' ? boot : 0,
+    prime: 0, crankTicks: 0, flareTicks: 0, steadyTicks: 0, flapAngle: input === 'configuration' ? 12.5 : 0, rpm: 0, oil: 0
   }
   if (isEngineScene(input)) {
     controls.Standby = controls.Alt = controls.Beacon = 1
@@ -187,6 +188,11 @@ export function advance(state: Panel, ticks: number) {
 
 function display(power: boolean, elapsed: number): 'off' | 'boot' | 'on' {
   return !power ? 'off' : elapsed < boot ? 'boot' : 'on'
+}
+
+// 只看各主轮是否制动。停车刹车等效为踩住双侧再锁定，不模拟液压。
+export function brakes(c:typeof initial) {
+  return {left:!!(c.ParkBrake || c.BrakeL),right:!!(c.ParkBrake || c.BrakeR)}
 }
 
 export function readings(p: Panel, night = false) {

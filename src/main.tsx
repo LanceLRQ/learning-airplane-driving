@@ -202,10 +202,10 @@ export default function Cockpit(props:Props) {
     setInspecting(readOnly)
     setYoke(true)
     setDevice(undefined)
-    setGroup(start==='lights'?3:isEngineScene(start)?1:0)
+    setGroup(start==='lights'?3:start==='configuration' || isEngineScene(start)?1:0)
     setActed(undefined)
     setHover(undefined)
-    seat.focus(start==='lights'?'power':start==='mfd-boot'?'mfd':start==='standby'?'display':'home')
+    seat.focus(start==='configuration'?'engine':start==='lights'?'power':start==='mfd-boot'?'mfd':start==='standby'?'display':'home')
   }
   function locate(move:boolean,demo=false) {
     if (!goal?.target) return
@@ -386,6 +386,9 @@ export default function Cockpit(props:Props) {
           inspect(false)
           setDevice(undefined)
           setMarker({id:hint.title,demo:false})
+          const id=hint.target.controls?.[0]
+          if (ground?.scene==='configuration' && id) setGroup(groups.findIndex(g=>g.ids.includes(id)))
+          if (hint.target.node==='Yoke') setYoke(true)
           seat.focus(hint.target.view)
         }}
         onClose={()=>{setDevice(undefined);setInspecting(false);setSidebar(false)}} ready={ready}

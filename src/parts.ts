@@ -173,6 +173,7 @@ export function controls(send: (command: Command) => void) {
         if (Math.abs(up) >= 15) set(id,Number(id === 'FuelShutoff' ? up > 0 : up < 0))
       } else if (id === 'FuelSelector') set(id,value+dx/60)
       else if (id === 'Flaps') set(id,value-up/38)
+      else if (id === 'TrimWheel') set(id,value-up/140)
       else if (id === 'Standby' && !drag.shiftKey) {
         drag.held = up < -15
         set(id,drag.held ? -1 : up > 15 ? 1 : 0)

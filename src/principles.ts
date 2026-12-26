@@ -1,13 +1,14 @@
 // 仅用于演示相对变化。未按具体游戏版本或实机行程标定。
-export type Inputs={Roll:number;Pitch:number;Rudder:number;flapAngle:number}
+export type Inputs={Roll:number;Pitch:number;Rudder:number;flapAngle:number;TrimWheel?:number}
 
-export function surfaceAngles({Roll,Pitch,Rudder,flapAngle}:Inputs) {
+export function surfaceAngles({Roll,Pitch,Rudder,flapAngle,TrimWheel=0}:Inputs) {
   // GLB 横轴正角使后缘下偏，偏航轴正角使后缘向右。
   const elevator=Pitch*(Pitch>0?-24:-18)
   return {
     AileronL:Roll*(Roll>0?15:20),AileronR:-Roll*(Roll>0?20:15),
     ElevatorL:elevator,ElevatorR:elevator,Rudder:Rudder*20,
-    FlapL:flapAngle,FlapR:flapAngle
+    // 机头向下配平时，配平片相对右升降舵上偏。停机不联动升降舵。
+    TrimTab:TrimWheel*22,FlapL:flapAngle,FlapR:flapAngle
   }
 }
 

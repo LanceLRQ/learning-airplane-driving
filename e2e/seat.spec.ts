@@ -168,7 +168,7 @@ test('中央台、脚刹、油门、混合比与襟翼可从模型直接操作',
   await click(863,491)
   await pressed('关闭')
   await drag(694,231,0,-56)
-  await expect(page.getByRole('slider',{name:'升降舵配平轮'})).toHaveValue('0.4')
+  await expect(page.getByRole('slider',{name:'升降舵配平轮'})).toHaveValue('-0.4')
   await more('脚舱')
   await click(733,309)
   await pressed('松开')

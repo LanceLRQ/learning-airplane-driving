@@ -533,6 +533,11 @@ for name,(vertices,faces,mats,smooth) in parts.items():
         x,s,h=(Vector(b)-Vector(a)).normalized()
         obj['axis']=[x,h,s]
 
+# 右升降舵后缘的配平片随舵面运动，再绕自己的斜轴偏转。
+tab = bpy.data.objects['TrimTab']
+tab.parent = bpy.data.objects['ElevatorR']
+tab.location -= tab.parent.location
+
 # 沿翼根后缘抽样，顶盖上表面应接入机翼下表面。
 for sign,wing in [(-1,'WingL'),(1,'WingR')]:
     for s in steps(3.55,3.5998,50):

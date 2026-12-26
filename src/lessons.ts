@@ -1,4 +1,5 @@
 import { assess, capture, questions, type Answers, type Checks, type Topic } from './assessment'
+import { atSetting } from './catalog'
 import type { Lesson } from './courses'
 import { details, devices, explain, resolveDevice, type Device } from './guide'
 import { greenOil, lowVoltage, readings, readyPrime, supplied, throttleOpen, type Control, type Panel } from './panel'
@@ -55,6 +56,7 @@ export function goalFor(lesson:Lesson,p:Panel,checks:Checks,marks:string[],answe
   }
 
   const live = p.engine==='firing' || p.engine==='running'
+  const cutoff = atSetting('Mixture',c.Mixture,0)
   const ready = checks.startReady && checks.primed
   const needFlow = lesson===4 && pending('flow')
   const needFuel = lesson>=4 && p.engine==='firing' && c.Key && c.FuelShutoff && !supplied(c)
@@ -68,7 +70,7 @@ export function goalFor(lesson:Lesson,p:Panel,checks:Checks,marks:string[],answe
         supplied(c) ? '发动机已有持续供油，松手让起动机退出。' : '先让起动机退出，再检查点火准备。',
       '点火后不再需要起动机带转。','看左座下方的钥匙。','松手让 START 弹回 BOTH。')
     if (lesson<4 || needFlow || !c.ParkBrake || c.FuelSelector!==0 || !c.FuelShutoff || !c.Bat || !c.Alt || !c.Beacon ||
-      c.Bus1 || c.Bus2 || c.FuelPump || !throttleOpen(c) || c.Mixture || p.prime<readyPrime)
+      c.Bus1 || c.Bus2 || c.FuelPump || !throttleOpen(c) || !cutoff || p.prime<readyPrime)
       return step('abort','operate','Key','先松开钥匙',needFlow ? '还没核对预注时的 FFLOW。松手停稳后再看流量。' : '准备还没完成。先停止带转，再补齐缺项。',
         '仅靠起动机带转无法维持运转。','看左座仪表板左下方。','松开 START，让钥匙回到 BOTH。')
     return step('hold','operate','Key','按住钥匙，点火就松手',holdWhy,
@@ -77,7 +79,7 @@ export function goalFor(lesson:Lesson,p:Panel,checks:Checks,marks:string[],answe
   if (needFuel)
     return step('feed','operate','Mixture','立即推入红杆供油','发动机已经点火，预注的油很快会用完。',
       '要持续运转就要接上供油。','看仪表板下沿的黑红手柄。','立即向上拖红色 MIXTURE，推入供油。')
-  if (live && (lesson<4 || (!ready && r.steady)) && c.Mixture)
+  if (live && (lesson<4 || (!ready && r.steady)) && !cutoff)
     return lesson>=4 ? fuelOff() : step('stop','operate','Mixture','先停止发动机','本课要观察发动机停转时的座舱。',
       '切断混合比会停止供油。','看仪表板下沿的红色大手柄。','向下拖 MIXTURE 到底，等转速回落。')
   if (p.engine==='cranking' || p.engine==='coasting' || (live && (!c.Key || !supplied(c))))
@@ -95,7 +97,7 @@ export function goalFor(lesson:Lesson,p:Panel,checks:Checks,marks:string[],answe
       return step('valve',c.FuelShutoff ? 'confirm' : 'operate','FuelShutoff','核对燃油切断阀打开','即使选了油箱，关闭切断阀也会挡住供油。',
         '小红钮管整条燃油通路。','看中央台下部，白色选油器上方。',c.FuelShutoff ? 'FUEL SHUTOFF 已推入，核对为打开。' : '推入红色 FUEL SHUTOFF，打开油路。')
     if (lesson===2) {
-      if (c.Mixture) return fuelOff()
+      if (!cutoff) return fuelOff()
       if (pending('cutoff')) return step('cutoff','confirm','Mixture','核对混合比已切断','红色大手柄拉到底，通路打开也不会持续供油。',
         '切断位可以直接从手柄位置辨认。','看黑色油门右边。','核对 MIXTURE 完全拉出，开度为 0%。')
     }
@@ -172,7 +174,7 @@ export function goalFor(lesson:Lesson,p:Panel,checks:Checks,marks:string[],answe
       return step('flow',p.prime<readyPrime ? 'operate' : 'confirm',281,'观察燃油流量','FFLOW 有读数，说明燃油正在流动，此时发动机仍未转动。',
         '流量看每小时通过的燃油量。','看主屏左边缘，RPM 下方。','保持电泵和红杆位置，观察 FFLOW 为 '+r.flow?.toFixed(1)+' GPH。')
     }
-    if (c.Mixture) return fuelOff()
+    if (!cutoff) return fuelOff()
     if (c.FuelPump) return step('end-prime','operate','FuelPump','关闭电泵，结束预注','预注已完成，混合比切断后流量回零。',
       '接下来靠起动机带转。','看左座开关排下排的白色拨杆。','把 FUEL PUMP 拨回 OFF。')
     if (c.Key!==3) return step('key','operate','Key','把点火钥匙转到 BOTH','下一步带转时，'+holdWhy,

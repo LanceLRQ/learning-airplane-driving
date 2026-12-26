@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest'
+import { createActor } from 'xstate'
 import { assessGround, examPanel, examTransition, takeReading, tasks, type ExamRound } from './groundExam'
 import type { Paper } from './groundProgress'
-import { advance, setControl, type Control } from './panel'
+import { advance, panel, setControl, type Control } from './panel'
+import { recorder } from './session'
 
 function seat(paper:Paper,drill?:ExamRound['drill']) {
   let p=examPanel(paper,drill), at=0
@@ -246,5 +248,90 @@ test('备用供电找错件按首次手拨的 MASTER 半片归因，联动另一
     expect(s.issues().find(f=>f.target==='Standby')).toMatchObject({
       kind:'找错控件',at:1,detail:'动了 '+actions[0].toUpperCase()+'，未操作 STBY BATT。'
     })
+  }
+})
+
+test('START 松手回 BOTH 后再次误选 L，首错应为更早手拨的 LAND',()=>{
+  const actor=createActor(panel,{input:'cold'}).start()
+  const s=recorder(actor)
+  s.reset('cold',examPanel('charge'))
+  let round:ExamRound={paper:'charge',inputs:{},answer:{picks:[]}}
+  s.listen((at,before,after,input)=>{
+    round=examTransition(round,before,after,at,input?.type==='SET'?input.id:undefined)
+  })
+  const set=(id:Control,value:number)=>s.send({type:'SET',id,value})
+  s.step(10)
+  set('Key',4)
+  s.step(5)
+  s.release()
+  expect(actor.getSnapshot().context.controls.Key).toBe(3)
+  s.step(20)
+  set('Landing',1)
+  s.step(20)
+  set('Key',2)
+  set('Alt',1)
+  set('Flaps',0)
+  s.step(40)
+  const p=actor.getSnapshot().context
+  for (const row of [604,680]) round=takeReading(round,p,'mfd',row,s.elapsed())
+  round.answer.choice=tasks.charge.options[1]
+  expect(assessGround(round,p,s.elapsed()).issues).toMatchObject([{target:'Taxi',at:35},{target:'Key',at:55}])
+})
+
+test('备用供电题首错按襟翼实际离开 UP 计时，断电保留，回零后再次偏离重新计时',()=>{
+  const s=seat('reserve')
+  s.tick(9)
+  s.set('ParkBrake',1)
+  s.tick(9)
+  s.set('Standby',1)
+  s.tick(9)
+  s.set('Flaps',1)
+  s.tick(9)
+  s.set('Taxi',1)
+  s.tick(49)
+  s.set('Bat',1)
+  s.tick(5)
+  s.set('Bat',0)
+  expect(s.state().flapAngle).toBe(2.5)
+  expect.soft(s.issues().slice(0,2)).toMatchObject([{target:'Landing',at:40},{target:'Flaps',at:91}])
+  s.set('Flaps',0)
+  s.set('Bat',1)
+  s.tick(5)
+  s.set('Bat',0)
+  s.set('Flaps',1)
+  expect(s.issues().map(i=>i.target)).toEqual(['Landing','reading'])
+  s.set('Bat',1)
+  s.tick(1)
+  s.set('Bat',0)
+  expect(s.issues()[1]).toMatchObject({target:'Flaps',at:107})
+})
+
+test('正确收回襟翼但指针还在运动，交卷时提示等待，不倒算到正确手柄操作',()=>{
+  const s=seat('charge')
+  s.set('Flaps',0)
+  s.set('Landing',1)
+  s.set('Alt',1)
+  s.tick(4)
+  expect(s.issues().slice(0,2)).toMatchObject([{target:'Taxi',at:2},{target:'Flaps',at:7,detail:expect.stringContaining('等')}])
+  s.tick(16)
+  expect(s.issues().some(i=>i.target==='Flaps')).toBe(false)
+})
+
+test('关车考核只核对本题准备条件，未收慢车等问题应指出实际漏项',()=>{
+  for (const [id,reason] of [['ParkBrake','驻车'],['Throttle','慢车'],['Bus1','航电'],['Bus2','航电'],['Beacon','']] as const) {
+    const s=seat('stop')
+    if (id==='ParkBrake') s.set(id,0)
+    for (const field of ['Throttle','Bus1','Bus2'] as const) if (field!==id) s.set(field,0)
+    s.set('Mixture',.18)
+    s.set(id,Number(id==='ParkBrake' || id==='Beacon'))
+    s.set('Mixture',0)
+    s.tick()
+    s.set('Key',0)
+    s.read()
+    if (!reason) expect(s.issues()).toEqual([])
+    else {
+      expect(s.issues()[0].detail).toContain(reason)
+      expect.soft(s.issues()[0].detail).not.toContain(id==='Throttle'?'驻车':'慢车')
+    }
   }
 })

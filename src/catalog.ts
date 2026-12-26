@@ -72,6 +72,11 @@ export const groups: { name: string; view: View; ids: Control[] }[] = [
 ]
 export const momentary = (id: Control) => ['Roll','Pitch','Rudder','BrakeL','BrakeR'].includes(id)
 
+// 手柄可能停在两个刻度之间。教学按可见百分比核对，供油和运转仍由机型判定。
+export function atSetting(id:Control,value:number,target:number) {
+  return id==='Throttle' || id==='Mixture' ? format(id,value)===format(id,target) : value===target
+}
+
 export function format(id: Control, value: number) {
   const { options, min, scale } = items[id]
   if (options) return options[value-(min ?? 0)]

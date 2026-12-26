@@ -333,6 +333,26 @@ test('补练时识别运行快照，误按 START 不重复供油，低转速有�
   expect(goal(5,'confirm',680).target?.view).toBe('display')
 })
 
+test('冷舱第二课和第四课准备、带转时均按手柄显示的零位核对切断',()=>{
+  for (const [value,zero] of [[.04-5/140,true],[.005,false]] as const) {
+    const {ready,prime,set,goal}=seat()
+    set('ParkBrake')
+    goal(2,'confirm','FUEL SELECTOR')
+    goal(2,'confirm','FUEL SHUTOFF')
+    set('Mixture',value)
+    goal(2,zero?'confirm':'operate','MIXTURE')
+    ready()
+    prime()
+    goal(4,'confirm',281)
+    set('Mixture',value)
+    set('FuelPump',0)
+    set('Key',3)
+    expect(goal(4,'operate').id).toBe(zero?'4-start':'4-cut')
+    set('Key',4)
+    expect(goal(4,'operate').id).toBe(zero?'4-hold':'4-abort')
+  }
+})
+
 test('第四课提前切断或关泵后，必须恢复实际预注流量才能核对 FFLOW',()=>{
   for (const [id,mark] of [['Mixture','MIXTURE'],['FuelPump','FUEL PUMP']] as const) {
     const {ready,prime,ignite,set,state,goal} = seat()

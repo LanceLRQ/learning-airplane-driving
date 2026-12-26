@@ -1,5 +1,6 @@
 import { capture, invalidate, type Answer, type Screen } from './assessment'
-import { format, items } from './catalog'
+import { atSetting, format, items } from './catalog'
+import { shutdownIssue } from './engineGround'
 import type { Paper } from './groundProgress'
 import { advance, initialPanel, readings, supplied, type Control, type Panel } from './panel'
 
@@ -43,11 +44,6 @@ export const tasks:Record<Paper,Task>={
   }
 }
 
-// 拖动手柄可停在两个百分比刻度之间，按面板可见精度核对。断油仍由机型判定。
-function atSetting(id:Control,value:number,target:number) {
-  return id==='Throttle' || id==='Mixture' ? format(id,value)===format(id,target) : value===target
-}
-
 type Input={id:Control;at:number;firstInput:{id:Control;at:number};wrongSince?:number}
 type ErrorKind='找错控件'|'操作错误'|'读错'|'证据不足'
 type Finding={target:Target;kind:ErrorKind;at:number;detail:string}
@@ -59,8 +55,9 @@ export type ExamRound={
   chosenAt?:number
   staleAt?:number
   stoppedBy?:Input
-  earlyCut?:number
+  earlyCut?:{at:number;reason:string}
   earlyKey?:number
+  flapDeviationAt?:number
   result?:{duration:number;issues:Finding[]}
 }
 
@@ -87,22 +84,27 @@ export function examTransition(round:ExamRound,before:Panel,after:Panel,at:numbe
   if (round.result) return round
   let next=round
   const c=after.controls
-  if (id) {
-    // 一次输入可联动多个开关。每个实际变动的控件分别记录连续错档的起点。
+  if (before.controls!==c) {
+    // SET 可联动多个开关，RELEASE 可让钥匙自动回位。都按实际变化更新错档。
     const inputs={...round.inputs}
     for (const changed of Object.keys(c) as Control[]) {
       if (before.controls[changed]===c[changed]) continue
       const prior=inputs[changed], target=tasks[round.paper].settings[changed]
       const wrong=target!==undefined && !atSetting(changed,c[changed],target)
       // 找错件归因于手拨的那片，联动只作为实际状态变化取证。
-      const firstInput=prior?.firstInput ?? {id,at}
+      const firstInput=prior?.firstInput ?? {id:id ?? changed,at}
       inputs[changed]={id:changed,at,firstInput,wrongSince:wrong ? prior?.wrongSince ?? at : undefined}
     }
     next={...round,inputs}
     if (round.paper==='stop' && id==='Key' && !c.Key && before.rpm>0) next.earlyKey=round.earlyKey ?? at
-    if (round.paper==='stop' && id==='Mixture' && before.engine==='running' && supplied(before.controls) && !supplied(c))
-      next.earlyCut=!atSetting('Throttle',c.Throttle,0) || c.Bus1 || c.Bus2 || !c.ParkBrake ? at : undefined
+    if (round.paper==='stop' && id==='Mixture' && before.engine==='running' && supplied(before.controls) && !supplied(c)) {
+      const reason=shutdownIssue(c,false)
+      next.earlyCut=reason ? {at,reason} : undefined
+    }
   }
+  // 两题的实际目标都是 UP。选对手柄并不代表襟翼已到位，重新收好后清除偏离记录。
+  if ((round.paper==='reserve' || round.paper==='charge') && !before.flapAngle!==!after.flapAngle)
+    next={...next,flapDeviationAt:after.flapAngle ? at : undefined}
   if (round.paper==='stop' && before.engine!==after.engine) {
     if (after.engine==='running') next={...next,earlyCut:undefined,earlyKey:undefined,stoppedBy:undefined}
     if (before.engine==='running' && after.engine==='coasting') {
@@ -151,8 +153,11 @@ export function assessGround(round:ExamRound,p:Panel,duration:number) {
       else fail(id,'证据不足','没有记录到 '+label+' 的操作。')
     } else if (!atSetting(id,c[id],desired))
       fail(id,'操作错误',label+' 仍在 '+format(id,c[id])+'，目标是 '+format(id,desired)+'。',action?.wrongSince)
-    else if (id==='Flaps' && p.flapAngle!==0)
-      fail(id,'操作错误','手柄在 '+format(id,c[id])+'，指针仍在 '+p.flapAngle+'°。核对实际位置。',action?.at)
+    else if (id==='Flaps' && p.flapAngle!==0) {
+      const position='手柄在 '+format(id,c[id])+'，指针仍在 '+p.flapAngle+'°。'
+      if (!c.Flaps && c.Bat) fail(id,'操作错误',position+'襟翼正在收起，等指针回到 UP 再核对。')
+      else fail(id,'操作错误',position+'核对实际位置。',round.flapDeviationAt)
+    }
     else if (id==='Bus2' && paper==='dual' && r.mfd==='boot')
       fail(id,'操作错误','右屏还在自检，尚未就绪。')
   }
@@ -160,8 +165,8 @@ export function assessGround(round:ExamRound,p:Panel,duration:number) {
     fail('Key','操作错误','发动机仍在转动，未回到停机状态。')
   if (paper==='stop') {
     const cause=round.stoppedBy
-    if (round.earlyCut!==undefined && cause?.id==='Mixture')
-      fail('Mixture','操作错误','混合比断油时尚未锁定驻车、收至慢车或关闭两路航电。请重置本题再试。',round.earlyCut)
+    if (round.earlyCut && cause?.id==='Mixture')
+      fail('Mixture','操作错误','混合比断油时'+round.earlyCut.reason+'。请重置本题再试。',round.earlyCut.at)
     if (round.earlyKey!==undefined) fail('Key','操作错误','停转前已关点火。应先用混合比断油，确认停转后再关钥匙。',round.earlyKey)
     if (cause?.id==='FuelShutoff') fail('Mixture','找错控件','停转由小红钮 FUEL SHUTOFF 引起。正常关车用大红柄 MIXTURE。',cause.at)
     else if (cause?.id!=='Mixture' || p.engine!=='stopped')

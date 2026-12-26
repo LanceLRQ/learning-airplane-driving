@@ -24,7 +24,9 @@ export type GroundRound = {
   message?:string
   restored?:boolean
   stop?:EngineStop
+  earlyCut?:string
   dryObserved?:boolean
+  primeObserved?:boolean
   phase?:ConfigurationPhase
 }
 

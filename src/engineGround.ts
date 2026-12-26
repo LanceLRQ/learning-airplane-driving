@@ -1,4 +1,4 @@
-import { items, format } from './catalog'
+import { atSetting, items, format } from './catalog'
 import { details, explain } from './guide'
 import type { GroundRound, GroundStep } from './ground'
 import { readings, readyPrime, runupThrottle, supplied, throttleOpen, type Control, type Panel } from './panel'
@@ -8,20 +8,35 @@ export type EngineStop = 'dry'|'short'|'brief'|'valve'|'mixture'|'key'
 const magnets = [3,1,3,2,3]
 const loads:Control[] = ['Beacon','Landing','Taxi','NavLight','Strobe','Pitot','FuelPump','FloodLeft','FloodRight','DomeSwitch']
 
+export function shutdownIssue(c:Panel['controls'],practice:boolean) {
+  const missing=[]
+  if (!c.ParkBrake) missing.push('未锁定驻车')
+  if (!atSetting('Throttle',c.Throttle,0)) missing.push('油门未收至慢车')
+  if (c.Bus1 || c.Bus2) missing.push('航电未全关')
+  const load=practice && loads.find(id=>c[id])
+  if (load) missing.push(items[load].mark+' 仍开启')
+  return missing.join('、')
+}
+
 export function engineTransition(round:GroundRound,before:Panel,after:Panel):GroundRound {
   const {scene,picks,dryObserved}=round
   const a=before.controls,c=after.controls
-  if (scene==='shutdown' && (round.stop==='valve' || round.stop==='key')) return round
-  if (scene==='shutdown' && a.Key && !c.Key && !picks.some(x=>x.row===170))
-    return {scene,picks:[],stop:'key'}
+  if (scene==='shutdown') {
+    if (round.stop==='valve' || round.stop==='key' || round.stop==='mixture' && round.earlyCut) return round
+    if (a.Key && !c.Key && !picks.some(x=>x.row===170)) return {scene,picks:[],stop:'key'}
+    // 断油当下记录准备状态，下一拍才知道停转原因。同一拍补拨其他开关也不能改写它。
+    if (before.engine==='running' && supplied(a) && !supplied(c) && c.FuelShutoff)
+      return {...round,earlyCut:shutdownIssue(c,true)}
+  }
   if (before.engine!==after.engine) {
-    if (after.engine==='cranking' && before.engine!=='firing' || after.engine==='running')
-      return {scene,picks:[],dryObserved}
+    if (after.engine==='cranking' && before.engine!=='firing')
+      return {scene,picks:[],dryObserved,primeObserved:dryObserved && before.prime>=readyPrime && picks.some(x=>x.row===281)}
+    if (after.engine==='running') return {scene,picks:[],dryObserved,primeObserved:round.primeObserved}
     if (after.engine==='coasting' || after.engine==='cranking') {
       const dry = before.prime<readyPrime && c.FuelShutoff && !supplied(c) && throttleOpen(c)
       const stop = before.engine==='cranking' ? round.stop ?? (dry?'dry':'short') : !c.Key ? 'key' :
         !c.FuelShutoff ? 'valve' : before.engine==='firing' ? 'brief' : 'mixture'
-      return {scene,stop,dryObserved,picks:scene==='fuel-cut' && stop==='valve' ? picks : []}
+      return {scene,stop,dryObserved,earlyCut:round.earlyCut,picks:scene==='fuel-cut' && stop==='valve' ? picks : []}
     }
   }
   if (picks.length) {
@@ -50,6 +65,8 @@ export function engineStep(round:GroundRound,p:Panel):GroundStep {
   const {scene,picks,stop}=round
   const c=p.controls,r=readings(p)
   const start=scene==='dry-start' || scene==='primed-start'
+  const cut=atSetting('Mixture',c.Mixture,0)
+  const rich=atSetting('Mixture',c.Mixture,1)
   const live=p.engine==='running' || p.engine==='firing'
   const n=picks.length
   const operate=(id:Control,title:string,help:string)=>({title,help,target:explain(id)})
@@ -76,17 +93,19 @@ export function engineStep(round:GroundRound,p:Panel):GroundStep {
   }
   if (p.engine==='firing' && c.Key && c.FuelShutoff && !supplied(c))
     return operate('Mixture','立即推入混合比','把右栏混合比滑到最右，或向上拖大红柄到底。若只靠预注，短暂点着后还会停。')
+  if (scene==='shutdown' && stop==='mixture' && round.earlyCut)
+    return reset('混合比断油时'+round.earlyCut+'。')
   if (!c.ParkBrake) return operate('ParkBrake','先锁定停车刹车','左座驾驶盘下方，单击 PARK BRAKE 锁定。这里只在固定机位练习。')
   if (r.testLamp) return operate('Standby','松开 TEST','松手让备用电池开关回到 OFF。')
 
   if (scene==='shutdown') {
     if (stop==='valve' || !c.FuelShutoff) return reset('你关的是中央台小红钮。正常关车用面板上的大红柄。')
     if (stop==='key') return reset('这次先关了点火。正常关车用混合比切断供油，点 RPM 确认停转后再关钥匙。')
-    if (c.Throttle) return operate('Throttle','收油门到慢车','驻车已锁定。向下拖黑色 THROTTLE 到 0%，注意发动机仍可运转。')
+    if (!atSetting('Throttle',c.Throttle,0)) return operate('Throttle','收油门到慢车','驻车已锁定。向下拖黑色 THROTTLE 到 0%，注意发动机仍可运转。')
     const load=loads.find(id=>c[id])
     if (load) return operate(load,'关掉 '+items[load].mark,'关闭'+items[load].name+'，逐项卸掉用电负荷。')
     if (c.Bus1 || c.Bus2) return avionics
-    if (c.Mixture) return cutoff
+    if (!cut) return cutoff
     if (!stopped) return coast
     if (n<2 && c.Standby!==1) return arm
     if (n<2 && r.pfd!=='on') return boot
@@ -103,7 +122,7 @@ export function engineStep(round:GroundRound,p:Panel):GroundStep {
   if (r.pfd!=='on') return boot
   if (scene==='magnetos') {
     if (!live || !supplied(c) || !c.Key) return reset('供油或点火中断，无法继续比较单路转速。')
-    if (format('Throttle',c.Throttle)!==format('Throttle',runupThrottle)) return operate('Throttle','恢复相同油门','调回课堂起点 65% 后重新比较。可用右栏滑块和方向键微调。')
+    if (!atSetting('Throttle',c.Throttle,runupThrottle)) return operate('Throttle','恢复相同油门','调回课堂起点 65% 后重新比较。可用右栏滑块和方向键微调。')
     const key=magnets[n] ?? 3
     if (c.Key!==key) return operate('Key','切到 '+format('Key',key),(c.Key>key?'Shift 加单击钥匙逐档后退':'单击钥匙逐档前进')+'。保持黑油门不变，比较同一开度。')
     if (!r.steady) return wait
@@ -111,7 +130,7 @@ export function engineStep(round:GroundRound,p:Panel):GroundStep {
     return {title:'已恢复双路点火',help:'同一油门下，单路点火时转速略降，回 BOTH 后恢复。未实测游戏降幅和左右差，不判合格。'}
   }
   if (scene==='fuel-cut') {
-    if (stop && stop!=='valve' || !c.Key || c.Mixture!==1) return reset('本题要单独比较切断阀的作用，保持大红柄推入和 BOTH 点火。')
+    if (stop && stop!=='valve' || !c.Key || !rich) return reset('本题要单独比较切断阀的作用，保持大红柄推入和 BOTH 点火。')
     if (c.Key!==3) return both
     if (c.FuelPump) return operate('FuelPump','关闭电泵','关闭左屏下方的 FUEL PUMP，本题只看发动机驱动泵的供油。')
     if (!n && (!live || !c.FuelShutoff)) return reset('断油前还没有取得流量读数。')
@@ -131,6 +150,8 @@ export function engineStep(round:GroundRound,p:Panel):GroundStep {
   if (!live && !stopped) return coast
   if (scene==='dry-start' && !round.dryObserved && (live || stop && stop!=='dry'))
     return reset('本题还没核对仅带转后的转速回落。先让红柄保持切断，按住 START 带转后松手，点 RPM 确认回零，再预注启动。')
+  if (scene==='dry-start' && live && !round.primeObserved)
+    return reset('这次启动前漏了重新预注或流量核对。确认转速回零后，用电泵和混合比预注，点 FFLOW 核对流量。')
   if (!c.FuelShutoff) return operate('FuelShutoff','打开燃油切断阀','在中央台白柄上方向上推入小红钮。阀门关闭时电泵也送不进油。')
   if (c.FuelSelector) return operate('FuelSelector','两箱供油','两座之间白色选油器左右拖回 BOTH。')
   if (c.Bus1 || c.Bus2) return avionics
@@ -140,7 +161,7 @@ export function engineStep(round:GroundRound,p:Panel):GroundStep {
   if (!throttleOpen(c) || c.Throttle>.25) return operate('Throttle','微开油门','将黑色 THROTTLE 调到约一成开度。')
   if (live) {
     if (c.Key!==3) return both
-    if (c.Mixture!==1) return operate('Mixture','推到全富','把大红柄向上推到底，核对 MIXTURE 100%。')
+    if (!rich) return operate('Mixture','推到全富','把大红柄向上推到底，核对 MIXTURE 100%。')
     if (c.FuelPump) return operate('FuelPump','关闭电泵','保持红柄推入，观察发动机驱动油泵能否维持供油。')
     if (!r.steady) return wait
     if (!n) return read(170,'核对持续转速','松开钥匙后，点左屏 RPM，确认转速仍能维持。')
@@ -149,14 +170,14 @@ export function engineStep(round:GroundRound,p:Panel):GroundStep {
     return {title:'已确认持续运转',help:'钥匙回到 BOTH 后仍有转速和燃油流量，滑油压力已进入绿色区。'}
   }
   if (stop && !n) return read(170,'核对回落后的转速', (stop==='dry' || stop==='short'?'起动机带转，松手后没有持续燃烧。':stop==='brief'?'预注只够短暂点着，没有接上持续供油。':'供油或点火中断，发动机停下了。')+'点左屏 RPM。')
-  if (!dry && (p.prime<readyPrime || c.FuelPump && !picks.some(x=>x.row===281))) {
+  if (!dry && (p.prime<readyPrime || (scene==='dry-start' || c.FuelPump) && !picks.some(x=>x.row===281))) {
     if (c.Key) return operate('Key','回到点火关闭位','Shift 加单击钥匙退到 OFF，准备重新预注。')
-    if (!c.FuelPump) return c.Mixture ? cutoff : operate('FuelPump','开启电泵','拨开左屏下方白色 FUEL PUMP，接着用大红柄预注。')
-    if (c.Mixture!==1) return operate('Mixture','推入混合比预注','向上拖黑油门右边的大红柄到 100%，观察 FFLOW。')
+    if (!c.FuelPump) return !cut ? cutoff : operate('FuelPump','开启电泵','拨开左屏下方白色 FUEL PUMP，接着用大红柄预注。')
+    if (!rich) return operate('Mixture','推入混合比预注','向上拖黑油门右边的大红柄到 100%，观察 FFLOW。')
     if (p.prime<readyPrime) return {title:'等待预注流量',help:'观察 FFLOW。课堂省略了实际预注时长和过量效应。'}
     return read(281,'核对预注流量','点左屏 FFLOW。此时发动机没转，电泵也能送油，滑油压力仍为零。')
   }
-  if (c.Mixture) return cutoff
+  if (!cut) return cutoff
   if (c.FuelPump) return operate('FuelPump','关闭电泵','左屏下方将 FUEL PUMP 拨回 OFF。')
   if (c.Key!==3) return both
   return operate('Key',dry?'试一次无预注启动':'按住钥匙启动',dry?'本题故意省略预注。按住左下方钥匙到 START，有转速就松开。':

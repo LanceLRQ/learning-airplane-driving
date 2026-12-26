@@ -1,12 +1,10 @@
 import { ChevronDown, Crosshair, Pause, Play, RefreshCw, Square, Timer, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { KnowledgeCard } from './Briefing'
-import { Aircraft } from './LazyPlane'
-import { Deflections } from './FlightLab'
 import { DeviceIndex } from './DeviceIndex'
 import { groundScenes, type GroundRound, type GroundStep } from './ground'
 import { LightWatch } from './LightWatch'
-import { ConfigurationWatch } from './ConfigurationWatch'
+import { ConfigurationWatch, SurfaceWatch } from './ConfigurationWatch'
 import { GroundPractice } from './GroundPractice'
 import { capability, type Device } from './devices'
 import { controlValue } from './guide'
@@ -211,7 +209,8 @@ export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,
             {Object.entries(groundScenes).map(([id,name])=><option value={id} key={id}>{name}</option>)}
           </select>
         </label>
-        {ground && <button className="tool" aria-label="暂停练习" title="暂停练习" onClick={aircraft.pause}><Pause/></button>}
+        <button className="tool" aria-label="暂停练习" title="暂停练习" disabled={!ready || playing || measuring || aircraft.paused}
+          onClick={aircraft.pause}><Pause/></button>
       </div>
       {ground ? <GroundPractice round={ground} p={p} step={hint} locate={locate}>
         {configuration && <ConfigurationWatch p={p} phase={playing?undefined:ground.phase} measuring={measuring}/>}
@@ -229,10 +228,7 @@ export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,
       {!configuration && <button className="observe" aria-expanded={observe} onClick={()=>setObserve(!observe)}>
         观察外部舵面<ChevronDown/>
       </button>}
-      {!configuration && observe && !measuring && <div className="observer">
-        <Aircraft initial={p.controls.TrimWheel?'配平片':'尾部'} compact inputs={{...p.controls,flapAngle:p.flapAngle}}/>
-        <Deflections value={{...p.controls,flapAngle:p.flapAngle}}/>
-      </div>}
+      {!configuration && observe && !measuring && <SurfaceWatch p={p} free/>}
       {device && <div className="selected">
         <div className="row">
           <span className="inline"><span className="number">{device.no}</span><h2>{device.name}</h2></span>

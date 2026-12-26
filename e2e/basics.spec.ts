@@ -150,7 +150,7 @@ test('自由练习可同时看舱外舵面，松开操纵轴复位，收起观�
   await aircraft(page).locator('canvas').evaluate((c:HTMLCanvasElement)=>{
     c.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext()
   })
-  await expect(page.getByText('舵面观察已中断，收起后再打开。')).toBeVisible()
+  await expect(button(page,'舵面观察已中断，点击重试')).toBeVisible()
   await button(page,'观察外部舵面').click()
   await expect(aircraft(page)).toHaveCount(0)
   await expect(page.getByText('电池供电',{exact:true})).toBeVisible()

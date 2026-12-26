@@ -115,21 +115,22 @@ export function AircraftView({initial='全机',compact=false,...demo}:Demonstrat
   const [view,select]=useState<View|null>(initial)
   const [lost,setLost]=useState(false)
   return <>
-    <section className="showroom-view" aria-label="C172 整机观察" aria-description="方向键旋转，加减键缩放，Home 回正"
+    <section className="showroom-view" aria-label="C172 整机观察"
+      aria-description={(compact && view ? view+'视角。':'')+'方向键旋转，加减键缩放，Home 回正'}
       aria-busy={!ready || lost} tabIndex={0}
       onKeyDown={e=>{
         if (e.target!==e.currentTarget || e.altKey || e.ctrlKey || e.metaKey) return
         const action=keys[e.key]
         if (action) { e.preventDefault(); e.stopPropagation(); movement.current?.(action) }
       }}>
-      <Canvas frameloop="demand" shadows="percentage" dpr={[1,1.5]}
+      {!(compact && lost) && <Canvas frameloop="demand" shadows="percentage" dpr={[1,1.5]}
         fallback={<div className="plane-loading" role="alert">整机观察需要启用 WebGL 2。</div>}
         camera={{fov:24,position:[-10,4,-12],near:.025,far:200}}
         onCreated={({gl})=>{
           gl.toneMapping=AgXToneMapping
           gl.toneMappingExposure=1.08
           gl.shadowMap.type=PCFShadowMap
-          gl.domElement.addEventListener('webglcontextlost',()=>setLost(true),{once:true})
+          gl.domElement.addEventListener('webglcontextlost',()=>{setReady(false);setLost(true)},{once:true})
         }}>
         <Suspense fallback={null}>
           <Environment files="/scenery/airfield.hdr" environmentIntensity={.62} environmentRotation={[0,2.45,0]}/>
@@ -153,9 +154,9 @@ export function AircraftView({initial='全机',compact=false,...demo}:Demonstrat
             <ContactShadows opacity={.76} scale={16} resolution={768} far={3.5} blur={2.6} frames={1}/>
           </>}
         </Suspense>
-      </Canvas>
+      </Canvas>}
       {(!ready || lost) && <div className="plane-loading" role="status">{lost?
-        compact?'舵面观察已中断，收起后再打开。':
+        compact?<button className="ac-outline" onClick={()=>setLost(false)}>舵面观察已中断，点击重试</button>:
           <button className="ac-outline" onClick={()=>location.reload()}>三维显示已中断，重新加载</button>:'正在装配整机…'}</div>}
       {!compact && <div className="showroom-zoom">
         <button disabled={!ready} title="放大" aria-label="放大" onClick={()=>movement.current?.('in')}><Plus/></button>

@@ -57,6 +57,24 @@ test('在三维屏框交换还原，再选第二台、调两圈、换频，点�
   await expect(page.getByLabel('视野定位图，点击回正')).toHaveCount(0)
 })
 
+test('关闭提示后收起再展开侧栏，保留目标、隐藏步骤，手动开启后可继续定位',async({page})=>{
+  const {tap,lesson}=await setup(page)
+  await tap('COM2 双台')
+  await tap('找位置')
+  await expect(page.locator('.pin')).toBeVisible()
+  await tap('关闭提示')
+  await tap('收起侧栏')
+  await tap('展开侧栏')
+  await expect(lesson).toContainText('把 COM2 换到 120.825')
+  await expect(lesson.locator('h2, button')).toHaveCount(0)
+  await expect(page.locator('.pin')).toHaveCount(0)
+  await expect(page.getByRole('button',{name:'操作回放'})).toBeDisabled()
+  await tap('显示提示')
+  await expect(lesson.locator('h2')).toHaveText('选中 COM2')
+  await tap('找位置')
+  await expect(page.locator('.pin')).toBeVisible()
+})
+
 test('换组后可关闭提示，键盘选台换频，复位恢复本组起点',async({page})=>{
   const {tap,lesson}=await setup(page)
   await tap('COM2 双台')
@@ -123,6 +141,48 @@ test('位置提示命中内外圈和屏幕实物，失电不能从右屏换频�
   await hit()
   await hit()
   await expect(lesson).toContainText('核对完成')
+})
+
+test('两屏 COM 待用栏在 RX 和双箭头旁均能容纳最高音量，正常频率保持原字号',async({page})=>{
+  const {tap}=await setup(page)
+  const boxes=new Map<string,{left:number;right:number;font:string}>()
+  page.on('console',m=>{
+    if (!m.text().startsWith('com-box ')) return
+    const {key,left,right,font}=JSON.parse(m.text().slice(8))
+    boxes.set(key,{left,right,font})
+  })
+  await page.evaluate(()=>{
+    const screens=new Set<CanvasRenderingContext2D>()
+    const {fillText}=CanvasRenderingContext2D.prototype
+    CanvasRenderingContext2D.prototype.fillText=function(text,x,y,...rest) {
+      if (x===895 && (y===20 || y===52)) {
+        screens.add(this)
+        const key=[...screens].indexOf(this)+'/'+y+'/'+text
+        const metrics=this.measureText(text)
+        console.debug('com-box '+JSON.stringify({key,font:this.font,
+          left:x-metrics.actualBoundingBoxLeft,right:x+metrics.actualBoundingBoxRight}))
+      }
+      fillText.call(this,text,x,y,...rest)
+    }
+  })
+  await tap('监听与发话')
+  const volume=page.getByRole('slider',{name:'通信音量'})
+  for (const y of [52,20]) {
+    if (y===20) await tap('COM PUSH 1–2')
+    await volume.press('End')
+    await volume.press('ArrowLeft')
+    for (const screen of [0,1]) {
+      const key=screen+'/'+y+'/'
+      await expect.poll(()=>boxes.get(key+'VOL 99%')).toBeDefined()
+      expect(boxes.get(key+(y===20?'121.700':'123.450'))?.font).toContain('25px')
+      for (const text of ['VOL 100%','VOL 99%']) {
+        const box=boxes.get(key+text)!
+        // 青框 x=842、宽 106、线宽 2，从两侧内缘量字界。
+        expect.soft(box.left).toBeGreaterThan(843)
+        expect.soft(box.right).toBeLessThan(947)
+      }
+    }
+  }
 })
 
 test('音频板与驾驶盘实物切换收发，网页静音保留字幕，机内调零停止播放，失焦和暂停释放 PTT',async({page})=>{
@@ -306,6 +366,20 @@ test('NAV 夜间小窗用实物调台、对照台标与无台，网页静音保�
   await tap('暂停练习')
   await tap('继续练习')
   await expect(lesson).toContainText('完成')
+  await tap('关闭提示')
+  await expect(lesson).toContainText('NAV 识别完成')
+  await tap('NAV 2')
+  await expect(lesson.locator('.sample')).toHaveCount(4)
+  await expect(lesson.locator('h2')).toHaveCount(0)
+  await expect(lesson).toContainText('核对 NAV2 现用 112.20')
+  await expect(lesson).not.toContainText('加听 NAV 2')
+  await expect(lesson.getByText('找位置')).toHaveCount(0)
+  await expect(page.getByRole('button',{name:'NAV 2',exact:true})).toHaveAttribute('aria-pressed','false')
+  await tap('显示提示')
+  await expect(lesson.locator('h2')).toHaveText('加听 NAV 2')
+  await expect(lesson.getByText('找位置')).toBeVisible()
+  await tap('NAV 2')
+  await expect(lesson).toContainText('NAV 识别完成')
   await tap('重新开始')
   await expect(signal).toHaveCount(0)
 })

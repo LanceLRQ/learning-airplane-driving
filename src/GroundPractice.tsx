@@ -17,7 +17,7 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
   const audio=round.scene==='monitor' || round.scene==='transmit'
   const xpdr=round.scene==='xpdr'
   const nav=round.scene==='nav'
-  const independent=radio && quiet && (xpdr?!round.picks.length:nav?round.picks.length<4:audio?!round.restored:round.picks.length<2)
+  const independent=radio && quiet && !step?.complete
   const state=steady?'稳定运转':{stopped:'停转',cranking:'带转',firing:'已点着',running:'运转',coasting:'惯性转动'}[p.engine]
   return <div className="ground">
     {lights || round.scene==='configuration' ? null : engine && rpm!==null ? <div className="ground-pair">

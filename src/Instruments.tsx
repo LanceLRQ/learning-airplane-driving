@@ -120,7 +120,8 @@ function frame(g: CanvasRenderingContext2D, page: Page, d: Data, main:boolean) {
       g.strokeRect(74,y-15,94,29)
     }
     label(i ? com2Active : comActive, 763, y, 25, i+1===mic ? green : white)
-    label(i ? com2 : com, 895, y, 25, tuning===i+1?white:grey)
+    const comStandby=i?com2:com
+    label(comStandby,895,y,comStandby.startsWith('VOL')?18:25,tuning===i+1?white:grey)
     const signal=i?d.signal2:d.signal1
     if (signal) label(signal,827,y,18)
     if (tuning===i+1) {

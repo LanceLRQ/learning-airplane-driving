@@ -3,11 +3,11 @@ import { createActor } from 'xstate'
 import { panel, type Command, type Control } from './panel'
 import { appendMoment, timeLabel, type Moment } from './timeline'
 
-function practice() {
-  const actor = createActor(panel,{input:'cold'}).start()
+function practice(input:'cold'|'powered'='cold') {
+  const actor = createActor(panel,{input}).start()
   const state = () => actor.getSnapshot().context
   let list:Moment[] = [], at = 0
-  function send(input:Extract<Command,{type:'SET'|'RELEASE'|'NAV'|'COM'}>) {
+  function send(input:Extract<Command,{type:'SET'|'RELEASE'|'NAV'|'COM'|'XPDR'}>) {
     const before = state()
     actor.send(input)
     list = appendMoment(list,at,before,state(),input)
@@ -125,6 +125,40 @@ test('点火时单独指出有记录的准备缺项，后来补开不能改写�
   expect(moment.detail).not.toMatch(/BUS 2|BAT|电泵|机外/)
   a.set('Alt',1)
   expect(moment.snapshot.controls.Alt).toBe(0)
+})
+
+test('XPDR 代码自动生效与点火同拍时，两条记录和点火前的缺项都保留',()=>{
+  const a=practice('powered')
+  a.set('Bus1',0)
+  a.set('Alt',1)
+  a.set('Beacon',1)
+  a.set('Throttle',.1)
+  a.set('FuelPump',1)
+  a.set('Mixture',1)
+  a.tick(6)
+  a.set('FuelPump',0)
+  a.set('Mixture',0)
+  for (const key of [8,8,1,5,3,2]) a.send({type:'XPDR',key})
+  a.tick(38)
+  a.set('Key',4)
+  a.tick(12)
+  expect(a.state()).toMatchObject({engine:'firing',xpdr:{code:'0421'}})
+  expect(a.list().filter(m=>m.at===56)).toMatchObject([
+    {title:'XPDR 代码生效',detail:'0421 STBY',important:false},
+    {title:'发动机点火',important:true,missing:['BUS 2 未关闭']}
+  ])
+  expect(a.important()).toContain('点火前BUS 2 未关闭')
+})
+
+test.each(['PttL','PttR'] as const)('%s 时间线区分按住、正常松开和取消时的释放',id=>{
+  const a=practice('powered')
+  const name=(id==='PttL'?'左座':'右座')+'通话键 MIC / PTT'
+  a.set(id,1)
+  a.set(id,0)
+  a.set(id,1)
+  a.send({type:'RELEASE',id})
+  expect(a.list().map(m=>m.title)).toEqual(['按住'+name,'松开'+name,'按住'+name,'松开'+name])
+  expect(a.list()[1].detail).toContain('ON → OFF')
 })
 
 test('仅带转时交代供油受阻的原因，松手后转速回落，恢复油路再启动',()=>{

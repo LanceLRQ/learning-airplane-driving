@@ -15,7 +15,9 @@ export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,in
   if (input?.type==='XPDR' || before.xpdr.code!==after.xpdr.code) {
     const {code,mode,draft}=after.xpdr
     const action=input?.type==='XPDR'?softkeys[before.xpdr.page][input.key-1]:'代码生效'
-    return [...list,{at,title:'XPDR '+action,detail:code+' '+mode+(draft?' · 编辑 '+draft:''),lesson:5,important:false,snapshot:after}]
+    list=[...list,{at,title:'XPDR '+action,detail:code+' '+mode+(draft?' · 编辑 '+draft:''),lesson:5,important:false,snapshot:after}]
+    // 定时生效时继续记录同一拍的点火等机况变化。
+    if (input?.type==='XPDR') return list
   }
   if (input?.type==='NAV' || input?.type==='SET' && input.id==='NAV') {
     const title=input.type==='SET' ? '调谐待用' : {push:'选台',swap:'交换频率',inner:'调小数',outer:'调整数',id:'切换识别音'}[input.action]
@@ -75,7 +77,8 @@ export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,in
       if (!drag?.both && setting(before,id)===setting(after,id)) continue
       const {name,mark:label} = items[id]
       const hold = (id==='Key' && c.Key===4) || (id==='Standby' && r.testLamp) || momentary(id)
-      const action = input.type==='RELEASE' ? '松开' : hold ? '按住' : ''
+      const released = input.type==='RELEASE' || (id==='PttL' || id==='PttR') && !c[id]
+      const action = released ? '松开' : hold ? '按住' : ''
       if (id==='NAVVolume' || id==='COMVolume') {
         title=(id==='NAVVolume'?'NAV'+after.nav.selected:'COM'+after.com.selected)+' '+name
         lesson=5

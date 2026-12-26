@@ -96,6 +96,7 @@ export default function Cockpit(props:Props) {
   const {audio,nav1,nav2}=readings(p)
   const sound = useSound(p,paused || review && !playing,data.sound)
   const [ground,setGround] = useState<GroundRound>()
+  const [radioQuiet,setRadioQuiet] = useState(false)
   const [records,setRecords] = useState(false)
   const [marker,setMarker] = useState<{id:string;demo:boolean}>()
   const [guidance,setGuidance] = useState<Guidance>('按需求助')
@@ -432,6 +433,7 @@ export default function Cockpit(props:Props) {
         {sidebar && !active && <Controls aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>seat.focus(view)}
           reset={reset} select={select} device={selected && device} inspecting={inspecting}
           ground={ground} hint={hint} locate={locatePractice}
+          quiet={radioQuiet} onQuiet={setRadioQuiet}
           onClose={()=>{setDevice(undefined);setInspecting(false);setSidebar(false)}} ready={ready}
           measuring={measuring} measure={()=>{setReport(null);setMeasuring(!measuring)}} report={report}/>}
         <div className="broadcasts">

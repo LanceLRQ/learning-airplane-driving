@@ -20,6 +20,8 @@ type Props = {
   device?:Device
   ground?:GroundRound
   hint?:GroundStep
+  quiet:boolean
+  onQuiet:(quiet:boolean)=>void
   locate:()=>void
   inspecting:boolean
   select:(device?:Device)=>void
@@ -258,9 +260,8 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled,startP
   </>
 }
 
-export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
+export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
   const { p,start,playing,recorded,replay,send } = aircraft
-  const [quiet,setQuiet]=useState(false)
   const radio=isRadioScene(start)
   const nav=start==='nav'
   const xpdr=start==='xpdr'
@@ -321,11 +322,11 @@ export function Controls({ aircraft,ground,hint,locate,device,inspecting,select,
         <div className="row">
           {xpdr?<span>主屏 · 底部软键</span>:nav?<span>课堂导航源 · VOR1</span>:audio?<button className="text" onClick={()=>reset('transmit',p)}>改用 COM2</button>:
             <button className="text" onClick={()=>reset(first?alternate?'com1':'com1-alt':alternate?'com2':'com2-alt')}>换组初值</button>}
-          <button className="text" onClick={()=>{select();setQuiet(!quiet)}}>{quiet?'显示提示':'关闭提示'}</button>
+          <button className="text" onClick={()=>{select();onQuiet(!quiet)}}>{quiet?'显示提示':'关闭提示'}</button>
         </div>
       </>}
       {ground ? <GroundPractice round={ground} p={p} step={hint} locate={locate} quiet={quiet}>
-        {radio && !nav && !xpdr && !audio && !first && ground.picks.length===2 && !playing &&
+        {radio && !nav && !xpdr && !audio && !first && hint?.complete &&
           <button className="primary" onClick={()=>reset('monitor',p)}>接着练监听</button>}
         {configuration && <ConfigurationWatch p={p} phase={playing?undefined:ground.phase} measuring={measuring}/>}
         {startPair && <fieldset disabled={disabled}>

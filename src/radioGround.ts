@@ -33,16 +33,20 @@ export function radioStep(scene:RadioScene,round:GroundRound,p:Panel):GroundStep
     if (!p.com.volume2) return p.com.selected!==2 ?
       {title:'选中 COM2 调音量',help:'第二台音量为零。按右侧 COM 小旋钮，青框移到下排。',target:knob} :
       {title:'调高 COM2 音量',help:'向上拖屏框右上角的 VOL。看到 RX 只说明有信号，音量为零时没有字幕。',target:explain('COMVolume')}
-    if (round.restored) return {title:'COM'+desired+' 发话完成',help:desired===1?'COM1 发话，COM2 加听。接下来试试改用第二台发话。':'MIC 2 同时选中 COM 2 接收。松开 PTT，第二台又能听到天气。'}
+    if (round.restored) return {complete:true,title:'COM'+desired+' 发话完成',help:desired===1?'COM1 发话，COM2 加听。接下来试试改用第二台发话。':'MIC 2 同时选中 COM 2 接收。松开 PTT，第二台又能听到天气。'}
     return {title:'按住 PTT · COM'+desired,help:'按住左座驾驶盘右握把顶端的 PTT，看 COM'+desired+' 行出现 TX 后松开。也可聚焦右栏 PTT 按住空格。不使用麦克风。',target:explain('PttL')}
   }
+  const volume=radio===1?p.com.vol1Ticks:p.com.vol2Ticks
+  const wait={title:'等待待用频率恢复',help:'左边现用 '+mhz(active)+'，右边 VOL 暂时显示本台音量。等频率重新出现再核对。'}
   if (active!==wantActive || standby!==wantStandby) {
     if (p.com.selected!==radio) return {
       title:radio===1?'切回 COM1':'选中 COM2',
       help:'点右侧 COM 小旋钮中心 PUSH 1–2。青框应移到'+(radio===1?'上':'下')+'排。绿色表示 MIC 所选发话台。',
       target:knob
     }
-    if (standby===wantActive && active!==wantActive) return {
+    const canSwap=standby===wantActive && active!==wantActive
+    if (volume) return {...wait,target:canSwap?swap:undefined}
+    if (canSwap) return {
       title:first?'交换 COM1':single?'换回 COM1':radio===1?'还原 COM1':'交换 COM2',
       help:'左边现用 '+mhz(active)+'，右边待用 '+mhz(standby)+'。短按右侧 VOL 下方的双箭头，把 '+mhz(standby)+' 换到左边。',
       target:swap
@@ -58,9 +62,9 @@ export function radioStep(scene:RadioScene,round:GroundRound,p:Panel):GroundStep
       target:coarse?{...knob,node:undefined,point:[119,-48,-605]}:knob
     }
   }
-  if (round.picks.length===2) return {title:prefix+' 核对完成',help:single?'两次短按后恢复原值。下一步练 COM2，保留第一台。':'第一台保持原值，COM2 原现用已退到待用栏。'}
+  if (round.picks.length===2) return {complete:true,title:prefix+' 核对完成',help:single?'两次短按后恢复原值。下一步练 COM2，保留第一台。':'第一台保持原值，COM2 原现用已退到待用栏。'}
   const right=round.picks.length===1
-  if (right && (single?p.com.vol1Ticks:p.com.vol2Ticks)) return {title:'等待待用频率恢复',help:'VOL 暂时显示本台音量。两秒后再点待用频率。'}
+  if (right && volume) return wait
   const label=right?'待用':'现用'
   const target:Device={no:'05',name:prefix+label,mark:prefix+' '+label,view:'display',note:'',
     point:[((right?895:763)-512)*211/1024,(384-(single?20:52))*158/768-100,-619]}
@@ -146,7 +150,7 @@ function navStep(round:GroundRound,p:Panel):GroundStep {
     const volume=explain('NAVVolume')
     if (!navVolume(p,radio)) return p.nav.selected!==radio?select:{title:'调高 '+prefix+' 音量',help:'本台音量为零，向上拖左上角 VOL。',target:volume}
     if (!(radio===1?p.nav.id1:p.nav.id2)) return p.nav.selected!==radio?select:{title:'开 '+prefix+' 识别音',help:'按左上角 VOL/ID，白色 ID 会替代箭头。它只表示已选识别音。',target:volume}
-    if (count===4) return {title:'NAV 识别完成',help:'NAV1 收到 LAB。NAV2 虽有 ID，112.20 旁没有台标，课堂此频率无信号。导航源仍为 VOR1。'}
+    if (count===4) return {complete:true,title:'NAV 识别完成',help:'NAV1 收到 LAB。NAV2 虽有 ID，112.20 旁没有台标，课堂此频率无信号。导航源仍为 VOR1。'}
   }
   const [row,label,x]=([[5,'待用',121],[6,'现用',251],[7,'台标',326],[9,'现用',251]] as const)[count]
   const target:Device={no:'05',name:prefix+label,mark:prefix+' '+label,view:'display',note:'',
@@ -176,5 +180,5 @@ function xpdrStep(round:GroundRound,p:Panel):GroundStep {
   if (!round.restored) return button(9,'短按 Ident','第 9 键 Ident 模拟按要求突出识别。右下角会短显 IDENT。待机时无效，网页不会发射。')
   if (!round.picks.length) return {title:'读回应答机',help:'点左屏右下角 XPDR 一栏的白色代码与模式。IDENT 熄灭后也能读回。',screen:'display',row:11,
     target:{no:'05',name:'应答机读数',mark:'XPDR',view:'display',point:[80,-163,-619],note:''}}
-  return {title:'应答机核对完成',help:'0421 是有效代码，ALT 是当前模式。IDENT 仅短时显示，没有改变代码。'}
+  return {complete:true,title:'应答机核对完成',help:'0421 是有效代码，ALT 是当前模式。IDENT 仅短时显示，没有改变代码。'}
 }

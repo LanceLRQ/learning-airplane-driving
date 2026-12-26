@@ -37,6 +37,7 @@ export type GroundRound = {
 export type GroundStep = {
   title:string
   help:string
+  complete?:boolean
   target?:Device
   screen?:Screen
   row?:number

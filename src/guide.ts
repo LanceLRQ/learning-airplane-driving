@@ -18,6 +18,11 @@ export function explain(id:Control) {
   return details.find(d=>d.controls?.includes(id)) ?? devices.find(d=>d.controls?.includes(id))
 }
 
+function comVolumeLabel(p:Panel) {
+  const {selected,vol1Ticks,vol2Ticks}=p.com
+  if (selected===1?vol1Ticks:vol2Ticks) return 'VOL '+format('COMVolume',comVolume(p))
+}
+
 // 旋钮可继续转动，但未就绪的屏幕无法确认预选值。
 export function controlValue(id:Control,p:Panel) {
   const {audio,power,pfd,mfd}=readings(p)
@@ -39,7 +44,7 @@ export function controlValue(id:Control,p:Panel) {
     if (id==='COM' || id==='COMVolume') {
       if (p.com.selected===2 && mfd!=='on') return mfd==='off'?'COM2 无电':'COM2 自检中'
       if (id==='COMVolume') return 'COM'+p.com.selected+' · '+format(id,comVolume(p))
-      return 'COM'+p.com.selected+' 待用 '+format(id,comPair(p)[1])
+      return 'COM'+p.com.selected+' '+(comVolumeLabel(p) ?? '待用 '+format(id,comPair(p)[1]))
     }
     if (id==='Range' && (mfd!=='on' || p.controls.Backup)) return '地图未显示'
   }
@@ -72,7 +77,7 @@ export function radioFeedback(input:RadioInput,p:Panel) {
   }
   if (p.com.selected===2 && mfd!=='on') return controlValue('COM',p)
   const [active,standby]=comPair(p)
-  return 'COM'+p.com.selected+' · 现用 '+mhz(active)+'　待用 '+mhz(standby)
+  return 'COM'+p.com.selected+' · 现用 '+mhz(active)+'　'+(comVolumeLabel(p) ?? '待用 '+mhz(standby))
 }
 
 // COM 两栏为 1–4。NAV 每行按待用、现用、台标排列，对应 5–7、8–10。

@@ -306,7 +306,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     if (read && screenNodes.includes(object.name)) {
       const device = describeHit(object,point,p)
       const screen=object.name.startsWith('Mfd') ? 'mfd' : 'display'
-      read(screen,device?.readout ?? radioCell(point,screen))
+      read(screen,device?.readout ?? radioCell(point,screen,readings(p).backup))
       return true
     }
     if (!hit && recognize) {

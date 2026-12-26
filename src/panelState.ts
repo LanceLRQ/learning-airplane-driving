@@ -1,4 +1,5 @@
 import { altimeterCases, defaultAltimeter, isAltimeterScene, type Altimeter, type AltimeterScene } from './altimeter'
+import { cdiCases, isCdiScene, type CdiScene } from './cdi'
 import type { MfdPage } from './mfdPages'
 import type { FmsInput, Nearest } from './pfdNearest'
 export type { FmsInput } from './pfdNearest'
@@ -31,9 +32,9 @@ export type MfdScene='map'|'map-alt'|'map-start'
 export function isMfdScene(input:Start):input is MfdScene {
   return input==='map' || input==='map-alt' || input==='map-start'
 }
-export type AvionicsScene = 'nearest' | 'nearest-alt' | MfdScene | AltimeterScene
+export type AvionicsScene = 'nearest' | 'nearest-alt' | MfdScene | AltimeterScene | CdiScene
 export function isAvionicsScene(input:Start):input is AvionicsScene {
-  return isAltimeterScene(input) || isMfdScene(input) || input==='nearest' || input==='nearest-alt'
+  return isCdiScene(input) || isAltimeterScene(input) || isMfdScene(input) || input==='nearest' || input==='nearest-alt'
 }
 export type Ground = AvionicsScene | RadioScene | 'mfd-off' | 'mfd-boot' | 'standby' | 'lights' | 'configuration' | EngineScene
 export type Start = 'cold' | 'powered' | Ground
@@ -47,6 +48,7 @@ export type Command =
   | RadioInput
   | { type:'PFD'; key:number }
   | { type:'HDG'; screen?:'display'|'mfd' }
+  | { type:'CRS'; screen?:'display'|'mfd' }
   | { type:'XPDR'; key:number }
   | { type: 'SET'; id: Control; value: number; screen?:'display'|'mfd' }
   | { type: 'TICK'; ticks: number }
@@ -56,6 +58,7 @@ export type Command =
 
 export type Panel = {
   controls: typeof initial
+  navSource:0|1|2
   altimeter:Altimeter
   mfdPage:MfdPage
   nearest:Nearest
@@ -108,7 +111,7 @@ export function initialPanel(input: Start): Panel {
     }
   }
   const p:Panel = {
-    altimeter:{...defaultAltimeter},
+    navSource:1,altimeter:{...defaultAltimeter},
     mfdPage:input==='map-start'?{...defaultMfd,page:'startup',startup:true}:{...defaultMfd},
     nearest:{...defaultNearest,alternate:input==='nearest-alt' || input==='map-alt'},
     controls, xpdr:{...standby}, com:{...defaultCom}, nav:{...defaultNav}, engine: 'stopped', pfdTicks: electrical(controls).pfd ? boot : 0, mfdTicks: input === 'powered' ? boot : 0,
@@ -116,19 +119,29 @@ export function initialPanel(input: Start): Panel {
   }
   if (isRadioScene(input) || isAvionicsScene(input)) {
     p.mfdTicks=boot
-    if (isAltimeterScene(input)) {
+    if (isCdiScene(input)) {
+      const {radio,initial,frequency}=cdiCases[input]
+      p.navSource=p.nav.selected=radio===1?2:1
+      p.nav.active1=radio===1?frequency:11220
+      p.nav.active2=radio===2?frequency:11220
+      p.nav.id1=radio===1
+      p.nav.id2=radio===2
+      controls[radio===1?'NavListen1':'NavListen2']=1
+      controls.Course=initial
+    }
+    else if (isAltimeterScene(input)) {
       const sample=altimeterCases[input]
       p.altimeter.sample=input
       controls.Baro=controls.StandbyBaro=sample.initial
       controls.Heading=sample.bug
       controls.Altitude=sample.selected
     }
-    if (input==='monitor' || input==='transmit') {
+    else if (input==='monitor' || input==='transmit') {
       p.com.selected=2
       p.com.active2=120825
       p.com.standby2=123450
     }
-    if (!isAltimeterScene(input) && input.endsWith('-alt')) {
+    else if (input.endsWith('-alt')) {
       controls.COM=120600
       p.com.active1=124850
       p.com.standby2=121850
@@ -250,7 +263,8 @@ export function operateRadio(p:Panel,event:RadioInput | Extract<Command,{type:'S
 export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Panel {
   const id = event.id
   if (id==='COM' || id==='NAV' || id==='COMVolume' || id==='NAVVolume') return operateRadio(p,event)
-  if (id==='Baro' || id==='Heading' || id==='Altitude') {
+  if (id==='Course' && !p.navSource) return p
+  if (id==='Course' || id==='Baro' || id==='Heading' || id==='Altitude') {
     const r=readings(p)
     if (r.pfd!=='on' || event.screen==='mfd' && r.mfd!=='on') return p
   }

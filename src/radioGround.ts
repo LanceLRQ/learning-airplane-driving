@@ -118,6 +118,27 @@ export function radioTransition(scene:RadioScene,round:GroundRound,before:Panel,
   return round
 }
 
+const waitNav={title:'等待待用频率恢复',help:'VOL 替代待用值两秒。等频率重新显示再核对。'}
+function selectNav(radio:1|2):GroundStep {
+  return {title:'选中 NAV'+radio,help:'按屏框左上角 NAV 小旋钮中心，青框移到'+(radio===1?'上':'下')+'排。只改变调谐行，不会切换导航源。',target:explain('NAV')}
+}
+
+export function navTuneStep(p:Panel,radio:1|2,want:number,spare?:number):GroundStep|undefined {
+  const knob=explain('NAV')!
+  const [active,standby]=navPair(p,radio)
+  const prefix='NAV'+radio
+  if (active!==want || spare!==undefined && standby!==spare) {
+    if (p.nav.selected!==radio) return selectNav(radio)
+    if (radio===1?p.nav.vol1Ticks:p.nav.vol2Ticks) return waitNav
+    if (standby===want && active!==want) return {title:'交换 '+prefix,help:'短按左上角 VOL 下的双箭头，把左边待用 '+navMHz(standby)+' 换到右边现用。',target:details.find(d=>d.mark==='NAV ↔')}
+    const target=active!==want?want:spare!
+    const outer=Math.floor(target/100)!==Math.floor(standby/100)
+    return {title:prefix+' 调'+(outer?'整数':'小数'),help:'左边待用 '+navMHz(standby)+'，调到 '+navMHz(target)+'。'+
+      (outer?'在双层旋钮右缘拖外圈，每格 1 MHz。':'拖内圈，每格 0.05 MHz。')+(target>standby?'向上加':'向下减')+'，轻拖一格松手。',
+      target:outer?{...knob,node:undefined,point:[-119,-48,-605]}:knob}
+  }
+}
+
 function navStep(round:GroundRound,p:Panel):GroundStep {
   const knob=explain('NAV')!
   if (round.navFind===0) return {title:'找 NAV 航行灯',help:'先认三处 NAV，只辨认，不改变开关。点灯光排 TAXI 与 STROBE 之间的拨杆。',target:explain('NavLight')}
@@ -129,28 +150,17 @@ function navStep(round:GroundRound,p:Panel):GroundStep {
   const radio=count<3?1:2
   const [active,standby]=navPair(p,radio)
   const prefix='NAV'+radio
-  const select={title:'选中 '+prefix,help:'按屏框左上角 NAV 小旋钮中心，青框移到'+(radio===1?'上':'下')+'排。绿色现用仍指向导航源 VOR1。',target:knob}
-  const wait={title:'等待待用频率恢复',help:'VOL 替代待用值两秒。等频率重新显示再核对。'}
-  const want=radio===1?11395:11220
-  if (active!==want || radio===1 && standby!==11260) {
-    if (p.nav.selected!==radio) return select
-    if (radio===1?p.nav.vol1Ticks:p.nav.vol2Ticks) return wait
-    if (standby===want && active!==want) return {title:'交换 '+prefix,help:'短按左上角 VOL 下的双箭头，把左边待用 '+navMHz(standby)+' 换到右边现用。',target:details.find(d=>d.mark==='NAV ↔')}
-    const target=active!==want?want:11260
-    const outer=Math.floor(target/100)!==Math.floor(standby/100)
-    return {title:prefix+' 调'+(outer?'整数':'小数'),help:'左边待用 '+navMHz(standby)+'，调到 '+navMHz(target)+'。'+
-      (outer?'在双层旋钮右缘拖外圈，每格 1 MHz。':'拖内圈，每格 0.05 MHz。')+(target>standby?'向上加':'向下减')+'，轻拖一格松手。',
-      target:outer?{...knob,node:undefined,point:[-119,-48,-605]}:knob}
-  }
-  if (!count && p.nav.vol1Ticks) return wait
+  const tune=navTuneStep(p,radio,radio===1?11395:11220,radio===1?11260:undefined)
+  if (tune) return tune
+  if (!count && p.nav.vol1Ticks) return waitNav
   if (count>=2) {
     if (audio.tx) return {title:'松开 PTT',help:'课堂发话期间暂停接收音频。'}
     const listen=radio===1?'NavListen1':'NavListen2'
     if (!p.controls[listen]) return {title:'加听 NAV '+radio,help:'点两屏之间音频板右列的 NAV '+radio+'。看对应灯亮，MIC 保持不变。',target:explain(listen)}
     const volume=explain('NAVVolume')
-    if (!navVolume(p,radio)) return p.nav.selected!==radio?select:{title:'调高 '+prefix+' 音量',help:'本台音量为零，向上拖左上角 VOL。',target:volume}
-    if (!(radio===1?p.nav.id1:p.nav.id2)) return p.nav.selected!==radio?select:{title:'开 '+prefix+' 识别音',help:'按左上角 VOL/ID，白色 ID 会替代箭头。它只表示已选识别音。',target:volume}
-    if (count===4) return {complete:true,title:'NAV 识别完成',help:'NAV1 收到 LAB。NAV2 虽有 ID，112.20 旁没有台标，课堂此频率无信号。导航源仍为 VOR1。'}
+    if (!navVolume(p,radio)) return p.nav.selected!==radio?selectNav(radio):{title:'调高 '+prefix+' 音量',help:'本台音量为零，向上拖左上角 VOL。',target:volume}
+    if (!(radio===1?p.nav.id1:p.nav.id2)) return p.nav.selected!==radio?selectNav(radio):{title:'开 '+prefix+' 识别音',help:'按左上角 VOL/ID，白色 ID 会替代箭头。它只表示已选识别音。',target:volume}
+    if (count===4) return {complete:true,title:'NAV 识别完成',help:'NAV1 收到 LAB。NAV2 虽有 ID，112.20 旁没有台标，课堂此频率无信号。调谐和监听不会切换导航源。'}
   }
   const [row,label,x]=([[5,'待用',121],[6,'现用',251],[7,'台标',326],[9,'现用',251]] as const)[count]
   const target:Device={no:'05',name:prefix+label,mark:prefix+' '+label,view:'display',note:'',

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo } from 'react'
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Mesh } from 'three'
 import { altimeterData, bearing } from './altimeter'
+import { cdiData, cdiWindows, cdiX } from './cdi'
 import { format } from './catalog'
 import { softkeys } from './transponder'
 import { airports } from './pfdNearest'
@@ -30,7 +31,7 @@ export function instrumentData(p: Panel, night = false) {
     navActive:first?navMHz(p.nav.active1):'',
     nav2:second?p.nav.vol2Ticks?'VOL '+Math.round(p.nav.volume2*100)+'%':navMHz(p.nav.standby2):'',
     nav2Active:second?navMHz(p.nav.active2):'',
-    navTuning:(p.nav.selected===1?first:second)?p.nav.selected:null,navSource:1,
+    navTuning:(p.nav.selected===1?first:second)?p.nav.selected:null,navSource:p.navSource,cdi:cdiData(p,r),
     id1:first && p.nav.id1,id2:second && p.nav.id2,station1:r.nav1.station,station2:r.nav2.station,
     comActive:first?mhz(p.com.active1):'', com:first?p.com.vol1Ticks?'VOL '+Math.round(c.COMVolume*100)+'%':mhz(c.COM):'',
     com2Active:second?mhz(p.com.active2):'', com2:second?p.com.vol2Ticks?'VOL '+Math.round(p.com.volume2*100)+'%':mhz(p.com.standby2):'',
@@ -150,7 +151,7 @@ function frame(g: CanvasRenderingContext2D, page: Page, d: Data, main:boolean) {
   keys.forEach((key, i) => {
     const x = i * 1024 / keys.length
     if (i) line(x, 721, x, 768, 2, grey)
-    const enabled=!main && (key==='FREQ' || key==='APT' || key==='Detail') || main && (key==='NRST' || key==='PFD Opt' || (d.keys==='units' || d.keys==='options') && !!key && key!=='Alerts') || main && d.xpdr && (key==='XPDR' || key==='Code' || key==='Back' || key==='Ident' && d.mode!=='STBY' ||
+    const enabled=!main && (key==='FREQ' || key==='APT' || key==='Detail') || main && (key==='CDI' || key==='NRST' || key==='PFD Opt' || (d.keys==='units' || d.keys==='options') && !!key && key!=='Alerts') || main && d.xpdr && (key==='XPDR' || key==='Code' || key==='Back' || key==='Ident' && d.mode!=='STBY' ||
       d.keys==='mode' && ['STBY','ON','ALT'].includes(key) || d.keys==='code' && (i<8 || key==='BKSP'))
     const title=!i && page==='backup' && (!main || d.keys==='home')?'ENGINE':key
     if (key==='NRST' && main && d.nearest.list) box(x+2,723,81,43,'#265a6c')
@@ -323,7 +324,7 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
     label('STD',792,467,25,cyan)
   }
 
-  // 用 VOR1 表示可手调航道。未模拟电台信号，不绘制偏差杆和向背台指示。
+  // 航道和偏差杆随罗盘转动，GPS 无活动航段时不绘制航道。
   g.save()
   g.translate(center, 585)
   g.beginPath()
@@ -344,13 +345,29 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   g.rotate((c.Heading-d.actualHeading)*degree)
   shape(cyan, [-19, -132, 19, -132, 19, -115, 0, -124, -19, -115])
   g.restore()
-  g.save()
-  g.rotate((c.Course-d.actualHeading)*degree)
-  shape(green, [0, -77, 16, -50, 4, -55, 4, -38, -4, -38, -4, -55, -16, -50])
-  box(-4, 38, 8, 39, green)
-  for (const x of [-60, -40, 40, 60]) box(x - 3, -3, 6, 6, white)
-  g.restore()
-  line(0, -31, 0, 34, 7)
+  const {source,deviation,direction,feedback}=d.cdi
+  if (d.navSource) {
+    g.save()
+    g.rotate((c.Course-d.actualHeading)*degree)
+    const double=d.navSource===2
+    shape(green,[0,-78,15,-53,-15,-53])
+    for (const x of double?[-5,5]:[0]) {
+      line(x,-53,x,-39,double?4:7,green)
+      line(x,39,x,77,double?4:7,green)
+    }
+    for (const x of [-60,-30,30,60]) box(x-3,-3,6,6,white)
+    if (deviation!==null) {
+      const x=Math.max(-60,Math.min(60,deviation*6))
+      line(x,-37,x,37,8,black)
+      line(x,-37,x,37,5,green)
+      if (direction) {
+        const sign=direction==='TO'?-1:1
+        shape(green,[15,33*sign,8,19*sign,22,19*sign],black)
+      }
+    }
+    g.restore()
+  }
+  line(0, -25, 0, 27, 5)
   line(-34, -4, 34, -4, 5)
   line(-15, 27, 15, 27, 5)
   g.restore()
@@ -359,8 +376,12 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   box(center-327, 523, 167, 38)
   box(center+160, 523, 173, 38)
   label('HDG  ' + d.heading, center-244, 544, 26, cyan)
-  label('CRS  ' + d.course, center+246, 544, 26, green)
-  label('VOR'+d.navSource, center+203, 605, 26, green)
+  const color=d.navSource?green:magenta
+  label('CRS  ' + (d.navSource?d.course:'---°'),center+246,544,26,color)
+  const x=cdiX(!!left)
+  box(x-61,565,122,68)
+  label(source,x,cdiWindows[0].y,26,color)
+  label(feedback,x,cdiWindows[1].y,feedback.length>7?18:24,deviation===null && d.navSource?yellow:color)
   if (d.alert) {
     box(832,575,184,39,black)
     label(d.alert,924,596,24,d.alert==='LOW VOLTS' ? red : yellow)
@@ -370,7 +391,7 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   label('OAT   — °C', left+90, 692, 24)
   label(d.xpdr ? 'XPDR   '+d.code+'   '+d.mode : 'XPDR    —', 900, 692, 24)
   if (d.xpdr && (d.ident || d.keys==='code')) {
-    box(775,628,249,41)
+    box(775,634,249,35)
     if (d.ident) label('IDENT',823,649,21,cyan)
     if (d.keys==='code') label('Code '+d.draft.padEnd(4,'_'),947,649,23,cyan)
   }
@@ -495,7 +516,7 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
   useLayoutEffect(() => {
     frame(display.g, page, d, main)
     display.map.needsUpdate = true
-  }, [display, page, main, right?.page, right?.cursor, right?.detail, !!nearest?.list, d.keys, d.unit, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
+  }, [display, page, main, right?.page, right?.cursor, right?.detail, !!nearest?.list, d.keys, d.unit, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navSource, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
   useLayoutEffect(() => {
     if (page !== 'map' && page!=='startup') return
     rightPage(display.g,d)
@@ -506,7 +527,7 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
     flight(display.g, page === 'backup' ? strip : 0, d, c)
     if (nearest) nearestWindow(display.g,nearest)
     display.map.needsUpdate = true
-  }, [display, page, nearest, d.heading, d.actualHeading, d.course, d.altitude, d.indicated, d.baro, d.unit, d.standard, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
+  }, [display, page, nearest, d.heading, d.actualHeading, d.course, d.navSource, d.cdi.feedback, d.cdi.deviation, d.altitude, d.indicated, d.baro, d.unit, d.standard, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
   useLayoutEffect(() => {
     if (!e) return
     engine(display.g, e)

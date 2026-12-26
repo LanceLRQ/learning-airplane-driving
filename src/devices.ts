@@ -140,7 +140,7 @@ export const details:Device[] = [
   part('04','Bus1','power',[0,0,6],'白色联排开关左半片。给前部和主屏风扇供电。主屏、ADC / AHRS、NAV 1 和发动机数据还可走必要母线。'),
   part('04','Bus2','power',[0,0,6],'白色开关右半片。主电池接通时，观察右屏自检及左屏发动机读数的转移。还管副屏风扇、NAV 2、COM 2、应答机和音频板。'),
   part('05','Heading','display',[0,0,8],'屏框左边的单层旋钮。转动后看罗盘外侧青色游标，机头朝向不变。按下旋钮，游标同步到当前航向。'),
-  part('05','Course','display',[0,0,7],'CRS / BARO 的内圈。转动后看罗盘内绿色航道指针，未模拟航道偏差和按压归中。','CourseInner'),
+  part('05','Course','display',[0,0,7],'CRS / BARO 的内圈。转动选择 VOR 航道，观察罗盘内的偏差杆与向背台标记。接收到有效台时按下，向台归中。','CourseInner'),
   part('05','Baro','display',[-7,0,7],'CRS / BARO 靠近面板的大外圈。向上调高气压，主屏高度带中间的指示也升高。备用表单独调整。','Course'),
   part('05','Altitude','display',[0,0,7],'左下角同轴旋钮，外圈按千英尺调整，内圈按百英尺调整。预选值显示在高度带上方。','AltitudeInner'),
   part('05','NAV','display',[0,0,7],'左侧双层旋钮，按小旋钮选 NAV1 或 NAV2。外圈调 MHz，内圈每格 0.05 MHz。青框指向左侧待用，绿色现用表示导航源。','NAVInner','NAV1 NAV2 调谐 导航电台 NAV PUSH 1–2'),
@@ -170,7 +170,7 @@ export const details:Device[] = [
   part('A6','Rudder','pedals',[0,85,38],'踩住下部横杆。两侧脚蹬相向运动，副座同步。','PedalL'),
   part('A7','BrakeL','pedals',[0,51,-14],'左脚蹬上方的大踏面。两座同侧联动，按住制动同侧主轮，松脚后看停车刹车是否保持。'),
   part('A8','BrakeR','pedals',[0,51,-14],'右脚蹬上方的大踏面。两座同侧联动，按住制动同侧主轮，松脚后看停车刹车是否保持。'),
-  {...key('NAV ↔','导航换频',-119,-30,'左上角 VOL 下方的双箭头。短按交换该行左侧待用与右侧现用。导航源仍为 VOR1。','NAV 换频 NAV换频 双箭头'),
+  {...key('NAV ↔','导航换频',-119,-30,'左上角 VOL 下方的双箭头。短按交换该行左侧待用与右侧现用。换频不会切换导航源。','NAV 换频 NAV换频 双箭头'),
     controls:['NAV']},
   {...key('COM ↔','通信换频',119,-30,'右上角 VOL 下方的双箭头。短按交换青框所在行的现用和待用频率。课堂不模拟长按应急功能。','COM 换频 COM换频 双箭头'),
     controls:['COM']},
@@ -216,6 +216,7 @@ export const details:Device[] = [
     note:'最右圆表的左下旋钮。调到与左屏相同的英寸汞柱值，再核对两表高度。'},
   {no:'05',view:'display',mark:'PFD Opt',name:'主屏选项',aliases:'STD Baro ALT Units HPA 标准气压',point:[-42.125,-186.7,-610],
     note:'左屏首页下沿第 4 键。按 ALT Units 选择 IN 或 HPA，按 STD Baro 设标准气压，自动返回首页。'},
+  key('CDI','导航源',-8.425,-186.7,'左屏首页下沿第 6 键。循环选 GPS、VOR1、VOR2。核对罗盘右侧来源，再看偏差。选到 VOR 时青框跟到对应行。','HSI GPS VOR1 VOR2 偏差 选源'),
   key('NRST','最近机场',75.825,-186.7,'左屏下沿第 11 键。按下打开最近机场，再按收起。转 FMS 选中 COM 频率，按 ENT 装入待用。','Nearest 左屏查频 查台'),
   {no:'10',view:'mfd',mark:'FMS',name:'右屏飞行管理旋钮',aliases:'PUSH CRSR NRST 右屏查频',point:[472,-180,-598],
     note:'右屏右下角。外圈换 MAP 或 NRST 组，内圈翻页，按中心开关光标。有光标时内圈选机场，外圈换栏。'},
@@ -249,6 +250,7 @@ export const operation:Record<Control,'基础可操作'|'部分可用'|'仅行�
 export function capability(d:Device) {
   if (!d.view) return '选装未装'
   if (d.readout || d.no==='03') return '动态读数'
+  if (d.mark==='CDI') return '基础可操作'
   if (['SOFTKEY','PFD Opt','NRST','FMS','ENT','CLR'].includes(d.mark) && d.view==='display') return '部分可用'
   if (d.no==='10' && ['FMS','MENU','ENT','CLR','APT','FREQ','Detail'].includes(d.mark)) return '部分可用'
   if (!d.controls) return '仅辨认'

@@ -1,4 +1,5 @@
 import type { Input } from './session'
+import { cdiData } from './cdi'
 import { pressureLabel } from './altimeter'
 import { mfdLoad, mfdStatus } from './mfdPages'
 import { loadedAirport } from './pfdNearest'
@@ -16,6 +17,12 @@ export { timeLabel } from './timeLabel'
 
 export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,input?:Input):Moment[] {
   const a = before.controls, c = after.controls
+  if (input?.type==='CRS' || input?.type==='PFD' && before.navSource!==after.navSource) {
+    const {source,feedback}=cdiData(after)
+    const title=input.type==='CRS'?'CRS 归中':'PFD · CDI'
+    const detail=source+' · '+(after.navSource?format('Course',c.Course)+' · ':'')+feedback
+    return [...list,{at,title,detail,lesson:5,important:false,snapshot:after}]
+  }
   if (input?.type==='PFD' || input?.type==='HDG') {
     const title=input.type==='HDG'?'HDG 同步':'PFD · '+softkeys[before.altimeter.menu ?? before.xpdr.page][input.key-1]
     const detail=input.type==='HDG'?format('Heading',c.Heading):pressureLabel(after)

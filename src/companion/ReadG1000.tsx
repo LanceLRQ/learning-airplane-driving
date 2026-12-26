@@ -178,7 +178,7 @@ function FlightPanel({actual,selected}:Flight) {
   </svg>
 }
 
-const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频','右屏与地图','气压与高度']
+const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频','右屏与地图','气压与高度','导航源']
 const counts=[engineCases.length,radios.length,flights.length,navQuestions.length]
 
 export default function ReadG1000() {
@@ -206,6 +206,22 @@ export default function ReadG1000() {
         if (i!==lesson) { setLesson(i); reset(0) }
       }}>{name}</button>)}
     </div>
+  if (lesson===7) return <div className="g1000">
+    {tabs}
+    <div className="g-practice" ref={content} tabIndex={-1}>
+      <Figure spot="cdi"/>
+      <div className="g-task">
+        <div className="kicker">固定机位 · 左屏 HSI</div>
+        <h2>听到了哪台</h2>
+        <p>青框选调谐行，音频板 NAV 1 或 NAV 2 加听，白色 ID 打开识别音。先点罗盘右侧的来源，再点下方反馈。课堂 112.20 无台，NO SIG 时没有偏差杆。</p>
+        <h2>罗盘用了哪台</h2>
+        <p>按左屏首页第 6 键 CDI，循环选择品红 GPS、绿色 VOR1 单线或 VOR2 双线。GPS 无活动航段时显示 NO LEG。A 组选 NAV1 的 LAB 113.95，B 组选 NAV2 的 EDU 112.25。核对绿色现用、台标和罗盘来源。</p>
+        <h2>转动后再按压</h2>
+        <p>转右框 CRS / BARO 小内圈，A 组到 354°，B 组到 006°。顺箭头看偏差杆在左 L 还是右 R。按一下内圈向台归中，查看 TO 和 CTR。倒数航道也能居中，标记改为 FROM 背台。</p>
+        <p>图只供定位。固定方位、反馈简写和按压手势以游戏为准，不用于实际导航。</p>
+      </div>
+    </div>
+  </div>
   if (lesson===6) return <div className="g1000">
     {tabs}
     <div className="g-practice" ref={content} tabIndex={-1}>

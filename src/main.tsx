@@ -12,6 +12,7 @@ import { cue, type Guidance } from './coach'
 import { groups, items } from './catalog'
 import { radioFeedback, controlValue, explain, findDevices, resolveDevice, type Device } from './guide'
 import { capability } from './devices'
+import { isCdiScene } from './cdi'
 import { isAltimeterScene } from './altimeter'
 import { controls } from './parts'
 import { readings, isMfdScene, isAvionicsScene, isRadioScene, isEngineScene, type RadioInput, type Command, type Control, type Panel, type Start } from './panel'
@@ -164,11 +165,11 @@ export default function Cockpit(props:Props) {
 
   const operate = useCallback((event:Command) => {
     send(event)
-    if (event.type==='XPDR' || event.type==='FMS' || event.type==='PFD' || event.type==='HDG') {
+    if (event.type==='XPDR' || event.type==='FMS' || event.type==='PFD' || event.type==='CRS' || event.type==='HDG') {
       setDevice(undefined)
       setHover(undefined)
       setActed(undefined)
-      setGroup(event.type==='PFD' || event.type==='HDG' || event.type==='FMS' && event.screen==='mfd'?7:8)
+      setGroup(event.type==='PFD' || event.type==='CRS' || event.type==='HDG' || event.type==='FMS' && event.screen==='mfd'?7:8)
     }
     if (event.type === 'SET' || event.type==='COM' || event.type==='NAV') {
       const id=event.type==='SET'?event.id:event.type
@@ -223,7 +224,7 @@ export default function Cockpit(props:Props) {
     setYoke(true)
     setDevice(undefined)
     const radioStart=isAvionicsScene(start) || isRadioScene(start) || start==='powered' && !!checkpoint
-    setGroup(isMfdScene(start) || isAltimeterScene(start)?7:radioStart?8:start==='lights'?3:start==='configuration' || isEngineScene(start)?1:0)
+    setGroup(isMfdScene(start) || isAltimeterScene(start) || isCdiScene(start)?7:radioStart?8:start==='lights'?3:start==='configuration' || isEngineScene(start)?1:0)
     setActed(undefined)
     setHover(undefined)
     seat.focus(isMfdScene(start)?'mfd':start==='monitor' || start==='transmit'?'center':radioStart?'display':start==='configuration'?'engine':start==='lights'?'power':start==='mfd-boot'?'mfd':start==='standby'?'display':'home')
@@ -243,7 +244,7 @@ export default function Cockpit(props:Props) {
     setMarker({id,demo:false})
     const control=practiceTarget.controls?.[0]
     if ((drill || ground?.scene==='configuration' || ground && (isRadioScene(ground.scene) || isAvionicsScene(ground.scene))) && control) setGroup(groups.findIndex(g=>g.ids.includes(control)))
-    if (ground && isAvionicsScene(ground.scene) && practiceTarget.view==='display') setGroup(isAltimeterScene(ground.scene)?7:8)
+    if (!control && ground && isAvionicsScene(ground.scene) && practiceTarget.view==='display') setGroup(isAltimeterScene(ground.scene) || isCdiScene(ground.scene)?7:8)
     if (ground && isMfdScene(ground.scene) && practiceTarget.view==='mfd') setGroup(7)
     if (practiceTarget.node==='Yoke') setYoke(true)
     seat.focus(practiceTarget.view)
@@ -282,7 +283,7 @@ export default function Cockpit(props:Props) {
     window.addEventListener('keydown',escape)
     return ()=>window.removeEventListener('keydown',escape)
   },[])
-  const current = !p.altimeter.sample && !exam && !review && !find && !assess && (acted ?? hover)
+  const current = !isCdiScene(aircraft.start) && !p.altimeter.sample && !exam && !review && !find && !assess && (acted ?? hover)
   const label = current && (typeof current==='object' ? radioFeedback(current,p) :
     items[current].name+' · '+items[current].mark+'  '+controlValue(current,p))
   const extra = moreViews.find(id=>id === seat.view)

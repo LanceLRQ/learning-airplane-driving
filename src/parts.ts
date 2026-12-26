@@ -150,7 +150,7 @@ export function identify(object: Object3D,point?:Vector3) {
   }
   for (let obj: Object3D | null = object; obj; obj=obj.parent) {
     const hit = binding(obj.name)
-    if (hit && ['COM','NAV','COMVolume','NAVVolume','Baro','Heading','Altitude'].includes(hit.id)) hit.screen=obj.name.startsWith('Mfd')?'mfd':'display'
+    if (hit && ['COM','NAV','COMVolume','NAVVolume','Course','Baro','Heading','Altitude'].includes(hit.id)) hit.screen=obj.name.startsWith('Mfd')?'mfd':'display'
     if (hit?.id==='Roll') {
       const key=yokeKey(object,point)
       if (key?.mark==='MIC / PTT') return {id:obj.name==='Yoke'?'PttL' as const:'PttR' as const,node:obj}
@@ -296,6 +296,7 @@ export function controls(send: (command: Command) => void) {
         send({type:'NAV',action:'id',steps:1,screen:from.screen!})
       } else if (id === 'Key' || id === 'Flaps' || id === 'FuelSelector') set(id, value+by)
       else if (id === 'TrimWheel') set(id, value+.04*by)
+      else if (id==='Course') send({type:'CRS',screen:from.screen})
       else if (id==='Heading') send({type:'HDG',screen:from.screen})
       else if (items[id].scale) rotate(from,by)
       else set(id,1-value)

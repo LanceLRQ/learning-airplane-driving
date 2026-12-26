@@ -1,5 +1,6 @@
 import { ChevronDown, Crosshair, Pause, Play, RefreshCw, Square, Timer, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
+import { isCdiScene, sources } from './cdi'
 import { isAltimeterScene } from './altimeter'
 import { FlightControls } from './FlightControls'
 import { mfdStatus } from './mfdPages'
@@ -104,7 +105,7 @@ function Swap({radio,swap}:{radio:'COM'|'NAV';swap:()=>void}) {
 }
 
 function ControlRow({p,id,send,focus,exam}: Operate & {id:Control;focus?:(view:View)=>void;exam?:boolean}) {
-  if (id==='Heading' || id==='Baro' || id==='Altitude' || id==='StandbyBaro') return <FlightControls p={p} send={send} id={id}/>
+  if (id==='Course' || id==='Heading' || id==='Baro' || id==='Altitude' || id==='StandbyBaro') return <FlightControls p={p} send={send} id={id} hide={exam && id==='Course'}/>
   const { name,mark,scale,options,view,min=0 } = items[id]
   const value = id==='COM'?comPair(p)[1]:id==='COMVolume'?comVolume(p):
     id==='NAV'?navPair(p)[1]:id==='NAVVolume'?navVolume(p):p.controls[id]
@@ -234,7 +235,7 @@ function Softkeys({p,send}:Operate) {
       }
     }}>
       {softkeys[page].map((name,i)=>{
-        if (name==='PFD Opt' || p.altimeter.menu && name && name!=='Alerts')
+        if (name==='CDI' || name==='PFD Opt' || p.altimeter.menu && name && name!=='Alerts')
           return <button key={i} disabled={pfd!=='on'} aria-pressed={name==='IN' || name==='HPA'?p.altimeter.unit===name:undefined}
             onClick={()=>send(pfdKey(page,i+1))}>{name}</button>
         if (name==='NRST') return <button key={i} disabled={pfd!=='on'} aria-pressed={!!p.nearest.list}
@@ -305,7 +306,7 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled,startP
   const active = groups[group]
   const ids = device ? device.controls ?? [] : active.ids
   const rightKeys=device?device.no==='10' && !device.readout && device.view==='mfd':ids.includes('Range')
-  const leftKeys=device?['SOFTKEY','FMS','ENT','CLR','NRST','PFD','PFD Opt','BARO'].includes(device.mark) && device.view==='display':ids.includes('COM') || ids.includes('Baro')
+  const leftKeys=device?['SOFTKEY','FMS','ENT','CLR','NRST','PFD','PFD Opt','BARO','CDI'].includes(device.mark) && device.view==='display':ids.includes('COM') || ids.includes('Baro')
   return <>
     {!device && <div className="group-head row">
       <div className="selector">
@@ -334,6 +335,8 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
   const avionics=isAvionicsScene(start)
   const right=isMfdScene(start)
   const altitude=isAltimeterScene(start)
+  const cdi=isCdiScene(start)
+  const avionicsTopic=cdi?'cdi':altitude?'altimeter':right?'map':'nearest'
   const nav=start==='nav'
   const xpdr=start==='xpdr'
   const audio=start==='monitor' || start==='transmit'
@@ -386,13 +389,14 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
       </div>
       {avionics && <div role="group" aria-label="航电带练">
         <div className="segments flight-lessons">
-          <button aria-pressed={!right && !altitude} onClick={()=>reset(right || altitude?'nearest':start)}>左屏查频</button>
+          <button aria-pressed={avionicsTopic==='nearest'} onClick={()=>reset(avionicsTopic==='nearest'?start:'nearest')}>左屏查频</button>
           <button aria-pressed={start==='map' || start==='map-alt'} onClick={()=>reset(start==='map-alt'?start:'map')}>右屏与地图</button>
           <button aria-pressed={start==='map-start'} onClick={()=>reset('map-start')}>右屏启动</button>
           <button aria-pressed={altitude} onClick={()=>reset(altitude?start:'altimeter')}>气压与高度</button>
+          <button aria-pressed={cdi} onClick={()=>reset(cdi?start:'cdi')}>导航源</button>
         </div>
         <div className="row">
-          {start!=='map-start' && <button className="text" onClick={()=>reset(altitude?alternate?'altimeter':'altimeter-alt':right?alternate?'map':'map-alt':alternate?'nearest':'nearest-alt')}>换组初值</button>}
+          {start!=='map-start' && <button className="text" onClick={()=>reset(alternate?avionicsTopic:`${avionicsTopic}-alt`)}>换组初值</button>}
           <button className="text" onClick={()=>{select();onQuiet(!quiet)}}>{quiet?'显示提示':'关闭提示'}</button>
         </div>
       </div>}
@@ -405,7 +409,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
           <button aria-pressed={xpdr} onClick={()=>reset('xpdr')}>XPDR 应答机</button>
         </div>
         <div className="row">
-          {xpdr?<span>主屏 · 底部软键</span>:nav?<span>课堂导航源 · VOR1</span>:audio?<button className="text" onClick={()=>reset('transmit',p)}>改用 COM2</button>:
+          {xpdr?<span>主屏 · 底部软键</span>:nav?<span>导航源 · {readings(p).pfd==='on'?sources[p.navSource]:'—'}</span>:audio?<button className="text" onClick={()=>reset('transmit',p)}>改用 COM2</button>:
             <button className="text" onClick={()=>reset(first?alternate?'com1':'com1-alt':alternate?'com2':'com2-alt')}>换组初值</button>}
           <button className="text" onClick={()=>{select();onQuiet(!quiet)}}>{quiet?'显示提示':'关闭提示'}</button>
         </div>
@@ -443,7 +447,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
         <KnowledgeCard described key={device.no+device.mark} device={device} panel={p}/>
       </div>}
       {inspecting && !device && <p className="feedback">在座舱里点选控件查看说明。按 Esc 返回操作。</p>}
-      <PanelControls p={p} send={send} group={group} onGroup={onGroup} device={device}
+      <PanelControls p={p} send={send} exam={cdi} group={group} onGroup={onGroup} device={device}
         focus={focus} disabled={disabled || ground?.navFind!==undefined} startPair={startPair}/>
       {!ground && !device && !inspecting && master && <p className="feedback">{p.controls.Standby === -1 ? '测试灯亮起，松开后开关回到 OFF。' :
         !p.controls.Bat ? '主电池已断开。观察 STBY BATT 在 OFF 和 ARM 时主屏的变化。' :

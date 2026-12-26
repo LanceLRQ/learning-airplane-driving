@@ -19,7 +19,7 @@ export const softkeys={
 } as const
 
 export function pfdKey(page:keyof typeof softkeys,key:number) {
-  if (page==='units' || page==='options' || page==='home' && key===4) return {type:'PFD',key} as const
+  if (page==='units' || page==='options' || page==='home' && (key===4 || key===6)) return {type:'PFD',key} as const
   return softkeys[page][key-1]==='NRST'
     ? {type:'FMS',screen:'display',action:'nrst',steps:1} as const
     : {type:'XPDR',key} as const

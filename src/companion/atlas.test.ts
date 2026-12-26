@@ -6,7 +6,7 @@ import { figures } from './figures'
 test('图鉴保留 34 组和原 60 个细项，补充盘上控件与 21 个断路器，图号、名称、铭牌和别名可用',()=>{
   const all=searchAtlas('  ')
   expect(devices).toHaveLength(34)
-  expect(details).toHaveLength(101)
+  expect(details).toHaveLength(102)
   for (const name of ['右屏飞行管理旋钮','右屏确认','右屏清除','右屏页面菜单','右屏机场栏','右屏频率栏','地图细节','地图量程']) {
     const entry=searchAtlas(name)[0]
     expect(entry.device.view).toBe('mfd')
@@ -94,4 +94,12 @@ test('启动要用的设备和读数有图、有观察依据，未装的选装�
   expect(option.spot).toBeUndefined()
   expect(option.feedback).toBe('')
   expect(option.purpose).toContain('未安装')
+})
+
+test('CDI 和 CRS 的图框分别定位软键和旋钮',()=>{
+  for (const mark of ['CDI','CRS']) {
+    const entry=searchAtlas(mark)[0]
+    expect(entry?.device.view).toBe('display')
+    expect(figures[entry.spot!].mark).toBe(mark)
+  }
 })

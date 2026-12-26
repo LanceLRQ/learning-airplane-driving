@@ -357,3 +357,18 @@ test.each(['9.4','10.1','10.2'])('%s 的个人调谐与气压保留，备用表�
   stored.set(key,JSON.stringify(data,(k,v)=>k==='StandbyBaro'?3150:v))
   expect(readProgress().warning).toContain('损坏')
 })
+
+test('旧档按 VOR1 恢复，保留原航道，新档保留选择并拒绝无效导航源',()=>{
+  const point=cold()
+  point.p.controls.Course=102
+  const saved=finishLesson(emptyProgress(),1,point)
+  const raw=JSON.stringify(saved,(k,v)=>k==='navSource'?undefined:v)
+  stored.set(key,raw)
+  expect(readProgress().data.starts[2]?.p).toMatchObject({navSource:1,controls:{Course:102}})
+  expect(stored.get(key)).toBe(raw)
+  for (const n of [0,2,3,-1,1.2,'1',null]) {
+    stored.set(key,JSON.stringify(saved,(k,v)=>k==='navSource'?n:v))
+    if (n===0 || n===2) expect(readProgress().data.starts[2]?.p.navSource).toBe(n)
+    else expect(readProgress().warning).toContain('损坏')
+  }
+})

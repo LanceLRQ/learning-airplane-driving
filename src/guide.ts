@@ -1,5 +1,6 @@
 import { Raycaster, type Camera, type Object3D, type Vector3 } from 'three'
 import { altitudeCell, pressureLabel } from './altimeter'
+import { cdiWindows, cdiX } from './cdi'
 import { format } from './catalog'
 import { breakers, devices, details, type Device } from './devices'
 import { comVolume, comPair, mhz, navVolume, navPair, navMHz, readings, type RadioInput, type Control, type Panel } from './panel'
@@ -37,6 +38,7 @@ export function controlValue(id:Control,p:Panel) {
     return !power.audio?'音频板无电':p.controls[id]?'已选':'未选'
   if (['Heading','Course','Baro','Altitude','NAV','NAVVolume','COM','COMVolume','Range'].includes(id)) {
     if (pfd!=='on' && mfd!=='on') return '屏幕未就绪'
+    if (id==='Course') return !p.navSource?'GPS 无活动航段':p.nearest.list?'航道窗被挡住':format(id,p.controls.Course)
     if (id==='Baro') return p.nearest.list?'气压窗被挡住':pressureLabel(p)
     if (id==='NAV' || id==='NAVVolume') {
       const n=p.nav.selected
@@ -85,9 +87,13 @@ export function radioFeedback(input:RadioInput,p:Panel) {
 }
 
 // COM 两栏为 1–4。NAV 每行按待用、现用、台标排列，对应 5–7、8–10。
-export function radioCell(point:Vector3,screen:'display'|'mfd') {
+export function radioCell(point:Vector3,screen:'display'|'mfd',backup=false) {
   const x=512+(point.x*1000-(screen==='mfd'?346:0))*1024/211
   const y=384-(point.y*1000+100)*768/158
+  if ((screen==='display' || backup) && Math.abs(x-cdiX(backup))<=60) {
+    const window=cdiWindows.find(w=>Math.abs(y-w.y)<=16)
+    if (window) return window.row
+  }
   if (screen==='display') {
     const cell=altitudeCell(x,y)
     if (cell) return cell
@@ -166,6 +172,7 @@ export function describeHit(obj:Object3D, hit:Vector3, p:Panel, id?:Control):Dev
       if (mfd) return mfd
     }
     if (!right && Math.abs(y+186.7)<3.5 && !p.altimeter.menu && p.xpdr.page==='home') {
+      if (Math.abs(dx+8.425)<5.6) return details.find(d=>d.mark==='CDI')
       if (Math.abs(dx-75.825)<5.6) return details.find(d=>d.mark==='NRST')
       if (Math.abs(dx+42.125)<5.6) return details.find(d=>d.mark==='PFD Opt')
     }

@@ -1,6 +1,8 @@
 import { Crosshair } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { GroundRound, GroundStep } from './ground'
+import { cdiTask } from './cdiGround'
+import { isCdiScene } from './cdi'
 import { isAltimeterScene } from './altimeter'
 import { altimeterTask } from './altimeterGround'
 import { nearestTarget } from './nearestGround'
@@ -22,7 +24,8 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
   const avionics=isAvionicsScene(scene)
   const right=isMfdScene(scene)?scene:null
   const altitude=isAltimeterScene(scene)
-  const nearest=avionics && !right && !altitude?nearestTarget(scene):null
+  const cdi=isCdiScene(scene)
+  const nearest=avionics && !right && !altitude && !cdi?nearestTarget(scene):null
   const audio=round.scene==='monitor' || round.scene==='transmit'
   const xpdr=round.scene==='xpdr'
   const nav=round.scene==='nav'
@@ -40,7 +43,7 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
       <span>MFD · {mfd==='off'?'无电':mfd==='boot'?'自检中':backup?'备份':p.mfdPage.page==='map'?'地图':p.mfdPage.page==='startup'?'启动':'NRST'}</span>
     </div>}
     {!step?<p>正在回放本轮操作，暂停取证。</p>:independent?<p>
-      {altitude?altimeterTask(scene):right==='map-start'?'确认右屏启动，切到显示备份再恢复地图。':
+      {cdi?cdiTask(scene):altitude?altimeterTask(scene):right==='map-start'?'确认右屏启动，切到显示备份再恢复地图。':
         right?'从右屏最近机场查 '+mapAirport(right)+'，装入并读回 COM2 待用。保留 COM1 两栏、COM2 现用和 MIC 1 发话。返回地图，缩放、平移、回中，最后调整细节。':
         nearest?'从左屏最近机场查 '+nearest.id+'，用 COM'+nearest.radio+' 收听，保留 MIC 1 和另一台频率。请在屏上读回待用和 RX。':xpdr?'设置 0421 和 ALT，短按 Ident，再点主屏有效读数。':nav?(round.navFind!==undefined?step.title:'将 NAV1 换到 113.95，点选待用、现用，开启监听与 ID 后点台标。用同样设置核对 NAV2 现用 112.20。'):audio?(round.scene==='monitor'?'保持 COM1 发话，加听 COM2 的 120.825，按住并松开 PTT。':'改用 COM2 发话，按住并松开 PTT，恢复 120.825 接收。'):<>
       {round.scene.startsWith('com1')?'交换 COM1 后换回原值。':'把 COM2 换到 120.825，保留 COM1。'}
@@ -57,11 +60,19 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
     {children}
     {step && !(avionics && independent) && <>
       {(engine || lights) && round.picks.length>0 && <small>本轮取样 · 历史读数</small>}
-      {altitude && round.picks.length>0 && <small>本轮取样 · 历史读数</small>}
+      {(altitude || cdi) && round.picks.length>0 && <small>本轮取样 · 历史读数</small>}
       {round.picks.map((item,i)=><div key={i} className="row sample">
         <span>{item.row===17?'':item.screen==='mfd'?'右 · ':'左 · '}{lights?lightSamples[i]:engine?engineSample(round.scene,i,item.row):item.label.split(' · ').at(-1)}</span><b>{item.value}</b>
       </div>)}
     </>}
+    {cdi && !quiet && <details>
+      <summary>选源、航道和偏差杆</summary>
+      <p>{cdiTask(scene)}</p>
+      <p>青框选调谐行，音频板和 ID 管识别音。按左屏首页第 6 键 CDI，在品红 GPS、绿色 VOR1 单线和 VOR2 双线间循环。GPS 无活动航段，NO SIG 表示无台，两种情况都没有偏差杆。</p>
+      <p>转右框 CRS 内圈，每格约 9 像素。沿箭头看，偏差杆在左为 L，在右为 R。满偏约 10°，超出显示 MAX。TO 向台，FROM 背台，两者都可能居中。有效台按内圈向台归中。</p>
+      <p>键盘在飞行仪表分区操作。视区用方向键和 Shift 微调，按 Enter 读数。机位与台站固定，课堂简写和手势不计分。</p>
+      <a href="/companion/#g1000" target="_blank" rel="noopener">打开 G1000 读屏伴学</a>
+    </details>}
     {altitude && !quiet && <details>
       <summary>气压窗、指针与青色目标</summary>
       <p>{altimeterTask(scene)}</p>
@@ -93,7 +104,7 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
     </details>}
     {nav && !quiet && <details>
       <summary>怎样核对 NAV 信号</summary>
-      <p>按小旋钮选行，上下拖动约 9 像素一格。青框指向左侧待用，右侧现用绿色表示导航源。课堂固定 VOR1，切换调谐行不会切换导航源。</p>
+      <p>按小旋钮选行，上下拖动约 9 像素一格。青框指向左侧待用，右侧现用绿色表示导航源。左屏 CDI 选择导航源，切换调谐行不会切源。</p>
       <p>仅有 113.95 LAB 和 112.25 EDU 两个课堂样例。要听点划，选音频板 NAV 1 或 NAV 2，再按左上 VOL/ID 并调高音量。已有字幕可打开顶部声音重听。</p>
     </details>}
     {xpdr && !quiet && <details>

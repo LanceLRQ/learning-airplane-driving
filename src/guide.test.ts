@@ -43,7 +43,7 @@ test('图号、输入、仪表和选装件按课堂能力区分，COM 换频支�
     '01':'基础可操作','03':'动态读数','05':'部分可用','07':'部分可用','10':'部分可用',
     '13':'选装未装','14':'部分可用','27':'仅辨认','32':'部分可用','COM 换频':'基础可操作','PUSH 1–2':'基础可操作',
     'NAV 换频':'基础可操作','导航模式':'仅辨认','VOL/ID':'基础可操作','监听导航一台':'基础可操作',
-    'FMS':'部分可用','NRST':'部分可用','CLR':'部分可用','ENT':'部分可用','配平键':'仅辨认','STROBE':'部分可用','阅读灯':'部分可用','油压':'动态读数'
+    'FMS':'部分可用','NRST':'部分可用','CDI':'基础可操作','CLR':'部分可用','ENT':'部分可用','配平键':'仅辨认','STROBE':'部分可用','阅读灯':'部分可用','油压':'动态读数'
   })) expect(capability(findDevices(term)[0]),term).toBe(level)
   expect(devices.filter(d=>capability(d)==='仅辨认')).toHaveLength(10)
   expect(details.filter(d=>capability(d)==='动态读数')).toHaveLength(5)
@@ -156,7 +156,7 @@ test('真实模型两个初态下定位到实物，未安装件不能出现透�
       ray.setFromCamera(new Vector2(point.x,point.y),camera)
       const hit=ray.intersectObject(scene,true)[0]
       expect(identify(hit.object,hit.point),d.mark).toBeUndefined()
-      expect(describeHit(hit.object,hit.point,p)).toMatchObject({mark:['NRST','PFD Opt'].includes(d.mark)?'SOFTKEY':d.mark,view:'mfd'})
+      expect(describeHit(hit.object,hit.point,p)).toMatchObject({mark:['NRST','PFD Opt','CDI'].includes(d.mark)?'SOFTKEY':d.mark,view:'mfd'})
     }
   }
   const view=views.power

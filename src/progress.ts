@@ -61,14 +61,15 @@ function validPanel(p:unknown):p is Panel {
     Object.assign(p.controls,{StandbyBaro:initial.StandbyBaro})
     Object.assign(p,{altimeter:{...defaultAltimeter}})
   }
-  if (record(p,15) && !('com' in p)) p.com={...defaultCom}
-  if (record(p,16) && !('nav' in p)) {
+  if (!('navSource' in p)) Object.assign(p,{navSource:1})
+  if (record(p,16) && !('com' in p)) p.com={...defaultCom}
+  if (record(p,17) && !('nav' in p)) {
     p.nav={...defaultNav}
     if (record(p.controls,controls.length-Object.keys(audioKeys).length)) p.controls={...audioKeys,...p.controls}
     else if (record(p.controls,controls.length-Object.keys(navKeys).length)) p.controls={...navKeys,...p.controls}
     else return false
   }
-  if (!record(p,17)) return false
+  if (!record(p,18) || !count(p.navSource,2)) return false
   const a=p.altimeter
   if (!record(a,4) || a.sample!==null || a.menu!==null || a.unit!=='IN' && a.unit!=='HPA' ||
     typeof a.standard!=='boolean' || a.standard && (!record(p.controls,controls.length) || p.controls.Baro!==2992)) return false

@@ -22,10 +22,12 @@ import { isDirectScene } from './directTo'
 import { isCdiScene } from './cdi'
 import { isAltimeterScene } from './altimeter'
 import { controls } from './parts'
-import { readings, isMfdScene, isAvionicsScene, isRadioScene, isEngineScene, type RadioInput, type Command, type Control, type Panel, type Start } from './panel'
+import { diagnosticPanel, readings, isMfdScene, isAvionicsScene, isRadioScene, isEngineScene, type RadioInput, type Command, type Control, type Panel, type Start } from './panel'
 import { Cabin } from './Cabin'
 import { Lighting } from './Lighting'
-import { practiceHash, type drillRoute } from './courseRoutes'
+import { Diagnostics } from './DiagnosticPanel'
+import { newDiagnostic, diagnosticRead, diagnosticTransition, type DiagnosticRound } from './diagnostics'
+import { diagnosticHash, type DiagnosticId, practiceHash, type drillRoute } from './courseRoutes'
 import { eye, Seat, useSeat, viewNames, views, type View } from './Seat'
 import { Controls } from './Controls'
 import { groundRead, groundStep, groundTransition, type GroundRound } from './ground'
@@ -93,7 +95,7 @@ function Locator({ seat }: { seat: ReturnType<typeof useSeat> }) {
 }
 
 type Props = ProgressState & {mode:Course|'free'|'ground'|'radio'|'avionics';leave:RefObject<string>;locate?:string
-  practice?:GroundRound['scene'];drill?:ReturnType<typeof drillRoute>;bookmark:(hash:string)=>void}
+  practice?:GroundRound['scene'];diagnostic?:DiagnosticId;drill?:ReturnType<typeof drillRoute>;bookmark:(hash:string)=>void}
 
 export default function Cockpit(props:Props) {
   const aircraft = useAircraft()
@@ -108,6 +110,7 @@ export default function Cockpit(props:Props) {
   const {audio,nav1,nav2}=readings(p)
   const sound = useSound(p,paused || review && !playing,data.sound)
   const [ground,setGround] = useState<GroundRound>()
+  const [diagnostic,setDiagnostic]=useState<DiagnosticRound>()
   const [radioQuiet,setRadioQuiet] = useState(false)
   const [records,setRecords] = useState(false)
   const [marker,setMarker] = useState<{id:string;demo:boolean}>()
@@ -133,6 +136,7 @@ export default function Cockpit(props:Props) {
     : round?.drill ? '离开将结束本轮补练，地面考核成绩会保留。确定离开座舱？'
     : exam ? '本轮考核尚未提交，离开后将放弃本轮，不记成绩。确定离开座舱？'
     : run ? '本课尚未保存的操作将丢失，已保存的进度会保留。确定离开座舱？'
+    : diagnostic && (aircraft.recorded || diagnostic.before.length) ? '离开后将丢失本轮排查读数和回放。确定离开座舱？'
     : aircraft.recorded ? '离开后将丢失本轮自由练习的操作和回放。确定离开座舱？' : ''
   useLayoutEffect(()=>{
     leave.current = notice
@@ -142,7 +146,8 @@ export default function Cockpit(props:Props) {
     if (!ready || paused || opened) return
     setOpened(true)
     const {mode,practice,drill}=props
-    if (practice) reset(practice)
+    if (props.diagnostic) startDiagnostic(props.diagnostic)
+    else if (practice) reset(practice)
     else if (drill?.kind==='cold') study.repeatLesson(drill.target)
     else if (drill?.kind==='ground') study.startGround(drill.paper,drill.target)
     else if (drill?.kind==='radio') study.startRadio(drill.paper,drill.target)
@@ -151,9 +156,10 @@ export default function Cockpit(props:Props) {
   const drilling=!!(run?.exercise || round?.drill || radio?.drill)
   // 原地换组只替换书签，不重建三维座舱。离开带练后不再保留过期起点。
   useLayoutEffect(()=>{
-    if (!opened || drilling || !props.practice && !props.drill) return
+    if (!opened || drilling || !props.practice && !props.drill && !props.diagnostic) return
+    if (diagnostic) return props.bookmark(diagnosticHash(diagnostic.id))
     props.bookmark(ground?practiceHash(ground.scene):'#/cockpit')
-  },[opened,ground?.scene,drilling])
+  },[opened,ground?.scene,drilling,diagnostic?.id])
   const [measuring,setMeasuring] = useState(false)
   const [report,setReport] = useState<Measurement | string | null>(null)
   const [group,setGroup] = useState(0)
@@ -245,10 +251,21 @@ export default function Cockpit(props:Props) {
     if (panels[view] !== undefined) setGroup(panels[view])
     more.current?.hidePopover()
   }
-  function reset(start:Start,checkpoint?:Panel,readOnly=false) {
+  function startDiagnostic(id:DiagnosticId) {
+    const {start,state}=diagnosticPanel(id)
+    reset(start,state,false,id)
+    setDiagnostic(newDiagnostic(id))
+    aircraft.session.listen((_,before,after)=>{
+      setDiagnostic(round=>round && diagnosticTransition(round,before,after))
+    })
+    seat.focus(id.startsWith('mfd')?'mfd':'display')
+    setGroup(id.startsWith('mfd')?0:id.startsWith('com2')?8:7)
+  }
+  function reset(start:Start,checkpoint?:Panel,readOnly=false,diagnosticId?:DiagnosticId) {
     input.cancel()
     aircraft.reset(start,checkpoint)
-    if (start==='powered' || start==='cold' || checkpoint && (isAvionicsScene(start) || isPilotScene(start))) setGround(undefined)
+    if (!diagnosticId) setDiagnostic(undefined)
+    if (diagnosticId || start==='powered' || start==='cold' || checkpoint && (isAvionicsScene(start) || isPilotScene(start))) setGround(undefined)
     else {
       setGround({scene:start,picks:[],navFind:start==='nav'?0:undefined})
       aircraft.session.listen((_,before,after,input)=>{
@@ -322,7 +339,7 @@ export default function Cockpit(props:Props) {
     window.addEventListener('keydown',escape)
     return ()=>window.removeEventListener('keydown',escape)
   },[])
-  const current = !isCdiScene(aircraft.start) && !p.altimeter.sample && !exam && !review && !find && !assess && (acted ?? hover)
+  const current = !diagnostic && !isCdiScene(aircraft.start) && !p.altimeter.sample && !exam && !review && !find && !assess && (acted ?? hover)
   const label = current && (typeof current==='object' ? radioFeedback(current,p) :
     items[current].name+' · '+items[current].mark+'  '+controlValue(current,p))
   const extra = moreViews.find(id=>id === seat.view)
@@ -339,8 +356,8 @@ export default function Cockpit(props:Props) {
     <header inert={paused}>
       {paused ? <div/> : back}
       <nav aria-label="学习模式">
-        <button aria-pressed={!active} disabled={!ready} onClick={()=>{
-          if (active) return request('inspect')
+        <button aria-pressed={!active && !diagnostic} disabled={!ready} onClick={()=>{
+          if (active || diagnostic) return request('inspect')
           inspect(true)
         }}>认识座舱</button>
         <button aria-pressed={!!goal} disabled={!ready || measuring} onClick={()=>{
@@ -382,7 +399,7 @@ export default function Cockpit(props:Props) {
     <main inert={paused && !holdView} className={study.pending==='avionics' || study.pending==='exam' || study.pending==='radio' || study.pending==='ground'?'awaiting-exam':undefined}>
       <div className="viewport">
         <section aria-label="左座视区" {...seat.bind} onKeyDown={e=>{
-          if (e.key==='Enter' && e.target===e.currentTarget && (assess || find || inspecting || ground)) center.current?.()
+          if (e.key==='Enter' && e.target===e.currentTarget && (assess || find || inspecting || ground || diagnostic)) center.current?.()
           if (e.key==='Home' && e.target===e.currentTarget && goal?.kind==='home') study.mark()
         }}>
           <LoadBoundary failed={()=>setScene('failed')}>
@@ -400,32 +417,45 @@ export default function Cockpit(props:Props) {
                 <Lighting night={night} p={state}/>
                 <Seat pose={seat.pose}/>
                 <Cabin p={state} night={night} input={input} ready={loaded} yoke={yoke} look={seat.look}
-                  device={device} guiding={!!goal || !!showHint} center={center} read={assess ? avionics ? study.takeAvionics : radio ? study.takeRadio : round ? study.readGround : study.read : ground ? (screen,row)=>{
+                  device={device} guiding={!!goal || !!showHint || !!diagnostic?.hint} center={center} read={diagnostic?(screen,row)=>{
+                    setSidebar(true)
+                    setDevice(undefined)
+                    setDiagnostic(round=>round && diagnosticRead(round,p,row,screen,aircraft.session.elapsed()))
+                  }:assess ? avionics ? study.takeAvionics : radio ? study.takeRadio : round ? study.readGround : study.read : ground ? (screen,row)=>{
                     setMarker(undefined)
                     setDevice(undefined)
                     setSidebar(true)
                     setGround(groundRead(ground,p,screen,row,aircraft.session.elapsed()))
                   } : undefined}
-                  inspect={find ? study.find : inspecting ? setDevice : ground && navFind!==undefined ? d=>{
+                  inspect={diagnostic && inspecting?device=>{
+                    setDevice(undefined)
+                    const controls=device?.controls
+                    const id=controls?.length===1?controls[0]:undefined
+                    setInspecting(false)
+                    setSidebar(true)
+                    setDiagnostic(round=>round && (id==='Bat' || id==='Bus2' || id==='Listen2'?
+                      diagnosticRead(round,p,id,'display',aircraft.session.elapsed()):
+                      {...round,message:'请指认对应的实体开关。'}))
+                  }:find ? study.find : inspecting ? setDevice : ground && navFind!==undefined ? d=>{
                     setMarker(undefined)
                     const correct=d && d.name===hint?.target?.name
                     setGround(correct?{...ground,navFind:navFind===0?1:navFind===1?2:undefined,message:undefined}:
                       {...ground,message:(d?'这是'+d.name+'。':'')+'再看一下铭牌和位置。'})
                   }:undefined}
-                  recognize={active ? undefined : d=>{setMarker(undefined);setDevice(d);setActed(undefined);setHover(undefined);setSidebar(true)}}
+                  recognize={active || diagnostic ? undefined : d=>{setMarker(undefined);setDevice(d);setActed(undefined);setHover(undefined);setSidebar(true)}}
                   pin={pin} hover={setHover} locked={playing || paused || review || goal?.kind==='home' || goal?.kind==='done'}/>
                 {measuring && <Probe done={done} night={night}/>}
               </Canvas>
             </Suspense>
           </LoadBoundary>
-          {device && <div key={(goal?.id ?? '')+device.mark} ref={pin} className={goal || showHint?'pin teaching':'pin'} aria-hidden="true" hidden>
-            <span>{action?.label ?? (goal || showHint?device.mark:device.no)}</span>
+          {device && <div key={(goal?.id ?? '')+device.mark} ref={pin} className={goal || showHint || diagnostic?.hint?'pin teaching':'pin'} aria-hidden="true" hidden>
+            <span>{action?.label ?? (goal || showHint || diagnostic?.hint?device.mark:device.no)}</span>
             {action && <i className={'gesture '+action.gesture}>
               {action.gesture==='check'?<Eye/>:action.gesture==='back'?<Undo2/>:action.gesture==='release'?<Hand/>:
                 action.gesture==='hold'?<Pointer/>:action.gesture==='tap'?<MousePointerClick/>:<ArrowUp/>}
             </i>}
           </div>}
-          {(assess || find || inspecting || navFind!==undefined || ground && isAvionicsScene(ground.scene) || hint?.screen) && <div className="reticle" aria-hidden="true"/>}
+          {(diagnostic || assess || find || inspecting || navFind!==undefined || ground && isAvionicsScene(ground.scene) || hint?.screen) && <div className="reticle" aria-hidden="true"/>}
           {ready && seat.view !== 'home' && <Locator seat={{...seat,reset:home}}/>}
           {immersive && <>
             <button className="exit tool" onClick={()=>setImmersive(false)} aria-label="退出沉浸视图"><Shrink/></button>
@@ -454,7 +484,7 @@ export default function Cockpit(props:Props) {
             </div>
           </div>
           <div className="tools">
-            {!active && <button className="text identify" aria-pressed={inspecting} disabled={!ready || playing}
+            {!active && !diagnostic && <button className="text identify" aria-pressed={inspecting} disabled={!ready || playing}
               onClick={()=>inspect(!inspecting)}><ScanSearch/>{inspecting ? '返回操作' : '辨认控件'}</button>}
             <div className="zoom">
               <button className="tool" title="后退" aria-label="后退" onClick={()=>seat.lean(-.22)}><Minus/></button>
@@ -481,7 +511,11 @@ export default function Cockpit(props:Props) {
           group={group} onGroup={setGroup} close={()=>setSidebar(false)}/>}
         {sidebar && radio && <RadioExam study={study} round={radio} aircraft={aircraft} ready={ready}
           group={group} onGroup={setGroup} close={()=>setSidebar(false)}/>}
-        {sidebar && !active && <Controls aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>seat.focus(view)}
+        {sidebar && diagnostic && <Diagnostics aircraft={aircraft} round={diagnostic} start={startDiagnostic}
+          locate={select} hint={()=>{setDevice(undefined);setDiagnostic(d=>d && {...d,guided:true,hint:!d.hint})}}
+          inspecting={inspecting} inspect={()=>inspect(!inspecting)} group={group} onGroup={setGroup}
+          close={()=>{setDevice(undefined);setInspecting(false);setSidebar(false)}}/>}
+        {sidebar && !active && !diagnostic && <Controls aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>seat.focus(view)}
           reset={reset} select={select} device={selected && device} inspecting={inspecting}
           ground={ground} hint={hint} locate={locatePractice}
           quiet={radioQuiet} onQuiet={setRadioQuiet}

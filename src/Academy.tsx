@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import { courseInfo, courseStatus, lessons, lessonTitles, recommended, type Course } from './courses'
 import { measure, type StudyBook } from './studyBook'
-import { courseSection, practiceGroups, practiceHash, sections } from './courseRoutes'
+import { diagnosticGroups, diagnosticHash, courseSection, practiceGroups, practiceHash, sections } from './courseRoutes'
 import { ColdPractice, GroundHistory, PaperPractice } from './GroundHistory'
 import type { AvionicsLog, GroundLog, RadioLog } from './groundProgress'
 import type { Progress } from './progress'
@@ -101,7 +101,7 @@ const practiceCovers={
   radio:['/companion/display-detail.webp','双屏就绪'],
   avionics:['/companion/running.webp','G1000 双屏'],
   autopilot:['/academy/pfd.webp','固定巡航与进近'],
-  integrated:['/academy/night-close.webp','独立考核']
+  integrated:['/academy/night-close.webp','短题与独立考核']
 }
 
 function CourseCenter({hash,data,launch,log,radioLog,avionicsLog}:Props) {
@@ -149,6 +149,15 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog}:Props) {
     <div className="ac-directory">
     {integrated ? <div className="ac-combined">
       {feature}
+      <h2>哪里卡住了</h2>
+      <div className="ac-practice-list">
+        {diagnosticGroups.map(({title,ids})=><div key={title}>
+          <strong>{title}</strong>
+          {ids.map((id,i)=><a key={id} href={diagnosticHash(id)} aria-label={title+' · '+(i?'B':'A')+' 组'}>
+            <b>{i?'B':'A'}</b>排查
+          </a>)}
+        </div>)}
+      </div>
       <a className="ac-more" href="#/courses/exam"><Trophy/>冷舱启动<ChevronRight/></a>
       {exams}
     </div> : section!=='cold' ? <div role="region" className="ac-practice" aria-label={sections[section]+'带练'}>
@@ -202,6 +211,7 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog}:Props) {
     </div>}
     <div role="complementary" className="ac-resources" aria-label="考核与伴学">
       {!integrated && <div className="ac-exam-shortcuts"><h2>独立练习</h2>{exams}</div>}
+      {!integrated && <a className="ac-more" href="#/courses/integrated"><CircleHelp/>哪里卡住了<ChevronRight/></a>}
       <h2>实用专题</h2>
       <nav className="ac-topics" aria-label="实用专题">
         {topics.map(topic=><a key={topic.hash} href={'/companion/'+topic.hash} aria-label={topic.title} title={topic.summary}>

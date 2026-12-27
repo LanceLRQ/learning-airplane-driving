@@ -103,6 +103,11 @@ export function radioFeedback(input:RadioInput,p:Panel) {
 export function radioCell(point:Vector3,screen:'display'|'mfd',backup=false,p?:Panel) {
   const x=512+(point.x*1000-(screen==='mfd'?346:0))*1024/211
   const y=384-(point.y*1000+100)*768/158
+  if (screen==='mfd' && p) {
+    const {mfd}=readings(p)
+    if (mfd==='off') return 0
+    if (mfd==='boot') return Math.abs(x-512)<134 && Math.abs(y-406)<18?37:0
+  }
   if (p?.afcs && screen==='display' && Math.abs(y-modeY)<21 && readings(p).pfd==='on') {
     const modes=flightModes(p.afcs)
     const cell=modes && visibleModes(modes).find(cell=>Math.abs(x-modeCenter(backup)-cell.x)<cell.width/2)

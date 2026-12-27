@@ -120,3 +120,14 @@ export function paperPractice(paper:keyof typeof avionicsExams|Paper|RadioRound[
   const action=matched?'补练':mistakes.length?'普通再练':'再练'
   return {href:drillHash(drill),label:action+' · '+name}
 }
+
+export const diagnosticGroups=[
+  {title:'右屏黑了',ids:['mfd-a','mfd-b']},
+  {title:'COM2 无声',ids:['com2-a','com2-b']},
+  {title:'有航线却没跟随',ids:['route-a','route-b']},
+  {title:'预选高度变了却没爬降',ids:['altitude-a','altitude-b']}
+] as const
+export type DiagnosticId=typeof diagnosticGroups[number]['ids'][number]
+export const diagnosticHash=(id:DiagnosticId)=>'#/cockpit/diagnostics/'+id
+export const diagnosticIds=()=>diagnosticGroups.flatMap(group=>[...group.ids])
+export const diagnosticRoute=(hash:string)=>diagnosticIds().find(id=>hash===diagnosticHash(id))

@@ -1,3 +1,4 @@
+import type { DiagnosticId } from './courseRoutes'
 import type { TrackInput } from './autopilotTrack'
 import { advanceAlert, advanceHeading, advanceVertical, isClimbScene, isTrackScene, pitchHold, cruise, directorOff, isHoldScene, isPilotScene, type AfcsInput, type Afcs, type PilotScene } from './autopilot'
 import { practiceApproach, emptyProc, isProcScene, type ProcScene } from './procedures'
@@ -210,6 +211,32 @@ export function initialPanel(input: Start): Panel {
     }
   }
   return p
+}
+
+// 排查题从原机型指定的固定起点进入，重开和回放沿用同一份初值。
+export function diagnosticPanel(id:DiagnosticId) {
+  const start=id==='mfd-a'?'mfd-off':id==='mfd-b'?'mfd-boot':
+    id==='com2-a' || id==='com2-b'?'monitor':id==='route-a' || id==='route-b'?'track':
+    id==='altitude-a'?'climb':'climb-alt'
+  const state=initialPanel(start)
+  if (id==='com2-a') {
+    state.controls.Listen2=1
+    state.com.active2=123450
+    state.com.standby2=120825
+  }
+  if (start==='track') {
+    state.navSource=id==='route-a'?1:0
+    state.afcs!.track!.dots=.5
+  }
+  if (start==='climb' || start==='climb-alt') {
+    state.controls.Throttle=start==='climb'?.9:.7
+    state.rpm=runningRpm(state.controls)
+    if (start==='climb-alt') {
+      state.afcs!.vertical='ALT'
+      state.afcs!.reference=4200
+    }
+  }
+  return {start,state} as const
 }
 
 const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n))

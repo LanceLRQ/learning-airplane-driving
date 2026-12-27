@@ -151,6 +151,7 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog}:Props) {
     {integrated ? <div className="ac-combined">
       {feature}
       {turnaround}
+      <a className="ac-more" href="/companion/#workshop"><TabletSmartphone/>综合伴学<ChevronRight/></a>
       <h2>哪里卡住了</h2>
       <div className="ac-practice-list">
         {diagnosticGroups.map(({title,ids})=><div key={title}>

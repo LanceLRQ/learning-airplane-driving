@@ -14,6 +14,20 @@ type Figure = {
 
 // 标记框为原图百分比。取景保留参照物，依次为水平中心、垂直中心和相对宽度。
 export const figures:Record<DetailSpot,Figure> = {
+  com2:{file:'display-detail',name:'第二通信台',mark:'COM2',alt:'屏幕右上角下排，右框是交换键和双层旋钮。静态数字仅供定位',
+    box:[65.2,9,22.5,4.1],focus:[69,26,1.56],side:'left'},
+  com2Swap:{file:'com2-detail',name:'第二台待用已选中',mark:'COM2',alt:'下排右栏 120.825 有青框，右侧双箭头键用于交换，无需再按小旋钮',
+    box:[43.6,37.3,31.4,6.8],focus:[64,45,1.36],side:'left'},
+  monitor2:{file:'audio-detail',name:'第二台监听',mark:'COM 2',alt:'两屏之间的音频板，第二排右键是 COM 2，左键是 MIC 2',
+    box:[50.1,29.1,6.2,8.4],focus:[51,35,2.6]},
+  navMode:{file:'display-detail',name:'导航模式',mark:'NAV',alt:'左屏左框的 NAV 模式键，位于 HDG 与 APR 之间',
+    box:[1.8,60.8,5.2,4.6],focus:[19,63,2.6]},
+  vsMode:{file:'display-detail',name:'垂直速度模式',mark:'VS',alt:'左屏左框下方的 VS 模式键，下面是 NOSE 加减键',
+    box:[1.8,72.7,5.2,4.7],focus:[19,72,2.6]},
+  standbyAlt:{file:'double',name:'备用高度表',mark:'ALTIMETER',alt:'仪表板下方三块圆表中最右的一块，左下是气压旋钮',
+    box:[60.2,58.2,6,9.8],focus:[61,62,3.4],side:'left'},
+  baro:{file:'display-detail',name:'主表气压',mark:'BARO',alt:'主屏高度带下方的气压窗，转动右框 CRS / BARO 外圈调节',
+    box:[73.6,55.6,9.6,4.5],focus:[73,49,1.78],side:'left'},
   eisMenu:{file:'double',name:'发动机菜单',mark:'Engine',alt:'右屏下沿从左数第 1 枚按键',
     box:[62.5,54.8,1.3,1.4],focus:[67,49,4.2],side:'above'},
   system:{file:'double',name:'发动机系统页',mark:'System',alt:'先按 Engine 再按第 3 键，旧图只看实体位置',

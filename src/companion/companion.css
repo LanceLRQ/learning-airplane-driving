@@ -376,3 +376,74 @@ body:has(dialog[open]) { overflow:hidden }
 @media(prefers-reduced-motion:no-preference) {
   .track button::after,button,a { transition:background-color .14s,color .14s,border-color .14s }
 }
+
+.workshop-entry { color:var(--gold); font-size:15px; gap:2px; padding:0 }
+.workshop-entry svg { width:16px }
+.workshop.large .lesson { grid-template-columns:minmax(0,.85fr) minmax(0,1fr) }
+.workshop select {
+  max-width:100%; border:1px solid #475565; border-radius:9px; padding:0 10px;
+  background:var(--surface); color:var(--text); font:inherit; min-height:46px; cursor:pointer;
+}
+.workshop .sheet select { width:100%; margin-bottom:14px }
+.workshop .masthead>a,.workshop footer>a { padding-left:0 }
+.workshop .steps h3 strong { display:block; margin-top:3px; font-size:.84em; white-space:normal }
+.workshop .evidence dt:nth-of-type(4) { color:var(--mint) }
+.workshop .evidence dt:last-of-type { color:var(--gold) }
+.ws-directory { width:min(100%,850px); margin:clamp(20px,5svh,60px) auto }
+.ws-directory p { color:var(--muted); margin-top:10px }
+.ws-directory nav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 28px; margin-top:24px }
+.ws-directory h2 { grid-column:1/-1; font-size:1.2em; margin:24px 0 10px }
+.ws-directory nav a {
+  border-top:1px solid var(--line); border-radius:0; padding:12px 0; justify-content:space-between;
+  min-height:64px; text-align:left; font-size:1.1em;
+}
+.ws-directory nav a.ws-full {
+  grid-column:1/-1; border:none; border-radius:14px; background:var(--surface); color:var(--gold);
+  padding:0 20px 0 0; gap:20px; overflow:hidden; font-weight:600; font-size:1.3em;
+}
+.ws-full .figure { width:27%; border:none; border-radius:0 }
+.ws-full .target { display:none }
+.ws-full span { flex:1 }
+.ws-full small { display:block; margin-top:6px; color:var(--muted); font-weight:400; font-size:.8em }
+.ws-directory .lucide-check { color:var(--mint) }
+.ws-progress,.ws-note,.ws-help { display:flex; align-items:center; gap:8px; color:var(--muted) }
+.ws-progress,.ws-note { justify-content:space-between; margin-top:14px }
+.ws-progress { min-height:46px }
+.ws-note,.ws-help { font-size:14px }
+.ws-note button,.ws-help button { color:var(--gold); white-space:nowrap }
+.ws-help { margin-top:6px }
+.ws-help span { margin-right:auto }
+.ws-replace { color:var(--muted) }
+.ws-replace strong { color:var(--gold); margin-right:6px }
+.workshop.large { font-size:20px }
+.workshop.large :is(.cue p,.sheet-body,.evidence,.primary,.outlined,.steps h3,.ws-replace) { font-size:22px }
+.workshop.large :is(.ws-note,.ws-help,.cue span,.inspect-tools button) { font-size:18px }
+.workshop.large .sheet-body .evidence { font-size:1em }
+@media(max-width:799px), (max-width:1100px) and (max-aspect-ratio:4/5) {
+  .workshop .lesson { gap:8px; margin:10px 0 16px }
+  .workshop .guide { gap:10px }
+  .workshop .visual .figure { aspect-ratio:2.1 }
+  .ws-progress,.ws-help { margin-top:4px }
+  .ws-note { margin-top:10px }
+}
+@media(max-width:620px) {
+  .context>span { display:none }
+  .workshop-entry { font-size:14px }
+  .ws-directory nav { grid-template-columns:1fr; margin-top:16px }
+  .ws-directory nav a.ws-full { font-size:1.04em; gap:10px; padding-right:8px }
+  .ws-full .figure { width:30%; aspect-ratio:1.13 }
+  .ws-directory nav a { min-height:54px; font-size:1em }
+  .ws-help { gap:3px; font-size:13px }
+  .ws-help button { padding-inline:4px; font-size:15px; gap:4px }
+  .ws-replace,.ws-note { font-size:14px }
+  .workshop.large .visual { display:grid; grid-template-columns:60% 1fr; align-items:center; gap:8px }
+  .workshop.large .visual .figure { aspect-ratio:1.6 }
+  .workshop.large .ws-help { flex-direction:column; margin:0 }
+  .workshop.large .ws-help span { font-size:15px; margin:auto; text-align:center }
+  .workshop.large .ws-help button { width:100%; font-size:17px }
+  .workshop.large footer { gap:5px; font-size:17px }
+  .workshop.large footer button { font-size:18px }
+  .workshop.large .ws-progress { font-size:17px }
+  .workshop.large .ws-note { flex-wrap:wrap }
+  .workshop.large .inspect-tools button { font-size:16px }
+}

@@ -1,6 +1,6 @@
-# 游戏伴学 · C172 G1000 冷舱启动
+# 游戏伴学 · C172 G1000
 
-本页适用于《微软模拟飞行 2024》默认 **Cessna 172 Skyhawk (G1000)**。选自由飞行、普通停机位、常温、低海拔、冷发动机、电池启动。本页五段练到启动后读表。要练滑行、起飞或本场起落，打开[飞行任务](FLIGHT.md)。传统仪表版、第三方改装机、热机、高原和故障场景需要其他流程。仅供游戏学习，不用作真实飞机操作依据。
+本页适用于《微软模拟飞行 2024》默认 **Cessna 172 Skyhawk (G1000)**。选自由飞行、普通停机位、常温、低海拔、冷发动机、电池启动。入门五段练到启动后读表，综合伴学还可按段练到关车。要练滑行、起飞或本场起落，打开[飞行任务](FLIGHT.md)。传统仪表版、第三方改装机、热机、高原和故障场景需要其他流程。仅供游戏学习，不用作真实飞机操作依据。
 
 ## 第一次跟练
 
@@ -17,6 +17,25 @@
 点「展开详细步骤」查看每项的动作、位置、原理和反馈。图上的金框标出目标。看不清铭牌时点缩略图，切换「局部特写」和「周围位置」。找前面板开关时还可选「驾驶位全景」。这张全景隐藏了驾驶盘，专门用来找位置，判断开关档位请看对应步骤的特写和文字。
 
 在冷舱和启动两段可展开「键鼠怎么操作？」。先在游戏设置里确认自己使用的设备。鼠标按住钥匙时如果无法同时拖动混合比手柄，先给其中一项安排键盘或外设输入，再开始。启动段的短版把连续动作放在同一屏。读数异常、无法判断或机型不同，先停下练习。
+
+## 综合伴学
+
+在冷舱伴学上方或课程中心的「综合练习」选择「综合伴学」，直接打开 `/companion/#workshop` 也可以。在三维短题和整套地面练习中，先点「打开带练」再点「综合伴学」，新标签页会打开同名卡片，原座舱留在原页。「返回原课」需要联网，会打开对应三维题的起点。整套练习如有已保存现场，可在原课手动恢复。
+
+「从冷舱自己做一遍」按同一架停稳的飞机分六段。每段先点「展开详细步骤」通读，在游戏里做完、看清反馈，再点一次「这段已核对」。可在顶部选择其他段。重新进目录时，整套卡片指向首个未核对段。撤销只影响当前段，确认重来只清本卡六段。自查不计分，也不会更改入门疑问、带练或独立考核。记录在当前浏览器保存，存储受限或其他页面已更新时，按页面提示继续本次练习。
+
+| 段落 | 回游戏核对 |
+|---|---|
+| 冷舱检查 | 停机位、驻车、油路与开关初态 |
+| 启动 | 先看完备用供电、预注、点火和推富，再连续操作。点火后立即检查油压 |
+| 启动后判读 | 确认持续运转和充电，再接通双屏 |
+| 航电准备 | 用本局天气台、气压及单位、附近机场替换示例，调台、校两表、激活目标 |
+| 交叉检查 | 复查现用、接收与监听、两块表和左屏活动目标 |
+| 停妥关车 | 从慢车、卸载、切断混合比到停转读回，再断电和停放 |
+
+「哪里卡住了」每个现象有 A、B 两张卡。先核对起点，再改操作，最后重新读回。右屏区分无电和自检，COM2 区分待用和监听。航线和高度题只用游戏中已接通自动驾驶的稳定空中情景，分别比较来源与横向模式、预选高度与生效模式。地面六段不接通自动驾驶。
+
+「找不到」从第一个控件开始定位，「没看清」从最后的反馈开始复查。可在图上方换步骤，或点详细步骤的缩略图直接放大。关闭后仍在原处。夜读和大字可分别切换。「伴学工具」支持朗读与离线检查。分享只含任务和段落，例如 `/companion/#workshop/com2-b` 和 `/companion/#workshop/turnaround/setup`，不会同步标记或课堂进度。
 
 ## 核对、求助与补练
 
@@ -57,7 +76,7 @@ npm run preview -- --host 127.0.0.1
 
 ## 资料与适用范围
 
-资料核对日期为 2026 年 12 月 23 日。以下资料分别用于核对机型、动作顺序和仪表含义。尚未逐项实测某个 MSFS 2024 构建。绑定、交互提示、告警时序、显示布局和选装设备以自己的游戏为准。
+入门五段于 2026 年 12 月 23 日核对，综合伴学于 12 月 27 日补充核对。以下资料分别用于核对机型、动作顺序和仪表含义。尚未逐项实测某个 MSFS 2024 构建。绑定、交互提示、告警时序、显示布局和选装设备以自己的游戏为准。
 
 | 范围 | 依据和差异 |
 |---|---|
@@ -66,5 +85,9 @@ npm run preview -- --host 127.0.0.1
 | 控件位置与操作顺序 | [Cessna 172S NAV III，GFC 700，手册第 4 节，印刷页 4-11 至 4-13](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=129)用于核对电池启动、预注、连续供油和启动后检查。另参见[图 7-2](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=228)和[停车刹车](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=260) |
 | 备用电池测试 | [172SPHBUS-01](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=130)和[172SIMBUS-00](https://news.wayman.edu/files/C172S-G1000-POH.pdf#page=119)的测试时长有差异。伴学让玩家按当前游戏提示看灯，不以固定秒数评判 |
 | 发动机与电气 | Garmin G1000 NXi Cessna NAV III，190-02177-03 Rev. A，系统软件 2501.11 及以后，参见[172S 图 3-2 与说明](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=120)和[电气读数图 3-7](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=129)。另参考[早期 G1000 NAV III 指南](https://static.garmincdn.com/pumac/G1000%3ACessnaNavIII_PilotsGuide.pdf#page=123)。软件版本与飞机配置会影响屏幕布局 |
+
+综合伴学另参考 Cessna 172S NAV III GFC 700，172SPHBUS-02 修订 2 的[停妥关车，印刷页 4-22](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=140)和[配电图，印刷页 7-49](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=263)。Garmin 190-02177-03 Rev. A 可对照[通信换频，印刷页 117](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=137)、[直飞，印刷页 195](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=215)、[模式栏，印刷页 408](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=428)、[垂直模式，印刷页 411](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=431)与[横向模式，印刷页 417](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=437)。手册用于理解设备，游戏待核。
+
+[音频板近照](../public/companion/audio-detail.webp)取自本项目三维座舱「监听与发话」的音频面板视角，显示开启 COM 2 监听后的位置与指示灯。[COM2 换频近照](../public/companion/com2-detail.webp)取自本项目「COM2 无声 · A」的起点，青框已在下排，无需再按小旋钮。图中数值和灯态仅供定位，以本局为准。
 
 [定位图](../public/companion/)由本项目的[自建整机和座舱](../art/c172/SOURCES.md)渲染，没有复制游戏贴图或手册图片。电压、电流、压力、流量、转速和灯光是教学示意，部分仪表如油量仍需在游戏中核对。机型课程见 [course.ts](../src/companion/course.ts)。二维码由 qrcode.react 在浏览器生成，离线缓存使用 Workbox，许可随[第三方声明](../public/companion/NOTICE.txt)一并提供。

@@ -4,12 +4,18 @@ import { changeSession } from './session'
 import { currentSession, updateSession } from './currentSession'
 import { consumeSegmentLink } from './sharing'
 import './companion.css'
+import Workshop from './Workshop'
 import Flights from './flight/Flights'
 
 const root=createRoot(document.getElementById('root')!)
 let inStartup=false
 
 function openPage() {
+  if (/^#workshop(?:\/|$)/.test(location.hash)) {
+    inStartup=false
+    root.render(<Workshop path={location.hash.slice(1)}/>)
+    return
+  }
   const match=/^#flight(?:\/(.*))?$/.exec(location.hash)
   if (match) {
     inStartup=false

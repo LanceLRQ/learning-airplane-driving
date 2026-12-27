@@ -136,7 +136,7 @@ export default function Tools({index,text}:{index:ShareTarget;text:string}):Reac
       {link ? <div className="tools-share">
         <QRCodeSVG className="tools-qr" value={link} marginSize={4} role="img" title="本段链接二维码"/>
         <div>
-          <p>扫码打开{typeof index==='number'?'第 '+(index+1)+' 段':'飞行任务'}，进度各自保存。</p>
+          <p>扫码打开{typeof index==='number'?'第 '+(index+1)+' 段':index.startsWith('workshop')?'综合伴学':'飞行任务'}，进度各自保存。</p>
           <a href={link}>{link}</a>
           <button onClick={async()=>{
             try {

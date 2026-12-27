@@ -122,6 +122,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
     <main className="wrap">
       <div className="context">
         <strong>{resumed?'上次在第 '+(index+1)+' 段':'冷舱启动'}</strong><span>C172 · G1000</span>
+        <a className="workshop-entry" href="#workshop">综合伴学<ChevronRight/></a>
         <button aria-label="查看全部段落" aria-haspopup="dialog" onClick={()=>show('menu')}>
           <List/><span aria-live="polite">已核对 {count} / 5</span><ChevronDown/>
         </button>

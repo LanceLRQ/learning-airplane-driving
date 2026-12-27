@@ -70,6 +70,7 @@ export function Diagnostics({round,aircraft,start,hint,locate,inspect,inspecting
       </div>
       {round.hint && !playing && <div className="coach-hint">
         <p>{question.help}</p>
+        <a className="practice-link" href={'/companion/#workshop/'+id} target="_blank" rel="noopener">综合伴学</a>
         <div className="segments">
           {targets.map(d=>d && <button key={d.mark} aria-label={'定位 '+d.mark} onClick={()=>locate(d)}>{d.readout?'VOLTS':d.mark}</button>)}
         </div>

@@ -105,6 +105,7 @@ export function Turnaround({run,aircraft,start,group,onGroup,locate,close}:Props
         {saved && <p className="quiet">本机现场 · {groundFlow[saved.flow.stage].title} · {saved.flow.drill?'补练':saved.flow.guided?'带练':'独立'}</p>}
         {help && !playing && <div className="coach-hint">
           <p>{hint.text}</p>
+          <a className="practice-link" href={'/companion/#workshop/turnaround/'+step.id} target="_blank" rel="noopener">综合伴学</a>
           <div className="segments turnaround-targets">{hint.targets.map(target=>{
             const d=typeof target==='number'?details.find(d=>d.readout===target):explain(target)
             return d && <button key={target} onClick={()=>locate(d)}>{d.mark.split(' · ').at(-1)}</button>

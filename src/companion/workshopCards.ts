@@ -1,0 +1,261 @@
+import { diagnosticGroups, diagnosticHash, turnaroundHash, type DiagnosticId } from '../courseRoutes'
+import type { groundFlow } from '../turnaround'
+import type { Instruction } from './course'
+
+type Stage=typeof groundFlow[number]['id']
+export type WorkshopTarget='workshop'|`workshop/${DiagnosticId}`|`workshop/turnaround/${Stage}`
+type Step=Instruction & {mark:string;check:string}
+type Guide={action:string;observe:string;replace?:string;steps:Step[]}
+type Segment=Guide & {id:Stage|DiagnosticId;title:string;target:WorkshopTarget}
+type Card={id:DiagnosticId|'turnaround';title:string;origin:string;segments:Segment[]}
+
+const readPower:Step={
+  spot:'eisStrip',mark:'VOLTS',title:'读回母线电压',position:'右屏地图左边的发动机栏下部。',
+  action:'若启动资料页要求确认，读完后按右下 ENT。看到地图再读 VOLTS 的 M、E 两列。',
+  why:'屏幕得电后还要自检。电压能说明主母线和必要母线是否有供电。',
+  feedback:'两屏就绪，在右屏读出有效电压。停机用电时，主电池电流可能为负。',
+  check:'有横线或红叉就暂停。若显示的是飞行姿态而非地图，先查 DISPLAY BACKUP 备份显示。'
+}
+
+const frequency='120.825 MHz 是课堂示例。在本局机场资料里找能收到播报的天气频率。'
+const listen:Step={
+  spot:'monitor2',mark:'COM 2 / MIC 1',title:'加听第二台',position:'两屏之间的音频板，第二排右键 COM 2。左键是 MIC 2。',
+  action:'保留 MIC 1 发话。COM 2 没亮才按一下。松开发话键 PTT，选中各行检查 VOL 音量。',
+  why:'RX 表示收到信号，监听灯和音量决定能否听到。MIC 另选发话台。',
+  feedback:'COM 2 灯亮，两台音量都高于零。再读下排左侧现用频率，接收时对照 RX 与播报。',
+  check:'有 RX 却无声，检查监听、机内 VOL 和游戏音量。没有 RX 就核对频率与覆盖。静音可看灯及可用字幕。'
+}
+const selectCom2='先看青框。只有在上排时才按一次 COM 小旋钮，已在下排就不要再按。'
+const swap:Step={
+  spot:'com2Swap',mark:'COM ↔',title:'交换现用与待用',position:'两屏右上角的 COM 区，右框双层旋钮上方有双箭头键。',
+  action:selectCom2+'确认下排右栏是目标频率后，短按一次 ↔。目标已在左栏就跳过交换。',
+  why:'按小旋钮会切换调谐行。交换键只交换青框所在行的两栏。',
+  feedback:'下排左侧变为目标频率，右侧变为原现用。上排 COM1 两栏不变。',
+  check:'交换错行先在原行换回。若显示 VOL，等频率重现再核对，别反复按。'
+}
+const readRoute:Step={
+  spot:'navMode',mark:'NAV / GPS / AP',title:'选导航模式并复读',position:'找屏框 HDG 下方的 NAV 模式键，避开左上调台旋钮。',
+  action:'确认来源为 GPS、航段有效，仍是 HDG 且没有预位时按 NAV。在左屏上方依次看左栏和中央。',
+  why:'HDG 跟随航向游标。NAV 选择按当前来源跟踪，白字仅表示等待截获。',
+  feedback:'罗盘来源仍为 GPS。左栏绿色 GPS 表示已跟随，中央绿色 AP 才说明自动驾驶仍接通。',
+  check:'若仍是绿 HDG 和白 GPS，检查偏差与截获条件。中央空白时可能只有飞行指引。条件不符先暂停游戏复查。'
+}
+const routeReplace='用本局有效的活动航段替换 SIMA → SIMC。只在游戏中已接通 AP、接近航线的稳定巡航情景练。'
+function altitude(up:boolean):Guide {
+  const rate=up?'+300':'−300'
+  return {
+    action:up?'从 3800 ft 看青色预选 4000 ft。先读 PIT 与 ALTS，再选 VS，调到 +300 FPM。':
+      '先比较青色预选 4000 ft 与 ALT 保持的 4200 ft。选 VS，调到 −300 FPM。',
+    observe:'截获前读回预选、绿色 VS '+rate+' FPM、白色 ALTS，再看中央绿色 AP。',
+    replace:'只在游戏中 AP 已接通的稳定巡航情景练。按本局高度选一个稍'+(up?'高':'低')+'的目标，示例值只作对照。',
+    steps:[
+      {spot:'height',mark:'ALT SEL',title:'比较预选与当前高度',position:'左屏右侧高度带，青字在上，白字在中间。左下角 ALT 是预选旋钮。',
+        action:'读两个高度，再看左屏顶部右侧纵向模式。'+(up?'找绿色 PIT 和白色 ALTS。':'找绿色 ALT 和旁边的保持高度。'),
+        why:up?'PIT 保持俯仰，ALTS 预位只准备截获。':'ALT 保持原高度。只转旋钮不会改变保持参考。',
+        feedback:up?'当前约 3800 ft，预选 4000 ft，仍在 PIT。':'预选 4000 ft，ALT 仍保持 4200 ft。',
+        check:'若青字和白字相同，先换有高度差的样例。按 ALT 键会选高度保持。'},
+      {spot:'vsMode',mark:'VS / NOSE '+(up?'+':'−'),title:'设置垂直速度',position:'屏框 APR 下方是 VS，下一排是 NOSE 加减键。',
+        action:'按 VS，认清初始参考。用 NOSE '+(up?'+（UP）调高':'−（DN）调低')+'到 '+rate+' FPM。留意空速和动力。',
+        why:'VS 按每分钟英尺数给出垂直指令。油门仍需手动管理。',
+        feedback:'读青色目标、绿色 VS '+rate+' FPM 和白色 ALTS，复核中央 AP。看高度趋势是否'+(up?'向上。':'向下。'),
+        check:'方向反了就核对正负。已进入绿色 ALTS 或 ALT，回到原空中样例重看截获前的 VS，别把保持当作爬降。'}
+    ]
+  }
+}
+
+const short:Record<DiagnosticId,Guide>={
+  'mfd-a':{
+    action:'停机位，左屏亮、右屏全黑。先查红色主电源，再查白色航电开关。只接通缺的 BUS 2。',
+    observe:'右屏自检后进入地图，在左下读出 VOLTS。',steps:[
+      {spot:'battery',mark:'MASTER / BAT',title:'先确认主电源',position:'左屏左下方，红色双联开关右片。',
+        action:'确认发动机已停，BAT 和白色 BUS 1 已开，右屏连自检字样都没有。',
+        why:'左屏也可由备用电池供电，左亮不能证明主电源已接。',
+        feedback:'右片 BAT 在 ON，右屏纯黑。',check:'BAT 未开先回冷舱通电段。若已有自检字样，改查 B 组。'},
+      {spot:'avionics',mark:'AVIONICS / BUS 2',title:'恢复右屏供电',position:'红色 MASTER 右侧，白色双联开关右片。',
+        action:'读 BUS 2 的档位。从 OFF 拨到 ON。',why:'第二路航电给右屏、COM2 和音频板供电。',
+        feedback:'右屏出现开机或自检画面。',check:'仍黑就复核上游电源、亮度与机型配置。已开不用反复断电。'},readPower]
+  },
+  'mfd-b':{
+    action:'停机位，先辨认右屏中央是否已有 SYSTEM SELF TEST，再看 BUS 2。保持供电。',
+    observe:'自检结束后看地图左边的 VOLTS。单看亮屏还不能读表。',steps:[
+      {spot:'two',mark:'MFD',title:'辨认自检画面',position:'右侧多功能显示器的中央。',
+        action:'开机时先找 SYSTEM SELF TEST 或本局启动提示。',why:'出现启动文字说明右屏已经得电。',
+        feedback:'课堂先显示自检文字，仪表还没就绪。',check:'若全黑先查 A 组。错过初态，下次启动时再看，不用断电重试。'},
+      {spot:'avionics',mark:'AVIONICS / BUS 2',title:'保持供电',position:'主电源旁的白色双联开关右片。',
+        action:'核对 BUS 2 仍在 ON，等自检完成。',why:'切断这一路会中止启动。',
+        feedback:'右屏进入资料页或地图。',check:'若停在资料页，先读页面上的确认提示。'},readPower]
+  },
+  'com2-a':{
+    action:'双屏就绪，COM 2 监听灯已亮。目标 120.825 在下排右栏。青框已在下排，直接短按 COM ↔。',
+    observe:'读下排左栏现用、COM 2 灯和接收时的 RX。保留 MIC 1。',replace:frequency,steps:[
+      {spot:'com2Swap',mark:'COM2',title:'分清下排两栏',position:'屏幕右上角，COM1 在上，COM2 在下。',
+        action:'读下排右侧待用，再看两屏间第二排右键 COM 2 的灯。',why:'开着监听也听不到待用频率。',
+        feedback:'示例左侧仍为 123.450，右侧 120.825，监听灯亮。',check:'目标已在左侧却没开监听，改查 B 组。'},swap,listen]
+  },
+  'com2-b':{
+    action:'双屏就绪，目标 120.825 已在下排左栏。先查 COM 2 监听灯，再加听第二台。',
+    observe:'复读 COM2 现用与亮起的监听灯，保留 MIC 1。RX 只代表收到信号。',replace:frequency,steps:[
+      {spot:'com2',mark:'COM2 / RX',title:'确认已经现用',position:'屏幕右上角下排左栏及旁边的 RX。',
+        action:'读出现用频率，再找音频板第二排右键的灯，不要交换。',
+        why:'频率正确时，仍可能没有把声音送入耳机。',feedback:'示例现用已是 120.825，COM 2 灯灭，即使有 RX 也可能无声。',
+        check:'若目标还在待用，先查 A 组。'},listen]
+  },
+  'route-a':{
+    action:'核对活动航段。若罗盘显示 VOR1，左上仍是 HDG，先用 CDI 选 GPS，再选 NAV。',
+    observe:'读回罗盘 GPS、左栏绿色 GPS 与中央绿色 AP。',replace:routeReplace,steps:[
+      {spot:'cdi',mark:'CDI',title:'改正导航源',position:'左屏顶栏看航段，下半部罗盘旁看来源。CDI 在首页下沿。',
+        action:'读 SIMA → SIMC、VOR1 和绿色 HDG。按 CDI 循环到 GPS 即停。',
+        why:'计划已有航段时，罗盘仍可能取用无线电导航台。',feedback:'罗盘旁变为品红 GPS，顶栏航段不变。',
+        check:'若无活动段，按 FPL 核对品红箭头和两端。若已选 GPS，改查 B 组。'},readRoute]
+  },
+  'route-b':{
+    action:'核对活动航段、罗盘 GPS 和绿色 HDG。保留导航源，按 NAV 后区分预位和生效。',
+    observe:'白色 GPS 仍在等。复读绿色 GPS、中央绿色 AP 和罗盘来源。',replace:routeReplace,steps:[
+      {spot:'hsi',mark:'GPS / HDG',title:'对照来源与模式',position:'看左屏顶栏和下方罗盘，再看顶部左侧横向模式。',
+        action:'核对 SIMA → SIMC、罗盘 GPS 与绿色 HDG。',why:'已选 GPS 仅说明导航数据的来源，HDG 仍按航向飞。',
+        feedback:'活动航段有效，来源正确，横向还没有跟随 GPS。',check:'若来源为 VOR1，先查 A 组。已见白色 GPS 时先观察，别重复按 NAV。'},readRoute]
+  },
+  'altitude-a':altitude(true),'altitude-b':altitude(false)
+}
+
+const setupReplace='天气台 120.825 MHz、气压 29.96 inHg、机场 SIMB 都换成本局值，核对单位。'
+const ground:(Guide & {id:Stage;title:string})[]=[
+  {id:'cold',title:'冷舱检查',
+    action:'选常温低海拔停机位，冷机、无外电。锁驻车，选 BOTH，推入小红钮，拉出大红柄。',
+    observe:'飞机停稳，螺旋桨静止。点火、主备电源、电泵和两路航电都关。',steps:[
+      {spot:'cold',mark:'C172 / G1000',title:'从普通停机位入座',position:'自由飞行的选机页和机场停机位。',
+        action:'选默认轮式双屏版，确认两箱有油。按游戏提示绕机、移除固定物和保护罩，入座后解除操纵锁。',
+        why:'跑道起点或自动启动可能已代做冷舱操作。',feedback:'两屏熄灭，发动机停转。',
+        check:'若已启动，核对起点和辅助设置。热机、高原或改装机请停用本卡。'},
+      {spot:'brake',mark:'PARK BRAKE',title:'锁住停车刹车',position:'左座脚蹬上方的黑色手柄。',
+        action:'按住脚刹，按本局提示拉出并锁住手柄，再松脚刹。',why:'启动后螺旋桨会产生推力。',
+        feedback:'驻车处于锁定位，飞机不移动。',check:'若又释放，到控制设置检查刹车轴和重复绑定，未停稳不要启动。'},
+      {spot:'selector',mark:'FUEL SELECTOR',title:'选两侧油箱',position:'座椅之间地板上的白色手柄。',
+        action:'转到中间的 BOTH。',why:'选择供油来自哪些油箱。',feedback:'白柄对准 BOTH。',
+        check:'认准地板上的 LEFT、BOTH、RIGHT。点火钥匙也有 BOTH。'},
+      {spot:'shutoff',mark:'FUEL SHUTOFF',title:'打开燃油通路',position:'白色选油器上方的小红钮。',
+        action:'把小红钮推到底。',why:'断油阀关着时，选好油箱也无法持续供油。',
+        feedback:'小红钮推入，油路打开。',check:'别动仪表板上与黑油门并排的大红柄。'},
+      {spot:'mix',mark:'MIXTURE / THROTTLE',title:'分清红黑两柄',position:'面板下沿，左黑右红。',
+        action:'把红色混合比拉到底。黑油门先拉到底，再略推入一点。',why:'预注前先切断混合比，给冷启动留小油门。',
+        feedback:'大红柄在 IDLE CUTOFF，黑柄略开。',check:'若杆位自己变动，先查自动混合比和外设轴。'},
+      {spot:'battery',mark:'MASTER / STBY BATT',title:'检查点火与电源',position:'仪表板左下角点火钥匙，往上找红色双联开关和备用电池拨杆。',
+        action:'确认钥匙 OFF，MASTER 的 ALT、BAT 均关，STBY BATT 在中间 OFF。',why:'先确认断电起点，才能单独检查备用电源。',
+        feedback:'钥匙在最左，电源都关。',check:'有屏幕还亮就查外电和备用电池。'},
+      {spot:'avionics',mark:'AVIONICS / FUEL PUMP',title:'卸下用电负载',position:'红色主开关右边是白色航电开关，再往右看上下两排开关。',
+        action:'关 BUS 1 和 BUS 2，确认下排左端电泵关闭。检查灯光、加温均关。',why:'航电等到启动后供电正常再接。',
+        feedback:'两片白开关和电泵都在 OFF。',check:'若看不全，向下移动座舱视角，按游戏悬停名称逐个查。'}
+    ]},
+  {id:'start',title:'启动',
+    action:'先通读。测试备用电池、通电，开泵推富。流量稳定就拉回切断、关泵。转 START，点火即松手并推富。',
+    observe:'钥匙回 BOTH，RPM 持续，立即看 OIL PRES 升入绿区。异常就停。',steps:[
+      {spot:'standby',mark:'STBY BATT',title:'测试备用电池',position:'红色 MASTER 正上方拨杆，旁边有圆形测试灯。',
+        action:'主电源仍关。按本局提示保持 TEST，看灯后松开，再拨 ARM。',why:'TEST 检查电池，ARM 让备用电源待命。',
+        feedback:'测试时绿灯亮，ARM 后左屏启动。',check:'灯不亮或左屏无响应先停下，核对拨杆档位和本局检查单。'},
+      {spot:'reserve',mark:'VOLTS / AMPS',title:'确认备用供电',position:'左屏左下角，电压看 E，电流看 S。',
+        action:'等自检结束，读必要母线电压和备用电池电流。',why:'主电源尚未接入，备用电池单独带负载。',
+        feedback:'E 有电压，S 显示放电。',check:'若读数无效，检查 ARM。红叉和横线不能当零。'},
+      {spot:'battery',mark:'MASTER / BCN',title:'接主电源与信标灯',position:'红色主开关右片 BAT、左片 ALT。灯光排最左是 BCN。',
+        action:'确认桨前净空，接通 BAT 和 ALT，开 BCN。保持两路航电关闭，核对两箱有油。',
+        why:'主电池给电泵和起动机供电，防撞灯提醒周围即将启动。',feedback:'主母线 M 有电压，RPM 显示有效的零。',
+        check:'若主母线无电或桨前有障碍，先停下。'},
+      {spot:'pump',mark:'FUEL PUMP / MIXTURE',title:'给冷机预注',position:'灯光下排左端电泵，面板下沿右侧大红柄。',
+        action:'检查黑油门略开。确认冷机后开泵，红柄向里推到全富，随即看流量。',why:'电泵在发动机停转时建立燃油流量。',
+        feedback:'FUEL PUMP 在 ON，左屏 FFLOW 上升。',check:'看不到流量也先拉回切断、关泵，复核油路和主电源，勿反复预注。'},
+      {spot:'flow',mark:'FFLOW',title:'流量稳定就结束预注',position:'左屏转速表下方，单位 GPH。',
+        action:'流量一稳定就把红柄拉到底，关电泵。再查桨前净空。',why:'结束短时预注，避免持续供油。',
+        feedback:'大红柄已拉出，泵关，RPM 仍为零。',check:'若红柄自动回位，先检查混合比辅助。'},
+      {spot:'pair',mark:'START / BOTH / MIXTURE',title:'点火后立即接上供油',position:'钥匙在面板左下角，混合比是黑油门右侧大红柄。',
+        action:'先安排两只手的按键或外设。钥匙顺时针转到 START，发动机接连点火就松手，同时平顺推富红柄。',
+        why:'起动机只负责带转，点火后发动机要持续得到燃油。',feedback:'钥匙回 BOTH，转速跃升后仍维持。',
+        check:'只带转、没点着也要松手并停下。若松手回零，查供油、钥匙回位和混合比绑定。'},
+      {spot:'oil',mark:'RPM / OIL PRES',title:'当场查油压',position:'左屏左上是转速，沿发动机栏向下看 FFLOW 下方。',
+        action:'轻调黑油门稳住转速，同时立即检查滑油压力。',why:'只看转速无法判断润滑情况。',
+        feedback:'转速持续，滑油压力上升并进入绿区。',check:'异常或看不清就结束本轮游戏练习，不要等回到平板再查。'}
+    ]},
+  {id:'running',title:'启动后判读',
+    action:'接着刚才的运转状态，复读转速、滑油压力、电压和电流。供电正常再开两路航电。',
+    observe:'双屏就绪，右屏地图左侧可以再次读到转速和油压。',steps:[
+      {spot:'revs',mark:'RPM / OIL PRES',title:'确认持续运转',position:'左屏左上转速弧及下面的滑油压力条。',
+        action:'钥匙回 BOTH 后读出稳定转速，确认油压在绿区。',why:'带转也会有 RPM，松手后才知道能否维持。',
+        feedback:'转速持续非零，课堂可参考约 1000 RPM。',check:'若转速回零或油压异常，先停止本轮。不要把 OIL TEMP 温度当压力。'},
+      {spot:'power',mark:'VOLTS / AMPS',title:'检查发电与充电',position:'左屏发动机栏下部。电压 M、E 分别是主母线和必要母线。电流 M、S 分别看主备电池。',
+        action:'读出两路电压，再看电流正负和 LOW VOLTS 告警。',why:'接入更多负载前先确认发电正常。',
+        feedback:'电压比启动前升高，课堂主电池 M 电流为正，无持续低压告警。',check:'持续放电就复查 MASTER 的 ALT 和 BAT，先不接航电。'},
+      {spot:'avionics',mark:'AVIONICS',title:'接通两路航电',position:'红色主开关旁边的白色双联开关。',
+        action:'先接左片 BUS 1，再接右片 BUS 2。自检后如有资料页，按页面提示用 ENT 确认。',
+        why:'第二路接通后右屏才能启动。',feedback:'地图显示，发动机栏从左屏移到右屏左侧。复读 RPM 和 OIL PRES。',
+        check:'右屏仍黑或卡在自检，查「右屏黑了」A、B 两组。'}
+    ]},
+  {id:'setup',title:'航电准备',replace:setupReplace,
+    action:'保持驻车。用 COM2 加听，保留 MIC 1。分别校准两块高度表，再选附近机场直飞。',
+    observe:'现用正确、监听灯亮、两表同压，左屏顶栏出现新目标。地面不接通 AP。',steps:[
+      {spot:'com2',mark:'COM / PUSH 1–2',title:'调第二台待用',position:'屏幕右上角，COM 双层旋钮在交换键下方。',
+        action:'按左屏下沿 NRST，转右下角 FMS 找本局附近机场的天气频率，记下后退出。'+selectCom2+'确认选中下排后，转外圈调整数，转内圈调小数。',
+        why:'先调待用，现用频率在交换前保持不变。',feedback:'课堂 COM2 右栏从 119.800 调到 120.825。',
+        check:'若目标已在左栏，直接查监听。误调上排就按原值恢复。'},swap,listen,
+      {spot:'baro',mark:'CRS / BARO',title:'校主屏高度表',position:'左屏右框中部双层旋钮，气压窗在高度带下方。',
+        action:'看清单位，按本局气压转 BARO 大外圈。课堂把 IN 调到 29.96。',why:'高度表需要气压基准。',
+        feedback:'气压窗显示目标值，白色指示高度随之改变。',check:'若只见航道改变，换外圈。单位不同可在 PFD Opt 的 ALT Units 核对。'},
+      {spot:'standbyAlt',mark:'ALTIMETER / IN HG',title:'另校备用高度表',position:'下方三个圆表的最右一块，左下是气压旋钮。',
+        action:'转独立旋钮，在右侧小窗核对相同气压。',why:'主表设置不会自动替代备用表的调整。',
+        feedback:'课堂两表都为 29.96 inHg。',check:'先核单位，不能把 hPa 的数字直接填进英寸汞柱窗。'},
+      {spot:'direct',mark:'NRST / D→ / ENT',title:'激活直飞目标',position:'左屏下沿 NRST，右下角 FMS，右框 RANGE 下方 D→，FMS 上方 ENT。',
+        action:'按 NRST，转 FMS 选附近机场标识。按 D→，核对目标，按 ENT 进入 Activate?，再按 ENT 激活。',
+        why:'预览和激活分两步，光标高亮只说明正在选择。',feedback:'课堂顶栏变为 D→ SIMB，游戏里核对所选机场标识。',
+        check:'若选中频率，短按 CLR 退出后改选机场标识。目标不符就退回重选。'}
+    ]},
+  {id:'cross',title:'交叉检查',replace:setupReplace,
+    action:'沿用刚才的设定，按顺序读第二台、两块高度表和当前 GPS 目标。已正确就不用重拨。',
+    observe:'分别核对现用与 RX、监听灯、两表气压和活动目标。',steps:[
+      {spot:'com2',mark:'COM2 / RX',title:'复核收听',position:'屏幕右上角下排左侧和两屏间音频板。',
+        action:'读出现用，查接收时的 RX，再看 COM 2 灯、音量和 MIC 1。',why:'调台、收到信号、监听和发话是不同状态。',
+        feedback:'课堂现用 120.825，接收时显示 RX，COM 2 灯亮，MIC 1 保留。',check:'目标在右栏时，先确认青框在下排再交换。已现用却无声就检查监听、音量和本局信号。'},
+      {spot:'standbyAlt',mark:'BARO / ALTIMETER',title:'核对主表与备用表',position:'左屏高度带下方与右侧圆表小窗。',
+        action:'逐一读出气压、单位，再比较指示高度。',why:'同一地点、同一气压基准的两表应可相互核对。',
+        feedback:'课堂两表都为 29.96 inHg。',check:'差别明显先核对单位、备用表小窗和主屏是否仍为 STD 标准气压。'},
+      {spot:'direct',mark:'GPS / D→',title:'确认当前引导',position:'左屏顶部中央的活动目标及右屏地图品红线。',
+        action:'关掉遮挡读数的窗口，读出目标，对照刚选的机场。',why:'左屏当前引导比候选列表更能说明激活结果。',
+        feedback:'课堂为 D→ SIMB，游戏中核实本局目标。',check:'仍是原目标就回看是否只停在 Activate?。地图看不全可转 RANGE 缩放。'}
+    ]},
+  {id:'park',title:'停妥关车',
+    action:'锁驻车，收油门，关用电设备与两路航电。大红柄拉到底，趁左屏还亮看转速。',
+    observe:'读到 0 RPM、螺旋桨停转，再关钥匙和主备电源。最后检查停放状态。',steps:[
+      {spot:'throttle',mark:'PARK BRAKE / THROTTLE',title:'停稳并收油门',position:'左座脚蹬上方的驻车手柄，面板下沿黑色油门。',
+        action:'确认驻车已锁，拉回黑柄至慢车。',why:'先减小推力，保持停稳。',feedback:'转速降低，飞机静止。',
+        check:'若转速没有降低，检查油门轴和辅助设置。'},
+      {spot:'avionics',mark:'AVIONICS',title:'卸载并关闭航电',position:'左屏下方开关排和白色双联航电开关。',
+        action:'关灯光、加温和电泵，关 BUS 1、BUS 2，主备电源暂留。',why:'先卸下用电负载，保留左屏观察发动机。',
+        feedback:'右屏熄灭，发动机栏回到左屏。',check:'两屏都黑不能判断停转。先核对是否提前关错了红色主开关。'},
+      {spot:'mix',mark:'MIXTURE',title:'切断混合比',position:'黑油门右侧的大红柄。',
+        action:'朝座椅方向拉到底，置于 IDLE CUTOFF。',why:'切断混合比结束持续供油，地板上的小红阀保持打开。',
+        feedback:'发动机转速开始下降。',check:'若仍在运转，查红柄是否到位及混合比辅助。'},
+      {spot:'zero',mark:'RPM',title:'趁有电确认停转',position:'左屏左上转速弧，另看机头。',
+        action:'读出有效的零转速，并核对螺旋桨停转。',why:'黑屏、静音或桨影都不能单独证明已停转。',
+        feedback:'指示为 0 RPM，螺旋桨静止。',check:'若是红叉或横线，读数不可用，不要据此确认。'},
+      {spot:'keyOff',mark:'MAGNETOS / MASTER / STBY BATT',title:'关闭点火和电源',position:'左下角钥匙、红色双联主电源及上方的小拨杆。',
+        action:'钥匙由 BOTH 转到 OFF，再关 ALT、BAT，最后把 STBY BATT 拨回 OFF。',
+        why:'点火和主备供电要分开核对。',feedback:'钥匙与三个电源开关均在 OFF，两屏熄灭。',
+        check:'左屏仍亮时检查 STBY BATT 是否还在 ARM。'},
+      {spot:'selector',mark:'FUEL SELECTOR',title:'完成停放',position:'座椅之间地板上的白色选油器。',
+        action:'按本局装配检查操纵锁，白柄从 BOTH 选 LEFT 或 RIGHT。',
+        why:'停放时分开两侧油箱。',feedback:'驻车锁定，白柄只指向一侧，断油阀仍推入。',
+        check:'操纵锁或选油器若不可操作，按本局界面记录差异，不猜测完成。'}
+    ]}
+]
+
+export const workshopCards:Card[]=diagnosticGroups.flatMap(group=>group.ids.map((id,i)=>{
+  const title=group.title+' · '+(i?'B':'A')
+  return {id,title,origin:diagnosticHash(id),segments:[{...short[id],id,title,target:`workshop/${id}` as const}]}
+}))
+workshopCards.push({id:'turnaround',title:'从冷舱自己做一遍',origin:turnaroundHash,
+  segments:ground.map(s=>({...s,target:`workshop/turnaround/${s.id}`}))})
+
+export const workshopCardIds=()=>workshopCards.map(card=>card.id)
+
+export function workshopLocation(path:string) {
+  for (const card of workshopCards) {
+    const segment=path==='workshop/'+card.id ? card.segments[0] : card.segments.find(s=>s.target===path)
+    if (segment) return {card,segment,target:segment.target}
+  }
+}

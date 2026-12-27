@@ -27,6 +27,7 @@ type Props = {
   launch:(mode:Course|'free'|'ground'|'radio'|'avionics')=>void
 }
 
+const IntegrationHistory=lazy(()=>import('./IntegrationHistoryPanel'))
 const courseList = [...lessons,'exam'] as const
 const covers:Record<Course,string> = {
   1:'home',2:'switches',3:'power',4:'engine',5:'pfd',exam:'night-close'
@@ -216,6 +217,7 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog}:Props) {
       {!integrated && <div className="ac-exam-shortcuts"><h2>独立练习</h2>{exams}</div>}
       {!integrated && turnaround}
       {!integrated && <a className="ac-more" href="#/courses/integrated"><CircleHelp/>哪里卡住了<ChevronRight/></a>}
+      <a className="ac-more" href="#/courses/history"><History/>综合练习记录<ChevronRight/></a>
       <h2>实用专题</h2>
       <nav className="ac-topics" aria-label="实用专题">
         {topics.map(topic=><a key={topic.hash} href={'/companion/'+topic.hash} aria-label={topic.title} title={topic.summary}>
@@ -372,7 +374,12 @@ export default function Academy(props:Props) {
     </div>
     {notice && <div className="ac-warning" role="status">{notice}</div>}
     <main className="ac-content">
-      {page==='home' ? <Home {...props}/> : page==='courses' ? <CourseCenter {...props}/> : page==='basics' ?
+      {page==='home' ? <Home {...props}/> : props.hash==='#/courses/history' ?
+        <AcademyBoundary key={props.hash} section="综合练习记录">
+          <Suspense fallback={<div className="placeholder" role="status">正在读取记录</div>}>
+            <IntegrationHistory/>
+          </Suspense>
+        </AcademyBoundary> : page==='courses' ? <CourseCenter {...props}/> : page==='basics' ?
         <AcademyBoundary key={page} section="航空基础">
           <Suspense fallback={<div className="placeholder" role="status">正在打开航空基础</div>}>
             <Basics hash={props.hash} book={props.book}/>

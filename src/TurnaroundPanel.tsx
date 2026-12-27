@@ -10,12 +10,15 @@ const hints:{text:string;targets:(Control|number)[]}[]=[
   {text:'锁定 PARK BRAKE。白柄 BOTH，小红钮推入。大红柄拉到底，钥匙、两路航电、主备电源与电泵均关。',targets:['ParkBrake','FuelSelector','FuelShutoff']},
   {text:'STBY BATT 先 TEST 再 ARM。接通 BAT、ALT 和 BCN。油门略开，开电泵并推富，观察 FFLOW 后拉回切断、关泵。按住 START，转速跃升就松手，立即推富。若未维持，停稳后重新预注。',targets:['Standby','FuelPump','Key','Mixture']},
   {text:'松开钥匙后，等 RPM 稳住。读 OIL PRES 绿区、VOLTS 与 AMPS 的主电池正电流。开两路 AVIONICS，等右屏完成自检。发动机栏会随供电移到右屏。',targets:[170,366,604,680]},
-  {text:'按 COM 小旋钮选下排，外圈和内圈各加一格，核对待用后按 ↔，在音频板点 COM 2。BARO 和备用表各加四格。按 D→，FMS 内圈先减一格再加一格，确认 SIMB 后按两次 ENT。',targets:['COM','Listen2','Baro','StandbyBaro']},
+  {text:'先看下排左栏。若还不是 120.825，青框在上排才按 COM 小旋钮切行。用外、内圈调下排待用至 120.825，再按 ↔。COM 2 灯灭才点亮。分别核对 BARO 和备用表，只把不符的调到 29.96 inHg。顶栏若还不是 D→ SIMB，从 NRST 选 SIMB，按 D→，用 ENT 确认目标和 Activate?。',targets:['COM','Listen2','Baro','StandbyBaro']},
   {text:'右上角下排左侧为现用，旁边是 RX。另看音频板 COM 2 灯和音量。主屏高度带下方读气压，再看备用表和顶栏品红目标。关掉遮住读数的窗口。',targets:['Listen2','Baro','StandbyBaro']},
   {text:'锁定驻车，油门收至慢车。关灯、加温、电泵和两路航电。大红柄 MIXTURE 拉到底，等左屏 RPM 为零再点读。钥匙 OFF，关 ALT、BAT、STBY BATT，白柄停放选 LEFT 或 RIGHT。',targets:['Throttle','Mixture',170,'FuelSelector']}
 ]
 
 type Props={
+  submit:()=>void
+  review:()=>void
+  recordWarning?:string
   run:ReturnType<typeof beginTurnaround>
   aircraft:ReturnType<typeof useAircraft>
   start:(saved?:Snapshot)=>void
@@ -25,7 +28,7 @@ type Props={
   close:()=>void
 }
 
-export function Turnaround({run,aircraft,start,group,onGroup,locate,close}:Props) {
+export function Turnaround({run,submit,review,recordWarning,aircraft,start,group,onGroup,locate,close}:Props) {
   const [storage,setStorage]=useState(loadTurnaround)
   const [notice,setNotice]=useState('')
   const [help,setHelp]=useState(false)
@@ -76,6 +79,9 @@ export function Turnaround({run,aircraft,start,group,onGroup,locate,close}:Props
         <div className="summary"><span className={result.issues.length?'warn':'ok'}>
           {result.issues.length?'未通过':drill?'补练完成':guided?'带练完成':'独立通过'}
         </span></div>
+        <p role="status" className={recordWarning?'warn':'ok'}>{recordWarning || '已记入综合练习记录'}</p>
+        <button className="text" disabled={disabled} onClick={review}>回看现场</button>
+        <a className="practice-link" href="#/courses/history">综合练习记录</a>
         {groundFlow.slice(drill?stage:0,stage+1).map((s,i)=>{
           const n=drill?stage:i
           return <div className="finding" key={s.id}>
@@ -93,6 +99,7 @@ export function Turnaround({run,aircraft,start,group,onGroup,locate,close}:Props
           {!playing && message && <span role="status">{message}</span>}
           {!playing && !message && !picks.length && '在座舱操作。读回时点仪表，或用方向键瞄准后按 Enter。'}
         </div>
+        {!guided && <p className="quiet">打开提示后本轮转为带练，保留现场，不计独立成绩。</p>}
         <div className="segments">
           <button disabled={disabled} aria-expanded={help} onClick={()=>{
             if (!guided) {markGuided();run.act({type:'guide'})}
@@ -104,7 +111,7 @@ export function Turnaround({run,aircraft,start,group,onGroup,locate,close}:Props
         </div>
         {saved && <p className="quiet">本机现场 · {groundFlow[saved.flow.stage].title} · {saved.flow.drill?'补练':saved.flow.guided?'带练':'独立'}</p>}
         {help && !playing && <div className="coach-hint">
-          <p>{hint.text}</p>
+          <p>{drill && '从当前机况接着做，已完成的操作不用重复。'}{hint.text}</p>
           <a className="practice-link" href={'/companion/#workshop/turnaround/'+step.id} target="_blank" rel="noopener">综合伴学</a>
           <div className="segments turnaround-targets">{hint.targets.map(target=>{
             const d=typeof target==='number'?details.find(d=>d.readout===target):explain(target)
@@ -142,7 +149,7 @@ export function Turnaround({run,aircraft,start,group,onGroup,locate,close}:Props
         <button className="primary" onClick={()=>{
           confirm.current?.close()
           locate()
-          run.act({type:'submit'})
+          submit()
           if (run.flow.result?.issues.length) markGuided()
           panel.current?.scrollTo(0,0)
         }}>确认交卷</button>

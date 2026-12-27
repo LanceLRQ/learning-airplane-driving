@@ -29,18 +29,18 @@ export function newDiagnostic(id:DiagnosticId):DiagnosticRound {
 const power={after:[604],task:'核对右屏与供电。双屏就绪后，在右屏复读母线电压。'}
 const radio={after:[3,'Listen2' as const]}
 const listenTask='用 COM2 加听 120.825。保留 COM1 两栏频率和 MIC 1 发话选择，两台机内音量都要高于零。'
-const volumeHint='按 COM 小旋钮切换调谐行，用 VOL 恢复该台音量。切行不改变发话台。'
+const volumeHint='若误换上排，先选 COM1，恢复现用 118.300、待用 121.700。青框不在要调的行才按 COM 小旋钮切换。静音时用 VOL 恢复该台音量。'
 const route={before:[20,18,30],after:[18,30,31],task:'核对活动航段、导航源和横向模式。让 AP 跟随 SIMA → SIMC，再读来源、横向和 AP 栏。'}
 const altitude={after:[16,32,33]}
 export const diagnostics:Record<DiagnosticId,{before:Target[];after:Target[];task:string;help:string}>={
   'mfd-a':{...power,before:['Bat','Bus2',0],help:'点右屏黑色屏面。指认红色 MASTER 的 BAT 和白色 AVIONICS 的 BUS 2，核对上游电源后接通 BUS 2。等右屏自检结束，点地图左下 VOLTS。'},
   'mfd-b':{...power,before:[37,'Bus2'],help:'点右屏中央的 SYSTEM SELF TEST 字样，再指认白色 AVIONICS 右片 BUS 2。保持供电，等地图出现后点左下 VOLTS。'},
-  'com2-a':{...radio,before:[4,'Listen2'],task:listenTask+'复读现用频率和监听或接收指示。',help:'点右上角下排右侧待用值，指认音频板第二排右键 COM 2。确认青框在下排，短按 COM ↔。再点下排左侧现用值和旁边的 RX。'+volumeHint},
-  'com2-b':{...radio,before:[3,'Listen2'],task:listenTask+'复读现用频率和监听指示。',help:'点右上角下排左侧现用值，指认音频板第二排右键 COM 2。RX 只是收到信号。点 COM 2 加听，再指认亮灯的键并复读现用值。'+volumeHint},
-  'route-a':{...route,help:'点顶栏航段、罗盘右侧来源与左上绿色 HDG。用左屏下沿 CDI 选 GPS，按屏框 NAV。复读来源、绿色横向模式与中央 AP。'},
-  'route-b':{...route,help:'点顶栏航段、罗盘右侧 GPS 与左上绿色 HDG。按屏框 NAV，白色 GPS 只表示预位。确认绿色 GPS，复读来源、横向与中央 AP。'},
-  'altitude-a':{...altitude,before:[16,32,33],task:'核对预选、纵向和预位。保持 AP 接通，以 VS +300 FPM 爬向 4000 ft，再读三栏。',help:'点高度带上方青色预选、绿色 PIT 和白色 ALTS。预位不会发出爬升指令。按 VS，用 NOSE + 调到 +300 FPM，复读预选、VS 和 ALTS。'},
-  'altitude-b':{...altitude,before:[16,32],task:'核对预选和纵向。保持 AP 接通，以 VS −300 FPM 降向 4000 ft，再读预选、纵向和预位。',help:'点高度带上方青色预选和绿色 ALT 的保持参考。ALT 仍保持 4200 ft。按 VS，用 NOSE − 调到 −300 FPM，复读预选、VS 和 ALTS。'}
+  'com2-a':{...radio,before:[4,'Listen2'],task:listenTask+'复读现用频率和监听或接收指示。',help:'点右上角下排右侧待用值，指认音频板第二排右键 COM 2。如目标仍在待用，确认青框在下排再短按 COM ↔。已现用就不交换。再点下排左侧现用值和旁边的 RX。'+volumeHint},
+  'com2-b':{...radio,before:[3,'Listen2'],task:listenTask+'复读现用频率和监听指示。',help:'点右上角下排左侧现用值，指认音频板第二排右键 COM 2。RX 只是收到信号。仅灯灭时点 COM 2 加听，再指认亮灯的键并复读现用值。'+volumeHint},
+  'route-a':{...route,help:'点顶栏航段、罗盘右侧来源与左上绿色 HDG。来源不是 GPS 时用左屏下沿 CDI 切到 GPS。未跟随也未预位才按屏框 NAV。复读来源、绿色横向模式与中央 AP。'},
+  'route-b':{...route,help:'点顶栏航段、罗盘右侧 GPS 与左上绿色 HDG。未跟随也未预位才按屏框 NAV。白色 GPS 只表示预位。确认绿色 GPS，复读来源、横向与中央 AP。'},
+  'altitude-a':{...altitude,before:[16,32,33],task:'核对预选、纵向和预位。保持 AP 接通，以 VS +300 FPM 爬向 4000 ft，再读三栏。',help:'点高度带上方青色预选、绿色 PIT 和白色 ALTS。预位不会发出爬升指令。未进入 VS 才按 VS。用 NOSE + 或 − 调到 +300 FPM，复读预选、VS 和 ALTS。'},
+  'altitude-b':{...altitude,before:[16,32],task:'核对预选和纵向。保持 AP 接通，以 VS −300 FPM 降向 4000 ft，再读预选、纵向和预位。',help:'点高度带上方青色预选和绿色 ALT 的保持参考。ALT 仍保持 4200 ft。未进入 VS 才按 VS。用 NOSE − 或 + 调到 −300 FPM，复读预选、VS 和 ALTS。'}
 }
 
 function evidence(p:Panel,target:Target,screen:Screen,at:number):Evidence|undefined {

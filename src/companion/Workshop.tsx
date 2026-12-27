@@ -2,32 +2,11 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Eye, ListOrdered, Maximize2, Monitor, Moon, Search, Sun, X } from 'lucide-react'
 import Figure, { Inspection } from './Figure'
 import Tools from './Tools'
-import { workshopCards, workshopLocation } from './workshopCards'
+import { workshopCards, workshopLocation, workshopKey as key, readWorkshop, type Progress, type RecordState } from './workshopCards'
 
 type Place=NonNullable<ReturnType<typeof workshopLocation>>
 type Step=Place['segment']['steps'][number]
-type Progress={night:boolean;large:boolean;done:string[]}
-type RecordState={progress:Progress;raw:string|null;warning:string}
-const key='learning-airplane-driving:companion:c172-g1000:workshop:v1'
-const targets=workshopCards.flatMap(c=>c.segments.map(s=>s.target))
 let temporary:RecordState|undefined
-
-function load():RecordState {
-  if (temporary) return temporary
-  const progress={night:false,large:false,done:[]}
-  let raw
-  try {
-    raw=localStorage.getItem(key)
-    if (raw===null) return {progress,raw,warning:''}
-    const saved=JSON.parse(raw)
-    if (typeof saved?.night==='boolean' && typeof saved.large==='boolean' && Array.isArray(saved.done) &&
-        saved.done.every((id:string)=>targets.some(target=>target===id)))
-      return {progress:saved,raw,warning:''}
-  } catch {
-    if (raw===undefined) return {progress,raw:null,warning:'存储不可用，综合伴学记录仅本次有效。'}
-  }
-  return {progress,raw:null,warning:'综合伴学记录损坏，原数据已保留。本页核对仅本次有效。'}
-}
 
 function Evidence({step}:{step:Step}) {
   return <dl className="evidence">
@@ -167,7 +146,7 @@ function Reader({place,done,save}:{place:Place;done:string[];save:(done:string[]
 }
 
 export default function Workshop({path}:{path:string}) {
-  const [record,setRecord]=useState(load)
+  const [record,setRecord]=useState(()=>temporary??readWorkshop())
   const {night,large,done}=record.progress
   const place=workshopLocation(path)
   const segment=place?.segment

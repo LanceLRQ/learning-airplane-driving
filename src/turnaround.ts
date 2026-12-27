@@ -5,6 +5,7 @@ import { atSetting } from './catalog'
 import { shutdownIssue } from './engineGround'
 import { instrumentData } from './Instruments'
 import { greenOil, initial, panel, readings, supplied, type Panel } from './panel'
+import { validView, type PracticeView } from './Seat'
 import { recorder, type Input } from './session'
 
 export const groundFlow=[
@@ -18,7 +19,7 @@ export const groundFlow=[
 export const groundFlowIds=()=>groundFlow.map(s=>s.id)
 
 type Action={type:'next'|'guide'|'drill'|'submit'} | {type:'read';screen:Screen;row:number}
-type Event={at:number;input:Input|Action}
+type Event={at:number;input:Input|Action;camera?:PracticeView}
 type Flow={
   stage:number;checks:Checks;cut:boolean;guided:boolean;drill:boolean
   picks:Pick[];archive:Pick[][];message:string;result?:{issues:string[]}
@@ -111,17 +112,23 @@ function transition(flow:Flow,a:Panel,b:Panel):Flow {
 }
 
 // 按发生顺序保存输入、点读和过段操作。机型独立推进，回放期间 recorder 不通知教练。
-export function beginTurnaround(session:ReturnType<typeof recorder>,saved?:Snapshot,changed=()=>{}) {
+export function beginTurnaround(session:ReturnType<typeof recorder>,saved?:Snapshot,changed=()=>{},camera?:()=>PracticeView) {
   const events:Event[]=[]
+  let sourceView:PracticeView|undefined
+  let restoring=false
+  function record(at:number,input:Event['input']) {
+    const view=restoring?sourceView:camera?.()
+    events.push(view?{at,input,camera:view}:{at,input})
+  }
   let flow:Flow={stage:0,checks:emptyChecks,cut:false,guided:false,drill:false,picks:[],archive:[],message:''}
   session.listen((at,before,after,input)=>{
-    if (input) events.push({at,input})
+    if (input) record(at,input)
     flow=transition(flow,before,after)
   })
   function act(input:Action) {
     if (session.playing() || flow.result) return
     const at=session.elapsed(),p=session.state()
-    events.push({at,input})
+    record(at,input)
     if (input.type==='guide' || input.type==='drill') {
       flow={...flow,guided:true,drill:flow.drill || input.type==='drill'}
     } else if (input.type==='read') {
@@ -146,7 +153,9 @@ export function beginTurnaround(session:ReturnType<typeof recorder>,saved?:Snaps
     return {version:1,events:events.slice(),flow,p:session.state(),at:session.elapsed()}
   }
   function play(source:Event[],end:number,until?:number) {
-    for (const {at,input} of source) {
+    restoring=true
+    for (const {at,input,camera} of source) {
+      sourceView=camera
       if (flow.stage===until) break
       session.step(at-session.elapsed())
       switch (input.type) {
@@ -156,6 +165,7 @@ export function beginTurnaround(session:ReturnType<typeof recorder>,saved?:Snaps
     }
     if (until===undefined) session.step(end-session.elapsed())
     else act({type:'drill'})
+    restoring=false
     return snapshot()
   }
   if (saved) play(saved.events,saved.at)
@@ -171,7 +181,7 @@ function rebuild(events:Event[],at:number,until?:number) {
 }
 
 // 只向状态机重放已知的地面玩家输入。黑屏、半途编辑的航点和曾经有效的读数都能从头核实。
-function validInput(input:unknown):input is Event['input'] {
+export function validInput(input:unknown):boolean {
   if (!input || typeof input!=='object' || !('type' in input)) return false
   const screen='screen' in input && (input.screen==='display' || input.screen==='mfd')
   switch (input.type) {
@@ -199,7 +209,8 @@ export function decodeTurnaround(raw:string):Snapshot|undefined {
     if (value?.version!==1 || !Number.isSafeInteger(value.at) || value.at<0 || value.at>864000 || !Array.isArray(value.events)) return
     let last=0
     for (const event of value.events) {
-      if (!Number.isSafeInteger(event?.at) || event.at<last || event.at>value.at || !validInput(event.input)) return
+      if (!Number.isSafeInteger(event?.at) || event.at<last || event.at>value.at || !validInput(event.input) ||
+          event.camera!==undefined && !validView(event.camera)) return
       last=event.at
     }
     const snapshot=rebuild(value.events,value.at)

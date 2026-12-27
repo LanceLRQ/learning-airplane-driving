@@ -35,7 +35,7 @@ function pageFor(hash:string) {
   if (hash==='#/path' || routePractice(hash)) return 'path'
   if (hash==='#/basics' || chapters.some(topic=>hash==='#/basics/'+topic)) return 'basics'
   if (hash==='#/cockpit' || /^#\/cockpit\/locate\/[^/]+$/.test(hash)) return 'cockpit'
-  if (courseSection(hash) || /^#\/courses(?:\/(?:[1-5]|exam))?$/.test(hash)) return 'courses'
+  if (courseSection(hash) || /^#\/courses(?:\/(?:[1-5]|exam|history))?$/.test(hash)) return 'courses'
   if (/^#\/hangar(?:\/(?:c172(?:\/3d)?|737|a320))?$/.test(hash)) return 'hangar'
   return 'home'
 }
@@ -52,7 +52,8 @@ function Entry() {
   const scroll = useRef<Partial<Record<keyof typeof titles,number>>>({})
   const practice=practiceRoute(hash),drill=drillRoute(hash),diagnostic=diagnosticRoute(hash)
   const turnaround=hash===turnaroundHash
-  const page = practice || drill || diagnostic || turnaround ? 'cockpit' : pageFor(hash)
+  const reviewId=/^#\/cockpit\/review\/([a-f0-9-]{36})$/.exec(hash)?.[1]
+  const page = reviewId || practice || drill || diagnostic || turnaround ? 'cockpit' : pageFor(hash)
 
   useLayoutEffect(()=>{
     history.scrollRestoration = 'manual'
@@ -69,7 +70,7 @@ function Entry() {
     window.addEventListener('hashchange',change)
     return ()=>window.removeEventListener('hashchange',change)
   },[index,page])
-  const topic=page==='basics' || page==='path'?hash:''
+  const topic=hash==='#/courses/history' || page==='basics' || page==='path'?hash:''
   useLayoutEffect(()=>{
     document.title=routePractice(hash)?'知识练习 · 左座课堂':titles[page]
     window.scrollTo(0,topic?0:scroll.current[page] ?? 0)
@@ -91,7 +92,7 @@ function Entry() {
   return <CockpitBoundary>
     <Suspense fallback={<div className="placeholder" role="status">正在加载座舱</div>}>
       <Cockpit avionicsLog={avionicsLog} setAvionicsLog={setAvionicsLog} radioLog={radioLog} setRadioLog={setRadioLog} log={log} setLog={setLog} key={index}
-        practice={practice} turnaround={turnaround} diagnostic={diagnostic} drill={drill} bookmark={bookmark}
+        reviewId={reviewId} practice={practice} turnaround={turnaround} diagnostic={diagnostic} drill={drill} bookmark={bookmark}
         locate={hash.startsWith('#/cockpit/locate/')?hash.split('/')[3]:undefined} storage={storage} setStorage={setStorage} mode={mode} leave={leave}/>
     </Suspense>
   </CockpitBoundary>

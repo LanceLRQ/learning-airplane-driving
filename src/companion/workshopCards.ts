@@ -259,3 +259,24 @@ export function workshopLocation(path:string) {
     if (segment) return {card,segment,target:segment.target}
   }
 }
+
+export type Progress={night:boolean;large:boolean;done:string[]}
+export type RecordState={progress:Progress;raw:string|null;warning:string}
+export const workshopKey='learning-airplane-driving:companion:c172-g1000:workshop:v1'
+const targets=workshopCards.flatMap(c=>c.segments.map(s=>s.target))
+
+export function readWorkshop():RecordState {
+  const progress={night:false,large:false,done:[]}
+  let raw
+  try {
+    raw=localStorage.getItem(workshopKey)
+    if (raw===null) return {progress,raw,warning:''}
+    const saved=JSON.parse(raw)
+    if (typeof saved?.night==='boolean' && typeof saved.large==='boolean' && Array.isArray(saved.done) &&
+        new Set(saved.done).size===saved.done.length && saved.done.every((id:string)=>targets.some(target=>target===id)))
+      return {progress:saved,raw,warning:''}
+  } catch {
+    if (raw===undefined) return {progress,raw:null,warning:'存储不可用，综合伴学记录仅本次有效。'}
+  }
+  return {progress,raw:null,warning:'综合伴学记录损坏，原数据已保留。本页核对仅本次有效。'}
+}

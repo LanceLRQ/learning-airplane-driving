@@ -42,6 +42,19 @@ export const viewNames: Record<View, string> = {
   front: '前风挡', chair: '副座座椅', rear: '后排座椅', dome: '后舱顶灯'
 }
 
+export type PracticeView={view:View|'free';pose?:Pose;yoke:boolean}
+
+export function validView(camera:PracticeView) {
+  if (!camera || typeof camera.yoke!=='boolean' || typeof camera.view!=='string') return false
+  if (camera.view!=='free' && !Object.hasOwn(views,camera.view)) return false
+  const p=camera.pose
+  if (!p) return p===undefined && camera.view!=='free'
+  return [p.x,p.y,p.z,p.fov,p.yaw,p.pitch,p.lean].every(Number.isFinite) &&
+    Math.abs(p.x)<=1 && Math.abs(p.y)<=1 && Math.abs(p.z)<=1 && p.fov>=20 && p.fov<=90 &&
+    (p.shoulder===undefined || p.shoulder===1 || p.shoulder===-1) &&
+    (!p.base || [p.base.y,p.base.z,p.base.dz,p.base.fov].every(Number.isFinite))
+}
+
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 const angle = (r: number) => Math.atan2(Math.sin(r), Math.cos(r))
 export const verticalFov = (s: Pose) => s.fov

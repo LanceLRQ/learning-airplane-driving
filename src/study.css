@@ -156,6 +156,7 @@ section:focus-visible .reticle::before {
 
 .decision .subjects, .ground-exam .summary, .records .attempt + h3 { margin-top:18px }
 .ground-exam .settings { padding-top:16px }
+.integration-review .ground-select label { min-width:0; white-space:nowrap }
 .study-links { display:flex; flex-wrap:wrap; gap:14px; margin-block:12px; font-size:14px }
 .study-links a { color:var(--accent); text-underline-offset:3px }
 .ground-exam h2 { margin-top:4px }

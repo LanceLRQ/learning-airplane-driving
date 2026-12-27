@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { createActor } from 'xstate'
 import { panel, type Control, type FmsInput } from './panel'
 import { recorder } from './session'
+import { drillTurn, reviewAttempt } from './integrationHistory'
 import { groundFlowIds, beginTurnaround, decodeTurnaround, type Snapshot } from './turnaround'
 
 test('整套地面练习',()=>{
@@ -70,6 +71,25 @@ test('同一架冷舱从启动到关车，保留前段结果和已设置的备�
   expect(run.flow.result?.issues).toEqual([])
   expect(run.flow.guided).toBe(false)
   expect(run.flow.stage).toBe(5)
+})
+
+test.each([['交叉检查',4],['停妥关车',5]] as const)('%s 已完成现场从段首补练，未完成时保留有效读数',(_,stage)=>{
+  const {run,start,avionics,cross,cut,read,park}=lesson()
+  start();avionics();cross();cut();read(170);park()
+  run.act({type:'submit'})
+  const review=reviewAttempt('turnaround',run.snapshot().events)
+  expect(review.passed).toBe(true)
+  const last=review.frames.map(f=>f.stage).lastIndexOf(stage)
+  const partial=drillTurn(review,last-2)
+  expect(partial.flow.picks).toHaveLength(stage===4?4:1)
+  for (const index of [last-1,last]) {
+    const drill=drillTurn(review,index)
+    expect(drill.flow).toMatchObject({stage,drill:true,picks:[],cut:false})
+    expect(drill.p.engine).toBe('running')
+    const again=lesson(drill)
+    again.run.act({type:'submit'})
+    expect(again.run.flow.result?.issues.length).toBeGreaterThan(0)
+  }
 })
 
 test('不接受误点和遮挡，电流、气压、监听更改后须重取，纠正后不保留误判',()=>{

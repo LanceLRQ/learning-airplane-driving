@@ -1,4 +1,4 @@
-import { isTrackScene, isClimbScene, isHoldScene, isPilotScene } from './autopilot'
+import { isDisconnectScene, isTrackScene, isClimbScene, isHoldScene, isPilotScene } from './autopilot'
 import { pilotTask } from './autopilotGround'
 import { isProcScene } from './procedures'
 import { procTask } from './proceduresGround'
@@ -35,7 +35,7 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
   const lights=round.scene==='lights'
   const radio=isRadioScene(round.scene)
   const {scene}=round
-  const hold=isHoldScene(scene),climb=isClimbScene(scene),track=isTrackScene(scene)
+  const disconnect=isDisconnectScene(scene),hold=isHoldScene(scene),climb=isClimbScene(scene),track=isTrackScene(scene)
   const avionics=isAvionicsScene(scene)
   const right=isMfdScene(scene)?scene:null
   const altitude=isAltimeterScene(scene)
@@ -79,15 +79,16 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
       <span>{label}</span>
       <b>{round.picks.slice(i*2,i*2+2).map(pick=>pick.value).join(' · ')}</b>
     </div>)}
-    {step && track && round.picks.length>0 && <div ref={history} className="eis-history" role="log" aria-label="本轮仪表读数" tabIndex={0}>
+    {step && (track || disconnect) && round.picks.length>0 && <div ref={history} className="eis-history" role="log" aria-label="本轮仪表读数" tabIndex={0}>
       {round.picks.map((pick,i)=><div key={i} className="row sample"><span>{pick.label}</span><b>{pick.value}</b></div>)}
     </div>}
-    {step && !track && !hold && !climb && [0,3].map(offset=>round.picks.length>offset && <div className="row sample" key={offset}>
+    {step && !disconnect && !track && !hold && !climb && [0,3].map(offset=>round.picks.length>offset && <div className="row sample" key={offset}>
       <span>{offset?'切换后':'起始读回'}</span>
       <b>{[30,31,32].map(row=>round.picks.slice(offset,offset+3).find(pick=>pick.row===row)?.value ?? '—').join(' · ')}</b>
     </div>)}
     {!quiet && <details>
-      <summary>{track?'怎样判断已经跟随？':climb?'NOSE 双键调什么？':hold?'怎样比较预选与保持？':'谁在控制？'}</summary>
+      <summary>{disconnect?'怎样区分两种断开？':track?'怎样判断已经跟随？':climb?'NOSE 双键调什么？':hold?'怎样比较预选与保持？':'谁在控制？'}</summary>
+      {disconnect && <p>手动断开后，琥珀 AP 短暂闪烁，提示音先停。默认指引失效时，红白 AP 和告警音持续到确认，指引杆消失。静音时仍可看颜色与两轴模式。</p>}
       {track && <>
         <p>左框第三排 NAV 选择横向跟随，下一排 APR 可同时预位 GP。横向看左区，纵向看右区。白字等待，绿字生效。</p>
         <p>格数、信号与航段是课堂条件。首点后切到 FAF12。SUSP 表示暂停航点排序。左屏 CDI、PROC、ENT、FPL 也可在「飞行仪表」操作。</p>

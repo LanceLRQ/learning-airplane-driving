@@ -61,6 +61,10 @@ export function captureMode(p:Panel,screen:Screen,row:number,at:number):Pick|und
   const {modes}=instrumentData(p)
   if (!modes) return
   const cell=visibleModes(modes).find(cell=>cell.row===row)
+  if (cell?.field==='ap' && modes.warning) {
+    if (modes.warning==='dark') return
+    return {screen,row,at,label:cell.label,value:modes.warning==='amber'?'琥珀 AP':'红白 AP'}
+  }
   if (cell) return {screen,row,at,label:cell.label,value:modeText(modes,cell.field) || '空白'}
 }
 

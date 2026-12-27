@@ -74,6 +74,8 @@ test('AP 退出后只留指引，关闭 FD 清除双轴模式，失电后不能�
   expect(data()).toMatchObject({actualHeading:8,modes:{ap:'',lateral:'HDG',vertical:'ALT',reference:4520}})
   expect(data().commandBank).toBeLessThan(0)
   press('FD')
+  expect(data()).toMatchObject({modes:{lateral:'',vertical:'',warning:'dark'},commandBank:0})
+  actor.send({type:'DISC'})
   expect(data()).toMatchObject({modes:null,commandBank:0})
   press('HDG')
   expect(data().modes).toMatchObject({ap:'',lateral:'HDG',vertical:'PIT'})
@@ -114,7 +116,8 @@ test('同拍的按键、同步和设定按原顺序回放，在 AP 退出的那�
   expect(data()).toMatchObject({heading:'008°',actualHeading:359,modes:{vertical:'PIT'}})
   s.step(1)
   expect(data()).toMatchObject({heading:'358°',actualHeading:0,modes:{ap:'AP',reference:3480}})
-  s.step(12)
+  s.step(13)
+  expect(s.playing()).toBe(false)
   expect(actor.getSnapshot().context).toEqual(end)
 })
 

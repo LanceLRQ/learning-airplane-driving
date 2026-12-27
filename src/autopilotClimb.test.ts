@@ -137,6 +137,8 @@ test('PIT、VS、FLC 各有调整范围。关闭 FD 后不能调，回到其他�
   press('AP')
   press('FD')
   press('NOSE −')
+  expect(data().modes).toMatchObject({lateral:'',vertical:'',warning:'amber'})
+  s.send({type:'DISC'})
   expect(data().modes).toBeNull()
   s.reset('hold')
   press('FLC')

@@ -10,14 +10,20 @@ export type TrackScene='track'|'track-alt'
 export function isTrackScene(scene:string):scene is TrackScene {
   return scene==='track' || scene==='track-alt'
 }
-export type PilotScene='pilot'|'pilot-alt'|HoldScene|ClimbScene|TrackScene
+export type DisconnectScene='disconnect'|'disconnect-alt'
+export function isDisconnectScene(scene:string):scene is DisconnectScene {
+  return scene==='disconnect' || scene==='disconnect-alt'
+}
+export type PilotScene='pilot'|'pilot-alt'|HoldScene|ClimbScene|TrackScene|DisconnectScene
 export function isPilotScene(scene:string):scene is PilotScene {
-  return scene==='pilot' || scene==='pilot-alt' || isHoldScene(scene) || isClimbScene(scene) || isTrackScene(scene)
+  return scene==='pilot' || scene==='pilot-alt' || isHoldScene(scene) || isClimbScene(scene) || isTrackScene(scene) || isDisconnectScene(scene)
 }
 
 export type AfcsInput={type:'AFCS'; key:'NAV'|'APR'|'AP'|'FD'|'HDG'|'ALT'|'VS'|'FLC'|'NOSE +'|'NOSE −'; screen:'display'|'mfd'}
 export type Afcs={
   track?:{dots:.5|1.5|2|null;path:'before'|'above'|'invalid'|'susp'|'on';mode:'NAV'|'APR'|null}
+  guidanceAvailable?:boolean
+  alert?:{kind:'manual'|'automatic';ticks:number}
   fd:boolean
   ap:boolean
   lateral:'ROL'|'HDG'|'GPS'
@@ -32,6 +38,8 @@ export type Afcs={
 
 export function cruise(scene:PilotScene):Afcs {
   const level={fd:true,lateral:'ROL',vertical:'PIT',reference:0,verticalSpeed:null} as const
+  if (isDisconnectScene(scene)) return {...level,ap:true,heading:90,pressureAltitude:3500,ias:105,tas:112,
+    guidanceAvailable:scene==='disconnect-alt'?true:undefined}
   if (isTrackScene(scene)) return {...level,ap:true,heading:40,lateral:'HDG',vertical:'ALT',reference:3500,pressureAltitude:3500,ias:105,tas:112,
     track:{dots:scene==='track'?1.5:.5,path:'before',mode:null}}
   if (isClimbScene(scene)) return {...level,ap:true,heading:90,pressureAltitude:scene==='climb'?3800:4200,ias:105,tas:112,verticalSpeed:0}
@@ -49,6 +57,25 @@ export function directorOff(afcs:Afcs):Afcs {
   return {...cancelTracking(afcs),fd:false,ap:false,lateral:'ROL',vertical:'PIT',reference:0,verticalSpeed:afcs.verticalSpeed===null?null:0}
 }
 
+export function disconnect(a:Afcs):Afcs {
+  if (a.ap) return {...a,ap:false,alert:{kind:'manual',ticks:0}}
+  return a.alert?{...a,alert:undefined}:a
+}
+
+export function setGuidance(a:Afcs,available:boolean):Afcs {
+  if (a.guidanceAvailable===undefined || a.guidanceAvailable===available) return a
+  if (available) return {...a,guidanceAvailable:true}
+  return {...directorOff(a),guidanceAvailable:false,alert:a.ap?{kind:'automatic',ticks:0}:a.alert}
+}
+
+export function advanceAlert(a:Afcs):Afcs {
+  if (!a.alert) return a
+  const {kind,ticks}=a.alert
+  if (kind==='manual' && ticks===49) return {...a,alert:undefined}
+  // 自动告警持续到确认，只保留一秒内的闪烁相位。
+  return {...a,alert:{kind,ticks:kind==='manual'?ticks+1:(ticks+1)%10}}
+}
+
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
 
 export function pitchHold(a:Afcs):Afcs {
@@ -56,9 +83,10 @@ export function pitchHold(a:Afcs):Afcs {
 }
 
 export function pressMode(afcs:Afcs,key:Exclude<AfcsInput['key'],'NAV'|'APR'>,indicated:number):Afcs {
+  if (afcs.guidanceAvailable===false || afcs.alert?.kind==='automatic') return afcs
   const {vertical,reference,verticalSpeed}=afcs
   switch (key) {
-    case 'AP': return {...afcs,fd:true,ap:!afcs.ap}
+    case 'AP': return afcs.ap?disconnect(afcs):{...afcs,fd:true,ap:true,alert:undefined}
     case 'FD': return afcs.ap?afcs:afcs.fd?directorOff(afcs):{...afcs,fd:true}
     case 'HDG': return {...cancelTracking(afcs),fd:true,lateral:afcs.lateral==='HDG'?'ROL':'HDG'}
     case 'ALT': {
@@ -123,9 +151,12 @@ export function advanceVertical(a:Afcs,selected:number,offset:number,throttle:nu
 }
 
 export function flightModes(afcs:Afcs|null) {
-  if (!afcs?.fd) return null
-  const {vertical,lateral}=afcs
-  return {lateral,lateralArmed:afcs.track?.mode && lateral!=='GPS'?'GPS':'',ap:afcs.ap?'AP':'',vertical,armed:vertical==='GP'?'':afcs.track?.mode==='APR'?'GP':vertical==='ALT'?'':vertical==='ALTS'?'ALT':'ALTS',
+  if (!afcs?.fd && !afcs?.alert) return null
+  const {vertical,lateral,alert}=afcs
+  const flash=alert && alert.ticks%10<5
+  const warning=!alert?undefined:alert.kind==='automatic'?flash?'red':'white':flash?'amber':'dark'
+  if (!afcs.fd) return {warning,ap:'',lateral:'',vertical:'',lateralArmed:'',armed:'',reference:null}
+  return {warning,lateral,lateralArmed:afcs.track?.mode && lateral!=='GPS'?'GPS':'',ap:afcs.ap?'AP':'',vertical,armed:vertical==='GP'?'':afcs.track?.mode==='APR'?'GP':vertical==='ALT'?'':vertical==='ALTS'?'ALT':'ALTS',
     reference:vertical==='PIT' || vertical==='GP'?null:afcs.reference}
 }
 
@@ -142,6 +173,7 @@ const climbCells=[modeCells[0],modeCells[1],{...modeCells[2],x:106,width:144},{.
 const lateralWait=[{row:36,label:'横向预位',field:'lateralArmed',x:-166,width:88},{...modeCells[0],x:-78,width:88}] as const
 const gpWait=[climbCells[2],{...climbCells[3],label:'下滑道预位'}] as const
 export function visibleModes({vertical,armed,lateralArmed}:NonNullable<ReturnType<typeof flightModes>>) {
+  if (!vertical) return [modeCells[1]]
   const cells=vertical==='PIT'?modeCells:vertical==='ALT' || vertical==='GP'?holdCells:climbCells
   if (!lateralArmed && armed!=='GP') return cells
   return [...(lateralArmed?lateralWait:[modeCells[0]]),modeCells[1],...(armed==='GP'?gpWait:cells.slice(2))]

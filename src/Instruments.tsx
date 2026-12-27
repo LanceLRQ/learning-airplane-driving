@@ -333,7 +333,7 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   for (const side of [-1, 1]) {
     g.save()
     g.scale(side, 1)
-    if (d.modes) {
+    if (d.modes?.vertical) {
       g.save()
       g.translate(0,-d.pitch*4)
       g.rotate(side*d.commandBank*degree)
@@ -349,10 +349,16 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   if (d.modes) {
     const cells=visibleModes(d.modes)
     const last=cells[cells.length-1]
-    box(center-210,74,210+last.x+last.width/2,42)
+    const left=cells[0].x-cells[0].width/2
+    box(center+left,74,last.x+last.width/2-left,42)
     for (const cell of cells) {
       const x=center+cell.x
       if (cell.field==='ap' || cell.field==='vertical') line(x-cell.width/2,77,x-cell.width/2,113,2,grey)
+      if (cell.field==='ap' && d.modes.warning) {
+        const color=d.modes.warning
+        if (color!=='dark') label('AP',x,modeY,29,color==='red'?red:color==='white'?white:'#ffb32c')
+        continue
+      }
       const text=modeText(d.modes,cell.field)
       label(text,x,modeY,cell.width===62?20:cell.width===144?19:text.length>4?24:29,cell.field==='armed' || cell.field==='lateralArmed'?white:green)
     }
@@ -788,7 +794,7 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
     if (nearest && !draft) nearestWindow(display.g,nearest)
     if (main) navigationWindow(display.g,d,'display')
     display.map.needsUpdate = true
-  }, [display, page, draft, d.plan.points, d.plan.leg, d.plan.approach, d.gps.faf, d.direct.active, nearest, d.commandBank, d.pitch, d.verticalSpeed, d.modes?.vertical, d.modes?.armed, d.modes?.lateralArmed, d.path, d.modes?.ap, d.modes?.lateral, d.modes?.reference, d.ias, d.tas, d.heading, d.actualHeading, d.course, d.navSource, d.cdi.feedback, d.cdi.deviation, d.altitude, d.indicated, d.baro, d.unit, d.standard, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
+  }, [display, page, draft, d.plan.points, d.plan.leg, d.plan.approach, d.gps.faf, d.direct.active, nearest, d.commandBank, d.pitch, d.verticalSpeed, d.modes?.vertical, d.modes?.armed, d.modes?.lateralArmed, d.path, d.modes?.warning, d.modes?.ap, d.modes?.lateral, d.modes?.reference, d.ias, d.tas, d.heading, d.actualHeading, d.course, d.navSource, d.cdi.feedback, d.cdi.deviation, d.altitude, d.indicated, d.baro, d.unit, d.standard, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
   useLayoutEffect(() => {
     if (!e) return
     engine(display.g, e, menu==='system')

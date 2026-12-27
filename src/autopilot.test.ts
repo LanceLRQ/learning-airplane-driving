@@ -100,8 +100,8 @@ test.each(['pilot','pilot-alt'] as const)('%s 要有三栏读回、FD 独立开�
   const p=()=>actor.getSnapshot().context
   let round:GroundRound={scene,picks:[]}
   const read=(row:number)=>{round=groundRead(round,p(),'display',row,0)}
-  const press=(key:'AP'|'FD')=>{
-    const before=p(),event={type:'AFCS',key,screen:'display'} as const
+  const press=(key:'AP'|'FD'|'DISC')=>{
+    const before=p(),event=key==='DISC'?{type:'DISC'} as const:{type:'AFCS',key,screen:'display'} as const
     actor.send(event)
     round=groundTransition(round,before,p(),event)
   }
@@ -113,6 +113,7 @@ test.each(['pilot','pilot-alt'] as const)('%s 要有三栏读回、FD 独立开�
   press('AP')
   expect(round.picks).toHaveLength(0)
   press('AP')
+  if (scene==='pilot') press('DISC')
   read(32)
   read(32)
   read(33)
@@ -126,6 +127,11 @@ test.each(['pilot','pilot-alt'] as const)('%s 要有三栏读回、FD 独立开�
   expect(round.picks).toHaveLength(3)
   press('FD')
   if (scene==='pilot') press('AP')
+  else {
+    read(31)
+    expect(round.picks).toHaveLength(3)
+    press('DISC')
+  }
   read(30)
   read(32)
   expect(groundStep(round,p()).complete).toBeFalsy()

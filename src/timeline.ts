@@ -21,7 +21,7 @@ export { timeLabel } from './timeLabel'
 
 export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,input?:Input):Moment[] {
   const a = before.controls, c = after.controls
-  if (input?.type==='AFCS' || input?.type==='TRACK') return list // 冷舱课没有空中模式
+  if (input?.type==='AFCS' || input?.type==='TRACK' || input?.type==='DISC' || input?.type==='GUIDANCE') return list // 冷舱课没有空中模式
   if (input?.type==='EIS') {
     const title=(input.screen==='mfd'?'MFD':'PFD')+' · '+engineKeys[input.key-1]
     const detail=after.eis[input.screen]==='system'?'Fuel Calc':'发动机常规栏'

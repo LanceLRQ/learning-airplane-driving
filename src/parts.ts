@@ -230,6 +230,7 @@ export function controls(send: (command: Command) => void) {
     cancel,
     dragging:()=>!!drag || !!fms,
     fms:turn,
+    disconnect:()=>send({type:'DISC'}),
     afcs:(screen:FmsInput['screen'],key:AfcsInput['key'])=>send({type:'AFCS',screen,key}),
     eis:(screen:FmsInput['screen'],key:number)=>send({type:'EIS',screen,key}),
     softkey:(page:keyof typeof softkeys,key:number)=>send(pfdKey(page,key)),

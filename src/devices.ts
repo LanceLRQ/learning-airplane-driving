@@ -200,7 +200,7 @@ export const details:Device[] = [
   {no:'10',view:'mfd',readout:604,name:'母线电压',mark:'M BUS E · VOLTS',note:'左列为主母线，右列为必要母线。观察带转、停转与发电机工作时的差别。'},
   {no:'10',view:'mfd',readout:680,name:'电池电流',mark:'M BATT S · AMPS',note:'左列为主电池，右列为备用电池。正号表示充电，负号表示放电。'},
   {no:'A4',view:'home',node:'Yoke',point:[-89.6,71,61.3],name:'自动驾驶断开键',mark:'AP DISC',aliases:'断开自动驾驶',
-    note:'左座驾驶盘左握把上的红键，用于断开自动驾驶。此红键目前只辨认，带练中请按屏框 AP 断开。',scope:'游戏中按键位置和绑定待核对。'},
+    note:'左座驾驶盘左握把上的红键。自动驾驶带练中按下可断开 AP，提示闪烁时按下可确认。地面只辨认。',scope:'游戏中按键位置和绑定待核对。'},
   {no:'A4',view:'home',node:'Yoke',point:[-105,71,61],name:'电动配平键',mark:'TRIM',aliases:'配平开关',
     note:'左座驾驶盘左握把上，红键旁的双片开关用于电动配平。课堂请用中央台配平轮观察指针。',scope:'游戏中按键位置和绑定待核对。'},
   ...audioButtons.map(([id,x,y]):Device=>({
@@ -266,7 +266,8 @@ export const operation:Record<Control,'基础可操作'|'部分可用'|'仅行�
   NavListen1:'基础可操作',NavListen2:'基础可操作',Mic1:'基础可操作',Mic2:'基础可操作',Listen1:'基础可操作',Listen2:'基础可操作',PttL:'部分可用',PttR:'部分可用'
 }
 
-export function capability(d:Device) {
+export function capability(d:Device,pilot=true) {
+  if (d.mark==='AP DISC') return pilot?'部分可用':'仅辨认'
   if (!d.view) return '选装未装'
   if (d.readout || d.no==='03') return '动态读数'
   if (!d.controls && ['HDG','ALT','NAV','APR','VS','FLC','NOSE +','NOSE −'].includes(d.mark)) return '部分可用'

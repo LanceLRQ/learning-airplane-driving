@@ -53,6 +53,7 @@ export const groundScenes:Record<Ground,string> = {
 
 export type GroundRound = {
   scene:Ground | PilotScene
+  discPhase?:'manual'|'confirmed'
   fdTrial?:'off'|'cycled'
   picks:Pick[]
   procPhase?:'departure'|'arrival'|'preview'|'loaded'|'active'

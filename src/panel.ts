@@ -3,7 +3,7 @@ import { guidance, operatePlan } from './flightPlan'
 import { canOpenDirect, operateDirect } from './directTo'
 import { assign, setup } from 'xstate'
 import { trackMode } from './autopilotTrack'
-import { cancelTracking, pressMode } from './autopilot'
+import { disconnect, setGuidance, cancelTracking, pressMode } from './autopilot'
 import { actualHeading, altimeterData, pressOption } from './altimeter'
 import { cdiData, cycleSource } from './cdi'
 import { pressEis } from './eis'
@@ -59,6 +59,14 @@ export const panel = setup({
       const {dots=afcs.track.dots,path=afcs.track.path}=event
       if (dots===afcs.track.dots && path===afcs.track.path) return {}
       return {afcs:trackMode({...context,afcs:{...afcs,track:{...afcs.track,dots,path}}})}
+    }) },
+    DISC: { actions: assign(({context}) => {
+      const {afcs}=context
+      return afcs && readings(context).pfd==='on'?{afcs:disconnect(afcs)}:{}
+    }) },
+    GUIDANCE: { actions: assign(({context,event}) => {
+      const {afcs}=context
+      return afcs && readings(context).pfd==='on'?{afcs:setGuidance(afcs,event.available)}:{}
     }) },
     AFCS: { actions: assign(({context,event}) => {
       const {afcs}=context

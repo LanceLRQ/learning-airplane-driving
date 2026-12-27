@@ -175,11 +175,11 @@ export default function Cockpit(props:Props) {
 
   const operate = useCallback((event:Command) => {
     send(event)
-    if (event.type==='AFCS' || event.type==='EIS' || event.type==='XPDR' || event.type==='FMS' || event.type==='PFD' || event.type==='CRS' || event.type==='HDG') {
+    if (event.type==='DISC' || event.type==='AFCS' || event.type==='EIS' || event.type==='XPDR' || event.type==='FMS' || event.type==='PFD' || event.type==='CRS' || event.type==='HDG') {
       setDevice(undefined)
       setHover(undefined)
       setActed(undefined)
-      setGroup(event.type==='AFCS' || isProcScene(aircraft.start) || isLegScene(aircraft.start) || isPlanScene(aircraft.start) || isDirectScene(aircraft.start) || isWaypointScene(aircraft.start) || event.type==='EIS' || event.type==='PFD' || event.type==='CRS' || event.type==='HDG' || event.type==='FMS' && event.screen==='mfd'?7:8)
+      setGroup(event.type==='DISC' || event.type==='AFCS' || isProcScene(aircraft.start) || isLegScene(aircraft.start) || isPlanScene(aircraft.start) || isDirectScene(aircraft.start) || isWaypointScene(aircraft.start) || event.type==='EIS' || event.type==='PFD' || event.type==='CRS' || event.type==='HDG' || event.type==='FMS' && event.screen==='mfd'?7:8)
     }
     if (event.type === 'SET' || event.type==='COM' || event.type==='NAV') {
       const id=event.type==='SET'?event.id:event.type
@@ -402,7 +402,7 @@ export default function Cockpit(props:Props) {
             <button className="exit tool" onClick={()=>setImmersive(false)} aria-label="退出沉浸视图"><Shrink/></button>
           </>}
           {label && (acted || !immersive) && <output className="notice">{label}</output>}
-          {immersive && !active && !playing && device && !acted && capability(device)==='仅辨认' &&
+          {immersive && !active && !playing && device && !acted && capability(device,!!p.afcs)==='仅辨认' &&
             <output className="notice">{device.mark} · {device.name} · 仅辨认　{device.note}</output>}
           {frame && <button className="replay" onClick={()=>study.setFrame(undefined)}>
             {timeLabel(frame.at)} · {avionics || run?.lesson==='exam' ? '返回交卷时刻' : '返回结课时刻'}</button>}

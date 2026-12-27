@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { items } from './catalog'
-import type { Control, Panel } from './panel'
+import { readings, type Control, type Panel } from './panel'
 
 type Positions = Panel['controls']
 
@@ -56,6 +56,7 @@ function synth(ctx: AudioContext) {
     return (.7+.3*sin(a)) * (.07*sin(18*a+1.6*sin(a)) + .026*sin(35*a) + .15*n)
   })
   const pump = loop((t,n) => .018*sin(tau*286*t+.35*sin(tau*9*t)) + .034*n)
+  const disconnect = loop(t => .12*sin(tau*880*t))
   const click = sample(.032,(t,n) =>
     (.16*sin(tau*750*t) + .07*sin(tau*2120*t) + .19*n) * Math.exp(-t*215))
   let previous: Positions | undefined
@@ -81,6 +82,7 @@ function synth(ctx: AudioContext) {
       tap.connect(level).connect(master)
       tap.start()
     }
+    disconnect(readings(p).disconnectTone ? 1 : 0)
     pump(c.Bat && c.FuelPump && c.FuelShutoff)
     starter(p.engine === 'cranking' ? 1 : 0, Math.min(1,p.rpm/210))
     const firing = p.engine === 'running' || p.engine === 'firing'
@@ -107,7 +109,7 @@ export function useSound(p: Panel, paused: boolean, enabled=false) {
       sound.close()
     }
   },[sound])
-  useEffect(() => sound?.update(p,paused),[sound,p,paused])
+  useEffect(() => sound?.update(p,paused || !enabled),[sound,p,paused,enabled])
 
   function enable() {
     let ctx: AudioContext | undefined

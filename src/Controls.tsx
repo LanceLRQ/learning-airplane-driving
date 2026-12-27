@@ -1,4 +1,4 @@
-import { isTrackScene, isClimbScene, isHoldScene, isPilotScene } from './autopilot'
+import { isDisconnectScene, isTrackScene, isClimbScene, isHoldScene, isPilotScene } from './autopilot'
 import { isProcScene, procStatus } from './procedures'
 import { canActivate, isLegScene } from './activeLeg'
 import { isPlanScene } from './flightPlan'
@@ -377,7 +377,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
   const { p,start,playing,recorded,replay,send } = aircraft
   const pilot=isPilotScene(start)
   const track=p.afcs?.track
-  const pilotTopic=isTrackScene(start)?'track':isClimbScene(start)?'climb':isHoldScene(start)?'hold':'pilot'
+  const pilotTopic=isDisconnectScene(start)?'disconnect':isTrackScene(start)?'track':isClimbScene(start)?'climb':isHoldScene(start)?'hold':'pilot'
   const modeKeys=['AP','FD','HDG','ALT'] as const
   const pilotKeys=track?[...modeKeys,'NAV','APR'] as const:pilotTopic==='climb'?[...modeKeys,'VS','FLC','NOSE +','NOSE −'] as const:modeKeys
   const [pilotMenu,setPilotMenu]=useState(false)
@@ -416,7 +416,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
   return <aside aria-label="座舱控制">
     <div className="caption row">
       <h1>{inspecting ? '控件辨认' : '座舱练习'}</h1>
-      <DeviceIndex select={select}/>
+      <DeviceIndex select={select} pilot={pilot}/>
       <button className="tool" aria-label="收起侧栏" title="收起侧栏" onClick={onClose}><X/></button>
     </div>
     <div className="settings" ref={settings}>
@@ -451,6 +451,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
         <button aria-pressed={pilotTopic==='hold'} disabled={measuring} onClick={()=>reset(pilotTopic==='hold'?start:'hold')}>航向与高度保持</button>
         <button aria-pressed={pilotTopic==='climb'} disabled={measuring} onClick={()=>reset(pilotTopic==='climb'?start:'climb')}>爬降与截获</button>
         <button aria-pressed={!!track} disabled={measuring} onClick={()=>reset(track?start:'track')}>导航与进近</button>
+        <button aria-pressed={pilotTopic==='disconnect'} disabled={measuring} onClick={()=>reset(pilotTopic==='disconnect'?start:'disconnect')}>断开与恢复</button>
       </div>}
       {pilot && <div className="row">
         <button className="text" onClick={()=>reset(alternate?pilotTopic:`${pilotTopic}-alt`)}>换组初值</button>
@@ -502,6 +503,16 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
             </div>
           })}
         </fieldset>}
+        {pilot && <div className="segments">
+          <button disabled={disabled || readings(p).pfd!=='on'} onClick={()=>send({type:'DISC'})}>AP DISC</button>
+        </div>}
+        {start==='disconnect-alt' && <fieldset disabled={disabled || readings(p).pfd!=='on'} className="track-conditions">
+          <legend>课堂条件 · 默认指引</legend>
+          <div className="segments">
+            <button aria-pressed={!p.afcs?.guidanceAvailable} onClick={()=>send({type:'GUIDANCE',available:false})}>指引失效</button>
+            <button aria-pressed={p.afcs?.guidanceAvailable} onClick={()=>send({type:'GUIDANCE',available:true})}>恢复指引</button>
+          </div>
+        </fieldset>}
         {track && <fieldset disabled={disabled || readings(p).pfd!=='on'} className="track-conditions">
           <legend>课堂条件</legend>
           <div className="segments">
@@ -538,8 +549,8 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
           <button className="tool" onClick={()=>select()} aria-label="关闭定位" title="关闭定位"><X/></button>
         </div>
         <div className="row">
-          <button className="text" onClick={()=>focus(device.view!)}><Crosshair/>{device.mark}</button>
-          <small className="support">{capability(device)}</small>
+          <button className="text" onClick={()=>focus(device.view!)}><Crosshair/>{pilot && device.mark==='AP DISC'?'定位 ':''}{device.mark}</button>
+          <small className="support">{capability(device,pilot)}</small>
         </div>
         <p className="feedback">{device.note}</p>
         {device.scope && <p className="scope">{device.scope}</p>}

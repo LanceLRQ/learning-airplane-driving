@@ -1,5 +1,5 @@
 import type { TrackInput } from './autopilotTrack'
-import { advanceHeading, advanceVertical, isClimbScene, isTrackScene, pitchHold, cruise, directorOff, isHoldScene, isPilotScene, type AfcsInput, type Afcs, type PilotScene } from './autopilot'
+import { advanceAlert, advanceHeading, advanceVertical, isClimbScene, isTrackScene, pitchHold, cruise, directorOff, isHoldScene, isPilotScene, type AfcsInput, type Afcs, type PilotScene } from './autopilot'
 import { practiceApproach, emptyProc, isProcScene, type ProcScene } from './procedures'
 import { isLegScene, legRoute, type LegScene } from './activeLeg'
 import { emptyPlan, isPlanScene, type FlightPlan, type PlanScene } from './flightPlan'
@@ -54,6 +54,8 @@ export type RadioInput = ComInput | {type:'NAV'; action:ComInput['action']|'id';
 export type Command =
   | TrackInput
   | AfcsInput
+  | {type:'DISC'}
+  | {type:'GUIDANCE';available:boolean}
   | FmsInput
   | { type:'EIS'; screen:'display'|'mfd'; key:number }
   | RadioInput
@@ -335,7 +337,7 @@ export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Pane
   if (power.audio!==electrical(p.controls).audio || !power.com1) c.PttL=c.PttR=0
   return {
     ...p, controls:c,
-    afcs:!power.pfd && p.afcs?directorOff(p.afcs):
+    afcs:!power.pfd && p.afcs?{...directorOff(p.afcs),alert:undefined}:
       p.afcs?.vertical==='ALTS' && c.Altitude!==p.controls.Altitude?pitchHold(p.afcs):p.afcs,
     eis:c.Backup!==p.controls.Backup || !power.pfd && p.eis.display!=='home' || !power.mfd && p.eis.mfd!=='home'
       ? {...defaultEis,sample:p.eis.sample} : p.eis,
@@ -368,7 +370,7 @@ export function advance(state: Panel, ticks: number) {
     if (vol1Ticks || vol2Ticks) Object.assign(p,{[key]:{...state[key],vol1Ticks:Math.max(0,vol1Ticks-ticks),vol2Ticks:Math.max(0,vol2Ticks-ticks)}})
   }
   for (let n = 0; n < ticks; n++) {
-    if (p.afcs) p.afcs=advanceHeading(p.afcs,c.Heading)
+    if (p.afcs) p.afcs=advanceHeading(advanceAlert(p.afcs),c.Heading)
     if (power.pfd) p.pfdTicks = Math.min(boot, p.pfdTicks + 1)
     if (power.mfd) p.mfdTicks = Math.min(boot, p.mfdTicks + 1)
     if (c.Bat) p.flapAngle += clamp(c.Flaps * 10 - p.flapAngle, -.5, .5)
@@ -438,6 +440,8 @@ export function readings(p: Panel, night = false) {
   const rx2=tx!==2 && mfd==='on' && p.com.active2===120825
   const listen1=rx1 && (!power.audio || !!c.Listen1) ? c.COMVolume : 0
   const listen2=rx2 && power.audio && c.Listen2 ? p.com.volume2 : 0
+  const alert=p.afcs?.alert
+  const disconnectTone=pfd==='on' && !!alert && (alert.kind==='automatic' || alert.ticks<30) && alert.ticks%5<3
   const audio={mic,tx,rx1,rx2,volume:tx?0:Math.max(listen1,listen2),source:listen2>listen1?2:1}
   // 只有现用频道能解码台标。ID 与音频板只影响识别音，不控制导航源。
   function receiveNav(on:boolean,active:number,id:boolean,listen:number,volume:number) {
@@ -451,7 +455,7 @@ export function readings(p: Panel, night = false) {
     3*lights.Landing + 2*lights.Taxi + lights.Beacon + lights.NavLight + 2*lights.Strobe +
     lights.FloodLeft + lights.FloodRight + lights.DomeSwitch + Number(mapLight>0)
   return {
-    power, audio, nav1, nav2, pfd, mfd, xpdr:power.xpdr && pfd==='on' && mfd==='on', backup, eis, charging, steady: p.steadyTicks===30 && settled(p,c), testLamp: c.Standby === -1,
+    power, audio, nav1, nav2, disconnectTone, pfd, mfd, xpdr:power.xpdr && pfd==='on' && mfd==='on', backup, eis, charging, steady: p.steadyTicks===30 && settled(p,c), testLamp: c.Standby === -1,
     rpm: visible ? p.rpm : null, oil: visible ? p.oil : null, flow: visible ? flow : null,
     mainVolts: c.Bat ? voltage : null,
     // 备用供电示例沿用静态电池电压，M 无示例读数，不表示测得零伏。

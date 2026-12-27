@@ -11,7 +11,7 @@ import { radioCell, describeHit, softkey, location, screenNodes, type Device } f
 import { capability } from './devices'
 import { audioButtons, items } from './catalog'
 import { screenKeys } from './eis'
-import { type controls, afcsKey, fmsDial, fmsKey, handles, identify, parts, pfdRightEdge, positionHandles, positionParts } from './parts'
+import { type controls, afcsKey, fmsDial, fmsKey, handles, identify, parts, pfdRightEdge, positionHandles, positionParts, yokeKey } from './parts'
 import { standbyAltimeter } from './StandbyAltimeter'
 import { altimeterData } from './altimeter'
 import { Instruments } from './Instruments'
@@ -289,6 +289,10 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
       }
       return true
     }
+    if (p.afcs && yokeKey(object,point)?.mark==='AP DISC') {
+      input.disconnect()
+      return true
+    }
     const mode=afcsKey(object,point)
     if (p.afcs && mode) {
       input.afcs(right?'mfd':'display',mode)
@@ -313,7 +317,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     }
     if (!hit && recognize) {
       const device=describeHit(object,point,p)
-      if (device && (capability(device)==='仅辨认' || mode)) recognize(device)
+      if (device && (capability(device,!!p.afcs)==='仅辨认' || mode)) recognize(device)
     }
     return !hit
   }
@@ -351,14 +355,14 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
       hover()
       return
     }
-    if (!locked && (p.afcs && afcsKey(e.object,e.point) || softkey(e.object,e.point) || fmsKey(e.object,e.point))) {
+    if (!locked && (p.afcs && (afcsKey(e.object,e.point) || yokeKey(e.object,e.point)?.mark==='AP DISC') || softkey(e.object,e.point) || fmsKey(e.object,e.point))) {
       canvas.style.cursor='pointer'
       hover()
       return
     }
     if (!locked && !hit && recognize) {
       const device=describeHit(e.object,e.point,p)
-      canvas.style.cursor = device && (capability(device)==='仅辨认' || afcsKey(e.object,e.point)) ? 'help' : ''
+      canvas.style.cursor = device && (capability(device,!!p.afcs)==='仅辨认' || afcsKey(e.object,e.point)) ? 'help' : ''
       hover()
       return
     }

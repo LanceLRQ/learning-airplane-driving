@@ -8,7 +8,7 @@ import { eisBack } from './eisGround'
 import { closeDirect, navigationBlocker, navigationKey, top } from './directToGround'
 import { closePlan } from './flightPlanGround'
 import { closeProc } from './proceduresGround'
-import { flightModes, isTrackScene, boundPressureAltitude, isClimbScene, isHoldScene, powerDirection, type ClimbScene, modeCenter, modeY, visibleModes, type HoldScene, type PilotScene } from './autopilot'
+import { isDisconnectScene, flightModes, isTrackScene, boundPressureAltitude, isClimbScene, isHoldScene, powerDirection, type ClimbScene, modeCenter, modeY, visibleModes, type HoldScene, type PilotScene } from './autopilot'
 import { details, explain } from './guide'
 import type { GroundRound, GroundStep } from './ground'
 import { readings, type Command, type Panel } from './panel'
@@ -17,6 +17,9 @@ const key=(mark:string,title:string,help:string)=>({title,help,target:details.fi
 const goals={hold:{heading:8,altitude:4700},'hold-alt':{heading:352,altitude:3300}}
 
 export function pilotTask(scene:PilotScene) {
+  if (isDisconnectScene(scene)) return scene==='disconnect'?
+    '用 AP DISC 断开，再按一次确认闪烁。依次点读左屏中央 AP 栏和横向模式。错过可重新接通再练。':
+    '选「指引失效」，点读左屏中央告警，确认后排除故障。重新接通，点读中央状态。'
   if (isTrackScene(scene)) return scene==='track'?
     '点读错源，切回并点读 GPS。偏差 1.5 格时按 NAV，点横向绿字、白字。选 0.5 格，再点横向绿字。':
     '点读装入目标，激活后点读首点和导航源。按 APR，点横向、纵向绿字和白色预位。选「路径在上」，点 FAF 航段。选「到达路径」，点纵向绿字。'
@@ -32,6 +35,7 @@ export function pilotStep(scene:PilotScene,round:GroundRound,p:Panel):GroundStep
   const {pfd,backup}=readings(p)
   if (pfd==='off') return {title:'恢复左屏供电',help:'无电时不能判断模式。先接通 BAT。',target:explain('Bat')}
   if (pfd==='boot') return {title:'等左屏完成自检',help:'出现姿态仪后再核对模式栏。'}
+  if (isDisconnectScene(scene)) return disconnectStep(round,p,backup)
   if (isTrackScene(scene)) return trackStep(round,p)
   if (isHoldScene(scene) || isClimbScene(scene)) {
     if (p.proc.display) return closeProc('display')
@@ -41,14 +45,15 @@ export function pilotStep(scene:PilotScene,round:GroundRound,p:Panel):GroundStep
   }
   const {ap,fd,lateral,vertical}=p.afcs!
   const n=round.picks.length
-  const disconnect=key('AP','断开自动驾驶','按左框 HDG 旋钮下方的 AP。断开后中央变空白，指引仍在。接通时按 FD 无法关闭指引。')
+  const disconnect=key('AP','断开自动驾驶','按左框 HDG 旋钮下方的 AP。断开后琥珀 AP 短暂闪烁，指引仍在。接通时按 FD 无法关闭指引。')
   if (n>=3 && round.fdTrial!=='cycled') {
     if (ap) return disconnect
-    if (fd) return key('FD','单独关闭飞行指引','中央空白，仍由你操纵。按 AP 右侧的 FD，观察品红指引杆和模式栏。')
+    if (fd) return key('FD','单独关闭飞行指引','已由你操纵。按 AP 右侧的 FD，观察品红指引杆和模式栏。')
   }
-  if (!fd) return key('FD','打开飞行指引','按 FD 恢复指引杆和两轴模式。中央仍为空白时，自动驾驶没有接管。')
+  if (!fd) return key('FD','打开飞行指引','按 FD 恢复指引杆和两轴模式。只有中央绿色 AP 表示自动驾驶接通。')
   const needAp=n<3?scene==='pilot-alt':scene==='pilot'
   if (needAp!==ap) return ap?disconnect:key('AP','接通自动驾驶','按左框 AP，检查中央是否出现绿色 AP。品红指引杆只给姿态参考。')
+  if (p.afcs?.alert) return key('AP DISC','确认断开提示','按左握把红键或等琥珀 AP 消隐，再核对中央空白。')
   if (n===6) return {complete:true,title:'指引与接通完成',help:ap?'中央绿色 AP 表示自动驾驶已接通。再按 AP 可断开，指引仍在。':'中央空白，操纵交还给你。两轴模式和指引杆仍可见。'}
   const current=round.picks.slice(n<3?0:3)
   const cell=visibleModes(flightModes(p.afcs)!).find(c=>!current.some(pick=>pick.row===c.row))!
@@ -65,6 +70,11 @@ export function pilotStep(scene:PilotScene,round:GroundRound,p:Panel):GroundStep
 export function pilotRead(scene:PilotScene,round:GroundRound,p:Panel,screen:Screen,row:number,at:number):GroundRound {
   const step=pilotStep(scene,round,p)
   if (!step.screen) return round
+  if (isDisconnectScene(scene)) {
+    if (screen!==step.screen || row!==step.row) return {...round,message:'位置不符。核对左屏模式栏的中央和左区。'}
+    const pick=captureMode(p,screen,row,at)
+    return pick?{...round,picks:[...round.picks,pick],message:undefined}:round
+  }
   if (isTrackScene(scene)) {
     if (screen!==step.screen || row!==step.row) return {...round,message:'位置不符。请区分顶部目标、白色预位、绿色生效模式和罗盘来源。'}
     const gps=guidance(p)
@@ -89,6 +99,16 @@ export function pilotRead(scene:PilotScene,round:GroundRound,p:Panel,screen:Scre
 }
 
 export function pilotTransition(round:GroundRound,before:Panel,after:Panel,input?:Command):GroundRound {
+  if (isDisconnectScene(round.scene)) {
+    if (!input) return round
+    const {scene,picks}=round,a=before.afcs!,b=after.afcs!
+    if (readings(after).pfd!=='on') return {scene,picks:[]}
+    if (a.ap && !b.ap) return {scene,picks:[],discPhase:input.type==='DISC'?'manual':undefined}
+    if (input.type==='DISC' && a.alert && !b.alert && (round.discPhase==='manual' || a.alert.kind==='automatic' && picks.length===1))
+      return {scene,picks,discPhase:'confirmed'}
+    if (scene==='disconnect' && (b.ap || !b.fd || a.lateral!==b.lateral)) return {scene,picks:[]}
+    return round.message?{...round,message:undefined}:round
+  }
   if (isTrackScene(round.scene)) {
     if (!input) return round
     const {scene,picks}=round,a=before.afcs!,b=after.afcs!
@@ -149,6 +169,30 @@ function reader(p:Panel,backup:boolean) {
     return {title,help,row,screen:'display',target:{no:'05',name:title,mark:title,view:'display',note:'',
       point:[(x-512)*211/1024,(384-y)*158/768-100,-619]}}
   }
+}
+
+function disconnectStep(round:GroundRound,p:Panel,backup:boolean):GroundStep {
+  const {ap,alert,guidanceAvailable}=p.afcs!
+  const {scene,discPhase,picks}=round
+  const read=reader(p,backup)
+  const engage=key('AP','重新接通 AP','按屏框 AP，核对中央绿色 AP。')
+  if (scene==='disconnect') {
+    if (ap) return key('AP DISC','用红键断开 AP','看左屏顶部绿色 AP。点左座驾驶盘左握把的红键，观察中央和指引杆。')
+    if (alert && discPhase==='manual') return key('AP DISC','再按红键确认','琥珀 AP 闪烁约 5 秒，提示音约 3 秒。再按 AP DISC 提前结束提示。')
+    if (discPhase!=='confirmed') return {...engage,help:(discPhase==='manual'?'提示已自行消隐，未手动确认。':'本轮需要用驾驶盘红键断开。')+engage.help+'再按两次红键。'}
+    if (!picks.length) return read(31,'点读退出后的 AP 栏','点左屏顶部两条竖线之间的空白，确认 AP 已退出。')
+    if (picks.length===1) return read(30,'点读仍在的横向模式','点左区绿色模式。品红指引杆还在，操纵已交还给你。')
+    return {complete:true,title:'断开与恢复完成',help:'第一次按红键断开 AP，第二次确认提示。飞行指引仍在，按屏框 AP 可以恢复接通。'}
+  }
+  if (alert?.kind==='automatic') {
+    if (!picks.length) return read(31,'点读自动断开告警','点左屏中央红白交替的 AP。默认指引无法计算，AP 与 FD 同时退出。')
+    return key('AP DISC','确认自动断开告警','红白 AP 与告警音持续到确认。按左握把 AP DISC，静音不会确认。')
+  }
+  if (!guidanceAvailable) return {title:'恢复指引条件',help:'确认不会排除故障。当前无法接通 AP。选课堂条件「恢复指引」，再检查模式栏。'}
+  if (!ap) return {...engage,help:discPhase==='confirmed'?'条件已恢复，自动驾驶仍未接通。按屏框 AP。':'还没有读到红白 AP。按屏框 AP 重新接通，再选「指引失效」。'}
+  if (!picks.length) return {title:'模拟指引失效',help:'中央绿色 AP 表示接通。选课堂条件「指引失效」，观察模式栏和品红指引杆。'}
+  if (picks.length===1) return read(31,'点读恢复后的 AP 栏','点左屏中央绿色 AP，核对自动驾驶重新接通。')
+  return {complete:true,title:'断开与恢复完成',help:'这次自动断开也撤去了指引。确认只结束告警，排除故障后才能重新接通。'}
 }
 
 function holdStep(scene:HoldScene,round:GroundRound,p:Panel,backup:boolean):GroundStep {

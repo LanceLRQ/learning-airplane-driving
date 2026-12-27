@@ -37,6 +37,7 @@ const parts:Record<string,string>={
   'apu-flag-1':'apu-low','air-temp-needle':'air-temp',
   'grd-on':'grd-pwr','grd-off':'grd-pwr','dc-meter':'meters','ac-meter':'meters',
   'transfer-1':'transfer-bus','transfer-2':'transfer-bus','source-1':'source-off','source-2':'source-off',
+  'drive-1':'drive','drive-2':'drive',
   'gen-1':'gen','gen-2':'gen','gen-off-1':'gen','gen-off-2':'gen','apu-gen-1':'apu-gen','apu-gen-2':'apu-gen',
   'eng-start-1':'engine-start','eng-start-2':'engine-start','seat-belts':'belts','gearWheel':'gear',
   'ign-l':'ignition','ign-both':'ignition','ign-r':'ignition',
@@ -62,7 +63,7 @@ const groups:[RegExp,string][]=[
   [/^mfd-/,'mfd'],[/^(?:aux-)?rtp-/,'rtp'],[/^(audio|mic|acp)-/,'acp'],[/^nav-/,'nav'],[/^xpdr-/,'xpdr'],
   [/^(thrust|reverse|toga)-/,'thrust'],[/^fire-/,'fire'],[/^fuel-ctr/,'center-fuel'],[/^fuel-(fwd|aft)/,'fuel'],
   [/^bleed-flag-[12]-0$/,'packs'],[/^bleed-flag-/,'eng-bleed'],
-  [/^hyd-/,'hyd'],[/^irs-/,'irs'],[/^(landing|turnoff|logo|wing|wheel-light)/,'external-lights'],[/^(window-|probe-)/,'heat'],
+  [/^valve-[12]-/,'fuel-valves'],[/^hyd-/,'hyd'],[/^irs-/,'irs'],[/^(landing|turnoff|logo|wing|wheel-light)/,'external-lights'],[/^(window-|probe-)/,'heat'],
   [/^(anti-ice|ice)-/,'anti-ice'],[/^pressure-/,'alt-cabin'],[/^gear-/,'gear'],[/^reset-/,'disconnect-lights'],
   [/^(brightness-|background|lights|flood$|lower)/,'brightness'],[/^(minimums|vor[12]|fpv|mtrs|wxr|sta|wpt|arpt|data|pos|terr)$/,'efis']
 ]
@@ -110,6 +111,7 @@ function readLabel(part:string,label?:string) {
   }
   if(/^acp-\d$/.test(part)) return 'ACP · '+['ALT','NORM','MASK','BOOM'][Number(part.at(-1))]
   if(/^irs-key-/.test(part)) return 'IRS · '+['1','2','3','4','5','6','7','8','9','CLR','0','ENT'][Number(part.slice(8))]
+  if(/^valve-[12]-[01]$/.test(part)) return (part.endsWith('0')?'ENG':'SPAR')+' VALVE CLOSED'
   if(/^hyd-(low-)?\d$/.test(part)) return 'HYD · '+['ENG 1','ELEC 2','ELEC 1','ENG 2'][Number(part.at(-1))]+(part.includes('low')?' · LOW PRESSURE':'')
   if(/^fuel-(ctr|fwd|aft)/.test(part)) return 'FUEL PUMPS · '+part.split('-')[1].toUpperCase()+(part.endsWith('Low')?' · LOW PRESSURE':'')
   return label
@@ -129,7 +131,7 @@ export function pickPart(name:string) {
   const part=setting?.[1]??node.replace(/^right-/,'').replace(/(Label|Window)$/,'')
   const id=parts[part]??groups.find(([pattern])=>pattern.test(part))?.[1]??part
   const item=controls.find(c=>c.id===id)
-  const engine=/^(?:eng-start|start|thrust|reverse|at-disc|toga|bleed|gen|gen-off)-([12])$/.exec(part)
+  const engine=/^(?:eng-start|start|thrust|reverse|at-disc|toga|bleed|gen|gen-off|drive|valve)-([12])(?:-[01])?$/.exec(part)
   const pair=/^(?:transfer|source|apu-gen|pack|irs-mode|bleed-flag|fuel-(?:fwd|aft|ctr))-([12])/.exec(part)
   const side=engine?engine[1]+' 号':pair?(pair[1]==='1'?'左侧':'右侧'):
     /^(landing|turnoff)-[lr]$/.test(part)?(part.endsWith('-l')?'左侧':'右侧'):
@@ -207,6 +209,7 @@ export const powerTargets=['bat-guard','grd-pwr','ground-available','transfer-1'
   'apu-off-bus','bat','grd-off','meters','source-1','source-2'].map(aimAt)
 
 const focusNode:Record<string,string>={
+  drive:'drive-1','fuel-valves':'valve-1-0',
   'apu-low':'apu-flag-1','fuel-qty':'nd','hyd-display':'right-nd',
   'transfer-bus':'transfer-1','source-off':'source-1','apu-gen':'apu-gen-1','gen':'gen-1','du':'pfd',
   'engine-start':'eng-start-1','ignition':'ign','eng-bleed':'bleed-1','duct':'duct-press','packs':'pack-1',

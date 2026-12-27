@@ -2,12 +2,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import { type BufferGeometry, type CanvasTexture, Mesh, type MeshStandardMaterial, Vector3 } from 'three'
+import { engineDisplay, type Engines } from './engines'
 import { instrument } from './instruments'
 import { powerIndications, type PowerState } from './power'
 import type { Motion, Pulse } from './motion'
 import { systemIndications, type Systems } from './systems'
 
-type Props={state:PowerState; night:boolean; stroke?:{on:boolean}; motion?:Motion; pulse?:Pulse; systems?:Systems}
+type Props={state:PowerState; night:boolean; stroke?:{on:boolean}; motion?:Motion; pulse?:Pulse; systems?:Systems|Engines}
 type Part=Mesh<BufferGeometry,MeshStandardMaterial>
 
 export function Model({state,night,stroke,motion,pulse,systems}:Props) {
@@ -59,15 +60,15 @@ export function Model({state,night,stroke,motion,pulse,systems}:Props) {
       if(m.name==='Legend') {
         if(name.endsWith('Text')) {
           const id=name.slice(0,-4)
-          const blue=id==='ground-available'||id==='apu-off-bus'||id.startsWith('gen-off')
+          const blue=id==='ground-available'||id==='apu-off-bus'||id.startsWith('gen-off')||id.startsWith('valve-')
           const on=active[id]
           const glass=meshes[id].material
           glass.color.setHex(on?(blue?0x12396c:0x392815):0x0b0d10)
           glass.emissive.setHex(on?(blue?0x0079e9:0x96531b):0)
-          glass.emissiveIntensity=night?.48:1.1
+          glass.emissiveIntensity=id.startsWith('valve-')?.21:night?.48:1.1
           m.color.setHex(on?(blue?0xeaf7ff:0xffb848):0x756f60)
           m.emissive.setHex(on?(blue?0xb5e3ff:0xff960d):0)
-          m.emissiveIntensity=night?1.8:3.7
+          m.emissiveIntensity=id.startsWith('valve-')?.8:night?1.8:3.7
         } else {
           m.color.setHex(0xf3eee2)
           m.emissive.setHex(0xffb970)
@@ -125,13 +126,14 @@ export function Model({state,night,stroke,motion,pulse,systems}:Props) {
     }
     for(let i=0;i<4;i++) x('hyd-'+i,.72*at('hyd-'+i))
     x('isolation',.36+.42*at('isolation'))
+    x('beacon',.74*at('beacon'))
     x('apu-bleed',.72*at('apu-bleed'))
     x('at-arm',-.78*at('at-arm'))
     slide('disengage',-.011*at('disengage'),0)
     x('speed-brake',.31*at('speed-brake'))
     x('flaps',.12*at('flaps'))
     slide('parking-brake',-.006*at('parking-brake'),.026*at('parking-brake'))
-    meshes['park-light'].material.emissive.setHex(at('parking-brake')&&s.pfd?0xff1000:0)
+    meshes['park-light'].material.emissive.setHex(at('parking-brake')&&(systems?state.battery:s.pfd)?0xff1000:0)
     x('vs',.23*at('vs'))
     for(const k of ['heading','speed','altitude','bank']) z(k,-.29*at(k))
     z('xpdr-mode',-.815*at('xpdr-mode'))
@@ -144,8 +146,9 @@ export function Model({state,night,stroke,motion,pulse,systems}:Props) {
   // 姿态、实际速度和实际高度保持停机状态。两侧主屏的目标数值跟随 MCP 预选。
   const {heading=0,speed=0,altitude=0,vs=0,course=0,'right-course':right=0}=motion??{}
   // 拨动与显示无关的机械件时，不重建整套屏幕纹理。
-  const display=useMemo(()=>i&&{readable:i.readable,hyd:i.hyd,fuel:i.fuel},
-    [i?.readable,i?.hyd?.[0],i?.hyd?.[1],i?.fuel])
+  const engines=systems&&'eng' in systems?systems:undefined
+  const display=useMemo(()=>i&&{readable:i.readable,hyd:i.hyd,fuel:i.fuel,engines:engines&&engineDisplay(engines)},
+    [i?.readable,i?.hyd?.[0],i?.hyd?.[1],i?.fuel,engines?.left.phase,engines?.right.phase,engines?.eng])
   const lightDisplays=useCallback((group:'fixed'|'pfd'|'target',targets?:Motion)=>{
     const maps:CanvasTexture[]=[]
     for(const [name,{material:m}] of Object.entries(meshes)) {

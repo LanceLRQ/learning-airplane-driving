@@ -1,3 +1,4 @@
+import type { Engine } from './engines'
 import { initialPower, operatePower, powerIndications, type PowerState } from './power'
 
 export const mainPumps=['fuel-aft-1','fuel-fwd-1','fuel-fwd-2','fuel-aft-2'] as const
@@ -27,7 +28,9 @@ export const airSettings={
   'pack-1':['OFF','AUTO','HIGH'],'pack-2':['OFF','AUTO','HIGH'],
   isolation:['CLOSE','AUTO','OPEN'],'temp-source':['L PACK','R PACK']
 } as const
-export type Systems=Omit<PowerState,'apuRunning'|'apuSelected'> & {
+export type Systems=Omit<PowerState,'apuRunning'|'apuSelected'|'gen1'|'gen2'> & {
+  left?:Engine
+  right?:Engine
   apu:'off'|'on'|'starting'|'running'|'cooling'
   apuGen:[boolean,boolean]
   selfTest:boolean
@@ -56,31 +59,40 @@ export function initialSystems(start:SystemStart):Systems {
 
 export function systemPower(s:Systems):PowerState {
   return {battery:s.battery,guardOpen:s.guardOpen,externalAvailable:s.externalAvailable,externalInUse:s.externalInUse,
-    apuRunning:s.apu==='running',apuSelected:s.apu==='running'&&s.apuGen.some(Boolean)}
+    gen1:s.left?.gen,gen2:s.right?.gen,apuRunning:s.apu==='running',apuSelected:s.apu==='running'&&s.apuGen.some(Boolean)}
 }
 
-// 停机位固定样本。两发停机，无地面气源。数字用于读表对照，不能作为游戏阈值。
+// 停机位固定样本。无地面气源。数字用于读表对照，不能作为游戏阈值。
 export function systemIndications(s:Systems) {
   const p=powerIndications(systemPower(s))
   const ac=!!p.source,readable=ac&&!s.selfTest
   const sw=s.switches
   const air=s.apu==='running'&&sw['apu-bleed']
   const isolated=s.air.isolation===0||s.air.isolation===1&&sw['bleed-1']&&sw['bleed-2']&&!!s.air['pack-1']&&!!s.air['pack-2']
-  const duct=ac?[air?38:0,air&&!isolated?34:0]:null
-  const packs=[ac&&air&&!!s.air['pack-1'],ac&&air&&!isolated&&!!s.air['pack-2']]
+  const left=s.left?.phase==='running',right=s.right?.phase==='running'
+  const fromLeft=air||left&&sw['bleed-1'],fromRight=right&&sw['bleed-2']
+  const duct=ac?[fromLeft?38:fromRight&&!isolated?32:0,fromRight?36:fromLeft&&!isolated?34:0]:null
+  const packs=[!!duct?.[0]&&!!s.air['pack-1'],!!duct?.[1]&&!!s.air['pack-2']]
+  const hydA=left&&sw['hyd-0'],hydB=right&&sw['hyd-3']
   const side=s.air['temp-source']
   const temperature=!ac?null:!packs[side]?28:s.air[side?'pack-2':'pack-1']===2?10:14
   const lamps:Record<string,boolean>={
     'ground-available':p.available,'apu-off-bus':p.apuOffBus,'apu-flag-1':p.standby&&s.apu==='starting',
     'transfer-1':p.transferOff,'transfer-2':p.transferOff,
-    'source-1':p.standby&&!s.externalInUse&&!s.apuGen[0],'source-2':p.standby&&!s.externalInUse&&!s.apuGen[1],
-    'gen-off-1':p.standby,'gen-off-2':p.standby,'dual-bleed':p.standby&&air&&(sw['bleed-1']||sw['bleed-2']&&!isolated),
-    'hyd-low-0':p.standby,'hyd-low-3':p.standby,'hyd-low-1':p.standby&&!(ac&&sw['hyd-1']),'hyd-low-2':p.standby&&!(ac&&sw['hyd-2']),
+    'source-1':p.standby&&!s.externalInUse&&!s.apuGen[0]&&!s.left?.gen,'source-2':p.standby&&!s.externalInUse&&!s.apuGen[1]&&!s.right?.gen,
+    'gen-off-1':p.standby&&!s.left?.gen,'gen-off-2':p.standby&&!s.right?.gen,
+    'drive-1':p.standby&&!left,'drive-2':p.standby&&!right,
+    'dual-bleed':p.standby&&air&&(sw['bleed-1']||sw['bleed-2']&&!isolated),
+    'hyd-low-0':p.standby&&!hydA,'hyd-low-3':p.standby&&!hydB,'hyd-low-1':p.standby&&!(ac&&sw['hyd-1']),'hyd-low-2':p.standby&&!(ac&&sw['hyd-2']),
     'fuel-ctr-1Low':p.standby&&sw['fuel-ctr-1'],'fuel-ctr-2Low':p.standby&&sw['fuel-ctr-2']
+  }
+  if(s.left&&s.right) {
+    lamps['valve-1-0']=lamps['valve-1-1']=p.standby&&!s.left.idle
+    lamps['valve-2-0']=lamps['valve-2-1']=p.standby&&!s.right.idle
   }
   for(const pump of mainPumps) lamps[pump+'Low']=p.standby&&!(ac&&sw[pump])
   return {...p,apuOnline:s.apu==='running',readable,lamps,air,isolated,duct,packs,temperature,
-    fuel:readable?tanks:null,hyd:readable&&s.sys?[sw['hyd-1']?3000:0,sw['hyd-2']?2980:0]:null}
+    fuel:readable?tanks:null,hyd:readable&&s.sys?[hydA||sw['hyd-1']?3000:0,hydB||sw['hyd-2']?2980:0]:null}
 }
 
 // 推进只跨越已经发生的请求或显示自检，不依赖计时、镜头和教练。
@@ -95,7 +107,11 @@ export function operateSystems(s:Systems,id:SystemAction,step?:Step):Systems {
       next.guardOpen=p.guardOpen
       next.externalAvailable=p.externalAvailable
       next.externalInUse=p.externalInUse
-      if(p.externalInUse) next.apuGen=[false,false]
+      if(p.externalInUse) {
+        next.apuGen=[false,false]
+        if(s.left?.gen) next.left={...s.left,gen:false}
+        if(s.right?.gen) next.right={...s.right,gen:false}
+      }
       if(!next.battery&&(s.apu==='starting'||s.apu==='running')) {
         next.apu=s.apu==='starting'?'on':'cooling'
         next.apuGen=[false,false]
@@ -110,12 +126,18 @@ export function operateSystems(s:Systems,id:SystemAction,step?:Step):Systems {
         next.apu=step&&s.apu==='off'||!s.battery?'on':'starting'
       }
       break
-    case 'apu-gen-1':case 'apu-gen-2':
-      if(s.apu!=='running') return s
-      next.apuGen=[...s.apuGen]
-      next.apuGen[id==='apu-gen-1'?0:1]=step!=='back'
-      if(step!=='back') next.externalInUse=false
+    case 'apu-gen-1':case 'apu-gen-2':case 'gen-1':case 'gen-2':{
+      const apu=id.startsWith('apu-'),on=step!=='back'
+      const side=id.endsWith('1')?'left':'right',motor=s[side]
+      if(apu?s.apu!=='running':motor?.phase!=='running') return s
+      if(on) next.externalInUse=false
+      if(motor&&(!apu||on)) next[side]={...motor,gen:!apu&&on}
+      if(apu||on) {
+        next.apuGen=[...s.apuGen]
+        next.apuGen[side==='left'?0:1]=apu&&on
+      }
       break
+    }
     case 'advance':
       if(s.apu==='starting') next.apu='running'
       if(s.apu==='cooling') next.apu='off'

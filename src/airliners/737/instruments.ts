@@ -1,12 +1,13 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { targetValue, type Motion } from './motion'
+import type { engineDisplay } from './engines'
 import type { systemIndications } from './systems'
 import type { powerIndications } from './power'
 
 type Indications=ReturnType<typeof powerIndications>
 
 // 停机位的固定受电样本，显示面贴在各自玻璃下方。主显示按 MAX 宽屏分区。
-export function instrument(name:string,s:Indications,motion?:Motion,systems?:Pick<ReturnType<typeof systemIndications>,'readable'|'hyd'|'fuel'>) {
+export function instrument(name:string,s:Indications,motion?:Motion,systems?:Pick<ReturnType<typeof systemIndications>,'readable'|'hyd'|'fuel'> & {engines?:ReturnType<typeof engineDisplay>}) {
   const meter=name==='meters'
   const standby=name==='isfd'
   if(meter||standby?!s.standby:!s.pfd) return
@@ -157,11 +158,13 @@ export function instrument(name:string,s:Indications,motion?:Motion,systems?:Pic
     }
   } else {
     const hyd=right&&systems?.hyd
-    const width=right&&!hyd?1024:515
+    const engines=systems?.engines
+    const oil=right&&engines?.oil
+    const width=right&&!hyd&&!oil?1024:515
     const cx=width/2
     c.save()
     c.beginPath()
-    if(hyd) c.translate(509,0)
+    if(hyd||oil) c.translate(509,0)
     c.rect(0,0,width,768)
     c.clip()
     text('GS  0   TAS  ---',117,41,22)
@@ -177,7 +180,29 @@ export function instrument(name:string,s:Indications,motion?:Motion,systems?:Pic
     line(7,696,width-9,696)
     text('RANGE  20',cx,741,23,aqua)
     c.restore()
-    if(hyd) {
+    if(oil&&engines) {
+      line(507,0,507,768,'#52616a')
+      text('ENG',62,44,24,green)
+      text('N2',253,159,24,aqua)
+      text('FF',253,239,24,aqua)
+      text('OIL PRESS',253,341,26,aqua)
+      text('PSI',253,376,22,aqua)
+      line(33,332,148,332,aqua)
+      line(356,332,470,332,aqua)
+      for(const [j,x] of [121,385].entries()) {
+        text(String(j+1),x,90,27,aqua)
+        text(engines.primary[j].n2.toFixed(1),x,162,35)
+        text(engines.primary[j].ff.toFixed(2),x,242,35)
+        text(String(oil[j]),x,432,37)
+        line(x,462,x,688)
+        for(let k=0;k<=4;k++) {
+          const y=688-56*k
+          line(x-9,y,x+9,y)
+          text(String(20*k),x-39,y+7,19)
+        }
+        text('◀',x+22,696-oil[j]*2.8,26)
+      }
+    } else if(hyd) {
       line(507,0,507,768,'#52616a')
       text('SYS',62,44,24,green)
       text('HYDRAULIC',251,88,26,aqua)
@@ -190,7 +215,7 @@ export function instrument(name:string,s:Indications,motion?:Motion,systems?:Pic
         text(j?'94':'97',x,193,36)
         text(String(hyd[j]),x,254,36)
       }
-      // 停机位示意，仅液压读数随电泵改变。
+      // 停机位示意，操纵面保持中立。
       text('FLT CONT',251,346,24,aqua)
       line(32,337,157,337,aqua)
       line(342,337,466,337,aqua)
@@ -206,21 +231,34 @@ export function instrument(name:string,s:Indications,motion?:Motion,systems?:Pic
       text('▲',251,712,23)
     } else if(!right) {
       line(516,0,516,768,'#525e68')
-      text('TAT +15°C',641,44,23)
-      for(let j=0;j<3;j++) {
-        const y=140+134*j
-        text(['N1','EGT','N2'][j],766,y,21,aqua)
-        for(const x of [654,880]) {
+      if(!engines) text('TAT +15°C',641,44,23)
+      for(const [col,x] of [654,880].entries()) {
+        const p=engines?.primary[col]
+        if(p) {
+          text('ENG '+(col+1),x,33,21,aqua)
+          if(p.motoring) text('MOTORING',x,62,20,green)
+          if(p.valve) text('START VALVE OPEN',x,482,20)
+        }
+        const values=[p?.n1??0,p?.egt??15,p?.n2??0]
+        for(const [j,value] of values.entries()) {
+          const y=140+134*j
+          if(col===0) text(['N1','EGT','N2'][j],766,y,21,aqua)
           arc(x,y,58,-Math.PI/2,Math.PI*.87)
-          line(x,y,x,y-56,white,3)
+          const angle=(p?value/[110,1000,110][j]:0)*Math.PI*1.37
+          if(p) {
+            for(let k=0;k<=10;k++) {
+              const a=k*.137*Math.PI
+              line(x+52*Math.sin(a),y-52*Math.cos(a),x+58*Math.sin(a),y-58*Math.cos(a),white,1.4)
+            }
+          }
+          line(x,y,x+56*Math.sin(angle),y-56*Math.cos(angle),white,3)
           c.strokeStyle=white
           c.strokeRect(x-69,y-35,73,29)
-          text(j===1?'15':'0.0',x-33,y-12,24)
+          text(value.toFixed(j===1?0:1),x-33,y-12,24)
         }
+        text((p?.ff??0).toFixed(2),x,522,25)
       }
       text('FF',766,523,21,aqua)
-      text('0.00',654,522,25)
-      text('0.00',880,522,25)
       text('FUEL QTY  KG',766,604,23,aqua)
       for(let j=0;j<3;j++) {
         const x=617+149*j

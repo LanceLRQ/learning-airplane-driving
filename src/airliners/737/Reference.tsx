@@ -49,6 +49,7 @@ export function ControlReading({item}:{item:Control}) {
       <dt>观察与读回</dt><dd>{item.note}</dd>
       <dt>地面供电课堂</dt><dd>{item.practice??'本题仅供查阅。'}</dd>
       {item.systems&&<><dt>地面系统</dt><dd>{item.systems}</dd></>}
+      {item.engines&&<><dt>双发与关车</dt><dd>{item.engines}</dd></>}
       {item.mechanism&&<><dt>认识座舱</dt><dd>{item.mechanism}</dd></>}
       <dt>游戏待核</dt><dd>{item.verify}</dd>
     </dl>

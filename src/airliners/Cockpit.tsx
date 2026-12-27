@@ -97,6 +97,8 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
     function pick(x=0,y=0) {
       if(moving.current) return
       camera.updateMatrixWorld()
+      // 连续拨动时，机构已变位，下一帧绘制前也要按新位置拾取。
+      scene.updateMatrixWorld()
       ray.setFromCamera(new Vector2(x,y),camera)
       const first=ray.intersectObjects(scene.children,true).find(i=>i.object.visible)
       shot.current.hit(first?.object.name??'',first?.uv)

@@ -8,6 +8,8 @@ export type PowerState={
   externalInUse:boolean
   apuRunning:boolean
   apuSelected:boolean
+  gen1?:boolean
+  gen2?:boolean
 }
 export type PowerAction='grd-pwr'|'grd-off'|'bat'|'bat-guard'|'gpu'
 
@@ -29,7 +31,8 @@ export function operatePower(s:PowerState,id:PowerAction):PowerState {
 }
 
 export function powerIndications(s:PowerState) {
-  const source=s.externalInUse?'GRD PWR':s.apuSelected?'APU GEN':null
+  const generators=[s.gen1&&'GEN 1',s.apuSelected&&'APU GEN',s.gen2&&'GEN 2']
+  const source=s.externalInUse?'GRD PWR':generators.filter(Boolean).join(' + ')||null
   const standby=s.battery || !!source
   // 固定读数样本。此题的 AC 表量外电插口，DC 表量 BAT。两路转换汇流条共同受电。
   return {

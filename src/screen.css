@@ -254,6 +254,8 @@ footer .tools { white-space: nowrap; flex-shrink: 0 }
 .start .tool { border: 1px solid var(--line); height: 40px; width: 40px }
 .start .segments button { flex-basis: 50%; font-size: 13px }
 .start .segments .radio-entry { flex-basis: auto; color: var(--accent); white-space: nowrap }
+.climb-keys .segments { display: grid; grid-template-columns: 38px 1fr 1fr 1.45fr 1.45fr }
+.climb-keys .segments span { grid-row: span 2; align-self: center; text-align: center; border-right: 1px solid var(--line) }
 .ground a { display:inline-block; margin-top:8px; color:var(--accent) }
 .ground-select { margin-top: 10px }
 .ground-select label { display: flex; flex: 1; align-items: center; gap: 12px; font-size: 13px; color: var(--grey) }

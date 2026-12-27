@@ -60,7 +60,7 @@ export function captureMode(p:Panel,screen:Screen,row:number,at:number):Pick|und
   if (screen!=='display') return
   const {modes}=instrumentData(p)
   if (!modes) return
-  const cell=visibleModes(modes.reference).find(cell=>cell.row===row)
+  const cell=visibleModes(modes.vertical).find(cell=>cell.row===row)
   if (cell) return {screen,row,at,label:cell.label,value:modeText(modes,cell.field) || '空白'}
 }
 

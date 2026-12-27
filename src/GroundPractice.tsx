@@ -1,4 +1,4 @@
-import { isHoldScene, isPilotScene } from './autopilot'
+import { isClimbScene, isHoldScene, isPilotScene } from './autopilot'
 import { pilotTask } from './autopilotGround'
 import { isProcScene } from './procedures'
 import { procTask } from './proceduresGround'
@@ -35,7 +35,7 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
   const lights=round.scene==='lights'
   const radio=isRadioScene(round.scene)
   const {scene}=round
-  const hold=isHoldScene(scene)
+  const hold=isHoldScene(scene),climb=isClimbScene(scene)
   const avionics=isAvionicsScene(scene)
   const right=isMfdScene(scene)?scene:null
   const altitude=isAltimeterScene(scene)
@@ -75,12 +75,21 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
         <b>{selected ?? '—'} / {current ?? '—'} · {active ?? '—'}</b>
       </div>
     })}
-    {step && !hold && [0,3].map(offset=>round.picks.length>offset && <div className="row sample" key={offset}>
+    {step && climb && ['预位','截获','保持'].map((label,i)=>round.picks.length>i*2 && <div className="row sample" key={label}>
+      <span>{label}</span>
+      <b>{round.picks.slice(i*2,i*2+2).map(pick=>pick.value).join(' · ')}</b>
+    </div>)}
+    {step && !hold && !climb && [0,3].map(offset=>round.picks.length>offset && <div className="row sample" key={offset}>
       <span>{offset?'切换后':'起始读回'}</span>
       <b>{[30,31,32].map(row=>round.picks.slice(offset,offset+3).find(pick=>pick.row===row)?.value ?? '—').join(' · ')}</b>
     </div>)}
     {!quiet && <details>
-      <summary>{hold?'怎样比较预选与保持？':'谁在控制？'}</summary>
+      <summary>{climb?'NOSE 双键调什么？':hold?'怎样比较预选与保持？':'谁在控制？'}</summary>
+      {climb && <>
+        <p>左框底排 NOSE + 抬头，NOSE − 低头。VS 每次加减 100 fpm，FLC 反向调 1 kt。PIT 每次调 0.5°，范围 −15° 到 +20°。</p>
+        {pfd==='on' && p.afcs?.fd && p.afcs.vertical==='PIT' && <p>PIT 俯仰参考 · {p.afcs.reference}°</p>}
+        <p>白字预位，绿字生效。油门需手调，课堂只演示给定动力下的趋势。切换太快可暂停观察，漏读可重新开始。</p>
+      </>}
       {hold && <p>读回依次列出预选、当前值和模式。两框第二排是 HDG、ALT 模式键。用下方「飞行仪表」也能转旋钮和同步。</p>}
       <p>FD 给出姿态建议。只有模式栏中央出现绿色 AP 才表示接通。按 AP 可断开，指引仍在。断开后按 FD 可以关闭指引。</p>
       <p>两屏左框 HDG 旋钮下方是 AP 和 FD。也可用上方按键。聚焦视区，方向键转头，Shift 微调，Enter 读回。</p>

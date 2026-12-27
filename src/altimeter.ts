@@ -27,12 +27,14 @@ export function turnHpa(value:number,steps:number) {
   return (Math.round(value*1e6)+steps*Math.round(1e6/factor))/1e6
 }
 
+export const pressureOffset=(baro:number)=>(Math.round(baro)-2992)*10
+
 export function altimeterData(p:Panel) {
   const {controls:c,altimeter:a}=p
   // 固定静压样例。近地用每 1 inHg 约 1000 ft，两表共用同一压力高度。
-  const base=p.afcs?.pressureAltitude ?? (a.sample?altimeterCases[a.sample].pressureAltitude:500)
+  const base=p.afcs?Math.round(p.afcs.pressureAltitude): (a.sample?altimeterCases[a.sample].pressureAltitude:500)
   return {
-    indicated:base+(Math.round(c.Baro)-2992)*10,standbyAltitude:base+(c.StandbyBaro-2992)*10,
+    indicated:base+pressureOffset(c.Baro),standbyAltitude:base+(c.StandbyBaro-2992)*10,
     actualHeading:actualHeading(p),unit:a.unit,standard:a.standard,
     baro:a.unit==='IN'?(Math.round(c.Baro)/100).toFixed(2):String(hpa(c.Baro))
   }

@@ -1,11 +1,11 @@
-import { advanceHeading, cruise, directorOff, isHoldScene, isPilotScene, type AfcsInput, type Afcs, type PilotScene } from './autopilot'
+import { advanceHeading, advanceVertical, isClimbScene, pitchHold, cruise, directorOff, isHoldScene, isPilotScene, type AfcsInput, type Afcs, type PilotScene } from './autopilot'
 import { emptyProc, isProcScene, type ProcScene } from './procedures'
 import { isLegScene, legRoute, type LegScene } from './activeLeg'
 import { emptyPlan, isPlanScene, type FlightPlan, type PlanScene } from './flightPlan'
 import { airportPoints, isWaypointScene, type WaypointScene } from './waypoint'
 import { emptyDirect, isDirectScene, type DirectScene, type DirectTo } from './directTo'
 import { defaultEis, isEisScene, sampleThrottle, type EisScene } from './eis'
-import { altimeterCases, defaultAltimeter, isAltimeterScene, type Altimeter, type AltimeterScene } from './altimeter'
+import { pressureOffset, altimeterCases, defaultAltimeter, isAltimeterScene, type Altimeter, type AltimeterScene } from './altimeter'
 import { cdiCases, isCdiScene, type CdiScene } from './cdi'
 import type { MfdPage } from './mfdPages'
 import type { FmsInput, Nearest } from './pfdNearest'
@@ -178,7 +178,7 @@ export function initialPanel(input: Start): Panel {
   if (p.afcs) {
     controls.ParkBrake=0
     controls.Heading=isHoldScene(input)?0:p.afcs.heading
-    controls.Altitude=isHoldScene(input)?constrain('Altitude',p.afcs.pressureAltitude):p.afcs.pressureAltitude+1000
+    controls.Altitude=isClimbScene(input)?4000:isHoldScene(input)?constrain('Altitude',p.afcs.pressureAltitude):p.afcs.pressureAltitude+1000
     p.navSource=0
     p.xpdr.mode='ALT'
   }
@@ -191,7 +191,7 @@ export function initialPanel(input: Start): Panel {
       if (input==='primed-start') p.prime = readyPrime
     } else {
       controls.Mixture = 1
-      controls.Throttle = p.afcs ? .9 : input==='magnetos' ? runupThrottle : sampleThrottle
+      controls.Throttle = isClimbScene(input) ? .8 : p.afcs ? .9 : input==='magnetos' ? runupThrottle : sampleThrottle
       p.engine = 'running'
       p.rpm = runningRpm(controls)
       p.oil = oilPressure(p.rpm)
@@ -327,7 +327,8 @@ export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Pane
   if (power.audio!==electrical(p.controls).audio || !power.com1) c.PttL=c.PttR=0
   return {
     ...p, controls:c,
-    afcs:!power.pfd && p.afcs?directorOff(p.afcs):p.afcs,
+    afcs:!power.pfd && p.afcs?directorOff(p.afcs):
+      p.afcs?.vertical==='ALTS' && c.Altitude!==p.controls.Altitude?pitchHold(p.afcs):p.afcs,
     eis:c.Backup!==p.controls.Backup || !power.pfd && p.eis.display!=='home' || !power.mfd && p.eis.mfd!=='home'
       ? {...defaultEis,sample:p.eis.sample} : p.eis,
     altimeter:!power.pfd && p.altimeter.menu?{...p.altimeter,menu:null}:
@@ -385,6 +386,7 @@ export function advance(state: Panel, ticks: number) {
     }
     const speed = p.engine === 'running' ? runningRpm(c) :
       p.engine === 'firing' ? 760 : cranking ? 210 : 0
+    if (p.afcs) p.afcs=advanceVertical(p.afcs,c.Altitude,pressureOffset(c.Baro),c.Throttle,p.engine==='running')
     p.rpm += clamp(speed - p.rpm, -70, 82)
     const pressure = oilPressure(p.rpm)
     p.oil += clamp(pressure - p.oil, -3, 2)

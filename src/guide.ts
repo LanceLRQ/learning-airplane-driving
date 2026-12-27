@@ -104,7 +104,7 @@ export function radioCell(point:Vector3,screen:'display'|'mfd',backup=false,p?:P
   const x=512+(point.x*1000-(screen==='mfd'?346:0))*1024/211
   const y=384-(point.y*1000+100)*768/158
   if (p?.afcs?.fd && screen==='display' && Math.abs(y-modeY)<21) {
-    const cell=visibleModes(p.afcs.altitudeRef).find(cell=>Math.abs(x-modeCenter(backup)-cell.x)<cell.width/2)
+    const cell=visibleModes(p.afcs.vertical).find(cell=>Math.abs(x-modeCenter(backup)-cell.x)<cell.width/2)
     if (cell) return cell.row
   }
   if (p?.afcs && screen==='display' && !p.direct.display && !p.plan.display && !p.proc.display && readings(p).pfd==='on') {

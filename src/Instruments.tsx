@@ -27,6 +27,8 @@ export function instrumentData(p: Panel, night = false) {
   const mfd: Page = r.mfd !== 'on' ? r.mfd : backup ? 'backup' : p.mfdPage.page==='startup'?'startup':'map'
   const { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps } = r
   return {
+    verticalSpeed:p.afcs?.verticalSpeed ?? 0,
+    pitch:p.afcs?.vertical==='PIT' && p.afcs.fd?p.afcs.reference:0,
     commandBank:Math.max(-20,Math.min(20,headingError(p.afcs,c.Heading))),
     modes:pfd==='off' || pfd==='boot'?null:flightModes(p.afcs),ias:p.afcs?.ias ?? 0,tas:p.afcs?.tas ?? 0,
     pfd, mfd, proc:p.proc, plan:p.plan, gps:guidance(p), direct:p.direct, mfdPage:p.mfdPage, nearest:p.nearest, brightness:r.avionics, secondary:power.nav2 && power.com2 && r.mfd === 'on',
@@ -332,6 +334,7 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
     g.scale(side, 1)
     if (d.modes) {
       g.save()
+      g.translate(0,-d.pitch*4)
       g.rotate(side*d.commandBank*degree)
       shape(magenta,[0,-10,92,25,92,13,0,-22],black)
       g.restore()
@@ -343,12 +346,14 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   g.restore()
 
   if (d.modes) {
-    box(center-210,74,420,42)
-    for (const cell of visibleModes(d.modes.reference)) {
+    const cells=visibleModes(d.modes.vertical)
+    const last=cells[cells.length-1]
+    box(center-210,74,210+last.x+last.width/2,42)
+    for (const cell of cells) {
       const x=center+cell.x
       if (cell.field==='ap' || cell.field==='vertical') line(x-cell.width/2,77,x-cell.width/2,113,2,grey)
       const text=modeText(d.modes,cell.field)
-      label(text,x,modeY,text.length>4?24:29,cell.field==='armed'?white:green)
+      label(text,x,modeY,cell.width===62?20:cell.width===144?19:text.length>4?24:29,cell.field==='armed'?white:green)
     }
   }
 
@@ -357,11 +362,11 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   box(828, 135, 130, 312, '#14283fa8')
   box(left+18, 94, 120, 41)
   box(828, 94, 130, 41)
-  label('KIAS', left+78, 116, 26, cyan)
+  const airspeed=d.modes?.vertical==='FLC'?d.modes.reference:null
+  label(airspeed===null?'KIAS':airspeed+' KT', left+78, 116, 26, cyan)
   label(d.altitude + ' FT', 893, 116, 24, cyan)
-  for (let i = d.ias ? -6 : 1; i <= 6; i++) {
-    const y = 300 - i * 24
-    const speed=d.ias+i*5
+  for (let speed=Math.max(5,Math.ceil((d.ias-30)/5)*5);speed<=d.ias+30;speed+=5) {
+    const y=300-(speed-d.ias)*4.8
     line(left + (speed%10 ? 124 : 112), y, left+138, y)
     if (speed%10===0 && y<=432) label(String(speed),left+70,y,30)
   }
@@ -382,7 +387,18 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
     line(963, 300 + i * 32, i % 2 ? 973 : 981, 300 + i * 32)
     if (i % 2 === 0) label(String(Math.abs(i / 2)), 1000, 301 + i * 32, 22)
   }
-  shape(white, [961, 300, 983, 287, 983, 313])
+  const vsi=300-d.verticalSpeed*.064
+  shape(white,[961,vsi,983,vsi-13,983,vsi+13])
+  if (d.modes?.vertical==='VS') {
+    const rate=d.modes.reference!,y=300-rate*.064
+    box(959,94,65,41)
+    label((rate>0?'+':'')+rate,991,116,20,cyan)
+    shape(cyan,[1023,y-9,1007,y,1023,y+9],black)
+  }
+  if (airspeed!==null) {
+    const y=Math.max(147,Math.min(435,300+(d.ias-airspeed)*4.8))
+    shape(cyan,[left+151,y-10,left+136,y,left+151,y+10],black)
+  }
   box(left+18, 447, 120, 38)
   box(828, 447, 130, 38)
   label('TAS '+d.tas+' KT',left+78,467,d.tas?19:24)
@@ -758,7 +774,7 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
     if (nearest && !draft) nearestWindow(display.g,nearest)
     if (main) navigationWindow(display.g,d,'display')
     display.map.needsUpdate = true
-  }, [display, page, draft, d.plan.points, d.plan.leg, d.plan.approach, d.direct.active, nearest, d.commandBank, d.modes?.ap, d.modes?.lateral, d.modes?.reference, d.ias, d.tas, d.heading, d.actualHeading, d.course, d.navSource, d.cdi.feedback, d.cdi.deviation, d.altitude, d.indicated, d.baro, d.unit, d.standard, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
+  }, [display, page, draft, d.plan.points, d.plan.leg, d.plan.approach, d.direct.active, nearest, d.commandBank, d.pitch, d.verticalSpeed, d.modes?.vertical, d.modes?.ap, d.modes?.lateral, d.modes?.reference, d.ias, d.tas, d.heading, d.actualHeading, d.course, d.navSource, d.cdi.feedback, d.cdi.deviation, d.altitude, d.indicated, d.baro, d.unit, d.standard, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
   useLayoutEffect(() => {
     if (!e) return
     engine(display.g, e, menu==='system')

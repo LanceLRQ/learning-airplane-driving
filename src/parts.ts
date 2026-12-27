@@ -171,6 +171,14 @@ export function afcsKey(object:Object3D,point:Vector3) {
     if (Math.abs(x+.134)<.006) return 'HDG'
     if (Math.abs(x+.119)<.006) return 'ALT'
   }
+  if (Math.abs(point.y+.1476)<.00345) {
+    if (Math.abs(x+.134)<.006) return 'VS'
+    if (Math.abs(x+.119)<.006) return 'FLC'
+  }
+  if (Math.abs(point.y+.1585)<.00345) {
+    if (Math.abs(x+.134)<.006) return 'NOSE +'
+    if (Math.abs(x+.119)<.006) return 'NOSE −'
+  }
 }
 
 // 两屏共用实体网格，限定在实际键帽。只有右屏 CLR 区分长按。

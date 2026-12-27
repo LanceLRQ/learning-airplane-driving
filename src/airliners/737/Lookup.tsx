@@ -1,0 +1,45 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import { ArrowLeft, ChevronRight, Search } from 'lucide-react'
+import { controls, findControls, zones, type Zone } from './index'
+import { ControlReading } from './Reference'
+import '../lookup.css'
+
+export default function Lookup({id,choose}:{id?:string;choose:(id?:string)=>void}) {
+  const [query,setQuery]=useState('')
+  const [zone,setZone]=useState<Zone>()
+  const search=useRef<HTMLInputElement>(null)
+  const article=useRef<HTMLElement>(null)
+  const active=controls.find(c=>c.id===id)
+  const results=findControls(query,zone)
+  useLayoutEffect(()=>{
+    if(active) article.current?.focus()
+    else search.current?.focus({preventScroll:true})
+  },[active])
+  return <div className="air-lookup">
+    {active?<article tabIndex={-1} ref={article} aria-label={active.name} onKeyDown={e=>{
+      if(e.key==='Escape'){e.stopPropagation();choose()}
+    }}>
+      <button onClick={()=>choose()}><ArrowLeft/>返回结果</button>
+      <ControlReading item={active}/>
+      <p className="air-reference-note">MSFS 2024 默认机 · Asobo / Working Title。课堂自编，游戏待核，原文需联网。</p>
+      <a target="_blank" rel="noreferrer" href={'/companion/#737/'+active.id}>在平板页打开同一条目</a>
+    </article>:<>
+      <label><Search/><input type="search" ref={search} value={query} aria-label="搜索控件"
+        onChange={e=>setQuery(e.target.value)} placeholder="中文、缩写或英文铭牌"/></label>
+      <div className="air-filters">
+        <select value={zone??''} aria-label="面板区域" onChange={e=>setZone(e.target.value as Zone||undefined)}>
+          <option value="">全部区域</option>
+          {(Object.keys(zones) as Zone[]).map(k=><option key={k} value={k}>{zones[k].name}</option>)}
+        </select>
+        <span role="status">{results.length} 项</span>
+        <button onClick={()=>{setQuery('');setZone(undefined);search.current?.focus()}}>重置筛选</button>
+      </div>
+      {!results.length && <p>没有匹配的控件。可重置筛选或查
+        <a href="https://www.aviationhunt.com/b737-max-cockpit-panels/" target="_blank" rel="noreferrer"> MAX 面板目录</a>。</p>}
+      {results.map(item=><button className="air-item" key={item.id} onClick={()=>choose(item.id)}
+        aria-label={item.label+' · '+item.name}>
+        <span><strong>{item.label}</strong>{item.name}</span><small>{zones[item.zone].name}</small><ChevronRight/>
+      </button>)}
+    </>}
+  </div>
+}

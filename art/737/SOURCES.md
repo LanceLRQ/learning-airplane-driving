@@ -44,3 +44,11 @@
 | [Barlow Condensed](https://github.com/google/fonts/blob/main/ofl/barlowcondensed/OFL.txt) | 仅为相近字形候选，SIL OFL 1.1。若引入须保留版权与许可并复核保留名称，当前未打包 |
 
 只查公开元数据、目录和许可，未导入或渲染这些模型。文件分区无法证明近景文字可读、轴心准确或每个护盖和拨杆可独立驱动。三维舱壳、四屏、顶板和中央台等采用 Blender 自建方案，按左座和近景复核照明、遮挡、独立运动与命中。当前资料索引不包含三维实物。
+
+## 三维座舱
+
+在仓库根目录使用 Blender 5.2 执行 `blender --background --factory-startup --python-exit-code 1 --python art/737/build.py` 重建 `art/737/cockpit.blend` 和 `public/737/cockpit.glb`。再运行 `npm run check:model`。项目采用 GPL-3.0-only，网格、字形、纹理、读数和触点声均由项目自制。几何和遮挡烘焙沿用项目已有的基本图元、单线刻字与 Cycles 工具。没有引入第三方模型、截图、字体或音频文件。只用浏览器内的字体绘制实时读数，环境反射共用项目机场全景。
+
+- 本期范围为机长位、风挡、P5 前顶板、电表、双路灯组、四屏和遮光板周边。只有 BAT、翻盖和地面电源拨杆可实际操作。量测表位、备用供电、APU 原先的接入与运行情况、停机仪表、光照及亮度采用固定课堂条件。旁边的部件只作方位参照。
+- 坐标以毫米建模，向右为正 X，向上为正 Y，向前为负 Z，GLB 以米保存。机长眼点为 (-568, 0, 0)。[波音布局](https://www.boeing.com/commercial/737max/by-design)与 [Collins 显示器规格](https://www.rtx.com/collinsaerospace/what-we-do/industries/commercial-aviation/flight-deck/integrated-systems/afd-2100-adaptive-flight-display)供四屏核对，按可见对角线约 15.1 英寸估算矩形显示面为 307 × 230 毫米，非生产图尺寸。对照 [MAX 分区图 P5 FWD 与 P7](https://www.aviationhunt.com/b737-max-cockpit-panels/#p5fwd)和[默认机玩家照片，MEDIA 3046，画面构建 1.7.17.0](https://forums.flightsimulator.com/t/b737-ground-power-available-even-if-no-gpu-connected/762713)核对浅灰配电板、外电白色瞬动杆、跨接线和左右灯组的相对位置。玩家所述故障未作为判分依据。
+- [微软 SU2 1.4.20.0](https://www.flightsimulator.com/msfs2024-sim-update-2/) 的 Boeing 737 MAX 8 一节记录了 BAT 关闭时 GPU 不能上电的修正。外电先接入也有效。BAT 合盖是本题另一个收尾目标。[电表与 BAT](https://www.aviationhunt.com/b737-ac-dc-metering-panel/)以及[外电和汇流条指示](https://www.aviationhunt.com/b737-ground-power-and-bus-switching-panel/)只核对部件用途和动作。课堂中可用灯保留到机外撤源，接入请求与撤选请求后杆体均回中。只核对本题的设备反馈和学员读回，不声称复现特定游戏构建的配电、亮灭次序或启动自检。

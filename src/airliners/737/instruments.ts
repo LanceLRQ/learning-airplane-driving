@@ -1,0 +1,172 @@
+import { CanvasTexture, SRGBColorSpace } from 'three'
+import type { powerIndications } from './power'
+
+type Indications=ReturnType<typeof powerIndications>
+
+// 停机位的固定受电样本，显示面贴在各自玻璃下方。主显示按 MAX 宽屏分区。
+export function instrument(name:string,s:Indications) {
+  const meter=name==='meters'
+  const standby=name==='isfd'
+  if(meter||standby?!s.standby:!s.pfd) return
+  const right=name.startsWith('right-')
+  const id=name.replace(/^right-/,'')
+  const values:Record<string,string>={courseWindow:'000',speedWindow:'100',headingWindow:'000',altitudeWindow:'10000'}
+  if(!['pfd','nd','isfd','meters'].includes(id) && !values[id]) return
+  const canvas=document.createElement('canvas')
+  canvas.width=values[id]?256:standby?512:1024
+  canvas.height=values[id]?86:standby||meter?512:768
+  const c=canvas.getContext('2d')!
+  const white='#e6ecf0',amber='#ffb736',green='#6ae893',aqua='#62def9',yellow='#ffdb24'
+  c.fillStyle='#05070a'
+  c.fillRect(0,0,canvas.width,canvas.height)
+  c.textAlign='center'
+  function text(label:string,x:number,y:number,size=19,color=white) {
+    c.fillStyle=color
+    c.font='600 '+size+'px monospace'
+    c.fillText(label,x,y)
+  }
+  function line(x:number,y:number,x2:number,y2:number,color=white,width=2) {
+    c.strokeStyle=color
+    c.lineWidth=width
+    c.beginPath()
+    c.moveTo(x,y)
+    c.lineTo(x2,y2)
+    c.stroke()
+  }
+  function arc(x:number,y:number,r:number,start:number,end:number,color=white) {
+    c.beginPath()
+    c.arc(x,y,r,start,end)
+    c.strokeStyle=color
+    c.lineWidth=2
+    c.stroke()
+  }
+  if(values[id]) {
+    text(values[id],128,68,70)
+  } else if(meter) {
+    text(s.dc!,244,409,106,green)
+    text(s.dc==='24'?'-7':'0',244,178,99,green)
+    if(s.ac) {
+      text('400',802,178,99,green)
+      text(s.ac,802,409,106,green)
+    }
+  } else if(standby || id==='pfd') {
+    const shift=standby?0:right?125:382
+    if(!standby) {
+      const x=right?876:148
+      c.fillStyle='#2d363e'
+      c.fillRect(x-145,0,289,200)
+      text('UTC',x-90,48,23,aqua)
+      text('12:06',x+52,48,30)
+      text('SAT',x-90,111,23,aqua)
+      text('+15°C',x+52,111,30)
+      text('TAT',x-90,162,23,aqua)
+      text('+15°C',x+52,162,30)
+    }
+    c.translate(shift,0)
+    const cx=256,cy=263
+    c.fillStyle='#1963bd'
+    c.fillRect(63,0,386,cy)
+    c.fillStyle='#995c23'
+    c.fillRect(63,cy,386,516-cy)
+    for(let i=-6;i<=6;i++) {
+      const y=cy+i*25
+      const span=i===0?193:i%4===0?78:i%2===0?47:20
+      line(cx-span,y,cx+span,y,white,2.8)
+      if(i%4===0 && i!==0) {
+        text('10',cx-102,y+7,21)
+        text('10',cx+102,y+7,21)
+      }
+    }
+    for(const d of [-1,1]) {
+      line(cx+107*d,cy,cx+52*d,cy,yellow,7)
+      line(cx+52*d,cy,cx+52*d,cy+18,yellow,6)
+      for(const a of [.17,.35,.52,.78,1.04]) line(cx+d*147*Math.sin(a),cy-147*Math.cos(a),
+        cx+d*161*Math.sin(a),cy-161*Math.cos(a),white,3)
+    }
+    text('▲',cx,122,23)
+    text('▴',cx,143,20,yellow)
+    c.fillStyle=yellow
+    c.fillRect(251,258,10,10)
+    for(const dx of [0,439]) {
+      c.fillStyle='#263a55'
+      c.fillRect(dx,98,77,327)
+      for(let i=-6;i<=6;i++) {
+        const y=cy+i*26
+        const v=dx===0?-i*10:-i*20
+        if(dx===0 && v<0) continue
+        line(dx+(dx?2:64),y,dx+(dx?13:75),y)
+        if(i%2===0 && i!==0) text(String(v),dx+(dx?45:31),y+7,19)
+      }
+      c.fillStyle='#05070a'
+      c.fillRect(dx-4,cy-20,83,40)
+      c.strokeStyle=white
+      c.strokeRect(dx-4,cy-20,83,40)
+      text(dx?'000':'— —',dx+37,cy+9,26)
+    }
+    text('1013 HPA',451,462,19,green)
+    if(!standby) {
+      for(let i=0;i<3;i++) line(62+129*i,7,62+129*i,75,white,1)
+      line(449,7,449,75,white,1)
+      text('10000',481,80,23,'#ef80ff')
+      text('100',36,80,22,'#ef80ff')
+      arc(256,792,224,Math.PI,2*Math.PI)
+      for(let i=-12;i<=12;i++) {
+        const a=i*Math.PI/36
+        line(256+Math.sin(a)*224,792-Math.cos(a)*224,256+Math.sin(a)*210,792-Math.cos(a)*210)
+        if(i%6===0) text(String((36+i/2)%36 || 36),256+Math.sin(a)*192,799-Math.cos(a)*192,24)
+      }
+      text('000',256,553,24)
+      text('HDG',184,552,19,green)
+      text('MAG',320,552,19,green)
+      text('▲',256,710,26)
+    }
+  } else {
+    const width=right?1024:515
+    const cx=width/2
+    c.save()
+    c.beginPath()
+    c.rect(0,0,width,768)
+    c.clip()
+    text('GS  0   TAS  ---',117,41,22)
+    text('HDG  000 MAG',cx,82,25,green)
+    for(let i=1;i<=3;i++) arc(cx,631,i*165,Math.PI*1.2,Math.PI*1.8,i===3?white:'#566166')
+    for(let i=-6;i<=6;i++) {
+      const a=i*Math.PI/36
+      line(cx+Math.sin(a)*495,631-Math.cos(a)*495,cx+Math.sin(a)*479,631-Math.cos(a)*479)
+      if(i%2===0) text(String((36+i/2)%36 || 36),cx+Math.sin(a)*456,639-Math.cos(a)*456,22)
+    }
+    text('△',cx,649,46)
+    line(cx,608,cx,160,'#9fa6b0',1)
+    line(7,696,width-9,696)
+    text('RANGE  20',cx,741,23,aqua)
+    c.restore()
+    if(!right) {
+      line(516,0,516,768,'#525e68')
+      text('TAT +15°C',641,44,23)
+      for(let j=0;j<3;j++) {
+        const y=140+134*j
+        text(['N1','EGT','N2'][j],766,y,21,aqua)
+        for(const x of [654,880]) {
+          arc(x,y,58,-Math.PI/2,Math.PI*.87)
+          line(x,y,x,y-56,white,3)
+          c.strokeStyle=white
+          c.strokeRect(x-69,y-35,73,29)
+          text(j===1?'15':'0.0',x-33,y-12,24)
+        }
+      }
+      text('FF',766,523,21,aqua)
+      text('0.00',654,522,25)
+      text('0.00',880,522,25)
+      text('FUEL QTY  KG',766,604,23,aqua)
+      for(let j=0;j<3;j++) {
+        const x=617+149*j
+        arc(x,675,48,-Math.PI*.95,-Math.PI*.05)
+        text(j===1?'0':'3400',x,691,23)
+      }
+    }
+  }
+  const map=new CanvasTexture(canvas)
+  map.flipY=false
+  map.colorSpace=SRGBColorSpace
+  return map
+}

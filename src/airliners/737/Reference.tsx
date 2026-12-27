@@ -47,6 +47,7 @@ export function ControlReading({item}:{item:Control}) {
     <dl>
       <dt>从左座找</dt><dd>{area.view}。{item.position}</dd>
       <dt>观察与读回</dt><dd>{item.note}</dd>
+      <dt>地面供电课堂</dt><dd>{item.practice??'本题仅供查阅。'}</dd>
       <dt>游戏待核</dt><dd>{item.verify}</dd>
     </dl>
     <div className="ac-citations">

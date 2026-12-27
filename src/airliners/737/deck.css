@@ -1,0 +1,3 @@
+@media (min-width:581px) and (max-width:900px) {
+  .max-deck .air-view footer .tools { width:auto; flex:1; margin-right:18px }
+}

@@ -149,7 +149,7 @@ for (const problem of ['损坏','不可用']) {
   })
 }
 
-test('交卷刷新后可查错项，窄屏键盘浏览三页和三机型，只有 C172 提供课程和座舱',async({page})=>{
+test('交卷刷新后可查错项，窄屏键盘浏览三页和三机型，分别核对课程和资料入口',async({page})=>{
   await page.goto('/')
   await submit(page)
   await page.setViewportSize({width:360,height:800})
@@ -171,11 +171,12 @@ test('交卷刷新后可查错项，窄屏键盘浏览三页和三机型，只�
   await expect(preview).toBeFocused()
   await fits()
   await link(page,'飞机机库').press('Enter')
-  for (const [name,planned] of [[/Boeing 737/,true],[/Airbus A320neo/,false]] as const) {
+  for (const [name,id,lesson] of [[/Boeing 737/,'737','地面供电'],[/Airbus A320neo/,'a320','顶板上电']] as const) {
     await link(page,name).press('Enter')
     await expect(page.getByRole('heading',{name})).toBeVisible()
-    if (planned) await expect(page.getByRole('main')).toContainText('机型规划中')
-    else await expect(link(page,'座舱面板索引')).toHaveAttribute('href','#/hangar/a320/reference')
+    await expect(link(page,'座舱面板索引')).toHaveAttribute('href','#/hangar/'+id+'/reference')
+    await expect(link(page,lesson)).toHaveAttribute('href','#/cockpit/'+id)
+    await expect(page.getByRole('main')).not.toContainText('机型规划中')
     await expect(page.getByRole('main')).not.toContainText(/小课完成|独立考核|考核通过|已完成|未通过|待复习/)
     await expect(button(page,'进入座舱')).toHaveCount(0)
     await expect(link(page,'查看课程')).toHaveCount(0)

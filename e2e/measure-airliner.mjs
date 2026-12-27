@@ -25,13 +25,24 @@ async function run(width,height,night) {
   if(night) await tap('夜间')
   await tap('电源近看')
   await wait(900)
-  // 在三维视区用准星逐个按下本机型电源键，测量时保留受电状态。
+  // 在三维视区用准星逐个按下本机型电源键，从受电状态开始测量。
   async function operate() {
     await canvas.focus()
     await page.keyboard.press(']')
     await page.keyboard.press('Enter')
   }
+  async function readPfd(powered) {
+    await canvas.focus()
+    await page.keyboard.press('Enter')
+    const text=powered?'机长 PFD · 姿态与高度带可见':'机长 PFD · 无显示'
+    await page.getByRole('status').filter({hasText:text}).waitFor({timeout:5000})
+  }
   for(let i=0;i<(aircraft==='a320'?3:2);i++) await operate()
+  if(aircraft==='737') {
+    // 第一次合上 BAT 护盖，第二次向 ON 瞬拨 GRD PWR。再点机长外侧显示面核实实际受电。
+    await tap('PFD')
+    await readPfd(true)
+  }
   await tap('回正')
   await wait(1000)
   await tap('性能测量')
@@ -46,8 +57,17 @@ async function run(width,height,night) {
     await wait(8)
   }
   await page.mouse.up({button:'right'})
-  for(const [i,name] of ['抬头看顶板','电源近看','操作','PFD','操作','回正','电源近看','操作','操作','回正'].entries()) {
+  const tour=aircraft==='737'
+    ?['抬头看顶板','电源近看','OFF','PFD','读失电','电源近看','ON','PFD','读受电','回正']
+    :['抬头看顶板','电源近看','操作','PFD','操作','回正','电源近看','操作','操作','回正']
+  for(const [i,name] of tour.entries()) {
     if(name==='操作') await operate()
+    else if(name==='OFF'||name==='ON') {
+      // 电源近看时 GRD PWR 位于中线，OFF 和白杆帽的投影随画布高度同比缩放。
+      const [w,h]=info.buffer
+      await canvas.click({position:{x:w/2,y:h*(name==='OFF'?663:701)/962}})
+      await page.getByRole('status').filter({hasText:'GRD PWR · '+name+' 请求'}).waitFor({timeout:5000})
+    } else if(name==='读失电'||name==='读受电') await readPfd(name==='读受电')
     else await tap(name)
     await wait(Math.max(0,start+42000+i*2000-performance.now()))
   }

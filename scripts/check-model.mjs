@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import './check-a320.mjs'
+import './check-737.mjs'
 import assert from 'node:assert/strict'
 import { validateBytes } from 'gltf-validator'
 

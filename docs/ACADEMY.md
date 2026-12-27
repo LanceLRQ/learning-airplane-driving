@@ -112,6 +112,19 @@
 
 [微软目录](https://www.flightsimulator.com/aircraft-manuals/)所列 iniBuilds A320neo V2 手册 1.0.4 早于 MSFS 2024。[快速参考卡 1.0.1](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-QRC.pdf#page=1)可查分段，关车见[第二页](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-QRC.pdf#page=2)。检查单在[游戏 EFB 的 Aircraft 应用](https://docs.flightsimulator.com/msfs2024/retail/content-configuration/modular-simobjects/aircraft/checklists/checklists/)。窗边机载平板和中央台的 MCDU 另有用途。目标游戏版本、辅助和输入方式待核，详见[机型、版本差异和资产清单](../art/a320/SOURCES.md)。
 
+## 737 MAX 8 地面供电
+
+在机库的 Boeing 737 MAX 8 下选「地面供电」，或在课程中心的「客机座舱」中进入。直达 `/#/cockpit/737`。本课停在机位，操作和读回只用于网页模拟学习。
+
+1. **外电可用**　从机长位「抬头看顶板」，在左起第二列找上方的绿字电表和下方浅色配电板，选「电源近看」。点黑色 BAT 护盖合上，或开盖拨杆到 ON 再合盖。看直流读数与两侧灯窗。点蓝色 GRD POWER AVAILABLE，再点下方 GRD PWR 的白色杆帽向 ON 瞬拨。也可以先接外电后合 BAT 护盖。点 OFF 字样撤选，观察蓝色可用灯和用电设备是否同步变化。
+2. **无外电**　同样拨动 GRD PWR，检查可用灯、两侧灯组和主屏。用「请求 GPU」改变机外条件，再回到实物重新请求接入。地勤不代操作座舱。
+3. **APU 已供电**　主屏原本就亮。切到外电后，点读中间的 APU GEN OFF BUS，再和两侧灯组对照。此样本中的 APU 继续运行，撤选外电不自动重新接入 APU 发电机。
+4. **交叉检查**　点读左右两侧最上排的 TRANSFER BUS OFF，熄灭时也可读。选「PFD」点机长外侧大屏，根据面板和本题条件回答当前交流来源。电表固定选择 BAT 与 GRD PWR。有电压只表示该处可量到电，灯灭也可能源于指示电路没有供给。两路转换汇流条在本题中同供同断，未模拟跨供、自检时长和全部照明逻辑。
+
+拖动转头，滚轮或双指滚动变焦。Tab 到画布后用方向键转头，Shift 微调，Home 回正。[ 和 ] 依次瞄准护盖、接入杆、可用灯、左右转换汇流条、机长主屏、APU 发电机离线灯、BAT、外电 OFF、电表与左右来源灯，Enter 操作。顶部切日夜和机械声。无提示重做中查看解法、操作回放和资料前会先确认转为带练，保留现场。成绩按本机型、起点和练习方式分开保存在当前浏览器。
+
+用「辨认控件」点实物、印字或搜「电瓶护盖」，平板可打开同一张卡 `/companion/#737/bat-guard`。查阅不操作飞机，退出回原视角。对照[微软 SU2 的 Boeing 737 MAX 8 小节](https://www.flightsimulator.com/msfs2024-sim-update-2/)、[电表与 BAT](https://www.aviationhunt.com/b737-ac-dc-metering-panel/)、[外电及供电指示](https://www.aviationhunt.com/b737-ground-power-and-bus-switching-panel/)和[样件来源与限制](../art/737/SOURCES.md#三维座舱)。未核实同构建游戏的默认设置、灯态、读数和手势，不按这些差异给游戏评分。
+
 ## 737 MAX 8 座舱面板索引
 
 从「飞机机库」选 Boeing 737 MAX 8，打开「座舱面板索引」，或直达 `/#/hangar/737/reference`。按主显示、遮光板、顶板、中央台、操纵盘和侧板筛选。方位图高亮对应区域。可用鼠标、触控板或 Tab 和 Enter 选择，Esc 回到查找结果。分级中「可操作」表示有设备动作可对照，「可读」指显示或指示，「仅辨认」用来找位置，「未证实」需复核装机或交互。本页不会操纵飞机、提交读数或计分。

@@ -1,0 +1,95 @@
+import { createActor } from 'xstate'
+import { expect, test } from 'vitest'
+import { initialPower, operatePower, powerComplete, powerIndications, powerLesson, type Touch } from './power'
+import { findControls } from './index'
+
+test('可用不等于接入，BAT 关闭仍允许外电接通，重复 ON 不撤源',()=>{
+  const cold=initialPower('available')
+  expect(cold.externalInUse).toBe(false)
+  expect(powerIndications(cold)).toMatchObject({available:true,transferOff:false,pfd:false,source:null})
+  const powered=operatePower(cold,'grd-pwr')
+  expect(powered.battery).toBe(false)
+  expect(powerIndications(powered)).toMatchObject({available:true,transferOff:false,pfd:true,source:'GRD PWR'})
+  expect(operatePower(powered,'grd-pwr')).toEqual(powered)
+  expect(operatePower(powered,'grd-off')).toEqual(cold)
+  expect(operatePower(powered,'gpu').externalInUse).toBe(false)
+})
+
+test('开盖可拨，合盖置 ON 并挡住 BAT，电表和备用显示响应不能当成两路已受电',()=>{
+  const cold=initialPower('absent')
+  expect(operatePower(cold,'grd-pwr')).toEqual(cold)
+  const closed=operatePower(cold,'bat-guard')
+  expect(closed).toMatchObject({guardOpen:false,battery:true})
+  expect(operatePower(closed,'bat')).toEqual(closed)
+  expect(powerIndications(closed)).toMatchObject({source:null,transferOff:true,pfd:false,standby:true,dc:'24'})
+  const open=operatePower(closed,'bat-guard')
+  expect(open.battery).toBe(true)
+  expect(operatePower(open,'bat')).toEqual(cold)
+  const ready=operatePower(closed,'gpu')
+  expect(powerIndications(ready)).toMatchObject({available:true,source:null,ac:'115',transferOff:true})
+  expect(powerIndications(operatePower(ready,'grd-pwr')).transferOff).toBe(false)
+})
+
+test('APU 原先带载时切源前后屏都亮，APU GEN OFF BUS 与接入同步，撤外电不恢复已解除的选择',()=>{
+  const apu=initialPower('apu')
+  expect(powerIndications(apu)).toMatchObject({source:'APU GEN',pfd:true,apuOffBus:false})
+  const ext=operatePower(apu,'grd-pwr')
+  expect(powerIndications(ext)).toMatchObject({source:'GRD PWR',pfd:true,apuOffBus:true})
+  expect(powerIndications(operatePower(ext,'grd-off'))).toMatchObject({source:null,pfd:false,apuOffBus:true})
+})
+
+test('动作、两侧灯与主屏须有实物证据。无源能够恢复，换源后原读数和答案失效',()=>{
+  const actor=createActor(powerLesson,{input:'absent'}).start()
+  const touch=(...ids:Touch[])=>ids.forEach(id=>actor.send({type:'touch',id}))
+  const read=()=>actor.getSnapshot().context
+  const answer=()=>actor.send({type:'answer',choice:'GRD PWR'})
+  touch('bat-guard','grd-pwr','ground-available','transfer-1','transfer-2','pfd')
+  answer()
+  expect(powerComplete(read())).toBe(false)
+  touch('gpu','ground-available','grd-pwr')
+  answer()
+  expect(powerComplete(read())).toBe(false)
+  touch('transfer-1','transfer-1','pfd')
+  answer()
+  expect(powerComplete(read())).toBe(false)
+  touch('transfer-2')
+  actor.send({type:'answer',choice:'APU GEN'})
+  expect(powerComplete(read())).toBe(false)
+  answer()
+  expect(powerComplete(read())).toBe(true)
+  touch('grd-off','grd-pwr')
+  expect(read().answer).toBeUndefined()
+  expect(read().pfd).toBe(false)
+  expect(read().history[1].state.externalInUse).toBe(false)
+  actor.send({type:'reset',start:'apu'})
+  expect(read().history).toEqual([])
+  touch('ground-available','transfer-1','transfer-2','pfd','apu-off-bus','grd-pwr')
+  answer()
+  expect(powerComplete(read())).toBe(false)
+  touch('transfer-2','transfer-1','pfd')
+  answer()
+  expect(powerComplete(read())).toBe(false)
+  touch('apu-off-bus')
+  answer()
+  expect(powerComplete(read())).toBe(true)
+})
+
+test('能用中文单独查到护盖，并按同机体区分实际开放项和资料项',()=>{
+  expect(findControls('电瓶 护盖')[0]).toMatchObject({id:'bat-guard',zone:'overhead'})
+  expect(findControls('地面电源')[0].practice).toContain('ON')
+  expect(findControls('CDU')[0].practice).toBeUndefined()
+})
+
+test('右侧 SOURCE OFF 是独立的只读灯窗，查阅和读回不代替转换汇流条取证',async()=>{
+  const {pickPart}=await import('./cockpit')
+  const over=pickPart('source-2Text')
+  expect(over.id).toBe('source-off')
+  expect(over.touch).toBe('source-2')
+  expect(pickPart('right-pfd').touch).toBeUndefined()
+  const actor=createActor(powerLesson,{input:'apu'}).start()
+  actor.send({type:'touch',id:over.touch})
+  const r=actor.getSnapshot().context
+  expect(r.state).toEqual(initialPower('apu'))
+  expect(r.right).toBe(false)
+  expect(r.history[0].action).toBe('source-2')
+})

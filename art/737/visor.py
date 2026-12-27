@@ -1,0 +1,54 @@
+"""P7 遮光板、双 EFIS 与中部 MCP。"""
+z=-599
+box('Seal',0,-94,z-15,994,113,156,9,3)
+fascia(0,-94,497,102,z,'PanelFace')
+for x,name,text,width in [(-214,'course','COURSE',43),(-119,'speed','IAS/MACH',51),
+                           (-46,'heading','HEADING',38),(34,'altitude','ALTITUDE',51),
+                           (101,'vs','VERT SPEED',59),(216,'right-course','COURSE',44)]:
+    window(name+'Window',x,-77,z,width,16)
+    ink(text,x,-60,z,h=4.58)
+    if name=='vs':
+        box('Gap',110,-111,z+1.6,15,38,4,6,1.4)
+        axle(moving(name,'Knob',110,-111,z),110,-111,z,[(-6,16.3),(6,16.3)],42)
+        for i in range(-5,6):
+            box('Cap',110,-111+14*sin(.31*i),z+16.4*cos(.31*i),10,1,1,.47,.21)
+    else: knob(x,-105,z,10.3,name)
+for x,y,word,name in [(-198,-128,'F/D','fd'),(-164,-77,'A/T ARM','at-arm'),(200,-128,'F/D','right-fd')]:
+    ink(word,x,y+13,z,h=4.5)
+    lever(name,x,y,z,tilt=.39,short=True)
+for name,x,y,word in [('n1',-163,-128,'N1'),('speed-mode',-141,-128,'SPEED'),('change',-80,-128,'LVL|CHG'),
+    ('hdg-sel',-44,-128,'HDG|SEL'),('vnav',-81,-77,'VNAV'),('lnav',-5,-77,'LNAV'),('loc',-5,-103,'VOR|LOC'),
+    ('app',-5,-128,'APP'),('alt-hld',31,-128,'ALT|HLD'),('vs-mode',69,-128,'V/S'),
+    ('cmd-a',151,-80,'CMD'),('cmd-b',178,-80,'CMD'),('cws-a',151,-105,'CWS'),('cws-b',178,-105,'CWS')]:
+    key(x,y,z,18,17,'',name)
+    for i,t in enumerate(word.split('|')):
+        ink(t,x,y+(.5*(word.count('|'))-i)*4.32-2,z+3.15,4.28,16,child(name,'Legend'+str(i),'Legend'))
+    box(child(name,'Annunciator','Lens'),x,y+4.7,z+3.27,13,2.8,.52)
+ink('A/P ENGAGE',165,-58,z,h=4.48)
+ink('A',150,-65,z,h=4.15)
+ink('B',178,-65,z,h=4.15)
+ink('DISENGAGE',165,-121,z,h=4.54)
+box('Seal',165,-134,z+2,48,16,4,2,.64)
+box(moving('disengage','Handle',165,-134,z+5),165,-134,z+8,43,10,8,1.75,.6)
+for x,t in [(-138,'C/O'),(-84,'SPD INTV'),(65,'ALT INTV')]:
+    disk('Seal',x,-100,z+3,6,5)
+    disk('Cap',x,-100,z+8,5.64,6)
+    ink(t,x,-90,z,h=4.1,w=22)
+for d,prefix in [(-1,''),(1,'right-')]:
+    x=d*313
+    fascia(x,-94,126,102,z-1,'PanelFace')
+    for dx,dy,word,name in [(-43,-77,'MINS','minimums'),(43,-77,'BARO','baro'),(-22,-108,'MODE','efis'),(22,-108,'RANGE','range')]:
+        knob(x+dx,dy,z,9,prefix+name)
+        ink(word,x+dx,dy+15,z,h=4.2)
+    for dx,word,name in [(-13,'FPV','fpv'),(13,'MTRS','mtrs')]:
+        ink(word,x+dx,-65,z,h=4.4)
+        key(x+dx,-77,z,11,11,'',prefix+name,True)
+    for i,text in enumerate(['WXR','STA','WPT','ARPT','DATA','POS','TERR']):
+        key(x-45+i*15,-130,z,13.3,9,text,prefix+text.lower())
+    for dx in (-48,48):
+        lever(prefix+('vor1' if dx<0 else 'vor2'),x+dx,-108,z,short=True)
+    for pos,color,t in [(477,'Red','FIRE|WARN'),(446,'Warning','MASTER|CAUTION')]:
+        key(d*pos,-100,z-9,28,28,t,prefix+color,mat=color)
+    box('Gap',d*403,-100,z-11,55,26,7,2,.53)
+    for i,t in enumerate(['FLT CONT','ELEC','IRS','APU','FUEL','OVHT'] if d<0 else ['ANTI-ICE','ENG','HYD','OVERHEAD','DOORS','AIR COND']):
+        ink(t,d*403+(i%2-.5)*26,-93-(i//2)*7,z-11,h=4.45,w=24)

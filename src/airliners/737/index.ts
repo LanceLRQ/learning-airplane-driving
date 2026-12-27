@@ -19,6 +19,7 @@ export type Control={
   english:string
   note:string
   verify:string
+  practice?:string
   sources:Source[]
 }
 
@@ -79,31 +80,42 @@ const trim=panel('b737-aileron-and-rudder-trim-panel','Control Wheel / Rudder Pe
 // 分级说明资料可支持哪种观察。查词不含机型状态或操作逻辑。
 export const controls:Control[]=[
   {id:'grd-pwr',zone:'overhead',label:'GRD PWR',name:'地面电源开关',aliases:'地面电源|外电|外接电源|GPU|Ground Power|外部电源',scope:'可操作',
+    practice:'点杆帽向 ON 瞬拨。点上侧 OFF 字样撤选。松手回中，继续核对供电结果。',
     position:'前顶板左半，发电机拨杆上方，紧邻 GRD POWER AVAILABLE 灯。',english:'Request ground power, then check both transfer buses.',
     note:'外电可用时向 ON 瞬拨，请求接入。松手回中后看两侧 TRANSFER BUS OFF，再低头看用电设备。已有其他电源时，屏幕可能一直亮着。',
     verify:'同一冷舱分别有、无地面电源，记录可用灯、两路供电与屏幕。SU2 修过电瓶关闭时的外电问题，别预设 BAT 必须先开。',
     sources:[bus('GRD PWR Switch'),ground,su2,powerUp]},
   {id:'ground-available',zone:'overhead',label:'GRD POWER AVAILABLE',name:'地面电源可用灯',aliases:'GPU|外接电源|外电|GRD PWR AVAIL|地面电源',scope:'可读',
+    practice:'点灯窗读回。本题接入后蓝字仍亮，机外撤源才灭。',
     position:'顶板地面电源拨杆旁的小灯窗。',english:'Available power may still be off the buses.',
     note:'灯亮提示外部来源可用。要确认已带载，还需对照选用来源、汇流条指示和设备。机外有电源车也不能替舱内作答。',
     verify:'保持起点不变，分别记录叫车、接线、接入前后灯窗与设备，核对灯是否保持。',sources:[bus('GRD POWER AVAILABLE Light'),ground,powerUp]},
   {id:'bat',zone:'overhead',label:'BAT',name:'电瓶开关',aliases:'电池|Battery|护盖',scope:'可操作',
+    practice:'开盖后点拨杆切换 ON 和 OFF。直流样例读数见上方 DC VOLTS。',
     position:'电表区带护盖的拨杆，与量测选择器分开。',english:'Check the battery switch and the DC indication.',
     note:'电瓶有电时，分开观察护盖、拨杆和直流读数。电瓶供电不能证明地面交流电已接入。',
     verify:'在没有外电和已有外电的两种起点核对开盖方式、开关位置和亮起的设备。',sources:[panel('b737-ac-dc-metering-panel','BAT Switch'),powerUp,su2]},
+  {id:'bat-guard',zone:'overhead',label:'BAT GUARD',name:'电瓶护盖',aliases:'电池盖|电瓶开关护盖|护盖|Battery Guard',scope:'可操作',
+    position:'前顶板电表下方，BAT 拨杆外侧的黑色翻盖。BAT GUARD 是检索名，面板印 BAT。',english:'Closing the guard selects ON. Lifting it leaves the switch in place.',
+    practice:'点翻盖合上或掀开。盖下的拨杆需开盖后才能单独拨动。',
+    note:'合盖时将开关带到 ON。再翻开护盖，拨杆仍留在原位。想判断供电还要读表。',
+    verify:'核对默认机按键命中、合盖联动与拨杆反馈。',sources:[panel('b737-ac-dc-metering-panel','Battery Switch'),forward,powerUp]},
   {id:'standby-power',zone:'overhead',label:'STANDBY POWER',name:'备用电源选择',aliases:'STANDBY PWR OFF|备用供电|护盖',scope:'可操作',
     position:'两侧发电机驱动保护开关之间的带盖选择器。',english:'Read the switch position and the standby power light.',
     note:'AUTO 允许按供电条件切换。对照现有电源和 STANDBY PWR OFF 指示，护盖位置本身不能证明有电。',
     verify:'核对带盖件的交互和同一档位下更换供电来源后的灯窗。',sources:[panel('b737-generator-drive-and-standby-power-panel','STANDBY POWER'),powerUp]},
   {id:'meters',zone:'overhead',label:'AC / DC',name:'交流与直流电表',aliases:'AC|DC|电压|电流|频率|AC Meters Selector|GRD PWR 表位',scope:'可操作',
+    practice:'点电表读数。固定选择 BAT 与 GRD PWR，数值仅供比较。',
     position:'前顶板左半，BAT 附近两枚量测旋钮和上方表窗。',english:'Select the source to measure, then read its units.',
     note:'电表受电后分别看电压、电流或频率。AC 转至 GRD PWR 是换量测对象，能读到电压也不能证明它在供电。',
     verify:'只转量测旋钮，核对目标、电表单位和汇流条状态是否分别变化。',sources:[panel('b737-ac-dc-metering-panel','AC / DC Meters Selector')]},
   {id:'transfer-bus',zone:'overhead',label:'TRANSFER BUS OFF',name:'转换汇流条断电指示',aliases:'母线|汇流排|供电',scope:'可读',
+    practice:'分别点左右上排的灯窗。仅在指示电路受电时解释灯态。',
     position:'发电机开关上方的左右两组灯窗。',english:'Check the left and right transfer buses separately.',
     note:'指示系统有电时，分侧找未受电的转换汇流条。还要看来源与用电设备。全舱断电时灯灭无法证明有电。',
     verify:'对比无来源、首次供电与换源三个画面，分别核对两侧灯和屏幕。',sources:[bus('TRANSFER BUS OFF Lights'),su2]},
   {id:'source-off',zone:'overhead',label:'SOURCE OFF',name:'供电来源指示',aliases:'电源未选|电源选择',scope:'可读',
+    practice:'只读。样件中两路同时选用或解除供电，未演示跨供。',
     position:'电源区两组 TRANSFER BUS OFF 下方。',english:'Which source is selected on each side?',
     note:'指示电路受电后查看各侧是否选有来源。另一侧可能跨供，因此还要单独查看汇流条。',
     verify:'换用 APU 或发动机发电，记录同侧 SOURCE OFF 和 TRANSFER BUS OFF 的组合。',sources:[bus('SOURCE OFF Lights')]},
@@ -120,6 +132,7 @@ export const controls:Control[]=[
     note:'同一台 APU 的发电机可用后，按侧请求接入。看 APU GEN OFF BUS 和两侧汇流条，再查用电设备。',
     verify:'对照只选一侧和加入发动机发电后的灯组，复核跨供。不要据此判断气路。',sources:[bus('APU Generator Switches'),device(160,'2.24-21-01.1'),update,powerUp]},
   {id:'apu-off-bus',zone:'overhead',label:'APU GEN OFF BUS',name:'辅助发电机离线灯',scope:'可读',
+    practice:'点读共用灯窗。在 APU 已供电的起点，改用外电后留意它的变化。',
     position:'内侧两枚 APU GEN 共用的指示窗。',english:'Check generator availability as well as bus status.',
     note:'发电机可用但尚未带载时可见此提示。熄灭也可能源于发电机不可用，要再查 APU 与汇流条。',
     verify:'分别记录 APU 未启动、可用和供电后的同一灯窗。',sources:[bus('APU Generator Off Bus Light'),device(162,'2.24-28-02.1'),update]},
@@ -213,6 +226,7 @@ export const controls:Control[]=[
     note:'有电且完成自检后，逐块辨认飞行、导航和发动机内容。显示格式可变，两块内屏间还有较小的备用仪表。',
     verify:'比较冷舱、供电后和切换显示后的四块画面，分别记亮度与内容。',sources:[boeing,main,device(302,'2.31-62-01.1'),display]},
   {id:'pfd',zone:'displays',label:'PFD',name:'主飞行显示',aliases:'Primary Flight Display|主屏|姿态|速度带|高度带',scope:'可读',
+    practice:'点机长外侧显示面读回。受电后为固定教学画面。副驾驶侧不替代机长侧。',
     position:'先看驾驶盘正前方的机长外侧屏，找姿态和两侧刻度带。',english:'Read attitude, airspeed and altitude on the primary flight display.',
     note:'画面和数据有效时，中央看姿态，左右读速度与高度。上方模式栏和当前高度是两处证据。',
     verify:'对照屏幕自检、有效读数和调换显示格式后的主飞行画面。',sources:[{title:'波音 · 737 MAX Flight Deck Displays',url:'https://www.boeing.com/commercial/737max/737-max-update/737-max-software-updates'},display,su4]},

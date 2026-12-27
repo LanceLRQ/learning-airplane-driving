@@ -127,7 +127,6 @@
 .ac-specs dt { font-size: .91em; color: var(--muted) }
 .ac-specs dd { color: var(--ink); text-align: left; margin-top: .1em; font-size: 1.43em; font-weight: 560 }
 .ac-specs dd span { color: #c7ced5; font-size: .75em; font-weight: 400 }
-.ac-planned { align-items: center; flex-wrap: wrap; color: var(--muted) }
 .ac-planes { grid-template-columns: repeat(3,minmax(0,1fr)) }
 .ac-planes a { display: flex; align-items: center; gap: 1.16em; padding-right: 1em }
 .ac-planes img { width: 44%; aspect-ratio: 1.9; object-fit: cover; object-position: right }
@@ -328,7 +327,6 @@
   .ac-hangar h1 { font-size: 3.9vw }
   .ac-hangar .ac-wrap { padding-block: 28px 32px }
   .ac-hangar .ac-specs { margin-top: 1em; gap: 18px; font-size: 13px }
-  .ac-hangar .ac-planned { margin-top: 18px; font-size: 13px }
   .ac-heading { gap: 16px }
   .ac-tiles { grid-template-columns: repeat(3,minmax(0,1fr)) }
   .ac-name { padding-inline: 1em; font-size: 16px }

@@ -91,6 +91,17 @@ export function locatePart(query:string,term=query) {
   const key=term.normalize('NFKC').toLowerCase().replace(/[\s.-]/g,'')
   const id=item.mirrorOf??item.id
   let node=item.id==='right-approach'?'ls':anchors[id]??id
+  if(id==='lsk' && /^(mcdu)?[lr][1-6]$/.test(key)) node='mcdu-'+key.slice(-2)
+  if(id==='f-pln' && /^(insert\*?|\*?erase)$/.test(key)) node=key.startsWith('insert')?'mcdu-r6':'mcdu-l6'
+  if(id==='xpdr' && key.includes('模式')) node='xpdr-switch1'
+  if(id==='xpdr' && key.endsWith('clr')) node='xpdr-clr'
+  if(id==='rmp') {
+    if(/^vhf[12]$/.test(key)) node='rmp-'+key
+    if(key==='待用'||key==='stby/crs') node='rmp-stby'
+    if(key==='rmp内圈'||key==='rmp外圈') node=key==='rmp内圈'?'rmp-inner':'rmp-outer'
+    if(key==='换频'||key==='交换') node='rmp-swap'
+    if(key==='rmpon') node='rmp-on'
+  }
   if(item.id==='fuel-pumps') {
     const pump=/^([lr])tkpump([12])$/.exec(key)
     if(pump) node='fuel-'+pump[1]+pump[2]

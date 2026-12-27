@@ -87,6 +87,24 @@ const values=[0,1,2,3].map(i=>{
   return y*u
 })
 assert(values.reduce((sum,v)=>sum+v,0)>0,'PARK BRK 在 ON 位铭牌倒置')
+// 中央台灯珠独立于面板和按键。键帽、指针和调谐环分别命中。
+for(const side of ['','right-']) {
+  for(const key of ['vhf1','vhf2']) {
+    const lamp=side+'rmp-'+key+'Light'
+    mesh(lamp)
+    assert(nodes[index.get('Pedestal')].children.includes(index.get(lamp)),lamp+' 选台指示应固定在面板上')
+  }
+  const transfer=accessors[meshes[mesh(side+'rmp-swapLegend').mesh].primitives[0].attributes.POSITION]
+  assert(transfer.max[0]-transfer.min[0]>.008,'RMP 换频双箭头过窄')
+  position(side+'mcdu-slash',side?197:-183,-206,3)
+  position(side+'mcdu-space',side?212:-168,-206,3)
+  for(const key of [...'abcdefghijklmnopqrstuvwxyz0123456789','clr','init','data','f-pln','slash','space',
+    ...['l','r'].flatMap(k=>[1,2,3,4,5,6].map(i=>k+i))]) {
+    const name=side+'mcdu-'+key
+    assert(mesh(name).children.includes(index.get(name+'Legend')),name+' 键帽与印字脱离')
+  }
+}
+for(const id of ['rmp-on','xpdr-switch1','xpdr-switch1Line','efb-power','xpdr-0','xpdr-6']) mesh(id)
 // 固定地面情景中双侧 EFIS 的指针须与 ND 的 ARC 和 40 NM 量程相符。
 for(const side of ['','right-']) for(const [name,angle] of [['efis',-Math.PI/4],['range',Math.PI/10]]){
   const {attributes}=meshes[mesh(side+name+'Line').mesh].primitives[0]

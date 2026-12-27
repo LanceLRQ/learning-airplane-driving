@@ -53,6 +53,21 @@
 
 以 iniBuilds A320neo V2 手册 1.0.4 与快速参考卡 1.0.1 为参考。机位、门位、推力杆慢车、总油量和发电机选择固定。启动、停转、压力、读数和切源均为课堂样本，未模拟完整配电、自动选页、冷却、对准、氧气或应答机操作。目标游戏构建、时序、重试和交互差异待核，不作游戏评分，仅供模拟学习。
 
+## A320neo 航电输入
+
+从 `/#/cockpit/a320` 的上电带练页选「航电输入」。四个任务均可单练，A 从冷舱开始，B 已接入外电，数据也会换一组。切题或切换起点会重新载入该题。A 组从「电源近看」把两只 BAT 选到 AUTO，按 EXT PWR 接入外电，再点「推进模拟」完成显示自检。
+
+先点读机长左窗边的[机载 EFB](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=23)。课堂 DASHBOARD 任务单只提供核对资料，不向设备写入。它与游戏检查单平板和本项目的伴学速查 `/companion/#a320/efb`分别使用。以下页码均指 iniBuilds A320neo V2 手册 1.0.4 的 PDF 页序，括号内是印刷页。
+
+1. **资料与录入**　点读 [A/C STATUS 46（45）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=46) 的当前数据库。若已切页，按 DATA，再按左边第四个行选键 L4。看主飞行显示器 PFD 右下的 QNH。在 [INIT 49（48）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=49) 核对 FROM/TO，手输平板上的航班号。先点 MCDU 屏核对底行，再按 L3 写入 FLT NBR，重新点读。错行时先按 CLR 清除消息，再逐字退格。可另试在 R1 录入 `XXAA/XXBB` 或 `XXCC/XXDD`，切换机场对会清除旧离场。
+2. **修改离场**　按 [F-PLN 57（56）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=57)，从出发地按 L1 进入 LAT REV，再按 L1 打开 DEPARTURE。课堂已选 36 跑道。用左行键选一次不同的离场并点读，按 [L6 的 `*ERASE` 58（57）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=58) 放弃。B 已有临时修改，可直接读回后撤销。重新选任务单上的 SID，点读临时页，再按 R6 的 `INSERT*`。分别点读有效 F-PLN 和[导航屏 ND](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=59)，对照右上角航点与绿色航线。预览时黄虚线不改写当前目标。
+3. **交换频率**　在左 MCDU 后方的 [RMP 39（38）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=39) 看绿灯选台。先选左转或右转，再点双层旋钮，外圈改整数，内圈改小数。右窗 STBY/CRS 调好后，用双箭头换到左窗 ACTIVE。分别点读两个窗。误换另一台时，先换回原现用。
+4. **应答机码**　在发动机主开关右侧的 [ATC 41（40）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=41) 键盘按四位数字，保留前导零。未输完用 CLR 逐位退回。用左上旋钮选择工作模式，再点读码窗。右下角 TCAS 是另一组选择器。
+
+**键鼠操作**　拖动转头，滚轮或触控板变焦。用底栏「MCDU 屏」近读行键，用「键盘」看清字母。Tab 到画布，用方括号依次瞄准、Enter 操作。点左 MCDU 屏或键帽后可直接键入字母、数字和斜线，Backspace 退格。Shift 加主键区 1 至 6 选左行，Alt 或 Option 加 1 至 6 选右行。点 ATC 码窗或键帽后用 0 至 7 输码。离开画布即停止接收键盘输入。
+
+**练习范围**　任务单、数据库代号、离场与航点均为虚构样本。地面固定位置只显示航线参考，未模拟导航跟随、音频通信、真实应答或完整航电数据库。无账号或外部导入要求。电源与自检、25 kHz 调谐步进、按键消息、输入中间态和临时路线样式均为课堂示意。同构建 MSFS 2024 待核，不计游戏成绩。无提示时打开解法须先确认转入带练，本轮保留输入，分开记录结果。
+
 ## A320neo 座舱面板索引
 
 从「飞机机库」选 Airbus A320neo，点「座舱面板索引」，或打开 `/#/hangar/a320/reference`。本页只供查阅，不会操作飞机或更改成绩。按机长侧、顶板、中央仪表、遮光板、中央台和侧台筛选，图中亮起所在区域。可用 Tab、Enter 选条目，按 Esc 返回结果。

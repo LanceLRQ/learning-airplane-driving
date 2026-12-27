@@ -4,9 +4,10 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { type BufferGeometry, Mesh, MeshStandardMaterial } from 'three'
 import { rest, type Motion } from './cockpit'
 import { display, displayPage } from './instruments'
-import { isEngines, inertial, type EngineAction } from './engines'
+import { isAvionics, modes } from './avionics'
+import { isEngines, inertial } from './engines'
 import { ecamKeys, enginePages, wingPumps, systemIndications, type Systems } from './systems'
-import { powerIndications, type PowerState, type Touch } from './power'
+import { powerIndications, type PowerState } from './power'
 
 const screens=['pfd','sd','nd','ewd','right-pfd','right-nd']
 const switches=['bat-1','bat-2','ext-pwr']
@@ -22,7 +23,7 @@ export function target(name:string,lookup:boolean) {
   if(screens.includes(name)) return name
 }
 
-type ModelProps={state:PowerState;night:boolean;press?:{id:Touch|EngineAction};motion?:Motion;systems?:Systems}
+type ModelProps={state:PowerState;night:boolean;press?:{id:string};motion?:Motion;systems?:Systems}
 export function Model({state,night,press,motion,systems}:ModelProps) {
   const {scene}=useGLTF('/a320/cockpit.glb')
   const {gl,invalidate}=useThree()
@@ -52,6 +53,7 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
   },[scene])
   const {root,meshes}=model
   const walk=motion!==undefined
+  const avionics=systems && isAvionics(systems)?systems:undefined
   const ground=useMemo(()=>systems && systemIndications(systems),[systems])
   useEffect(()=>()=>{for(const obj of Object.values(meshes)) obj.material.dispose()},[meshes])
   useLayoutEffect(()=>{
@@ -59,7 +61,8 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
     for(const [id,{material:mat}] of Object.entries(meshes)) {
       if(mat.name!=='Display') continue
       const screen=displayPage(id,walk || !!ground?.readable)
-      const page=systems?.selfTest && screen==='sd'?'test':screen
+      const off=avionics && (screen==='efb' && !avionics.tablet || (screen==='rmp'||screen==='rmp-stby') && !avionics.radioOn)
+      const page=off?undefined:systems?.selfTest && screen==='sd'?'test':screen
       mat.emissiveMap=source && page?(pages[page]??=display(page,state,systems)):null
       mat.emissive.setHex(0xffffff)
       mat.emissiveIntensity=source && page?(night?.92:1.9):0
@@ -82,6 +85,19 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
       ['apu-startAvail',ground?.start==='AVAIL',0x39ff57],['apu-genOff',!!ground?.dc && !systems?.generator,0xffffff],
       ['apu-bleedOn',!!ground?.bleedOn,0x23acff],['elec-pump-yellowOn',!!ground?.ac && !!systems?.yellowPump,0x23acff]
     ]
+    for(const side of ['','right-']) {
+      const radio=avionics && ground?.readable && avionics.radioOn?avionics.vhf:0
+      for(const key of [1,2]) lamps.push([side+'rmp-vhf'+key+'Light',radio===key,0x50ff62])
+      if(avionics) {
+        meshes[side+'rmp-on'].rotation.x=avionics.radioOn?-.84:0
+        const swap=meshes[side+'rmp-swapLegend'].material
+        if(radio) {
+          swap.color.setHex(0x50ff62)
+          swap.emissive.setHex(0x50ff62)
+          swap.emissiveIntensity=1.8
+        } else swap.emissiveIntensity=0
+      }
+    }
     for(const id of wingPumps)
       lamps.push([id+'Off',lit && !!systems && !systems.pumps[id],0xffffff])
     for(const [id,page] of Object.entries({...ecamKeys,...enginePages}))
@@ -96,9 +112,14 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
     gl.shadowMap.needsUpdate=true
     invalidate()
     return ()=>{for(const map of Object.values(pages)) map.dispose()}
-  },[external,gl,ground,invalidate,meshes,night,source,state,systems,walk])
+  },[avionics,external,gl,ground,invalidate,meshes,night,source,state,systems,walk])
   useLayoutEffect(()=>{
     if(!systems) return
+    if(isAvionics(systems)) {
+      meshes['xpdr-switch1'].rotation.z=(1-modes.indexOf(systems.mode))*.74
+      meshes['rmp-outer'].rotation.z=-systems.turns.outer*.31
+      meshes['rmp-inner'].rotation.z=-systems.turns.inner*.31
+    }
     if(isEngines(systems)) {
       for(const id of inertial) meshes[id].rotation.z=systems.ir[id]?0:.84
       meshes['eng-mode'].rotation.z=systems.ignition?-.92:0

@@ -10,6 +10,7 @@
 .air-aim:after { content:""; position:absolute; inset:4px; border-radius:50%; background:#fff }
 .air-view section:has(canvas:focus-visible) .air-aim { display:block }
 .air-rail { display:flex; flex-direction:column; gap:17px; padding:24px var(--pad); overflow:auto; line-height:1.7; min-height:0 }
+.air-lessons { flex-wrap:wrap; row-gap:0 }
 .air-rail h1 { font-size:23px; letter-spacing:.02em; font-weight:600 }
 .air-rail h2 { font-size:15px; font-weight:600 }
 .air-rail select { color:var(--ink); background:var(--raised); border:1px solid var(--line); min-height:40px; border-radius:6px; padding-inline:10px }

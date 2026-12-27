@@ -30,6 +30,7 @@ npm run dev
 | [A320neo 认识座舱](docs/ACADEMY.md#a320neo-认识座舱) `/#/cockpit/a320` | 在上电带练页选「认识座舱」，从机长眼点转头或俯身找件。在 FCU 旋转、推拉航向旋钮，打开 IDG 护盖再按键。固定外电示例不计分 |
 | [A320neo 地面能源](docs/ACADEMY.md#a320neo-地面能源) `/#/cockpit/a320` | 在上电带练页选「地面能源」。练外电交给 APU、无外电启动、缺引气纠错、翼泵和液压、灯光与标志。在中央台选页，点读中央双屏，按记录回放 |
 | [A320neo 双发与关车](docs/ACADEMY.md#a320neo-双发与关车) `/#/cockpit/a320` | 在上电带练页选「双发与关车」。从冷舱连练至短停与离机，或直接练缺引气、单发交接、启动后检查、短停和断电。通过中央双屏分别核对左右发 |
+| [A320neo 航电输入](docs/ACADEMY.md#a320neo-航电输入) `/#/cockpit/a320` | 在上电带练页选「航电输入」。从机载平板核对虚构任务单，在左 MCDU 手输航班号、撤销与确认离场，点读有效页和 ND。另练 RMP 换频与应答机四位码，每题可换起点无提示重做 |
 | A320neo 速查 `/companion/#a320` | 与座舱「辨认控件」共用英文铭牌、中文讲解和原文页码。试搜「地面电源」。伴学工具确认离线就绪后可断网重开，原文需要联网 |
 | [A320neo 座舱面板索引](docs/ACADEMY.md#a320neo-座舱面板索引) `/#/hangar/a320/reference` | 从机库选 Airbus A320neo，按六个区域查英文铭牌与中文释义。试搜「APU 引气」，对照 [V2 手册 PDF 70（印刷 69）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=70) 分清可用和选用。索引只供查阅，游戏版本待核，不记成绩 |
 

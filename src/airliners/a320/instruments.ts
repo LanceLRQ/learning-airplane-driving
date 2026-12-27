@@ -1,5 +1,7 @@
 import { systemIndications, type Systems } from './systems'
 import { engineReadings, isEngines } from './engines'
+import { avionicsReadings, departures, isAvionics } from './avionics'
+import { drawBrief, drawDigits, drawTerminal } from './avionicsDisplay'
 import { drawSystemPage } from './systemDisplay'
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { powerBuses, powerIndications, type PowerState } from './power'
@@ -18,13 +20,16 @@ export function display(name:string,state:PowerState,systems?:Systems) {
   canvas.width=canvas.height=768
   const c=canvas.getContext('2d')!
   const {source}=powerIndications(state)
+  const avionics=systems && isAvionics(systems)?systems:undefined
+  const panel=avionics && avionicsReadings(avionics)
+  const qnh=String(avionics?.brief.qnh??1013)
   const engines=systems && isEngines(systems)?systems:undefined
   const green='#65ff8b',blue='#55ecff',white='#f0f3fd',amber='#ffc25f'
   c.textAlign='center'
   c.fillStyle='#080d17'
   c.fillRect(0,0,768,768)
   function label(text:string,x:number,y:number,size=28,color=white) {
-    c.font='600 '+size+'px monospace'
+    c.font=avionics?'500 '+size+'px Menlo, Consolas, monospace':'600 '+size+'px monospace'
     c.fillStyle=color
     c.fillText(text,x,y)
   }
@@ -117,7 +122,7 @@ export function display(name:string,state:PowerState,systems?:Systems) {
     // 停机示例无可读空速。最低标注刻度在指针上方，地速另看 ND。
     label('---',66,406,29,white)
     line(100,396,42,0,yellow)
-    label('QNH 1013',605,637,28,blue)
+    label('QNH '+qnh,605,637,28,blue)
     line(145,652,410,0,white)
     for(let i=-8;i<=8;i++) {
       line(350+25*i,652,0,i%2===0?22:11,white)
@@ -127,14 +132,33 @@ export function display(name:string,state:PowerState,systems?:Systems) {
   } else if(source && name==='nd') {
     label('GS  0    TAS ---',158,54,28,green)
     label('--- / ---',102,90,25)
-    label('ARC',685,51,31,blue)
+    if(panel && avionics) {
+      label(panel.to,653,53,41)
+      const {pendingChange,activePlan}=avionics
+      for(const sid of [activePlan.sid,pendingChange]) {
+        if(!sid) continue
+        const {x,y,to}=departures[sid]
+        const color=sid===pendingChange?'#ffe13d':green
+        c.setLineDash(sid===pendingChange?[12,6]:[])
+        line(384,620,x-384,y-620,color)
+        if(sid!=='NONE') line(x,y,384-x,267-y,color)
+        c.setLineDash([])
+        c.strokeStyle=color
+        c.strokeRect(x-7,y-7,14,14)
+        const tx=x===384?x:x+(x<384?-1:1)*68
+        c.fillStyle='#080d17'
+        c.fillRect(tx-54,y-43,108,36)
+        label(to,tx,y-14,32,color)
+      }
+      if(activePlan.sid!=='NONE' && pendingChange!=='NONE') label('DELTA',384,253,30,green)
+    } else label('ARC',685,51,31,blue)
     for(const r of [131,262,393,524]) {
       c.beginPath()
       c.strokeStyle=r===524?white:'#7c899f'
       c.lineWidth=2
       c.arc(384,652,r,Math.PI,Math.PI*2)
       c.stroke()
-      label(String(r/131*10),405+r*.43,653-r*.9,24,blue)
+      if(!panel || r!==524) label(String(r/131*10),405+r*.43,653-r*.9,24,blue)
     }
     for(let i=-9;i<=9;i++) {
       const a=i*Math.PI/18
@@ -197,6 +221,10 @@ export function display(name:string,state:PowerState,systems?:Systems) {
     line(467,547,0,202,white)
     if(!engines || engines.brake) label('PARK BRK',596,604,32,green)
     if(engines?.armed) label('GND SPLRS ARMED',196,648,32,green)
+  } else if(panel && avionics && name==='mcdu') {
+    drawTerminal(c,avionics)
+  } else if(panel && avionics && name==='efb') {
+    if(avionics.tablet) drawBrief(c,avionics)
   } else if(source && name==='mcdu') {
     label('A/C STATUS',384,51,43)
     c.textAlign='left'
@@ -246,7 +274,9 @@ export function display(name:string,state:PowerState,systems?:Systems) {
     label('13:42:00',384,433,116)
   } else if(source && name==='qnh') {
     label('QNH',513,225,160,amber)
-    label('1013',384,656,298,amber)
+    label(qnh,384,656,298,amber)
+  } else if(panel && ['xpdr','rmp','rmp-stby'].includes(name)) {
+    drawDigits(c,(name==='xpdr'?panel.code:name==='rmp'?panel.active:panel.standby)??'')
   } else if(source && ['xpdr','rmp','rmp-stby','rud-trim-read'].includes(name)) {
     const value=name==='xpdr'?'7000':name==='rmp'?'122.800':name==='rmp-stby'?'124.000':engines?.rudder?'R '+engines.rudder.toFixed(1):'0.0'
     c.scale(1,2.8)

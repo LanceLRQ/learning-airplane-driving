@@ -39,7 +39,7 @@ for sign,side in [(-1,''),(1,'right-')]:
         col,row=(j%6,j//6) if j<12 else (j%2,2+(j-12)//2)
         key(x-50+18*col,-101-row*12.7,0,16,10.5,text,side+'mcdu-'+slug if slug else None)
     key(x+53,-107,0,11,20,'BRT|DIM',side+'mcdu-brt')
-    for i,c in enumerate('ABCDEFGHIJKLMNOPQRSTUVWXYZ /-#'):
+    for i,c in enumerate('ABCDEFGHIJKLMNOPQRSTUVWXYZ/ -#'):
         slug={' ':'space','/':'slash','-':'ovfy','#':'clr'}.get(c,c.lower())
         text={' ':'SP','-':'OVFY','#':'CLR'}.get(c,c)
         cx=x-8+(i%5)*15
@@ -59,14 +59,18 @@ for sign,side in [(-1,''),(1,'right-')]:
     for dx,t,n in [(-30,'ACTIVE','rmp'),(30,'STBY/CRS','rmp-stby')]:
         ink(t,x+dx,-235,0,3.5)
         window(side+n,x+dx,-244,0,42,12)
-    key(x,-244,0,12,9,'<>',side+'rmp-swap')
+    key(x,-244,0,12,9,'',side+'rmp-swap')
+    plane(child(side+'rmp-swap','Legend','Legend'),x,-244,3.11,10,7,glyph('~'))
     for i,t in enumerate(['VHF1','VHF2','VHF3','HF1','','HF2','AM']):
         xx=x-52+(i%4 if i>=6 else i%3)*17
         if i==6: xx=x-1
         yy=-264 if i<3 else -279
         if t:
             key(xx,yy,0,13.7,8.8,t,side+'rmp-'+t.lower())
-            disk('Lens',xx,yy+6.2,.41,1.16,.74,10)
+            disk('Lens',xx,yy+6.2,.41,1.5,.74,12)
+            if i<2:
+                lamp=moving(side+'rmp-'+t.lower()+'Light','Lens',xx,yy+6.2,.48)
+                disk(lamp,xx,yy+6.2,.48,1.17,.3,12)
         else:
             disk('Seal',xx,yy,.5,4,1,14)
     ink('STBY NAV',x,-287)
@@ -140,8 +144,8 @@ for a,t in [(-233,'SYS'),(-167,'PWS')]:
     ink(t,a,-465)
 
 rack(190,-492,68)
-for x in (122,258):
-    for y in (-465,-521):
+for x in (119,260):
+    for y in (-462,-521):
         screw(x,y,0,1.7)
 ink('ATC',161,-465)
 for i,t in enumerate(['STBY AUTO ON','1    2','OFF   ON']):

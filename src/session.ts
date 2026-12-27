@@ -108,7 +108,7 @@ export function recorder(actor: ActorRefFrom<typeof panel>) {
   const recorded = () => tape.length>0 || autonomous && end>0
   const release = () => send({type:'RELEASE'})
   return {
-    reset,send,step,replay,stop,release,playing:()=>!!saved,recorded,duration:()=>end,
+    state,reset,send,step,replay,stop,release,playing:()=>!!saved,recorded,duration:()=>end,
     listen(fn:Observer) { observer=fn },
     active:()=>!!saved || !frozen && (!!observer || !idle || recorded()),
     freeze() { release(); frozen=true },

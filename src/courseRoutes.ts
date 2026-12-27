@@ -131,3 +131,5 @@ export type DiagnosticId=typeof diagnosticGroups[number]['ids'][number]
 export const diagnosticHash=(id:DiagnosticId)=>'#/cockpit/diagnostics/'+id
 export const diagnosticIds=()=>diagnosticGroups.flatMap(group=>[...group.ids])
 export const diagnosticRoute=(hash:string)=>diagnosticIds().find(id=>hash===diagnosticHash(id))
+
+export const turnaroundHash='#/cockpit/turnaround'

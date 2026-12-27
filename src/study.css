@@ -172,3 +172,5 @@ section:focus-visible .reticle::before {
 .ground-exam p.ok { color:#84d7b6 }
 .records .ac-test time { display:block }
 .records .ac-test p { font-size:13px; margin-top:4px }
+.coach-hint .turnaround-targets { flex-wrap:wrap; gap:6px; padding:0 }
+.coach-hint .turnaround-targets button { flex:1 1 auto; padding:0 10px; border:1px solid var(--line) }

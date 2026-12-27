@@ -28,6 +28,7 @@ type Props = {
   locked: boolean
   device?:Device
   guiding:boolean
+  readStandby?:boolean
   inspect?:(device?:Device)=>void
   recognize?:(device:Device)=>void
   read?:(screen:'display'|'mfd',row:number)=>void
@@ -160,7 +161,7 @@ function AudioLights({p}:{p:Panel}) {
     </mesh>:null)
 }
 
-export function Cabin({ p, night, yoke, look, input, hover, ready, locked, device, guiding, inspect, recognize, read, center, pin }: Props) {
+export function Cabin({ p, night, yoke, look, input, hover, ready, locked, device, guiding, inspect, recognize, readStandby, read, center, pin }: Props) {
   const { scene } = useGLTF('/c172/cockpit.glb', false, false)
   const { root, m, lights, cloned, reflection, altimeter } = useMemo(() => prepare(scene), [scene])
   const gl = useThree(s => s.gl)
@@ -263,7 +264,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     }
   }, [canvas,input,locked])
 
-  const standbyFace=(point:Vector3)=>p.altimeter.sample &&
+  const standbyFace=(point:Vector3)=>(p.altimeter.sample || readStandby) &&
     Math.hypot(point.x-.261,point.y+.249)<.033 && Math.abs(point.z+.616)<.001
   const modes=pilotKeys(p.afcs)
 

@@ -2,7 +2,7 @@ import { Component, lazy, Suspense, useLayoutEffect, useRef, useState, type Reac
 import { createRoot } from 'react-dom/client'
 import { chapters } from './basics'
 import { readBook, routePractice } from './studyBook'
-import { diagnosticRoute, courseSection, drillRoute, practiceRoute } from './courseRoutes'
+import { turnaroundHash, diagnosticRoute, courseSection, drillRoute, practiceRoute } from './courseRoutes'
 import { courseStatus, type Course } from './courses'
 import { readAvionicsLog, readGroundLog, readRadioLog } from './groundProgress'
 import { readProgress } from './progress'
@@ -51,7 +51,8 @@ function Entry() {
   const leave = useRef('')
   const scroll = useRef<Partial<Record<keyof typeof titles,number>>>({})
   const practice=practiceRoute(hash),drill=drillRoute(hash),diagnostic=diagnosticRoute(hash)
-  const page = practice || drill || diagnostic ? 'cockpit' : pageFor(hash)
+  const turnaround=hash===turnaroundHash
+  const page = practice || drill || diagnostic || turnaround ? 'cockpit' : pageFor(hash)
 
   useLayoutEffect(()=>{
     history.scrollRestoration = 'manual'
@@ -90,7 +91,7 @@ function Entry() {
   return <CockpitBoundary>
     <Suspense fallback={<div className="placeholder" role="status">正在加载座舱</div>}>
       <Cockpit avionicsLog={avionicsLog} setAvionicsLog={setAvionicsLog} radioLog={radioLog} setRadioLog={setRadioLog} log={log} setLog={setLog} key={index}
-        practice={practice} diagnostic={diagnostic} drill={drill} bookmark={bookmark}
+        practice={practice} turnaround={turnaround} diagnostic={diagnostic} drill={drill} bookmark={bookmark}
         locate={hash.startsWith('#/cockpit/locate/')?hash.split('/')[3]:undefined} storage={storage} setStorage={setStorage} mode={mode} leave={leave}/>
     </Suspense>
   </CockpitBoundary>

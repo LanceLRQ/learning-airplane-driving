@@ -1,0 +1,151 @@
+import { useRef, useState } from 'react'
+import { ChevronDown, Keyboard, Pause, Play, Square, X } from 'lucide-react'
+import { PanelControls } from './Controls'
+import { details, explain, type Device } from './guide'
+import type { Control } from './panel'
+import type { useAircraft } from './session'
+import { groundFlow, loadTurnaround, saveTurnaround, type beginTurnaround, type Snapshot } from './turnaround'
+
+const hints:{text:string;targets:(Control|number)[]}[]=[
+  {text:'锁定 PARK BRAKE。白柄 BOTH，小红钮推入。大红柄拉到底，钥匙、两路航电、主备电源与电泵均关。',targets:['ParkBrake','FuelSelector','FuelShutoff']},
+  {text:'STBY BATT 先 TEST 再 ARM。接通 BAT、ALT 和 BCN。油门略开，开电泵并推富，观察 FFLOW 后拉回切断、关泵。按住 START，转速跃升就松手，立即推富。若未维持，停稳后重新预注。',targets:['Standby','FuelPump','Key','Mixture']},
+  {text:'松开钥匙后，等 RPM 稳住。读 OIL PRES 绿区、VOLTS 与 AMPS 的主电池正电流。开两路 AVIONICS，等右屏完成自检。发动机栏会随供电移到右屏。',targets:[170,366,604,680]},
+  {text:'按 COM 小旋钮选下排，外圈和内圈各加一格，核对待用后按 ↔，在音频板点 COM 2。BARO 和备用表各加四格。按 D→，FMS 内圈先减一格再加一格，确认 SIMB 后按两次 ENT。',targets:['COM','Listen2','Baro','StandbyBaro']},
+  {text:'右上角下排左侧为现用，旁边是 RX。另看音频板 COM 2 灯和音量。主屏高度带下方读气压，再看备用表和顶栏品红目标。关掉遮住读数的窗口。',targets:['Listen2','Baro','StandbyBaro']},
+  {text:'锁定驻车，油门收至慢车。关灯、加温、电泵和两路航电。大红柄 MIXTURE 拉到底，等左屏 RPM 为零再点读。钥匙 OFF，关 ALT、BAT、STBY BATT，白柄停放选 LEFT 或 RIGHT。',targets:['Throttle','Mixture',170,'FuelSelector']}
+]
+
+type Props={
+  run:ReturnType<typeof beginTurnaround>
+  aircraft:ReturnType<typeof useAircraft>
+  start:(saved?:Snapshot)=>void
+  group:number
+  onGroup:(index:number)=>void
+  locate:(device?:Device)=>void
+  close:()=>void
+}
+
+export function Turnaround({run,aircraft,start,group,onGroup,locate,close}:Props) {
+  const [storage,setStorage]=useState(loadTurnaround)
+  const [notice,setNotice]=useState('')
+  const [help,setHelp]=useState(false)
+  const confirm=useRef<HTMLDialogElement>(null)
+  const panel=useRef<HTMLDivElement>(null)
+  const {p,playing,paused,recorded}=aircraft
+  const disabled=playing || paused
+  const {stage,archive,picks,result,guided,drill,message}=run.flow
+  const step=groundFlow[stage],hint=hints[stage]
+  const {warning,saved}=storage
+  const mode=drill?'单段补练':guided?'带练':'独立练习'
+  function open(snapshot?:Snapshot) {
+    setHelp(false)
+    setNotice('')
+    start(snapshot)
+    panel.current?.scrollTo(0,0)
+  }
+  // 只更新本轮已存现场的帮助记录，不把当前操作写回较早的保存点。
+  function markGuided() {
+    if (!saved || saved.flow.guided || guided) return
+    const prefix=run.snapshot().events.slice(0,saved.events.length)
+    if (JSON.stringify(prefix)!==JSON.stringify(saved.events)) return
+    const tagged:Snapshot={...saved,flow:{...saved.flow,guided:true},
+      events:[...saved.events,{at:saved.at,input:{type:'guide'}}]}
+    setStorage({...saveTurnaround(storage,tagged),saved:tagged})
+  }
+  function save() {
+    const next=saveTurnaround(storage,run.snapshot())
+    setStorage(next)
+    setNotice(next.warning?'':'已保存第 '+(stage+1)+' 段现场')
+    panel.current?.scrollTo(0,0)
+  }
+  return <aside className="study ground-exam" aria-label="整套地面练习">
+    <div className="caption row">
+      <h1>从冷舱自己做一遍</h1>
+      {!result && <button className="tool" aria-label="暂停练习" disabled={disabled} onClick={aircraft.pause}><Pause/></button>}
+      <button className="tool" aria-label="收起侧栏" onClick={close}><X/></button>
+    </div>
+    <div className="settings" ref={panel}>
+      <div className="course-count">
+        <span className="eyebrow">{mode} · {stage+1} / {groundFlow.length}</span>
+        <div>{groundFlow.map((s,i)=><i key={s.id} className={i<=stage?'filled':''}/>)}</div>
+      </div>
+      <h2 aria-live="polite">{playing?'回放中':result?'地面复盘':step.title}</h2>
+      <p className="quiet">固定停机位 · 仅评网页模拟 · 游戏待核</p>
+      {(warning || notice) && <p role="status" className={warning?'warn':'ok'}>{warning || notice}</p>}
+      {result ? <>
+        <div className="summary"><span className={result.issues.length?'warn':'ok'}>
+          {result.issues.length?'未通过':drill?'补练完成':guided?'带练完成':'独立通过'}
+        </span></div>
+        {groundFlow.slice(drill?stage:0,stage+1).map((s,i)=>{
+          const n=drill?stage:i
+          return <div className="finding" key={s.id}>
+            <h3>{n+1} · {s.title}</h3>
+            {n===stage && result.issues.map(issue=><p key={issue}>{issue}</p>)}
+            {(archive[n]??picks).map(pick=><div className="sample" key={pick.row}>{pick.label} · {pick.value}</div>)}
+            <button className="text" disabled={disabled} onClick={()=>open(run.segment(n))}>补练{s.title}</button>
+          </div>
+        })}
+      </> : <>
+        <p>{step.task}</p>
+        {stage===4 && <p className="quiet">{groundFlow[3].task}</p>}
+        <div className="ground" aria-live="polite">
+          {!playing && picks.map(pick=><div className="sample" key={pick.row}>{pick.label} · {pick.value}</div>)}
+          {!playing && message && <span role="status">{message}</span>}
+          {!playing && !message && !picks.length && '在座舱操作。读回时点仪表，或用方向键瞄准后按 Enter。'}
+        </div>
+        <div className="segments">
+          <button disabled={disabled} aria-expanded={help} onClick={()=>{
+            if (!guided) {markGuided();run.act({type:'guide'})}
+            setHelp(!help)
+            locate()
+          }}>{help?'关闭提示':guided?'显示提示':'打开带练'}</button>
+          <button disabled={disabled || !!warning} onClick={save}>保存现场</button>
+          {saved && <button disabled={disabled} onClick={()=>open(saved)}>恢复现场</button>}
+        </div>
+        {saved && <p className="quiet">本机现场 · {groundFlow[saved.flow.stage].title} · {saved.flow.drill?'补练':saved.flow.guided?'带练':'独立'}</p>}
+        {help && !playing && <div className="coach-hint">
+          <p>{hint.text}</p>
+          <div className="segments turnaround-targets">{hint.targets.map(target=>{
+            const d=typeof target==='number'?details.find(d=>d.readout===target):explain(target)
+            return d && <button key={target} onClick={()=>locate(d)}>{d.mark.split(' · ').at(-1)}</button>
+          })}</div>
+        </div>}
+        <details className="check-list">
+          <summary><Keyboard/>操纵面板<ChevronDown/></summary>
+          <PanelControls p={p} send={aircraft.send} group={group} onGroup={onGroup} disabled={disabled} exam blind/>
+        </details>
+      </>}
+      <div className="metrics row">
+        <button className="text" disabled={!recorded || paused} onClick={aircraft.replay}>
+          {playing?<Square/>:<Play/>}{playing?'停止回放':'操作回放'}
+        </button>
+        <a className="practice-link" href="#/courses/integrated">返回综合练习</a>
+      </div>
+    </div>
+    <div className="study-actions">
+      {result?<button className="primary" disabled={disabled} onClick={()=>open()}>整套重做</button>:<>
+        <button className={drill || stage===5?'primary':'text'} disabled={disabled} onClick={()=>confirm.current?.showModal()}>交卷</button>
+        {!drill && stage<5 && <button className="primary" disabled={disabled} onClick={()=>{
+          run.act({type:'next'})
+          panel.current?.scrollTo(0,0)
+          locate()
+          setNotice('')
+        }}>确认本段</button>}
+      </>}
+    </div>
+    <dialog className="decision" ref={confirm} aria-label="提交地面练习">
+      <h2>现在交卷？</h2>
+      <p>{!drill && stage<5?'尚未练完六段。':''}交卷后可查看遗漏并单独补练。</p>
+      <div className="row">
+        <button className="text" onClick={()=>confirm.current?.close()}>继续练习</button>
+        <button className="primary" onClick={()=>{
+          confirm.current?.close()
+          locate()
+          run.act({type:'submit'})
+          if (run.flow.result?.issues.length) markGuided()
+          panel.current?.scrollTo(0,0)
+        }}>确认交卷</button>
+      </div>
+    </dialog>
+  </aside>
+}

@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import { courseInfo, courseStatus, lessons, lessonTitles, recommended, type Course } from './courses'
 import { measure, type StudyBook } from './studyBook'
-import { diagnosticGroups, diagnosticHash, courseSection, practiceGroups, practiceHash, sections } from './courseRoutes'
+import { turnaroundHash, diagnosticGroups, diagnosticHash, courseSection, practiceGroups, practiceHash, sections } from './courseRoutes'
 import { ColdPractice, GroundHistory, PaperPractice } from './GroundHistory'
 import type { AvionicsLog, GroundLog, RadioLog } from './groundProgress'
 import type { Progress } from './progress'
@@ -107,6 +107,7 @@ const practiceCovers={
 function CourseCenter({hash,data,launch,log,radioLog,avionicsLog}:Props) {
   const section=courseSection(hash) ?? 'cold'
   const integrated=section==='integrated'
+  const turnaround=<a className="ac-more" href={turnaroundHash}><Play/>从冷舱自己做一遍<ChevronRight/></a>
   const feature=section!=='cold' && <div className="ac-feature" data-section={section}>
     <img src={practiceCovers[section][0]} alt=""/>
     <div className="ac-kicker">{practiceCovers[section][1]}</div>
@@ -149,6 +150,7 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog}:Props) {
     <div className="ac-directory">
     {integrated ? <div className="ac-combined">
       {feature}
+      {turnaround}
       <h2>哪里卡住了</h2>
       <div className="ac-practice-list">
         {diagnosticGroups.map(({title,ids})=><div key={title}>
@@ -211,6 +213,7 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog}:Props) {
     </div>}
     <div role="complementary" className="ac-resources" aria-label="考核与伴学">
       {!integrated && <div className="ac-exam-shortcuts"><h2>独立练习</h2>{exams}</div>}
+      {!integrated && turnaround}
       {!integrated && <a className="ac-more" href="#/courses/integrated"><CircleHelp/>哪里卡住了<ChevronRight/></a>}
       <h2>实用专题</h2>
       <nav className="ac-topics" aria-label="实用专题">

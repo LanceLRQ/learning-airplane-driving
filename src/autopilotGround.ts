@@ -1,10 +1,14 @@
 import { captureMode, type Screen } from './assessment'
 import { altimeterData, altitudeWindows, bearing, headingWindows, pressureOffset } from './altimeter'
 import { captureAltitude } from './altimeterGround'
-import { closeDirect } from './directToGround'
+import { captureCdi } from './cdiGround'
+import { cdiWindows, cdiX } from './cdi'
+import { guidance } from './flightPlan'
+import { eisBack } from './eisGround'
+import { closeDirect, navigationBlocker, navigationKey, top } from './directToGround'
 import { closePlan } from './flightPlanGround'
 import { closeProc } from './proceduresGround'
-import { boundPressureAltitude, isClimbScene, isHoldScene, powerDirection, type ClimbScene, modeCenter, modeY, visibleModes, type HoldScene, type PilotScene } from './autopilot'
+import { flightModes, isTrackScene, boundPressureAltitude, isClimbScene, isHoldScene, powerDirection, type ClimbScene, modeCenter, modeY, visibleModes, type HoldScene, type PilotScene } from './autopilot'
 import { details, explain } from './guide'
 import type { GroundRound, GroundStep } from './ground'
 import { readings, type Command, type Panel } from './panel'
@@ -13,6 +17,9 @@ const key=(mark:string,title:string,help:string)=>({title,help,target:details.fi
 const goals={hold:{heading:8,altitude:4700},'hold-alt':{heading:352,altitude:3300}}
 
 export function pilotTask(scene:PilotScene) {
+  if (isTrackScene(scene)) return scene==='track'?
+    '点读错源，切回并点读 GPS。偏差 1.5 格时按 NAV，点横向绿字、白字。选 0.5 格，再点横向绿字。':
+    '点读装入目标，激活后点读首点和导航源。按 APR，点横向、纵向绿字和白色预位。选「路径在上」，点 FAF 航段。选「到达路径」，点纵向绿字。'
   if (isClimbScene(scene)) return (scene==='climb'?'VS +500 fpm 爬升':'FLC 107 kt 下降')+'至 4000 ft。手调油门。依次点读纵向绿字和预位白字，截获后再读两栏，最后点保持模式和稳定后的指示高度。错过可重新开始。'
   if (isHoldScene(scene)) {
     const {heading,altitude}=goals[scene]
@@ -25,6 +32,7 @@ export function pilotStep(scene:PilotScene,round:GroundRound,p:Panel):GroundStep
   const {pfd,backup}=readings(p)
   if (pfd==='off') return {title:'恢复左屏供电',help:'无电时不能判断模式。先接通 BAT。',target:explain('Bat')}
   if (pfd==='boot') return {title:'等左屏完成自检',help:'出现姿态仪后再核对模式栏。'}
+  if (isTrackScene(scene)) return trackStep(round,p)
   if (isHoldScene(scene) || isClimbScene(scene)) {
     if (p.proc.display) return closeProc('display')
     if (p.plan.display) return closePlan('display')
@@ -43,7 +51,7 @@ export function pilotStep(scene:PilotScene,round:GroundRound,p:Panel):GroundStep
   if (needAp!==ap) return ap?disconnect:key('AP','接通自动驾驶','按左框 AP，检查中央是否出现绿色 AP。品红指引杆只给姿态参考。')
   if (n===6) return {complete:true,title:'指引与接通完成',help:ap?'中央绿色 AP 表示自动驾驶已接通。再按 AP 可断开，指引仍在。':'中央空白，操纵交还给你。两轴模式和指引杆仍可见。'}
   const current=round.picks.slice(n<3?0:3)
-  const cell=visibleModes(vertical).find(c=>!current.some(pick=>pick.row===c.row))!
+  const cell=visibleModes(flightModes(p.afcs)!).find(c=>!current.some(pick=>pick.row===c.row))!
   const x=modeCenter(backup)+cell.x
   return {
     screen:'display',row:cell.row,title:'点读'+cell.label+(cell.row===31?'':'模式'),
@@ -57,6 +65,14 @@ export function pilotStep(scene:PilotScene,round:GroundRound,p:Panel):GroundStep
 export function pilotRead(scene:PilotScene,round:GroundRound,p:Panel,screen:Screen,row:number,at:number):GroundRound {
   const step=pilotStep(scene,round,p)
   if (!step.screen) return round
+  if (isTrackScene(scene)) {
+    if (screen!==step.screen || row!==step.row) return {...round,message:'位置不符。请区分顶部目标、白色预位、绿色生效模式和罗盘来源。'}
+    const gps=guidance(p)
+    const pick=row===20?{screen,row,at,label:'活动目标',
+      value:(gps.faf?'':p.plan.approach?.active?'ACT · ':'LD · ')+gps.label}:
+      captureCdi(p,screen,row,at) ?? captureMode(p,screen,row,at)
+    return pick?{...round,picks:[...round.picks,pick],message:undefined}:round
+  }
   if (isHoldScene(scene) || isClimbScene(scene)) {
     if (screen!==step.screen || step.row!==row)
       return {...round,message:'位置不符。请分清青色预选、白色实测和顶部绿色模式。'}
@@ -73,6 +89,24 @@ export function pilotRead(scene:PilotScene,round:GroundRound,p:Panel,screen:Scre
 }
 
 export function pilotTransition(round:GroundRound,before:Panel,after:Panel,input?:Command):GroundRound {
+  if (isTrackScene(round.scene)) {
+    if (!input) return round
+    const {scene,picks}=round,a=before.afcs!,b=after.afcs!
+    if (readings(after).pfd!=='on' || before.plan.points!==after.plan.points || before.direct.active!==after.direct.active)
+      return {scene,picks:[]}
+    // 保留已完成的对照。只在原预位正常转为生效时，沿用切换前的读数。
+    let keep=picks.length
+    if (scene==='track') {
+      if (after.navSource) keep=1
+      else if (!b.ap || !b.track?.mode || b.track.dots===null || b.lateral!=='HDG' && b.lateral!=='GPS') keep=2
+      else if (b.lateral==='GPS' && (picks.length<4 || a.lateral!=='GPS' && a.track?.mode!=='NAV')) keep=2
+    } else if (before.plan.approach!==after.plan.approach) keep=after.plan.approach?.active?1:0
+    else if (after.navSource) keep=2
+    else if (!b.ap || b.track?.mode!=='APR' || b.lateral!=='GPS' || b.vertical!=='ALT' && b.vertical!=='GP') keep=3
+    else if (b.vertical==='GP' && picks.length<7) keep=3
+    else if (b.track.path==='before') keep=6
+    return {scene,picks:picks.slice(0,keep)}
+  }
   if (isClimbScene(round.scene)) {
     if (!input) return round
     const a=before.afcs!,b=after.afcs!
@@ -108,9 +142,8 @@ export function pilotTransition(round:GroundRound,before:Panel,after:Panel,input
 }
 
 function reader(p:Panel,backup:boolean) {
-  const vertical=p.afcs!.vertical
   return function read(row:number,title:string,help:string):GroundStep {
-    const cell=headingWindows.find(w=>w.row===row) ?? visibleModes(vertical).find(w=>w.row===row)
+    const cell=headingWindows.find(w=>w.row===row) ?? visibleModes(flightModes(p.afcs)!).find(w=>w.row===row)
     const x=cell?modeCenter(backup)+cell.x:896
     const y=cell?'y' in cell?cell.y:modeY:altitudeWindows.find(w=>w.row===row)!.y
     return {title,help,row,screen:'display',target:{no:'05',name:title,mark:title,view:'display',note:'',
@@ -195,4 +228,70 @@ function climbStep(scene:ClimbScene,round:GroundRound,p:Panel,backup:boolean):Gr
       help:action+(vertical==='FLC'?'FLC 不会自动收油。':'')+'也可用「发动机」分区的油门滑块。'}
   }
   return {title:vertical==='ALTS'?'观察转入保持':'观察高度变化',target:read(15,'指示高度','').target,help:'回到 G1000，看白色高度接近 4000 ft。'+(vertical==='ALTS'?'等待绿色 ALT。':'等 ALTS 变绿，可暂停观察。')}
+}
+
+function trackStep(round:GroundRound,p:Panel):GroundStep {
+  const {plan,proc,direct,navSource}=p
+  const {ap,lateral,vertical,track}=p.afcs!
+  const {dots,mode,path}=track!
+  const n=round.picks.length,approach=round.scene==='track-alt'
+  if (p.eis.display!=='home') return eisBack('display')
+  if (p.eis.mfd!=='home') return eisBack('mfd')
+  const blocked=navigationBlocker(p)
+  if (blocked) return blocked
+  if (direct.display || direct.mfd) return closeDirect(direct.display?'display':'mfd')
+  if (plan.display || plan.mfd) return closePlan(plan.display?'display':'mfd')
+  if (p.nearest.list) return key('CLR','收起机场窗口','按左屏 CLR 逐层退出，露出导航源。')
+  const restart={title:'恢复本组初值',help:'点「重新开始」，从 SIMA → SIMC 对比程序和跟随模式。'}
+  if (direct.active || plan.points.length!==2 || plan.points[0].id!=='SIMA' || plan.points[1].id!=='SIMC' ||
+      (approach?!plan.approach?.lpv:plan.approach)) return restart
+  if (proc.display || proc.mfd) {
+    const side=proc.display?'display':'mfd',w=proc[side]!
+    if (!plan.approach?.active && approach && n===1 && w.phase==='menu' && w.menu===0)
+      return {title:'确认激活进近',help:'核对 Activate Approach，按同一屏 ENT。',target:navigationKey(side,'ENT')}
+    return closeProc(side)
+  }
+  if (!ap) return key('AP','接通自动驾驶','按 AP，核对中央绿色 AP。')
+  const read=reader(p,false)
+  const source=(title:string,help:string):GroundStep=>({title,help,screen:'display',row:18,
+    target:{no:'05',name:'导航源',mark:'CDI',view:'display',note:'',point:[(cdiX(false)-512)*211/1024,(384-cdiWindows[0].y)*158/768-100,-619]}})
+  const gps=key('CDI','切回 GPS','按左屏首页第 6 键 CDI 循环选源。左上 NAV 旋钮调台，灯光排 NAV 控制航行灯。')
+  const lost={title:'恢复 GPS 信号',help:'在课堂条件中重新选偏差，再核对横向模式。'}
+  if (!approach) {
+    if (!n) return navSource?source('点读当前导航源','右屏已有品红航线。点左屏罗盘右侧来源，核对它是否与航线一致。'):
+      key('CDI','对照错误来源','按 CDI 切至 VOR1，比较罗盘来源和顶部 GPS 航段。')
+    if (navSource) return gps
+    if (dots===null) return lost
+    if (n===1) return source('点读 GPS 来源','点罗盘右侧品红 GPS。下方 DOT 表示偏差格数。')
+    if (n<4) {
+      if (lateral!=='HDG') return key('HDG','恢复 HDG','按 HDG 模式键，先观察跟随航向时的预位。')
+      if (dots!==1.5) return {title:'选偏差 1.5 格',help:'在课堂条件中切回 1.5 格，观察大偏差时的等待。'}
+      if (mode!=='NAV') return key('NAV','按 NAV 预位','点左框 HDG 模式键下方的 NAV。观察 GPS 白字和 HDG 绿字。')
+      if (n===2) return read(30,'点横向生效模式','点左区绿色 HDG。当前仍跟随所选航向。')
+      return read(36,'点横向预位','点 HDG 左侧白色 GPS。等多久都不会改变本组给定的偏差。')
+    }
+    if (lateral!=='GPS') return {title:'选偏差 0.5 格',help:'用课堂条件把偏差缩到一格内，看白色 GPS 转为绿色。'}
+    if (n===4) return read(30,'点截获后的横向模式','点左区绿色 GPS，确认已由航向切换为航线跟随。')
+    return {complete:true,title:'导航截获完成',help:'有航线时仍要核对 CDI 来源和生效模式。换组比较进近的两条轴。'}
+  }
+  if (!n) return plan.approach?.active?restart:top('点读仅装入时的目标','LPV 12 标为 LD。点左屏顶部品红航段，确认装入后仍指向 SIMC。')
+  if (!plan.approach?.active) return key('PROC','激活已装入的进近','按左屏右框 PROC，第一项是 Activate Approach。仅装入时按 APR 不会截获。')
+  if (navSource) return gps
+  if (dots===null) return lost
+  if (n===1) return path==='before'?top('点读激活后的目标','核对 ACT，点左屏顶部 APR TULIP。引导已转向程序首点。'):
+    {title:'切回进近首点',help:'在课堂条件选「首点」，比较激活和到达 FAF 时的目标。'}
+  if (n===2) return source('点读进近来源','点罗盘右侧 GPS。先核对来源，再选择进近模式。')
+  if (n<7 && path==='on') return {title:'先看等待条件',help:'选「路径在上」，让垂直偏差离开中心。漏读可再次按 ALT 和 APR。'}
+  if (vertical!=='ALT' && vertical!=='GP') return key('ALT','恢复 ALT','按 ALT 保持当前高度，再按 APR 预位。')
+  if (mode!=='APR') return key('APR','按 APR 选择进近','点左框 NAV 下方的 APR。NAV 只选横向，APR 还可预位 GP。')
+  if (lateral!=='GPS' || dots===2) return {title:'选偏差 0.5 格',help:'先截获横向，横向满偏时不能截获 GP。'}
+  if (n===3) return read(30,'点进近横向模式','点左区绿色 GPS，确认横向已经截获。')
+  if (n===4) return read(32,'点纵向生效模式','点右区绿色 ALT。横向已截获，纵向仍保持高度。')
+  if (n===5) return read(33,'点纵向预位','点右端白色 GP。核对垂直偏差和活动点。')
+  if (path==='before' || path==='invalid' || path==='susp') return {title:'选「路径在上」',
+    help:(path==='before'?'尚未进入 FAF 航段。':path==='invalid'?'垂直信号无效。':'SUSP 表示暂停自动排序。')+'切换课堂条件，核对 FAF12 和品红菱形。'}
+  if (n===6) return top('点读 FAF 航段','点顶部 TULIP → FAF12。右屏品红线也已切到这一段，垂直路径仍在上方。')
+  if (vertical!=='GP') return {title:'选「到达路径」',help:'观察高度带左侧菱形居中和 GP 转绿。'}
+  if (n===7) return read(32,'点纵向截获模式','点右区绿色 GP，确认纵向已从高度保持切换为下滑道跟随。')
+  return {complete:true,title:'进近截获完成',help:'激活决定目标，APR 选择模式。横向 GPS、纵向 GP 分别确认。课堂到截获为止。'}
 }

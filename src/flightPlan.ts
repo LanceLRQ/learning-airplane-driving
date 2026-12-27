@@ -34,14 +34,15 @@ export function closestLeg(points:Waypoint[]) {
   return leg
 }
 
-export function guidance({direct,plan}:Pick<Panel,'direct'|'plan'>) {
-  const approach=plan.approach?.active?plan.approach.transition:null
+export function guidance({direct,plan,afcs}:Pick<Panel,'direct'|'plan'|'afcs'>) {
+  const approach=plan.approach?.active && !direct.active?plan.approach:null
+  const faf=!!(approach?.lpv && afcs?.track && afcs.track.path!=='before')
   const leg=direct.active || approach?null:plan.leg
-  const from=leg===null?null:plan.points[leg-1]
-  const target=leg===null?direct.active??approach:plan.points[leg]
+  const from=faf?approach.transition:leg===null?null:plan.points[leg-1]
+  const target=faf?approach.final:leg===null?direct.active??approach?.transition??null:plan.points[leg]
   const label=target?(from?from.id+' → ':approach?'APR ':'D→ ')+target.id:'NO LEG'
   const course=target?Math.round(Math.atan2(target.x-(from?.x??0),(from?.y??0)-target.y)*180/Math.PI+360)%360:null
-  return {leg,from,target,label,course,status:target?label+' · '+target.nm+' NM':label}
+  return {leg,from,target,label,course,faf,status:target?label+' · '+target.nm+' NM':label}
 }
 
 export function operatePlan(p:Panel,input:FmsInput):Partial<Panel> {

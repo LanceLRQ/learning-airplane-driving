@@ -1,4 +1,4 @@
-import { isClimbScene, isHoldScene, isPilotScene } from './autopilot'
+import { isTrackScene, isClimbScene, isHoldScene, isPilotScene } from './autopilot'
 import { pilotTask } from './autopilotGround'
 import { isProcScene } from './procedures'
 import { procTask } from './proceduresGround'
@@ -35,7 +35,7 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
   const lights=round.scene==='lights'
   const radio=isRadioScene(round.scene)
   const {scene}=round
-  const hold=isHoldScene(scene),climb=isClimbScene(scene)
+  const hold=isHoldScene(scene),climb=isClimbScene(scene),track=isTrackScene(scene)
   const avionics=isAvionicsScene(scene)
   const right=isMfdScene(scene)?scene:null
   const altitude=isAltimeterScene(scene)
@@ -56,7 +56,7 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
     if (history.current) history.current.scrollTop=history.current.scrollHeight
   },[round.picks,independent,!!step])
   if (isPilotScene(scene)) return <div className="ground">
-    <div className="ground-pair"><span>固定巡航 · {scene.endsWith('-alt')?'B':'A'} 组</span>
+    <div className="ground-pair"><span>{scene==='track-alt'?'固定进近':'固定巡航'} · {scene.endsWith('-alt')?'B':'A'} 组</span>
       <span>PFD · {pfd==='off'?'无电':pfd==='boot'?'自检中':backup?'备份':'就绪'}</span>
     </div>
     {!step?<p>正在回放本轮操作，暂停取证。</p>:quiet && !step.complete?<p>{pilotTask(scene)}</p>:<>
@@ -79,12 +79,19 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
       <span>{label}</span>
       <b>{round.picks.slice(i*2,i*2+2).map(pick=>pick.value).join(' · ')}</b>
     </div>)}
-    {step && !hold && !climb && [0,3].map(offset=>round.picks.length>offset && <div className="row sample" key={offset}>
+    {step && track && round.picks.length>0 && <div ref={history} className="eis-history" role="log" aria-label="本轮仪表读数" tabIndex={0}>
+      {round.picks.map((pick,i)=><div key={i} className="row sample"><span>{pick.label}</span><b>{pick.value}</b></div>)}
+    </div>}
+    {step && !track && !hold && !climb && [0,3].map(offset=>round.picks.length>offset && <div className="row sample" key={offset}>
       <span>{offset?'切换后':'起始读回'}</span>
       <b>{[30,31,32].map(row=>round.picks.slice(offset,offset+3).find(pick=>pick.row===row)?.value ?? '—').join(' · ')}</b>
     </div>)}
     {!quiet && <details>
-      <summary>{climb?'NOSE 双键调什么？':hold?'怎样比较预选与保持？':'谁在控制？'}</summary>
+      <summary>{track?'怎样判断已经跟随？':climb?'NOSE 双键调什么？':hold?'怎样比较预选与保持？':'谁在控制？'}</summary>
+      {track && <>
+        <p>左框第三排 NAV 选择横向跟随，下一排 APR 可同时预位 GP。横向看左区，纵向看右区。白字等待，绿字生效。</p>
+        <p>格数、信号与航段是课堂条件。首点后切到 FAF12。SUSP 表示暂停航点排序。左屏 CDI、PROC、ENT、FPL 也可在「飞行仪表」操作。</p>
+      </>}
       {climb && <>
         <p>左框底排 NOSE + 抬头，NOSE − 低头。VS 每次加减 100 fpm，FLC 反向调 1 kt。PIT 每次调 0.5°，范围 −15° 到 +20°。</p>
         {pfd==='on' && p.afcs?.fd && p.afcs.vertical==='PIT' && <p>PIT 俯仰参考 · {p.afcs.reference}°</p>}

@@ -5,7 +5,9 @@ import { airportPoints, point, waypoints, type Waypoint } from './waypoint'
 
 export type ProcScene='proc'|'proc-alt'
 export const isProcScene=(scene:string):scene is ProcScene=>scene==='proc' || scene==='proc-alt'
-export type Approach={airport:Waypoint;name:string;transition:Waypoint;final:Waypoint;active:boolean}
+export type Approach={airport:Waypoint;name:string;transition:Waypoint;final:Waypoint;active:boolean;lpv?:true}
+export const practiceApproach:Approach={airport:airportPoints[2],name:'LPV 12',active:false,lpv:true,
+  transition:point('TULIP',-7,4.5),final:point('FAF12',7,-4.5)}
 type Phase='menu'|'airport'|'approach'|'transition'|'minimums'|'load'|'activate'|'modified'
 export type ProcedureWindow={phase:Phase;menu:number;airport:number;approach:number;transition:number}
 export const emptyProc:Record<FmsInput['screen'],ProcedureWindow|null>={display:null,mfd:null}

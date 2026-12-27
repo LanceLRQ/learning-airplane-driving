@@ -171,6 +171,10 @@ export function afcsKey(object:Object3D,point:Vector3) {
     if (Math.abs(x+.134)<.006) return 'HDG'
     if (Math.abs(x+.119)<.006) return 'ALT'
   }
+  if (Math.abs(x+.134)<.006) {
+    if (Math.abs(point.y+.126)<.00345) return 'NAV'
+    if (Math.abs(point.y+.137)<.00345) return 'APR'
+  }
   if (Math.abs(point.y+.1476)<.00345) {
     if (Math.abs(x+.134)<.006) return 'VS'
     if (Math.abs(x+.119)<.006) return 'FLC'

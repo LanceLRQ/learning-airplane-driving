@@ -1,8 +1,9 @@
 import { operateProcedure } from './procedures'
-import { operatePlan } from './flightPlan'
+import { guidance, operatePlan } from './flightPlan'
 import { canOpenDirect, operateDirect } from './directTo'
 import { assign, setup } from 'xstate'
-import { pressMode } from './autopilot'
+import { trackMode } from './autopilotTrack'
+import { cancelTracking, pressMode } from './autopilot'
 import { actualHeading, altimeterData, pressOption } from './altimeter'
 import { cdiData, cycleSource } from './cdi'
 import { pressEis } from './eis'
@@ -31,6 +32,11 @@ function navigate(p:Panel,input:FmsInput):Partial<Panel> {
   const newLeg=p.plan[screen]?.activate==='confirm' && action==='ent'
   const newDirect=p.direct[screen]?.phase==='activate' && action==='ent' && !direct[screen]
   if (!newProcedure && !newLeg && !newDirect && plan.points===p.plan.points && direct.active===p.direct.active) return change
+  if (p.afcs?.track) {
+    const previous=guidance(p),next=guidance({...p,plan,direct})
+    if (newProcedure || previous.from!==next.from || previous.target!==next.target)
+      change.afcs={...cancelTracking(p.afcs),track:{...p.afcs.track,mode:null,path:'before'}}
+  }
   const other=screen==='mfd'?'display':'mfd'
   const proc=p.proc[other],w=plan[other],d=direct[other]
   if (proc) change.proc={...change.proc??p.proc,[other]:{...proc,phase:'modified'}}
@@ -45,16 +51,27 @@ export const panel = setup({
 }).createMachine({
   context: ({ input }) => initialPanel(input),
   on: {
+    TRACK: { actions: assign(({context,event}) => {
+      const {afcs}=context
+      if (!afcs?.track || readings(context).pfd!=='on') return {}
+      const {approach}=context.plan
+      if (event.path && !(approach?.active && approach.lpv)) return {}
+      const {dots=afcs.track.dots,path=afcs.track.path}=event
+      if (dots===afcs.track.dots && path===afcs.track.path) return {}
+      return {afcs:trackMode({...context,afcs:{...afcs,track:{...afcs.track,dots,path}}})}
+    }) },
     AFCS: { actions: assign(({context,event}) => {
       const {afcs}=context
       if (!afcs || readings(context)[event.screen==='display'?'pfd':'mfd']!=='on') return {}
+      if (event.key==='NAV' || event.key==='APR') return {afcs:trackMode(context,event.key)}
       return {afcs:pressMode(afcs,event.key,altimeterData(context).indicated)}
     }) },
     EIS: { actions: assign(({context,event}) => pressEis(context,event.screen,event.key)) },
     FMS: { actions: assign(({context,event}) => navigate(context,event)) },
     PFD: { actions: assign(({context,event}) => {
       if (context.proc.display || context.plan.display || context.direct.display || context.eis.display!=='home' || readings(context).pfd!=='on' || context.xpdr.page!=='home') return {}
-      return !context.altimeter.menu && event.key===6?cycleSource(context):pressOption(context,event.key)
+      if (!context.altimeter.menu && event.key===6) return {...cycleSource(context),afcs:context.afcs && cancelTracking(context.afcs)}
+      return pressOption(context,event.key)
     }) },
     CRS: { actions: assign(({context,event}) => {
       const {bearing}=cdiData(context)

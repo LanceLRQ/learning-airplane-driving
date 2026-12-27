@@ -6,17 +6,22 @@ export type ClimbScene='climb'|'climb-alt'
 export function isClimbScene(scene:string):scene is ClimbScene {
   return scene==='climb' || scene==='climb-alt'
 }
-export type PilotScene='pilot'|'pilot-alt'|HoldScene|ClimbScene
+export type TrackScene='track'|'track-alt'
+export function isTrackScene(scene:string):scene is TrackScene {
+  return scene==='track' || scene==='track-alt'
+}
+export type PilotScene='pilot'|'pilot-alt'|HoldScene|ClimbScene|TrackScene
 export function isPilotScene(scene:string):scene is PilotScene {
-  return scene==='pilot' || scene==='pilot-alt' || isHoldScene(scene) || isClimbScene(scene)
+  return scene==='pilot' || scene==='pilot-alt' || isHoldScene(scene) || isClimbScene(scene) || isTrackScene(scene)
 }
 
-export type AfcsInput={type:'AFCS'; key:'AP'|'FD'|'HDG'|'ALT'|'VS'|'FLC'|'NOSE +'|'NOSE −'; screen:'display'|'mfd'}
+export type AfcsInput={type:'AFCS'; key:'NAV'|'APR'|'AP'|'FD'|'HDG'|'ALT'|'VS'|'FLC'|'NOSE +'|'NOSE −'; screen:'display'|'mfd'}
 export type Afcs={
+  track?:{dots:.5|1.5|2|null;path:'before'|'above'|'invalid'|'susp'|'on';mode:'NAV'|'APR'|null}
   fd:boolean
   ap:boolean
-  lateral:'ROL'|'HDG'
-  vertical:'PIT'|'VS'|'FLC'|'ALTS'|'ALT'
+  lateral:'ROL'|'HDG'|'GPS'
+  vertical:'GP'|'PIT'|'VS'|'FLC'|'ALTS'|'ALT'
   reference:number
   verticalSpeed:number|null
   heading:number
@@ -27,14 +32,21 @@ export type Afcs={
 
 export function cruise(scene:PilotScene):Afcs {
   const level={fd:true,lateral:'ROL',vertical:'PIT',reference:0,verticalSpeed:null} as const
+  if (isTrackScene(scene)) return {...level,ap:true,heading:40,lateral:'HDG',vertical:'ALT',reference:3500,pressureAltitude:3500,ias:105,tas:112,
+    track:{dots:scene==='track'?1.5:.5,path:'before',mode:null}}
   if (isClimbScene(scene)) return {...level,ap:true,heading:90,pressureAltitude:scene==='climb'?3800:4200,ias:105,tas:112,verticalSpeed:0}
   if (isHoldScene(scene)) return {...level,ap:true,heading:scene==='hold'?352:8,pressureAltitude:scene==='hold'?3480:4520,ias:105,tas:112}
   const alternate=scene==='pilot-alt'
   return {...level,ap:alternate,heading:alternate?270:90,pressureAltitude:alternate?4500:3500,ias:alternate?100:105,tas:alternate?108:112}
 }
 
+export function cancelTracking(a:Afcs):Afcs {
+  if (!a.track?.mode) return a
+  return {...a.vertical==='GP'?pitchHold(a):a,lateral:a.lateral==='GPS'?'ROL':a.lateral,track:{...a.track,mode:null}}
+}
+
 export function directorOff(afcs:Afcs):Afcs {
-  return {...afcs,fd:false,ap:false,lateral:'ROL',vertical:'PIT',reference:0,verticalSpeed:afcs.verticalSpeed===null?null:0}
+  return {...cancelTracking(afcs),fd:false,ap:false,lateral:'ROL',vertical:'PIT',reference:0,verticalSpeed:afcs.verticalSpeed===null?null:0}
 }
 
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
@@ -43,13 +55,16 @@ export function pitchHold(a:Afcs):Afcs {
   return {...a,vertical:'PIT',reference:clamp((a.verticalSpeed ?? 0)/100,-15,20)}
 }
 
-export function pressMode(afcs:Afcs,key:AfcsInput['key'],indicated:number):Afcs {
+export function pressMode(afcs:Afcs,key:Exclude<AfcsInput['key'],'NAV'|'APR'>,indicated:number):Afcs {
   const {vertical,reference,verticalSpeed}=afcs
   switch (key) {
     case 'AP': return {...afcs,fd:true,ap:!afcs.ap}
     case 'FD': return afcs.ap?afcs:afcs.fd?directorOff(afcs):{...afcs,fd:true}
-    case 'HDG': return {...afcs,fd:true,lateral:afcs.lateral==='HDG'?'ROL':'HDG'}
-    case 'ALT': return vertical==='ALT'?pitchHold(afcs):{...afcs,fd:true,vertical:'ALT',reference:Math.round(indicated/10)*10}
+    case 'HDG': return {...cancelTracking(afcs),fd:true,lateral:afcs.lateral==='HDG'?'ROL':'HDG'}
+    case 'ALT': {
+      const a=afcs.track?.mode==='APR'?{...afcs,track:{...afcs.track,mode:'NAV' as const}}:afcs
+      return vertical==='ALT'?pitchHold(a):{...a,fd:true,vertical:'ALT',reference:Math.round(indicated/10)*10}
+    }
     case 'VS': case 'FLC':
       if (verticalSpeed===null) return afcs
       if (vertical===key) return pitchHold(afcs)
@@ -110,8 +125,8 @@ export function advanceVertical(a:Afcs,selected:number,offset:number,throttle:nu
 export function flightModes(afcs:Afcs|null) {
   if (!afcs?.fd) return null
   const {vertical,lateral}=afcs
-  return {lateral,ap:afcs.ap?'AP':'',vertical,armed:vertical==='ALT'?'':vertical==='ALTS'?'ALT':'ALTS',
-    reference:vertical==='PIT'?null:afcs.reference}
+  return {lateral,lateralArmed:afcs.track?.mode && lateral!=='GPS'?'GPS':'',ap:afcs.ap?'AP':'',vertical,armed:vertical==='GP'?'':afcs.track?.mode==='APR'?'GP':vertical==='ALT'?'':vertical==='ALTS'?'ALT':'ALTS',
+    reference:vertical==='PIT' || vertical==='GP'?null:afcs.reference}
 }
 
 // 以姿态仪中心为横坐标原点，备份布局向右让出发动机栏。
@@ -124,8 +139,14 @@ export const modeCells=[
 ] as const
 const holdCells=[modeCells[0],modeCells[1],{...modeCells[2],x:122,width:176}] as const
 const climbCells=[modeCells[0],modeCells[1],{...modeCells[2],x:106,width:144},{...modeCells[3],x:209,width:62}] as const
-export const visibleModes=(vertical:Afcs['vertical'])=>vertical==='PIT'?modeCells:vertical==='ALT'?holdCells:climbCells
-export function modeText(modes:NonNullable<ReturnType<typeof flightModes>>,field:typeof modeCells[number]['field']) {
+const lateralWait=[{row:36,label:'横向预位',field:'lateralArmed',x:-166,width:88},{...modeCells[0],x:-78,width:88}] as const
+const gpWait=[climbCells[2],{...climbCells[3],label:'下滑道预位'}] as const
+export function visibleModes({vertical,armed,lateralArmed}:NonNullable<ReturnType<typeof flightModes>>) {
+  const cells=vertical==='PIT'?modeCells:vertical==='ALT' || vertical==='GP'?holdCells:climbCells
+  if (!lateralArmed && armed!=='GP') return cells
+  return [...(lateralArmed?lateralWait:[modeCells[0]]),modeCells[1],...(armed==='GP'?gpWait:cells.slice(2))]
+}
+export function modeText(modes:NonNullable<ReturnType<typeof flightModes>>,field:typeof modeCells[number]['field']|'lateralArmed') {
   const {vertical,reference}=modes
   if (field!=='vertical' || reference===null) return modes[field]
   if (vertical==='VS') return 'VS '+(reference>0?'+':'')+reference+' FPM'

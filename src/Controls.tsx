@@ -1,4 +1,4 @@
-import { isClimbScene, isHoldScene, isPilotScene } from './autopilot'
+import { isTrackScene, isClimbScene, isHoldScene, isPilotScene } from './autopilot'
 import { isProcScene, procStatus } from './procedures'
 import { canActivate, isLegScene } from './activeLeg'
 import { isPlanScene } from './flightPlan'
@@ -376,9 +376,10 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled,startP
 export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
   const { p,start,playing,recorded,replay,send } = aircraft
   const pilot=isPilotScene(start)
-  const pilotTopic=isClimbScene(start)?'climb':isHoldScene(start)?'hold':'pilot'
+  const track=p.afcs?.track
+  const pilotTopic=isTrackScene(start)?'track':isClimbScene(start)?'climb':isHoldScene(start)?'hold':'pilot'
   const modeKeys=['AP','FD','HDG','ALT'] as const
-  const pilotKeys=pilotTopic==='climb'?[...modeKeys,'VS','FLC','NOSE +','NOSE −'] as const:modeKeys
+  const pilotKeys=track?[...modeKeys,'NAV','APR'] as const:pilotTopic==='climb'?[...modeKeys,'VS','FLC','NOSE +','NOSE −'] as const:modeKeys
   const [pilotMenu,setPilotMenu]=useState(false)
   const radio=isRadioScene(start)
   const avionics=isAvionicsScene(start)
@@ -445,10 +446,11 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
         <button className="tool" aria-label="暂停练习" title="暂停练习" disabled={!ready || playing || measuring || aircraft.paused}
           onClick={aircraft.pause}><Pause/></button>
       </div>
-      {(pilot || pilotMenu) && <div className="segments" role="group" aria-label="固定巡航样例">
+      {(pilot || pilotMenu) && <div className="segments pilot-lessons" role="group" aria-label="固定仪表样例">
         <button aria-pressed={pilot && pilotTopic==='pilot'} disabled={measuring} onClick={()=>reset(pilot && pilotTopic==='pilot'?start:'pilot')}>指引与接通</button>
         <button aria-pressed={pilotTopic==='hold'} disabled={measuring} onClick={()=>reset(pilotTopic==='hold'?start:'hold')}>航向与高度保持</button>
         <button aria-pressed={pilotTopic==='climb'} disabled={measuring} onClick={()=>reset(pilotTopic==='climb'?start:'climb')}>爬降与截获</button>
+        <button aria-pressed={!!track} disabled={measuring} onClick={()=>reset(track?start:'track')}>导航与进近</button>
       </div>}
       {pilot && <div className="row">
         <button className="text" onClick={()=>reset(alternate?pilotTopic:`${pilotTopic}-alt`)}>换组初值</button>
@@ -488,17 +490,29 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
         </div>
       </>}
       {ground ? <GroundPractice round={ground} p={p} step={hint} locate={locate} quiet={quiet}>
-        {pilot && <fieldset className={pilotTopic==='climb'?'climb-keys':undefined} disabled={disabled} aria-label="自动驾驶屏框">
+        {pilot && <fieldset className={track?'track-keys':pilotTopic==='climb'?'climb-keys':undefined} disabled={disabled} aria-label="自动驾驶屏框">
           {(['display','mfd'] as const).map(screen=>{
             const side=screen==='display'?'左框':'右框'
             const off=readings(p)[screen==='display'?'pfd':'mfd']!=='on'
             return <div className="segments" key={screen}>
-              {pilotTopic==='climb' && <span>{side}</span>}
+              {(track || pilotTopic==='climb') && <span>{side}</span>}
               {pilotKeys.map(key=>
                 <button key={key} disabled={off} aria-label={side+' '+key}
-                  onClick={()=>send({type:'AFCS',screen,key})}>{pilotTopic==='climb'?key:side+' '+key}</button>)}
+                  onClick={()=>send({type:'AFCS',screen,key})}>{track || pilotTopic==='climb'?key:side+' '+key}</button>)}
             </div>
           })}
+        </fieldset>}
+        {track && <fieldset disabled={disabled || readings(p).pfd!=='on'} className="track-conditions">
+          <legend>课堂条件</legend>
+          <div className="segments">
+            {([1.5,.5,2,null] as const).map(dots=><button key={String(dots)} aria-pressed={track.dots===dots}
+              onClick={()=>send({type:'TRACK',dots})}>{dots===null?'丢失 GPS':dots===2?'满偏':dots+' 格'}</button>)}
+          </div>
+          {alternate && <div className="segments">
+            {([['before','首点'],['above','路径在上'],['invalid','无垂直信号'],['susp','SUSP'],['on','到达路径']] as const).map(([path,title])=>
+              <button key={path} disabled={!p.plan.approach?.active || !p.plan.approach.lpv} aria-pressed={track.path===path}
+                onClick={()=>send({type:'TRACK',path})}>{title}</button>)}
+          </div>}
         </fieldset>}
         {radio && !nav && !xpdr && !audio && !first && hint?.complete &&
           <button className="primary" onClick={()=>reset('monitor',p)}>接着练监听</button>}

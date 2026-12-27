@@ -1,5 +1,6 @@
-import { advanceHeading, advanceVertical, isClimbScene, pitchHold, cruise, directorOff, isHoldScene, isPilotScene, type AfcsInput, type Afcs, type PilotScene } from './autopilot'
-import { emptyProc, isProcScene, type ProcScene } from './procedures'
+import type { TrackInput } from './autopilotTrack'
+import { advanceHeading, advanceVertical, isClimbScene, isTrackScene, pitchHold, cruise, directorOff, isHoldScene, isPilotScene, type AfcsInput, type Afcs, type PilotScene } from './autopilot'
+import { practiceApproach, emptyProc, isProcScene, type ProcScene } from './procedures'
 import { isLegScene, legRoute, type LegScene } from './activeLeg'
 import { emptyPlan, isPlanScene, type FlightPlan, type PlanScene } from './flightPlan'
 import { airportPoints, isWaypointScene, type WaypointScene } from './waypoint'
@@ -51,6 +52,7 @@ export function isEngineScene(input:Start):input is EngineScene {
 export type ComInput = {type:'COM'; action:'push'|'swap'|'inner'|'outer'; steps:number; screen:'display'|'mfd'}
 export type RadioInput = ComInput | {type:'NAV'; action:ComInput['action']|'id'; steps:number; screen:'display'|'mfd'}
 export type Command =
+  | TrackInput
   | AfcsInput
   | FmsInput
   | { type:'EIS'; screen:'display'|'mfd'; key:number }
@@ -181,6 +183,12 @@ export function initialPanel(input: Start): Panel {
     controls.Altitude=isClimbScene(input)?4000:isHoldScene(input)?constrain('Altitude',p.afcs.pressureAltitude):p.afcs.pressureAltitude+1000
     p.navSource=0
     p.xpdr.mode='ALT'
+    if (isTrackScene(input)) {
+      p.plan={...emptyPlan,points:[airportPoints[0],airportPoints[2]],leg:1}
+      if (input==='track-alt') p.plan.approach={...practiceApproach}
+      else p.navSource=1
+      controls.Range=4
+    }
   }
   if (p.afcs || isEngineScene(input) || isEisScene(input)) {
     controls.Standby = controls.Alt = controls.Beacon = 1

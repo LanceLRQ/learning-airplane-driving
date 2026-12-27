@@ -27,6 +27,7 @@ export function instrumentData(p: Panel, night = false) {
   const mfd: Page = r.mfd !== 'on' ? r.mfd : backup ? 'backup' : p.mfdPage.page==='startup'?'startup':'map'
   const { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps } = r
   return {
+    path:p.plan.approach?.active && p.plan.approach.lpv && !p.navSource?p.afcs?.track?.path:undefined,
     verticalSpeed:p.afcs?.verticalSpeed ?? 0,
     pitch:p.afcs?.vertical==='PIT' && p.afcs.fd?p.afcs.reference:0,
     commandBank:Math.max(-20,Math.min(20,headingError(p.afcs,c.Heading))),
@@ -346,14 +347,14 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   g.restore()
 
   if (d.modes) {
-    const cells=visibleModes(d.modes.vertical)
+    const cells=visibleModes(d.modes)
     const last=cells[cells.length-1]
     box(center-210,74,210+last.x+last.width/2,42)
     for (const cell of cells) {
       const x=center+cell.x
       if (cell.field==='ap' || cell.field==='vertical') line(x-cell.width/2,77,x-cell.width/2,113,2,grey)
       const text=modeText(d.modes,cell.field)
-      label(text,x,modeY,cell.width===62?20:cell.width===144?19:text.length>4?24:29,cell.field==='armed'?white:green)
+      label(text,x,modeY,cell.width===62?20:cell.width===144?19:text.length>4?24:29,cell.field==='armed' || cell.field==='lateralArmed'?white:green)
     }
   }
 
@@ -430,27 +431,28 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   shape(cyan, [-19, -132, 19, -132, 19, -115, 0, -124, -19, -115])
   g.restore()
   const {source,deviation,direction,feedback}=d.cdi
-  if (!d.navSource && d.gps.course!==null) {
+  if (!d.navSource && d.gps.course!==null && deviation===null && feedback!=='NO SIG') {
     g.save()
     g.rotate((d.gps.course-d.actualHeading)*degree)
     shape(magenta,[0,-78,15,-53,-15,-53])
     line(0,-53,0,77,6,magenta)
     g.restore()
   }
-  if (d.navSource) {
+  if (d.navSource || deviation!==null) {
     g.save()
-    g.rotate((c.Course-d.actualHeading)*degree)
+    const ink=d.navSource?green:magenta
+    g.rotate(((d.navSource?c.Course:d.gps.course!)-d.actualHeading)*degree)
     const double=d.navSource===2
-    shape(green,[0,-78,15,-53,-15,-53])
+    shape(ink,[0,-78,15,-53,-15,-53])
     for (const x of double?[-5,5]:[0]) {
-      line(x,-53,x,-39,double?4:7,green)
-      line(x,39,x,77,double?4:7,green)
+      line(x,-53,x,-39,double?4:7,ink)
+      line(x,39,x,77,double?4:7,ink)
     }
     for (const x of [-60,-30,30,60]) box(x-3,-3,6,6,white)
     if (deviation!==null) {
-      const x=Math.max(-60,Math.min(60,deviation*6))
+      const x=Math.max(-60,Math.min(60,deviation*(d.navSource?6:30)))
       line(x,-37,x,37,8,black)
-      line(x,-37,x,37,5,green)
+      line(x,-37,x,37,5,ink)
       if (direction) {
         const sign=direction==='TO'?-1:1
         shape(green,[15,33*sign,8,19*sign,22,19*sign],black)
@@ -474,6 +476,18 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   box(x-61,565,122,68)
   label(source,x,cdiWindows[0].y,26,color)
   label(feedback,x,cdiWindows[1].y,feedback.length>7?18:24,deviation===null && d.navSource?yellow:color)
+  if (d.path) {
+    box(750,196,60,208)
+    label('GP',780,217,23,magenta)
+    if (d.path==='before' || d.path==='invalid' || feedback==='NO SIG') label('– –',780,300,24,yellow)
+    else {
+      for (const y of [244,272,328,356]) box(777,y-3,6,6,white)
+      line(756,300,804,300)
+      const y=d.path==='above'?258:300
+      shape(magenta,[780,y-13,790,y,780,y+13,770,y],black)
+    }
+    if (d.path==='susp') label('SUSP',780,382,18,yellow)
+  }
   if (d.alert) {
     box(832,575,184,39,black)
     label(d.alert,924,596,24,d.alert==='LOW VOLTS' ? red : yellow)
@@ -582,7 +596,7 @@ function navigationWindow(g:CanvasRenderingContext2D,d:Data,screen:'display'|'mf
     for (let i=0;i<6 && i+first<points.length;i++) {
       const index=i+first,point=points[index],prev=points[index-1],y=planY(i)
       const selected=w.cursor && w.row===index,program=!!a && index>=start
-      const active=index===d.gps.leg || a?.active && index===start
+      const active=index===d.gps.leg || a?.active && index===start+Number(d.gps.faf)
       if (active) {
         if (!program) line(662,y-48,662,y,4,magenta)
         line(662,y,684,y,4,magenta)
@@ -687,7 +701,7 @@ function rightPage(g:CanvasRenderingContext2D,d:Data) {
     label('Press ENT to continue',608,614,34)
     return
   }
-  drawMap(g,strip,d.range,m,d.actualHeading,d.gps.target,d.plan,d.gps.leg,d.proc.mfd)
+  drawMap(g,strip,d.range,m,d.actualHeading,d.gps,d.plan,d.proc.mfd)
   if (d.plan.mfd || d.proc.mfd || m.page!=='map') box(638,72,386,648,'#101921')
   if (d.plan.mfd || d.proc.mfd) return
   const option=(title:string,x:number,y:number,width:number,active:boolean)=>{
@@ -761,20 +775,20 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
   useLayoutEffect(() => {
     frame(display.g, page, d, main)
     display.map.needsUpdate = true
-  }, [display, page, main, d.tas, d.actualHeading, menu, draft, d.plan.points, d.plan.leg, d.plan.approach, d.direct.active, d.engineKey.display, d.engineKey.mfd, d.mfdPageKeys, right?.page, right?.cursor, right?.detail, !!nearest?.list, d.keys, d.unit, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navSource, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
+  }, [display, page, main, d.tas, d.actualHeading, menu, draft, d.plan.points, d.plan.leg, d.plan.approach, d.gps.faf, d.direct.active, d.engineKey.display, d.engineKey.mfd, d.mfdPageKeys, right?.page, right?.cursor, right?.detail, !!nearest?.list, d.keys, d.unit, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navSource, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
   useLayoutEffect(() => {
     if (page !== 'map' && page!=='startup') return
     rightPage(display.g,d)
     navigationWindow(display.g,d,'mfd')
     display.map.needsUpdate = true
-  }, [display, page, draft, d.plan.points, d.plan.leg, d.plan.approach, d.direct.active, d.range, d.actualHeading, right, d.nearest.alternate])
+  }, [display, page, draft, d.plan.points, d.plan.leg, d.plan.approach, d.gps.faf, d.direct.active, d.range, d.actualHeading, right, d.nearest.alternate])
   useLayoutEffect(() => {
     if (page !== 'primary' && page !== 'backup') return
     flight(display.g, page === 'backup' ? strip : 0, d, c)
     if (nearest && !draft) nearestWindow(display.g,nearest)
     if (main) navigationWindow(display.g,d,'display')
     display.map.needsUpdate = true
-  }, [display, page, draft, d.plan.points, d.plan.leg, d.plan.approach, d.direct.active, nearest, d.commandBank, d.pitch, d.verticalSpeed, d.modes?.vertical, d.modes?.ap, d.modes?.lateral, d.modes?.reference, d.ias, d.tas, d.heading, d.actualHeading, d.course, d.navSource, d.cdi.feedback, d.cdi.deviation, d.altitude, d.indicated, d.baro, d.unit, d.standard, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
+  }, [display, page, draft, d.plan.points, d.plan.leg, d.plan.approach, d.gps.faf, d.direct.active, nearest, d.commandBank, d.pitch, d.verticalSpeed, d.modes?.vertical, d.modes?.armed, d.modes?.lateralArmed, d.path, d.modes?.ap, d.modes?.lateral, d.modes?.reference, d.ias, d.tas, d.heading, d.actualHeading, d.course, d.navSource, d.cdi.feedback, d.cdi.deviation, d.altitude, d.indicated, d.baro, d.unit, d.standard, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
   useLayoutEffect(() => {
     if (!e) return
     engine(display.g, e, menu==='system')

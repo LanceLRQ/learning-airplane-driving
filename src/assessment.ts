@@ -60,13 +60,13 @@ export function captureMode(p:Panel,screen:Screen,row:number,at:number):Pick|und
   if (screen!=='display') return
   const {modes}=instrumentData(p)
   if (!modes) return
-  const cell=visibleModes(modes.vertical).find(cell=>cell.row===row)
+  const cell=visibleModes(modes).find(cell=>cell.row===row)
   if (cell) return {screen,row,at,label:cell.label,value:modeText(modes,cell.field) || '空白'}
 }
 
 export function captureNavigation(p:Panel,screen:Screen,row:number,at:number):Pick|undefined {
   if (readings(p).backup) return
-  const {target:active,status}=guidance(p)
+  const {target:active,status,from}=guidance(p)
   if (screen==='display' && row===20) return {screen,row,at,label:'GPS',value:status}
   const w=visiblePlanList(p.plan[screen])
   if (w && row>=22 && row<28) {
@@ -75,7 +75,7 @@ export function captureNavigation(p:Panel,screen:Screen,row:number,at:number):Pi
     if (point) return {screen,row,at,label:planRowLabel(p.plan,index),value:point.id}
   }
   if (screen==='mfd' && row===21 && active && visibleRoute(p))
-    return {screen,row,at,label:'地图',value:'SIMA → '+active.id}
+    return {screen,row,at,label:'地图',value:(from?.id ?? 'SIMA')+' → '+active.id}
 }
 
 export function capture(p:Panel, screen:Screen, row:number, at:number):Pick {

@@ -1,10 +1,10 @@
 import { previewApproach, type ProcedureWindow } from './procedures'
-import type { FlightPlan } from './flightPlan'
+import type { FlightPlan, guidance } from './flightPlan'
 import { airportPoints, waypoints, type Waypoint } from './waypoint'
 import { mapPoint, type MfdPage } from './mfdPages'
 
 // 虚构的停机位与周边地形。局部坐标单位为海里，原点在停机坪，正上方为北。
-export function drawMap(g: CanvasRenderingContext2D, left: number, range: number, m:MfdPage, heading:number, active:Waypoint|null,plan:FlightPlan,leg:number|null,proc?:ProcedureWindow|null) {
+export function drawMap(g: CanvasRenderingContext2D, left: number, range: number, m:MfdPage, heading:number, {target:active,leg,from}:ReturnType<typeof guidance>,plan:FlightPlan,proc?:ProcedureWindow|null) {
   const full=m.page==='map' && !plan.mfd && !proc
   const preview=proc && proc.phase!=='menu' && proc.phase!=='modified'
   const approach=preview?previewApproach(proc):plan.approach
@@ -148,14 +148,14 @@ export function drawMap(g: CanvasRenderingContext2D, left: number, range: number
     route(approach.transition,approach.final,false,true)
     route(approach.final,approach.airport,false,true)
   }
-  if (active) route(leg===null?airportPoints[0]:points[leg-1],active,true)
+  if (active) route(from ?? airportPoints[0],active,true)
   // 目标名放在航段延伸的一侧，边缘处折回。相邻符号和文字优先让出目标位置。
   const targetY=active?(active.y-dy)*scale:0
-  const south=active && active.y>(leg===null?0:points[leg-1].y)
+  const south=active && active.y>(from?.y ?? 0)
   const originOffset=range===1?65:40
   const targetOffset=active && !active.x && !active.y?Math.max(48,originOffset):targetY < -235 || targetY<230 && south?25:-24
   // 保持航点和机场符号的像素大小，放大时只改变它们的相对位置。
-  for (const {id,x,y,airport} of approach?[...waypoints,approach.final]:waypoints) {
+  for (const {id,x,y,airport} of approach?[...waypoints,...(approach.lpv?[approach.transition]:[]),approach.final]:waypoints) {
     const selected=id===active?.id
     const program=approach && [approach.transition,approach.final,approach.airport].some(w=>w.id===id)
     const planned=program || points.some(w=>w.id===id)

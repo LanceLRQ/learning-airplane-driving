@@ -23,8 +23,12 @@ export function cdiData(p:Panel,r=readings(p)) {
   const station=n===1?r.nav1.station:n===2?r.nav2.station:''
   if (!station) {
     const ready=(n===2?r.mfd:r.pfd)==='on'
-    if (!n && ready && guidance(p).target)
-      return {source,station,bearing:null,direction:null,deviation:null,feedback:p.direct.active?'D→ '+p.direct.active.id:'→ '+guidance(p).target!.id}
+    if (!n && ready && guidance(p).target) {
+      const track=p.afcs?.track
+      const feedback=track?track.dots===null?'NO SIG':'R '+track.dots.toFixed(1)+' DOT':
+        p.direct.active?'D→ '+p.direct.active.id:'→ '+guidance(p).target!.id
+      return {source,station,bearing:null,direction:null,deviation:track?.dots ?? null,feedback}
+    }
     return {source,station,bearing:null,direction:null,deviation:null,feedback:!ready?'OFF':n?'NO SIG':'NO LEG'}
   }
   const bearing=bearings[station]

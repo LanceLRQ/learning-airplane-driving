@@ -1,6 +1,8 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { cduDisplay, type Avionics } from './avionics'
 import { avionicsWindows } from './avionicsPanel'
+import { modeDisplay, type Modes } from './modes'
+import { modeWindows } from './modePanel'
 import { targetValue, type Motion } from './motion'
 import type { engineDisplay } from './engines'
 import type { systemIndications } from './systems'
@@ -9,12 +11,13 @@ import type { powerIndications } from './power'
 type Indications=ReturnType<typeof powerIndications>
 
 // 停机位的固定受电样本，显示面贴在各自玻璃下方。主显示按 MAX 宽屏分区。
-export function instrument(name:string,s:Indications,motion?:Motion,systems?:Pick<ReturnType<typeof systemIndications>,'readable'|'hyd'|'fuel'> & {engines?:ReturnType<typeof engineDisplay>},avionics?:Avionics) {
+export function instrument(name:string,s:Indications,motion?:Motion,systems?:Pick<ReturnType<typeof systemIndications>,'readable'|'hyd'|'fuel'> & {engines?:ReturnType<typeof engineDisplay>},avionics?:Avionics,modes?:Modes) {
   const meter=name==='meters'
   const standby=name==='isfd'
   if(meter||standby?!s.standby:!s.pfd) return
   const right=name.startsWith('right-')
   const id=name.replace(/^right-/,'')
+  const d=modes&&modeDisplay(modes,right)
   const course=right?'right-course':'course'
   const values:Record<string,string>={
     courseWindow:targetValue(course,motion?.[course]),headingWindow:targetValue('heading',motion?.heading),
@@ -22,7 +25,8 @@ export function instrument(name:string,s:Indications,motion?:Motion,systems?:Pic
     vsWindow:targetValue('vs',motion?.vs),
     'rtp-active':right?'124.250':'118.100','rtp-standby':right?'118.100':'124.250',
     'aux-rtp-active':'121.900','aux-rtp-standby':'118.500',
-    'nav-act':'110.50','nav-stby':'114.30',xpdr:'2000',...avionics&&avionicsWindows(avionics,right)
+    'nav-act':'110.50','nav-stby':'114.30',xpdr:'2000',...avionics&&avionicsWindows(avionics,right),
+    ...modes&&modeWindows(modes,right)
   }
   if(!['pfd','nd','isfd','meters','cdu'].includes(id) && !values[id]) return
   if(avionics&&id==='cdu'&&systems&&!systems.readable) return
@@ -99,9 +103,9 @@ export function instrument(name:string,s:Indications,motion?:Motion,systems?:Pic
       text('UTC',x-90,48,23,aqua)
       text('12:06',x+52,48,30)
       text('SAT',x-90,111,23,aqua)
-      text('+15°C',x+52,111,30)
+      text(modes?'−5°C':'+15°C',x+52,111,30)
       text('TAT',x-90,162,23,aqua)
-      text('+15°C',x+52,162,30)
+      text(modes?'+4°C':'+15°C',x+52,162,30)
     }
     c.translate(shift,0)
     const cx=256,cy=263
@@ -128,35 +132,78 @@ export function instrument(name:string,s:Indications,motion?:Motion,systems?:Pic
     text('▴',cx,143,20,yellow)
     c.fillStyle=yellow
     c.fillRect(251,258,10,10)
+    const magenta='#ff79fd'
+    if(!standby&&d?.bars&&modes) {
+      const error=(Number(d.heading)-Number(d.hdg)+540)%360-180
+      const x=cx+(d.roll==='HDG SEL'?Math.max(-65,Math.min(65,error*6)):0)
+      const y=cy-(d.pitch==='V/S'?Math.max(-50,Math.min(50,(modes.vs-modes.actualVs)*.1)):0)
+      line(x,cy-78,x,cy+78,magenta,6)
+      line(cx-88,y,cx+88,y,magenta,6)
+    }
     for(const dx of [0,439]) {
       c.fillStyle='#263a55'
       c.fillRect(dx,98,77,327)
       for(let i=-6;i<=6;i++) {
         const y=cy+i*26
-        const v=dx===0?-i*10:-i*20
+        const v=modes?(dx?modes.actualAltitude-i*50:modes.actualSpeed-i*5):dx===0?-i*10:-i*20
         if(dx===0 && v<0) continue
         line(dx+(dx?2:64),y,dx+(dx?13:75),y)
-        if(i%2===0 && i!==0) text(String(v),dx+(dx?45:31),y+7,19)
+        if(i%2===0 && i!==0) text(String(v),dx+(dx?45:31),y+7,modes&&dx?18:19)
       }
       c.fillStyle='#05070a'
       c.fillRect(dx-4,cy-20,83,40)
       c.strokeStyle=white
       c.strokeRect(dx-4,cy-20,83,40)
-      text(dx?'000':'— —',dx+37,cy+9,26)
+      text(d?(dx?d.alt:d.ias):dx?'000':'— —',dx+37,cy+9,d&&dx?24:26)
+      if(modes&&!standby) {
+        const diff=dx?(modes.altitude-modes.actualAltitude)/50:(modes.speed-modes.actualSpeed)/5
+        const y=cy-Math.max(-6,Math.min(6,diff))*26
+        const x=dx?432:84
+        line(x,y-8,x,y+8,magenta,5)
+        line(x,y,x+(dx?8:-8),y,magenta,4)
+      }
     }
     text('1013 HPA',451,462,19,green)
     if(!standby) {
+      if(d&&modes) {
+        c.fillStyle='#080e18'
+        c.fillRect(61,0,390,77)
+        for(const [i,value] of [d.thrust,d.roll,d.pitch].entries())
+          text(value,126+i*129,34,24,value==='ARM'?white:green)
+        text(d.armedRoll,cx,65,22)
+        c.fillStyle='#080e18'
+        if(d.afds) c.fillRect(cx-39,76,78,29)
+        text(d.afds,cx,99,24,green)
+        // 升降率读取样本的实际值。MCP 滚轮只选择目标值。
+        const x=right?551:561
+        c.fillStyle='#263a55'
+        c.fillRect(x-28,132,56,262)
+        for(let j=-3;j<=3;j++) {
+          const y=cy+j*37
+          line(x-25,y,x-17,y)
+          if(j) text(String(Math.abs(j)),x-5,y+6,17)
+        }
+        const rate=Math.max(-3,Math.min(3,modes.actualVs/1000))
+        line(x+27,cy,x-25,cy-rate*37,white,4)
+        text(d.vsi,x,rate<0?424:120,21)
+      }
       for(let i=0;i<3;i++) line(62+129*i,7,62+129*i,75,white,1)
       line(449,7,449,75,white,1)
-      text(values.altitudeWindow,481,80,23,'#ef80ff')
+      text(values.altitudeWindow,modes?493:481,80,23,'#ef80ff')
       text(values.speedWindow,36,80,22,'#ef80ff')
       arc(256,792,224,Math.PI,2*Math.PI)
       for(let i=-12;i<=12;i++) {
-        const a=i*Math.PI/36
+        const a=(i-(modes?modes.actualHeading%5/5:0))*Math.PI/36
         line(256+Math.sin(a)*224,792-Math.cos(a)*224,256+Math.sin(a)*210,792-Math.cos(a)*210)
-        if(i%6===0) text(String((36+i/2)%36 || 36),256+Math.sin(a)*192,799-Math.cos(a)*192,24)
+        const heading=((modes?Math.floor(modes.actualHeading/5):0)+i+72)%72
+        if(heading%6===0) text(String(heading/2||36),256+Math.sin(a)*192,799-Math.cos(a)*192,24)
       }
-      text('000',256,553,24)
+      if(d) {
+        const angle=(Number(d.heading)-Number(d.hdg))*Math.PI/180
+        if(Math.cos(angle)>.5) text('▼',cx+Math.sin(angle)*220,796-Math.cos(angle)*220,24,magenta)
+        text(d.heading+'°',408,553,22,magenta)
+      }
+      text(d?.hdg??'000',256,553,24)
       text('HDG',184,552,19,green)
       text('MAG',320,552,19,green)
       text('▲',256,710,26)
@@ -172,16 +219,26 @@ export function instrument(name:string,s:Indications,motion?:Motion,systems?:Pic
     if(hyd||oil) c.translate(509,0)
     c.rect(0,0,width,768)
     c.clip()
-    text('GS  0   TAS  ---',117,41,22)
-    text('HDG  000 MAG',cx,82,25,green)
+    if(modes) text('GS '+Math.round(modes.actualSpeed*1.16)+'   TAS '+Math.round(modes.actualSpeed*1.16),143,41,22)
+    else text('GS  0   TAS  ---',117,41,22)
+    text('HDG  '+(d?.hdg??'000')+' MAG',cx,82,25,green)
     for(let i=1;i<=3;i++) arc(cx,631,i*165,Math.PI*1.2,Math.PI*1.8,i===3?white:'#566166')
     for(let i=-6;i<=6;i++) {
-      const a=i*Math.PI/36
+      const a=(i-(modes?modes.actualHeading%5/5:0))*Math.PI/36
       line(cx+Math.sin(a)*495,631-Math.cos(a)*495,cx+Math.sin(a)*479,631-Math.cos(a)*479)
-      if(i%2===0) text(String((36+i/2)%36 || 36),cx+Math.sin(a)*456,639-Math.cos(a)*456,22)
+      const heading=((modes?Math.floor(modes.actualHeading/5):0)+i+72)%72
+      if(heading%2===0) text(String(heading/2||36),cx+Math.sin(a)*456,639-Math.cos(a)*456,22)
     }
     text('△',cx,649,46)
     line(cx,608,cx,160,'#9fa6b0',1)
+    if(modes) {
+      if(modes.leg) {
+        const x=cx+(modes.actualHeading===90?0:78)
+        line(x,640,x,277,'#ff59f6',4)
+        text('◇',x,281,38,'#ff59f6')
+        text(modes.leg,x+63,261,26,'#ff59f6')
+      } else text('NO ACTIVE LEG',cx,260,26,amber)
+    }
     if(avionics) {
       const lateral:Record<string,number>={LUMAB:-58,NEROT:71,VESIK:29,RINAX:-96,VOTEL:126,NEK12:88,LUQ34:-122}
       let x=cx,y=601
@@ -267,7 +324,7 @@ export function instrument(name:string,s:Indications,motion?:Motion,systems?:Pic
       line(516,0,516,768,'#525e68')
       if(!engines) text('TAT +15°C',641,44,23)
       for(const [col,x] of [654,880].entries()) {
-        const p=engines?.primary[col]
+        const p=modes?{n1:71.4,n2:86.5,egt:513,ff:.87,motoring:false,valve:false}:engines?.primary[col]
         if(p) {
           text('ENG '+(col+1),x,33,21,aqua)
           if(p.motoring) text('MOTORING',x,62,20,green)

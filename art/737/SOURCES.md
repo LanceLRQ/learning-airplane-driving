@@ -77,3 +77,11 @@
 保留原有前后电子台和键帽轴心。ATC 的 1、2 标字放在选机拨杆下方，ALT 与 OFF 两行避开代码窗和旋钮刻线，四处独立印字可点查。执行键与灯条、调频旋钮内外圈、发话灯和接收钮均使用原有分件。屏幕字形由浏览器本地字体绘制，试音为程序生成的短促噪声，不引入外部素材。
 
 用 [CDU 通用页面说明](https://simtuts.com/guides/boeing-737-cdu-fmc-explained#legs---the-running-flight-plan)、[调谐板](https://www.aviationhunt.com/b737-radio-tuning-panel/)与[音频板](https://www.aviationhunt.com/b737-audio-control-panel/)核对术语。[微软 SU2 的 Boeing 737 MAX 8 条目](https://www.flightsimulator.com/msfs2024-sim-update-2/)与[玩家关于应答机数字键的记录](https://forums.flightsimulator.com/t/asobo-boeing-737-8-max-unable-to-set-transponder-numbers/674897?page=2)用于区分版本和交互形式。固定课堂的三点计划、色彩、灯态、音量、25 kHz 步进与四位码登记方式不能推断同构建游戏表现。详见[航电输入练习](../../docs/ACADEMY.md#737-max-8-航电输入)。
+
+## MCP 与模式
+
+2026-12-27 核对 [FAA 737 MAX MMEL 7a，PDF 87、89 至 93](https://www.boeing.com/content/dam/boeing/boeingdotcom/commercial/mmel/737_MAX_FAA_MMEL_R7a_20261112.pdf#page=87) 的 2.22-11-03.1 至 2.22-11-06.1 和 [PDF 95、97、99](https://www.boeing.com/content/dam/boeing/boeingdotcom/commercial/mmel/737_MAX_FAA_MMEL_R7a_20261112.pdf#page=95) 的 2.22-11-08.1、2.22-11-10.1、2.22-11-12.1。这些只核设备名、目标窗、按钮灯、断开装置和指引系统。[微软 SU4 1.6.32.0](https://www.flightsimulator.com/sim-update-4-msfs-2024/) 中 Boeing 737 MAX 8 的 LNAV 和指引修订只说明版本有差异。
+
+[通用 737 MCP](https://www.aviationhunt.com/b737-mode-control-panel/) 第 1、11、12、29 节用于核对 A/T ARM 绿灯、升降率滚轮的 DN / UP 和断开横杆黄底。由本项目在原遮光板独立建模与刻字。第 2、6、7、10 至 16、18 至 25、27 至 31 节及[断开指示](https://www.aviationhunt.com/b737-autopilot-and-autothrottle-indicators/)、[推力手柄断开钮](https://www.aviationhunt.com/boeing-737-control-stand/)只作面板与读回参照。主屏字形、指引、灯闪及短促提示音由网页生成，无第三方图片或录音。
+
+本课用自编固定样本比较指引、单通道接通和自动调速。090° 切入线、每步变化、空速与马赫数近似换算、保持与截获、告警及确认反馈均为示意。未模拟连续飞行、空气动力、CWS、VNAV、LVL CHG、APP、双通道或自动着陆。未核实同构建游戏中的机型包、控制字样、阈值和操作时序，不据此评分。

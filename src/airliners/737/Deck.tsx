@@ -7,6 +7,7 @@ import { answers, initialPower, powerComplete, powerIndications, powerLesson, ty
 import { Model } from './Model'
 import { directions, move, type Direction, type Motion, type Pulse } from './motion'
 import Lookup from './Lookup'
+import ModesDeck from './ModesDeck'
 import AvionicsDeck from './AvionicsDeck'
 import SystemsDeck, { EnginesDeck } from './SystemsDeck'
 import './deck.css'
@@ -48,7 +49,7 @@ export default function Deck() {
     setAction(undefined)
     select(undefined)
   }
-  const [course,setCourse]=useState<'systems'|'engines'|'avionics'>()
+  const [course,setCourse]=useState<'systems'|'engines'|'avionics'|'modes'>()
   const [night,setNight]=useState(false)
   const [sound,setSound]=useState(false)
   const audio=useRef<AudioContext|null>(null)
@@ -185,7 +186,7 @@ export default function Deck() {
       </div>
     </header>
   if(course) {
-    const Course=course==='avionics'?AvionicsDeck:course==='engines'?EnginesDeck:SystemsDeck
+    const Course=course==='modes'?ModesDeck:course==='avionics'?AvionicsDeck:course==='engines'?EnginesDeck:SystemsDeck
     return <Course night={night} radio={sound?audio.current:null} header={header} back={()=>setCourse(undefined)}
       play={()=>{if(sound&&audio.current) contact(audio.current)}}/>
   }
@@ -240,7 +241,8 @@ export default function Deck() {
           {replay===undefined&&<div className="row max-courses"><button onClick={()=>help(()=>{animate(undefined);resetMotion()})}>认识座舱<ChevronRight/></button>
             <button onClick={()=>help(()=>{animate(undefined);setCourse('systems')})}>地面系统<ChevronRight/></button>
             <button onClick={()=>help(()=>{animate(undefined);setCourse('engines')})}>双发与关车<ChevronRight/></button>
-            <button onClick={()=>help(()=>{animate(undefined);setCourse('avionics')})}>航电输入<ChevronRight/></button></div>}
+            <button onClick={()=>help(()=>{animate(undefined);setCourse('avionics')})}>航电输入<ChevronRight/></button>
+            <button onClick={()=>help(()=>{animate(undefined);setCourse('modes')})}>MCP 与模式<ChevronRight/></button></div>}
           <div className="row"><h1>地面供电</h1><button aria-label="重置本题" onClick={()=>reset(r.start)}><RotateCcw/>重置</button></div>
           <div className="row">
             <select aria-label="起始条件" value={r.start} onChange={e=>reset(e.target.value as PowerStart)}>

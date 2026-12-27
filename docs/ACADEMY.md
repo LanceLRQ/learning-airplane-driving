@@ -176,6 +176,20 @@ Tab 聚焦画布后，方括号逐个瞄准，Enter 操作，Home 回正。CDU �
 
 [CDU 页面分区与执行](https://simtuts.com/guides/boeing-737-cdu-fmc-explained#the-one-boeing-concept-to-nail-exec-and-staged-modifications)、[RTP](https://www.aviationhunt.com/b737-radio-tuning-panel/) 与 [ACP](https://www.aviationhunt.com/b737-audio-control-panel/) 资料用于辨认通用设备。[微软 SU2 的 Boeing 737 MAX 8 小节](https://www.flightsimulator.com/msfs2024-sim-update-2/)记录版本变化。[FAA SFDPS 2.1.4 第 26 页](https://nsrr.faa.gov/sites/default/files/enroute-ad-pub-v2/SFDPS%20Data%20Consumer%20Reference%20Manual%20v2.1.4.pdf#page=26)仅核对应答码格式。航点、灯态、频道步进、监听试音与失电行为为自编课堂样本。未连接外部服务，不录音或发射。默认游戏构建的页码、联动和按键逻辑待核，不按游戏差异评分。
 
+## 737 MAX 8 MCP 与模式
+
+从 `/#/cockpit/737` 的地面供电页进「MCP 与模式」。双发已供电，七道固定空中题各自开始。转头、查卡、等待不推进样本。点「推进模拟」比较下一帧，暂停可留住当前仪表。拖动转头，滚轮或双指变焦。Tab 进入画布后，用方括号逐个瞄准，Enter 操作，Home 回正。默认点旋钮增加，左转减少。点窗和屏幕只读数。
+
+1. **A 手飞与接通**　「航向与速度」看清 COURSE 与 HEADING，后者从 088° 转至 090°。开机长 F/D，按 HDG SEL 和 ALT HLD。点 PFD 对照指引杆和 FD。到「高度与接通」按 CMD A，推进后读实际航向及控制状态。
+2. **B 等待与跟随**　机长内屏有 LUMAB。按 LNAV 后，点读主屏横向栏的 HDG SEL 和下行白色 LNAV。设 090°，推进并点读上行绿色 LNAV。也可改回航向引导，选离 090° 后推进，重新练等待。
+3. **C 高度与升降率**　预选 10300 ft，先点读仍保持的 10000 ft。按 V/S，用 UP 方向选 +200 ft/min，点读主屏。两次推进后分别读 ALT ACQ 与 ALT HOLD。DN 方向选了负值会远离本题目标，先改正方向。
+4. **D 速度与推力**　IAS/MACH 选 242 kt，C/O 可比较单位。将 A/T 置 ARM，点读左栏。按 SPEED 后推进，再点读 MCP SPD 和实际速度。
+5. **E 至 G 断开与恢复**　先读主屏已有的控制。分别在驾驶盘按 A/P 断开钮，或在推力手柄外侧按 A/T 断开钮。选择「点读」核实对应闪灯并点主屏，切回「自动」按灯确认，重读保留项。横杆放下时先试 CMD B，读灯和屏，确认告警，抬回横杆后重新接通。静音时仍可看红灯。
+
+「辨认控件」和轻量平板同源。可离线读 `/companion/#737/fma`、`/companion/#737/vs`、`/companion/#737/disconnect-lights` 的自编说明，原站资料需联网。无提示重做时，查词、平板、提示和回放先确认转带练，保留现场，两类记录分开。
+
+[通用 MCP 的第 1 至 7、10 至 16、18 至 25、27 至 31 节](https://www.aviationhunt.com/b737-mode-control-panel/)、[断开指示](https://www.aviationhunt.com/b737-autopilot-and-autothrottle-indicators/)及 [MAX 设备定位与课堂边界](../art/737/SOURCES.md#mcp-与模式)供核对。默认 MSFS 2024 装机字样、手势、模式逻辑与告警时序仍待核。目标和切入条件只适用于这些网页样本，不作游戏评分或现实飞行指引。
+
 ## 737 MAX 8 座舱面板索引
 
 从「飞机机库」选 Boeing 737 MAX 8，打开「座舱面板索引」，或直达 `/#/hangar/737/reference`。按主显示、遮光板、顶板、中央台、操纵盘和侧板筛选。方位图高亮对应区域。可用鼠标、触控板或 Tab 和 Enter 选择，Esc 回到查找结果。分级中「可操作」表示有设备动作可对照，「可读」指显示或指示，「仅辨认」用来找位置，「未证实」需复核装机或交互。本页不会操纵飞机、提交读数或计分。

@@ -5,15 +5,17 @@ import { type BufferGeometry, type CanvasTexture, Mesh, type MeshStandardMateria
 import type { Avionics } from './avionics'
 import { avionicsLamps } from './avionicsPanel'
 import { engineDisplay, type Engines } from './engines'
+import { modeLamps } from './modePanel'
+import type { Modes } from './modes'
 import { instrument } from './instruments'
 import { powerIndications, type PowerState } from './power'
 import type { Motion, Pulse } from './motion'
 import { systemIndications, type Systems } from './systems'
 
-type Props={state:PowerState; night:boolean; stroke?:{on:boolean}; motion?:Motion; pulse?:Pulse; systems?:Systems|Engines; avionics?:Avionics}
+type Props={state:PowerState; night:boolean; stroke?:{on:boolean}; motion?:Motion; pulse?:Pulse; systems?:Systems|Engines; avionics?:Avionics; modes?:Modes}
 type Part=Mesh<BufferGeometry,MeshStandardMaterial>
 
-export function Model({state,night,stroke,motion,pulse,systems,avionics}:Props) {
+export function Model({state,night,stroke,motion,pulse,systems,avionics,modes}:Props) {
   const {scene}=useGLTF('/737/cockpit.glb')
   const {gl,invalidate}=useThree()
   const {root,meshes,rest}=useMemo(()=>{
@@ -94,6 +96,37 @@ export function Model({state,night,stroke,motion,pulse,systems,avionics}:Props) 
     invalidate()
   },[avionics,night,meshes,invalidate])
 
+  useLayoutEffect(()=>{
+    if(!modes) return
+    const lights=modeLamps(modes)
+    const alarms=Object.keys(lights).filter(id=>id.includes('reset-'))
+    for(const [id,on] of Object.entries(lights)) {
+      if(alarms.includes(id)) continue
+      const m=meshes[id].material
+      m.emissive.setHex(on?0x64f880:0)
+      m.emissiveIntensity=night?1.55:4
+    }
+    let bright=true
+    function blink() {
+      for(const id of alarms) {
+        const glass=meshes[id].material,legend=meshes[id+'Text'].material
+        const on=lights[id]
+        glass.emissive.setHex(on?0xfc2016:0)
+        glass.emissiveIntensity=(bright?1:.2)*(night?.29:.73)
+        legend.color.setHex(on?0xffeee5:0x756f60)
+        legend.emissive.setHex(on?0xffccad:0)
+        legend.emissiveIntensity=bright?1.83:.56
+      }
+      bright=!bright
+      invalidate()
+    }
+    blink()
+    if(!modes.paused&&alarms.some(id=>lights[id])) {
+      const timer=window.setInterval(blink,480)
+      return ()=>window.clearInterval(timer)
+    }
+  },[modes,night,meshes,invalidate])
+
   // 独立机构演示只改变本模型的杆位。退出时所有节点都回到课程快照。
   useLayoutEffect(()=>{
     const at=(key:string)=>motion?.[key]??0
@@ -157,22 +190,22 @@ export function Model({state,night,stroke,motion,pulse,systems,avionics}:Props) 
     gl.shadowMap.needsUpdate=true
     invalidate()
   },[state,s,i,systems,motion,panel,flood,gl,meshes,rest,invalidate])
-  // 姿态、实际速度和实际高度保持停机状态。两侧主屏的目标数值跟随 MCP 预选。
+  // 地面演示保留原预选窗。空中固定样本另读机型的目标与实际值。
   const {heading=0,speed=0,altitude=0,vs=0,course=0,'right-course':right=0}=motion??{}
   // 拨动与显示无关的机械件时，不重建整套屏幕纹理。
   const engines=systems&&'eng' in systems?systems:undefined
   const display=useMemo(()=>i&&{readable:i.readable,hyd:i.hyd,fuel:i.fuel,engines:engines&&engineDisplay(engines)},
     [i?.readable,i?.hyd?.[0],i?.hyd?.[1],i?.fuel,engines?.left.phase,engines?.right.phase,engines?.eng])
-  const dynamic=!!avionics
-  const lightDisplays=useCallback((group:'fixed'|'pfd'|'target'|'cdu'|'map'|'radio',targets?:Motion,unit?:Avionics)=>{
+  const dynamic=!!avionics,flight=!!modes
+  const lightDisplays=useCallback((group:'fixed'|'pfd'|'target'|'cdu'|'map'|'radio',targets?:Motion,unit?:Avionics,sample?:Modes)=>{
     const maps:CanvasTexture[]=[]
     for(const [name,{material:m}] of Object.entries(meshes)) {
       if(m.name!=='Display') continue
-      const kind=dynamic&&name==='cdu'?'cdu':dynamic&&name.endsWith('nd')?'map':
-        dynamic&&/^(?:xpdr|(?:right-)?rtp-(active|standby))$/.test(name)?'radio':name.endsWith('Window')?'target':name.endsWith('pfd')?'pfd':'fixed'
+      const kind=dynamic&&name==='cdu'?'cdu':(dynamic||flight)&&name.endsWith('nd')?'map':
+        dynamic&&/^(?:xpdr|(?:right-)?rtp-(active|standby))$/.test(name)?'radio':name.endsWith('Window')?'target':name.endsWith('pfd')||flight&&name==='isfd'?'pfd':'fixed'
       if(kind!==group) continue
       if(unit&&(name==='cdu'||name==='xpdr')) m.roughness=.36
-      const map=instrument(name,s,targets,display,unit)
+      const map=instrument(name,s,targets,display,unit,sample)
       if(map) {map.anisotropy=8;maps.push(map)}
       m.emissiveMap=map??null
       m.emissive.setHex(0xffffff)
@@ -181,17 +214,19 @@ export function Model({state,night,stroke,motion,pulse,systems,avionics}:Props) 
     }
     invalidate()
     return ()=>{for(const map of maps) map.dispose()}
-  },[night,s,display,meshes,invalidate,dynamic])
+  },[night,s,display,meshes,invalidate,dynamic,flight])
   // 输入字符只刷新机长终端，地图只跟随有效计划。
   useLayoutEffect(()=>avionics&&lightDisplays('cdu',undefined,avionics),
     [lightDisplays,avionics?.page,avionics?.scratchpad,avionics?.message,avionics?.pendingChange,avionics?.active])
   useLayoutEffect(()=>avionics&&lightDisplays('map',undefined,avionics),[lightDisplays,avionics?.active])
   useLayoutEffect(()=>avionics&&lightDisplays('radio',undefined,avionics),
     [lightDisplays,avionics?.radios,avionics?.vhf,avionics?.entry,avionics?.code])
+  useLayoutEffect(()=>modes&&lightDisplays('map',undefined,undefined,modes),
+    [lightDisplays,modes?.leg,modes?.actualHeading,modes?.actualSpeed])
   useLayoutEffect(()=>lightDisplays('fixed'),[lightDisplays])
-  useLayoutEffect(()=>lightDisplays('pfd',{speed,altitude}),[lightDisplays,speed,altitude])
-  useLayoutEffect(()=>lightDisplays('target',{heading,speed,altitude,vs,course,'right-course':right}),
-    [lightDisplays,heading,speed,altitude,vs,course,right])
+  useLayoutEffect(()=>lightDisplays('pfd',{speed,altitude},undefined,modes),[lightDisplays,speed,altitude,modes])
+  useLayoutEffect(()=>lightDisplays('target',{heading,speed,altitude,vs,course,'right-course':right},undefined,modes),
+    [lightDisplays,heading,speed,altitude,vs,course,right,modes?.mach,modes?.pitch])
 
   // 拨杆回弹只影响机构，接触器状态由操作事件确定。
   const start=useRef(0)
@@ -220,7 +255,7 @@ export function Model({state,night,stroke,motion,pulse,systems,avionics}:Props) 
         if(pulse.node.startsWith('at-disc-')) mesh.position.x+=(pulse.node==='at-disc-1'?1:-1)*.003*amount
         else if(pulse.node.endsWith('ap-disc')) mesh.position.x+=(pulse.node==='ap-disc'?-1:1)*.003*amount
         else if(pulse.node.endsWith('ptt')) mesh.position.x+=(pulse.node==='ptt'?1:-1)*.003*amount
-        else mesh.position.z-=.0023*amount
+        else mesh.position.z-=(pulse.node.includes('reset-')?.00042:.0023)*amount
       }
     } else meshes['grd-pwr'].rotation.x=(stroke?.on?.43:-.43)*amount
     if(t<1) invalidate()

@@ -51,6 +51,7 @@ export function ControlReading({item}:{item:Control}) {
       {item.systems&&<><dt>地面系统</dt><dd>{item.systems}</dd></>}
       {item.engines&&<><dt>双发与关车</dt><dd>{item.engines}</dd></>}
       {item.avionics&&<><dt>航电输入</dt><dd>{item.avionics}</dd></>}
+      {item.modes&&<><dt>MCP 与模式</dt><dd>{item.modes}</dd></>}
       {item.mechanism&&<><dt>认识座舱</dt><dd>{item.mechanism}</dd></>}
       <dt>游戏待核</dt><dd>{item.verify}</dd>
     </dl>

@@ -8,6 +8,8 @@ for x,name,text,width in [(-214,'course','COURSE',43),(-119,'speed','IAS/MACH',5
     window(name+'Window',x,-77,z,width,16)
     mark(name,text,x,-60,z,h=4.58)
     if name=='vs':
+        mark('vs-dn','DN',94,-99,z,h=4.52)
+        mark('vs-up','UP',94,-123,z,h=4.52)
         box('Gap',110,-111,z+1.6,15,38,4,6,1.4)
         axle(moving(name,'Knob',110,-111,z),110,-111,z,[(-6,16.3),(6,16.3)],42)
         for i in range(-5,6):
@@ -19,6 +21,8 @@ for x,name,text,width in [(-214,'course','COURSE',43),(-119,'speed','IAS/MACH',5
 for x,y,word,name in [(-198,-128,'F/D','fd'),(-164,-77,'A/T ARM','at-arm'),(200,-128,'F/D','right-fd')]:
     mark(name,word,x,y+13,z,h=4.5)
     lever(name,x,y,z,tilt=.39,short=True)
+box('Seal',-179,-77,z+.76,9,6,.92,1,.34)
+box(moving('at-armLamp','Lens',-179,-77,z+1),-179,-77,z+1,7,4,.65)
 for name,x,y,word in [('n1',-163,-128,'N1'),('speed-mode',-141,-128,'SPEED'),('change',-80,-128,'LVL|CHG'),
     ('hdg-sel',-44,-128,'HDG|SEL'),('vnav',-81,-77,'VNAV'),('lnav',-5,-77,'LNAV'),('loc',-5,-103,'VOR|LOC'),
     ('app',-5,-128,'APP'),('alt-hld',31,-128,'ALT|HLD'),('vs-mode',69,-128,'V/S'),
@@ -32,6 +36,7 @@ mark('cmd-a','A',150,-65,z,h=4.15)
 mark('cmd-b','B',178,-65,z,h=4.15)
 mark('disengage','DISENGAGE',165,-121,z,h=4.54)
 box('Seal',165,-134,z+2,48,16,4,2,.64)
+box(moving('disengagePlate','Warning',165,-134,z+2.2),165,-134,z+2.2,40,8,1,.53,.21)
 box(moving('disengage','Handle',165,-134,z+5),165,-134,z+8,43,10,8,1.75,.6)
 for x,name,t in [(-138,'co','C/O'),(-84,'spd-intv','SPD INTV'),(65,'alt-intv','ALT INTV')]:
     disk('Seal',x,-100,z+3,6,5)

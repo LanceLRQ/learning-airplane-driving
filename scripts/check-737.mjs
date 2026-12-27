@@ -122,7 +122,7 @@ assert(mesh('speed-brake').translation[0]<0 && mesh('flaps').translation[0]>0)
 // 面板印字留在固定安装平面，键帽上的随动印字和上方显示窗仍是其它网格。
 for(const [mount,labels] of Object.entries({
   Overhead:['engine-start','eng-start-1','eng-start-2','eng-start-1-grd','eng-start-2-cont','ign-l','ign-r','apu','hyd','fuel','air-temp'],
-  Visor:['course','right-course','speed','heading','altitude','vs','spd-intv','alt-intv','baro','right-baro','range','right-range'],
+  Visor:['vs-dn','vs-up','course','right-course','speed','heading','altitude','vs','spd-intv','alt-intv','baro','right-baro','range','right-range'],
   Aft:['xpdr-select-1','xpdr-select-2','xpdr-mode-alt','xpdr-mode-off'],
   Stand:['idle','cutoff','start-1','start-2','park','cutout']
 })) {
@@ -137,4 +137,18 @@ for(const [mount,labels] of Object.entries({
 for(const n of [1,2]) assert(mesh('xpdr-select-'+n+'Label').translation[1]<mesh('xpdr-select').translation[1]-.008)
 const altLabel=mesh('xpdr-mode-altLabel')
 assert(altLabel.translation[1]+bounds('xpdr-mode-altLabel').max[1]<mesh('xpdr').translation[1]+bounds('xpdr').min[1]-.001)
+for(const id of ['speed-mode','hdg-sel','alt-hld','lnav','vs-mode','cmd-a','cmd-b']) {
+  mesh(id,'Visor')
+  mesh(id+'Annunciator',id)
+}
+for(const id of ['heading','speed','altitude','vs','course','right-course']) mesh(id+'Window','Visor')
+mesh('at-armLamp','Visor')
+const backing=mesh('disengagePlate','Visor')
+assert(backing.translation[2]<mesh('disengage').translation[2],'断开杆上移时需挡住黄底')
+for(const prefix of ['','right-']) {
+  for(const i of [0,1]) {
+    const id=prefix+'reset-'+i
+    mesh(id+'Text',id)
+  }
+}
 console.log('737 MAX 8 · 整舱',nodes.length,'节点',info.totalTriangleCount,'三角面',images.length,'张内嵌图')

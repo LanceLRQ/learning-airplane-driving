@@ -43,6 +43,7 @@ const parts:Record<string,string>={
   'ign-l':'ignition','ign-both':'ignition','ign-r':'ignition',
   'ign':'ignition','duct-press':'duct','duct-left':'duct','duct-right':'duct','bleed-1':'eng-bleed','bleed-2':'eng-bleed',
   'pack-1':'packs','pack-2':'packs',
+  'vs-dn':'vs','vs-up':'vs','at-armLamp':'at-arm',disengagePlate:'disengage',
   'cmd-a':'cmd','cmd-b':'cmd','change':'lvl-chg','range':'efis','baro':'efis','bank':'heading',
   'cws-a':'cws','cws-b':'cws','vs-mode':'vs','speed-mode':'speed',co:'speed',n1:'mcp',loc:'mcp',
   'spd-intv':'speed','alt-intv':'altitude',Red:'caution',Warning:'caution',
@@ -89,6 +90,7 @@ const placards:Record<string,string>={
   'toga-1':'TO/GA','toga-2':'TO/GA','trim-pointer':'STAB TRIM · 指针',
   'pedal-l':'左 RUDDER PEDAL','pedal-r':'右 RUDDER PEDAL','irs-mode-1':'IRS L','irs-mode-2':'IRS R',
   'fire-0':'1 · 防火手柄','fire-1':'APU · 防火手柄','fire-2':'2 · 防火手柄',
+  'vs-dn':'DN','vs-up':'UP','at-armLamp':'A/T ARM 灯','reset-0':'A/P 灯','reset-1':'A/T 灯',
   'cmd-a':'CMD A','cmd-b':'CMD B','cws-a':'CWS A','cws-b':'CWS B','bank':'BANK ANGLE',
   'spd-intv':'SPD INTV','alt-intv':'ALT INTV',n1:'N1',loc:'VOR LOC',cmd:'A/P ENGAGE',
   minimums:'MINS',efis:'MODE',range:'RANGE',baro:'BARO',vor1:'VOR 1',vor2:'VOR 2',fpv:'FPV',mtrs:'MTRS',
@@ -127,7 +129,7 @@ const lessons:Record<string,Touch>={
 
 export function pickPart(name:string) {
   // 保留独立显示窗，防止读数触发下方的选择器。随动印字和杆帽才回到父件。
-  const node=name.replace(/wheel(Pad|Clip|Mark|Marker)$/,'wheel').replace(/(Text|Cap|Line|Legend\d*|Annunciator|Lamp|Stripe|Hub|Cross-?\d|Grip(?:-?\d)?|Filter)$/,'')
+  const node=name==='at-armLamp'?name:name.replace(/wheel(Pad|Clip|Mark|Marker)$/,'wheel').replace(/(Text|Cap|Line|Legend\d*|Annunciator|Lamp|Stripe|Hub|Cross-?\d|Grip(?:-?\d)?|Filter)$/,'')
   const setting=/^(eng-start-[12]|apu)-(grd|off|cont|flt|on|start)Label$/.exec(node)
   const part=setting?.[1]??node.replace(/^right-/,'').replace(/(Label|Window)$/,'')
   const id=parts[part]??groups.find(([pattern])=>pattern.test(part))?.[1]??part

@@ -4,6 +4,8 @@ import { MeshStandardMaterial, Raycaster, Vector3 } from 'three'
 import { expect, test } from 'vitest'
 import { move } from './motion'
 import { aimAt, closeViews, locatePart, pickPart, walkTargets } from './cockpit'
+import { modeNodes } from './modes'
+import { modeAction, modeView } from './modePanel'
 import { engineAction, engineNodes } from './enginePanel'
 import { systemAction, systemNodes } from './systemPanel'
 import { controls,findControls } from './index'
@@ -108,6 +110,10 @@ test('整舱实际网格中，准星先击中目标或遮挡它的护盖，不�
   for(const node of engineNodes) {
     const actual=hit(aimAt(node))
     expect.soft(engineAction(actual),node+' → '+actual).toBe(node==='bat'?'bat-guard':node)
+  }
+  for(const node of modeNodes) {
+    const actual=hit(modeView(node))
+    expect.soft(modeAction(actual),node+' → '+actual).toBe(node)
   }
   for(const card of controls) {
     const view=locatePart(card.id)

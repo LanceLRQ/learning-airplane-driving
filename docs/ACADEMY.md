@@ -112,6 +112,18 @@
 
 [微软目录](https://www.flightsimulator.com/aircraft-manuals/)所列 iniBuilds A320neo V2 手册 1.0.4 早于 MSFS 2024。[快速参考卡 1.0.1](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-QRC.pdf#page=1)可查分段，关车见[第二页](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-QRC.pdf#page=2)。检查单在[游戏 EFB 的 Aircraft 应用](https://docs.flightsimulator.com/msfs2024/retail/content-configuration/modular-simobjects/aircraft/checklists/checklists/)。窗边机载平板和中央台的 MCDU 另有用途。目标游戏版本、辅助和输入方式待核，详见[机型、版本差异和资产清单](../art/a320/SOURCES.md)。
 
+## 737 MAX 8 座舱面板索引
+
+从「飞机机库」选 Boeing 737 MAX 8，打开「座舱面板索引」，或直达 `/#/hangar/737/reference`。按主显示、遮光板、顶板、中央台、操纵盘和侧板筛选。方位图高亮对应区域。可用鼠标、触控板或 Tab 和 Enter 选择，Esc 回到查找结果。分级中「可操作」表示有设备动作可对照，「可读」指显示或指示，「仅辨认」用来找位置，「未证实」需复核装机或交互。本页不会操纵飞机、提交读数或计分。
+
+1. 搜「地面电源」或 `GPU`。从顶板找到 [GRD PWR 与 GRD POWER AVAILABLE](https://www.aviationhunt.com/b737-ground-power-and-bus-switching-panel/)。如果可用灯亮，但尚未接入，该看哪里？再假设另一台电源已让主屏亮起，改从两侧供电指示查证。
+2. 搜「引气」和 `APU GEN`，分别找管道压力和供电反馈。再搜 `ENG START`，在顶板和中央台之间切换，辨认旋钮、小手柄与同侧发动机读数。
+3. 搜 `NAV`，区分顶板航行灯和惯导档位、中央台导航电台、遮光板 LNAV。即使地图有航线，也要在主屏 FMA 核实当前横向模式。输错机型术语时点「重置筛选」。
+
+平板在伴学页顶部选「737 速查」，或开 `/companion/#737`。条目可单独收藏，如 `/companion/#737/grd-pwr`。正式构建下先联网打开，等「伴学工具」确认可离线阅读，再断网重开。大字与夜读只保存在当前浏览器。原站资料需联网，分享链接只带机型和条目标识。
+
+目标为 MSFS 2024 默认客运型，Asobo 机体、Working Title 航电。核对时[微软目录](https://www.flightsimulator.com/aircraft-manuals/)未找到该机完整手册。设备文件只核名称，第三方分段只供查漏。机型包、游戏构建、辅助和 EFB 检查单仍需同版本复核，详见[来源、版本和资产清单](../art/737/SOURCES.md)。
+
 ## 找到下一课
 
 在 `/#/courses` 选择冷舱、地面、无线电、航电、自动驾驶或综合练习。冷舱五课按已有进度续学。其他分区可以直接选题，带 A、B 两组的练习可直接选起点。例如 `/#/cockpit/practice/hold-alt` 打开「航向与高度保持」B 组。刷新会重新载入起点，书签只包含练习定位。

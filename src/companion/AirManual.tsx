@@ -4,6 +4,7 @@ import Lookup from '../airliners/Lookup'
 import { controls, panelName } from '../airliners/a320'
 import { a320Guide, guideControls, guideLocation } from './a320Guide'
 import Tools from './Tools'
+import ManualTitle from './ManualTitle'
 import './a320Guide.css'
 
 const preferences='learning-airplane-driving:companion:a320:reading'
@@ -62,11 +63,6 @@ export default function AirManual({id=''}:{id?:string}) {
     window.addEventListener('storage',reload)
     return ()=>window.removeEventListener('storage',reload)
   },[])
-  useEffect(()=>{
-    const title=document.title
-    document.title=(chapter?chapter.title:item?.name??'速查')+' · A320neo 伴学'
-    return ()=>{document.title=title}
-  },[chapter,item])
   function toggle() {
     if(!chapter) return
     const done=checked?progress.done.filter(k=>k!==chapter.id):[...progress.done,chapter.id]
@@ -78,6 +74,7 @@ export default function AirManual({id=''}:{id?:string}) {
     } catch {warn('本段自查未保存，请检查浏览器存储权限。')}
   }
   return <div className={'companion air-handbook'+(night?' night':'')+(large?' large':'')}>
+    <ManualTitle title={chapter?chapter.title+' · A320neo 伴学':(item?item.label+' · ':'')+'A320neo 速查'}/>
     <header><div className="wrap masthead">
       <a href="#"><ArrowLeft/>返回伴学</a>
       <button aria-pressed={large} onClick={()=>setLarge(!large)}>大字</button>

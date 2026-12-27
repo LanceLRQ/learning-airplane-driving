@@ -240,6 +240,7 @@ const fleet = [
   {id:'a320',name:'Airbus A320neo',model:'',type:'双发喷气客机',length:'37.57',span:'35.80',height:'11.76'}
 ]
 
+const MaxReference=lazy(()=>import('./airliners/737/Reference'))
 const A320Reference=lazy(()=>import('./airliners/a320/Reference'))
 const Showroom=lazy(()=>import('./Showroom'))
 
@@ -261,6 +262,11 @@ class AcademyBoundary extends Component<{children:ReactNode;section?:string;hang
 }
 
 function Hangar({hash,launch}:Props) {
+  if (hash==='#/hangar/737/reference') return <AcademyBoundary key={hash} section="面板索引" hangar="#/hangar/737">
+    <Suspense fallback={<div className="placeholder" role="status">正在打开面板索引</div>}>
+      <MaxReference/>
+    </Suspense>
+  </AcademyBoundary>
   if (hash==='#/hangar/a320/reference') return <AcademyBoundary key={hash} section="面板索引" hangar="#/hangar/a320">
     <Suspense fallback={<div className="placeholder" role="status">正在打开面板索引</div>}>
       <A320Reference/>
@@ -291,7 +297,10 @@ function Hangar({hash,launch}:Props) {
         </div> : selected.id==='a320' ? <div className="ac-actions">
           <a className="ac-action" href="#/cockpit/a320"><Gauge/>顶板上电</a>
           <a className="ac-outline" href="#/hangar/a320/reference"><BookOpen/>座舱面板索引</a>
-        </div> : <p className="ac-planned"><LockKeyhole/>机型规划中，座舱和课程尚未开放</p>}
+        </div> : <div className="ac-actions ac-planned">
+          <a className="ac-action" href="#/hangar/737/reference"><BookOpen/>座舱面板索引</a>
+          <span>机型规划中，座舱与课程尚未开放</span>
+        </div>}
       </div>
     </div>
     <div className="ac-wrap ac-fleet">
@@ -301,7 +310,7 @@ function Hangar({hash,launch}:Props) {
           <img src={'/academy/'+plane.id+'.webp'} alt=""/>
           <div>
             <strong>{plane.name}{plane.id==='737' && ' MAX 8'}</strong>
-            {plane.id==='c172' ? <span><CircleCheck/>可进入座舱</span> : plane.id==='a320' ? <span><BookOpen/>顶板上电与面板资料</span> : <span><LockKeyhole/>规划中</span>}
+            {plane.id==='c172' ? <span><CircleCheck/>可进入座舱</span> : plane.id==='a320' ? <span><BookOpen/>顶板上电与面板资料</span> : <span><BookOpen/>可查面板资料</span>}
           </div>
           <ChevronRight/>
         </a>)}

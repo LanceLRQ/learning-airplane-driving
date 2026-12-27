@@ -112,6 +112,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
           <span>MSFS 2024</span>
           <a href="#flight" aria-label="飞行任务"><Plane/><span>飞行任务</span></a>
           <a href="#a320" aria-label="A320neo 速查">A320<span> 速查</span></a>
+          <a href="#737" aria-label="737 MAX 8 速查">737<span>速查</span></a>
           <a href="#atlas" aria-label="控件图鉴"><Search/><span>控件图鉴</span></a>
           <button aria-label="夜读" aria-pressed={night} onClick={()=>change({type:'night'})}>
             {night?<Sun/>:<Moon/>}<span>{night?'退出夜读':'夜读'}</span>

@@ -11,7 +11,8 @@ for (const key of chunks) {
   files.add(chunk.file)
   for (const css of chunk.css ?? []) files.add(css)
   for (const dep of chunk.imports ?? []) chunks.add(dep)
-  for (const dep of chunk.dynamicImports ?? []) chunks.add(dep)
+  // 伴学分路由在首次打开前也要能离线使用，不预缓存桌面座舱。
+  for (const dep of chunk.dynamicImports ?? []) if (dep.startsWith('src/companion/')) chunks.add(dep)
 }
 for (const name of readdirSync('dist/companion')) {
   if (name.endsWith('.webp')) files.add('companion/'+name)

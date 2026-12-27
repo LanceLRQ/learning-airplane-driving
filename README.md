@@ -25,7 +25,7 @@ npm run dev
 | [滑行识图](docs/ACADEMY.md#滑行识图) `/companion/#taxi` | 在停机位读标牌，游戏内观察，停稳后换一张机场图找依据 |
 | 航空基础 `/#/basics` | 从整机结构、受力与舵面开始，通过十个交互实验理解飞行和仪表 |
 | 学习路线 `/#/path` | 串起十节基础课、五节座舱带练和独立考核。查看知识熟练度、答题记录与[复习建议](docs/ACADEMY.md#复习建议) |
-| 飞机机库 `/#/hangar` | 对照三架飞机的尺寸，旋转观察 C172 整机、进入座舱或查看课程。空客 A320neo 可进入三维座舱、练顶板上电和查面板，波音 737 MAX 8 尚在规划中 |
+| 飞机机库 `/#/hangar` | 对照三架飞机的尺寸，旋转观察 C172 整机、进入座舱或查看课程。空客 A320neo 可进入三维座舱、练顶板上电和查面板，波音 737 MAX 8 可查面板资料 |
 | [A320neo 顶板上电](docs/ACADEMY.md#a320neo-上电对照) `/#/cockpit/a320` | 从机库或课程中心进入机长位。抬头看 BAT 1、BAT 2 和 EXT PWR，低头点读 PFD 自检与 SD 电气图。可换无外电和已有交流供电的起点，无提示重做 |
 | [A320neo 认识座舱](docs/ACADEMY.md#a320neo-认识座舱) `/#/cockpit/a320` | 在上电带练页选「认识座舱」，从机长眼点转头或俯身找件。在 FCU 旋转、推拉航向旋钮，打开 IDG 护盖再按键。固定外电示例不计分 |
 | [A320neo 地面能源](docs/ACADEMY.md#a320neo-地面能源) `/#/cockpit/a320` | 在上电带练页选「地面能源」。练外电交给 APU、无外电启动、缺引气纠错、翼泵和液压、灯光与标志。在中央台选页，点读中央双屏，按记录回放 |
@@ -36,6 +36,7 @@ npm run dev
 | [A320neo 分段伴学](docs/ACADEMY.md#a320neo-分段伴学) `/companion/#a320/guide/seat` | 对照游戏，从左座定位到离机分 18 段自查。展开一步看操作、原理、仪表反馈和排错，按段确认。网页固定情景与游戏版本分开核对 |
 | A320neo 速查 `/companion/#a320` | 与座舱「辨认控件」共用英文铭牌、中文讲解和原文页码。试搜「地面电源」。伴学工具确认离线就绪后可断网重开，原文需要联网 |
 | [A320neo 座舱面板索引](docs/ACADEMY.md#a320neo-座舱面板索引) `/#/hangar/a320/reference` | 从机库选 Airbus A320neo，按六个区域查英文铭牌与中文释义。试搜「APU 引气」，对照 [V2 手册 PDF 70（印刷 69）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=70) 分清可用和选用。索引只供查阅，游戏版本待核，不记成绩 |
+| [737 MAX 8 座舱面板索引](docs/ACADEMY.md#737-max-8-座舱面板索引) `/#/hangar/737/reference` | 从机库选 Boeing 737 MAX 8，搜「地面电源」，对照 [GRD PWR 与可用灯](https://www.aviationhunt.com/b737-ground-power-and-bus-switching-panel/)。平板用 `/companion/#737` 离线查自编释义。只读不计分，默认机交互待核 |
 
 首页、课程列表和选机画面不会加载三维模型。可收藏 `/#/cockpit` 直达通电的自由练习。点座舱左上角的返回箭头回到学习首页。
 

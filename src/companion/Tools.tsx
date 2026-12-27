@@ -36,6 +36,11 @@ export default function Tools({index,text}:{index:ShareTarget;text:string}):Reac
   const [offline,setOffline]=useState('')
   const [copy,setCopy]=useState('')
   const link=shareLink(new URL(location.href),index)
+  const destination=typeof index==='number'?'第 '+(index+1)+' 段':
+    index.startsWith('a320/guide/')?'A320neo 伴学步骤':
+    index.startsWith('a320')?'A320neo 速查':
+    index.startsWith('737')?'737 MAX 8 速查':
+    index.startsWith('workshop')?'综合伴学':'飞行任务'
   const [speech,setSpeech]=useState<NarrationState>('idle')
   const [narrator]=useState(()=>createNarrator(window,setSpeech))
   const reading=speech==='speaking' || speech==='preparing'
@@ -136,7 +141,7 @@ export default function Tools({index,text}:{index:ShareTarget;text:string}):Reac
       {link ? <div className="tools-share">
         <QRCodeSVG className="tools-qr" value={link} marginSize={4} role="img" title="本段链接二维码"/>
         <div>
-          <p>扫码打开{typeof index==='number'?'第 '+(index+1)+' 段':index.startsWith('a320/guide/')?'A320neo 伴学步骤':index.startsWith('a320')?'A320neo 速查':index.startsWith('workshop')?'综合伴学':'飞行任务'}，进度各自保存。</p>
+          <p>扫码打开{destination}，进度各自保存。</p>
           <a href={link}>{link}</a>
           <button onClick={async()=>{
             try {

@@ -127,8 +127,7 @@
 .ac-specs dt { font-size: .91em; color: var(--muted) }
 .ac-specs dd { color: var(--ink); text-align: left; margin-top: .1em; font-size: 1.43em; font-weight: 560 }
 .ac-specs dd span { color: #c7ced5; font-size: .75em; font-weight: 400 }
-.ac-planned { display: flex; gap: 10px; align-items: center; margin-top: clamp(28px, 2.5vw, 48px); min-height: clamp(46px, 3.6vw, 60px) }
-.ac-hangar p.ac-planned { font-size: 1em }
+.ac-planned { align-items: center; flex-wrap: wrap; color: var(--muted) }
 .ac-planes { grid-template-columns: repeat(3,minmax(0,1fr)) }
 .ac-planes a { display: flex; align-items: center; gap: 1.16em; padding-right: 1em }
 .ac-planes img { width: 44%; aspect-ratio: 1.9; object-fit: cover; object-position: right }
@@ -358,7 +357,7 @@
 @media(min-width: 741px) and (max-width: 979px) and (orientation: portrait) {
   .ac-stage .ac-wrap { display: grid; grid-template-columns: 1fr auto; align-items: center }
   .ac-stage h1, .ac-stage .ac-kicker { grid-column: 1 }
-  .ac-stage .ac-actions, .ac-stage .ac-planned { grid-column: 2; grid-row: 1 / 4; margin-top: 0 }
+  .ac-stage .ac-actions { grid-column: 2; grid-row: 1 / 4; margin-top: 0 }
   .ac-hangar h1 small { display: inline; margin-left: 10px }
   .ac-hangar .ac-specs { gap: 38px }
   .ac-hangar .ac-specs dd { font-size: 21px }
@@ -515,4 +514,25 @@
   .ac-reading dt { margin-top: .8em }
   .ac-readback { margin-block: .8em }
   .ac-ref-links a,.ac-citations a { min-height: 44px; font-size: 1em }
+}
+
+.max-reference .ac-ref-filter li span { overflow-wrap: anywhere; min-width: 0 }
+.max-reference .ac-reading .ac-more { margin-top: .65em; color: var(--accent) }
+.max-reference .ac-reading-head h2 { text-wrap: balance }
+.max-reference .ac-locator { height: auto }
+.max-reference .ac-citations a { max-width: 100% }
+.max-manual { --panel: var(--surface); --rule: var(--line); --accent: var(--gold); --ink: var(--text); --bar: 68px }
+.max-manual .masthead a { margin-right: auto; padding-left: 0 }
+.max-manual .masthead [aria-pressed=true] { color: var(--gold) }
+.max-manual.large .max-reference { font-size: 20px }
+.max-manual .ac-reference { width: min(92%, 1280px) }
+.max-manual .ac-ref-filter .row { display: flex; justify-content: space-between; align-items: center }
+.max-manual .ac-ref-filter input { font: inherit }
+.max-manual .ac-ref-zones button { border-radius: 0; min-width: 0 }
+.max-manual .ac-ref-filter li button { border-radius: 0 }
+.max-manual .ac-reference a { padding-inline: 0; text-align: left }
+.max-manual.night .ac-reference :is(dd,a,.ac-readback) { color: var(--text) }
+@media (max-width: 430px) {
+  .max-reference .ac-reading-head { grid-template-columns: minmax(0,1fr) 32% }
+  .max-reference .ac-ref-zones { justify-content: flex-start; gap: 0 .8em }
 }

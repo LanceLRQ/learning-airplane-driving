@@ -1,0 +1,46 @@
+# Boeing 737 MAX 8 资料与资产
+
+2026-12-27 核对。面向 MSFS 2024 默认客运型，限网页模拟学习。机库和伴学页共用[六区索引](../../src/airliners/737/index.ts)及[原创分区图](../../src/airliners/737/Reference.tsx)。索引只读，无游戏连接。每张卡分列位置、中英文读回、资料支持的用途、具体来源和同构建待核项。
+
+## 对照哪一架
+
+| 项目 | 核对结果与界限 |
+|---|---|
+| 机型 | [微软 2024 FAQ](https://flightsimulator.zendesk.com/hc/en-us/articles/12702272798364-Microsoft-Flight-Simulator-2024-FAQ)的机型表中，Boeing 737 Max 8 随标准版及更高版本提供。[MSFS Addons 的 Standard Edition 名单](https://msfsaddons.com/2024/09/19/microsoft-flight-simulator-2024-complete-aircraft-lineup/)和 [Flight Checklist 默认机条目](https://flightchecklist.app/msfs/boeing-737-max/documents)标作 Asobo。[微软访谈](https://www.flightsimulator.com/msfs2024-preorder-now-available/)搜 737 Max 8，可查 Working Title Simulations 航电来源。安装内容待核 |
+| 包标识 | [官方论坛玩家记录第 55 帖](https://forums.flightsimulator.com/t/737-max-8-engine-s-wont-start-in-cold-conditions-approx-6c-following-checklist/713580?page=3)有 `fs24-asobo-aircraft-b737max` 的目录线索，仅供检索。以本局 [Marketplace → My Library](https://flightsimulator.zendesk.com/hc/en-us/articles/17373373933340-How-to-enable-disable-and-download-content-in-the-simulator) 中可见的发布方、变体、包版本和启用状态为准。无需改动安装 |
+| 构建 | [微软 SU7.4 公告](https://www.flightsimulator.com/su7-4/)标注 1.9.37.0，未列本机专段。公告号不能代填玩家实际构建、机型包版本或 CDU IDENT 页的导航周期。这三者分别待核 |
+| 排除范围 | 不采用 NG 737-800、PMDG、iFly、Bredok3D、BBJ 或改装机资料判定默认机操作。[微软 2026-08-06 访谈](https://www.flightsimulator.com/august-6th-2026-msfs-weekly-briefing/)的 737-8 特写对应 MSFS 2020 移植版，另行排除 |
+| 手册及检查单 | 本次在[微软机型手册目录](https://www.flightsimulator.com/aircraft-manuals/)搜 737 未命中。未取得默认机完整手册或正式中文译本。[微软 SDK · Checklists](https://docs.flightsimulator.com/msfs2024/retail/content-configuration/modular-simobjects/aircraft/checklists/checklists/)指向游戏 EFB 的 Aircraft 应用。未读取该机包内的检查单、交互步骤或辅助设置 |
+
+**如何复核**　先记录日期、平台、商店、正式版或测试版、游戏构建、机型包、航电与导航周期，再记录冷舱或运转起点、机位、地面服务、燃油及环境。记下检查单详细程度、AI 代操、自动启动、无线电辅助、座舱交互模式，以及本局鼠标、键盘、手柄和轴绑定。[微软控制设置说明](https://flightsimulator.zendesk.com/hc/en-us/articles/16459737949980-Controller-Settings-FAQ)可查 Mapping Conflicts。
+
+沿每张卡的「游戏待核」在相同起点对照一次正常状态和一次只缺一个条件的反例。记下 EFB 原段名、实物铭牌、前后画面、独立指示与纠正结果。外电一项分别看可用灯、瞬时接入请求和汇流条及设备。再换成已有其他供电的起点，观察主屏常亮时怎样判断来源。未经同构建复核的动作、顺序、灯色、等待时间与阈值均不计分。
+
+## 怎样读原文
+
+- **默认机变更**　微软各页搜 Boeing 737 MAX 8，限该机型小节。[1.2.7.0](https://www.flightsimulator.com/release-notes-1-2-7-0-available-now-msfs-2024/)核 APU GEN 灯，[SU1](https://www.flightsimulator.com/msfs2024-sim-update-1/)核 CDU2 和 IDENT，[SU2](https://www.flightsimulator.com/msfs2024-sim-update-2/)核 GPU、冷舱误亮、发电、频率、应答机和启动，[SU3](https://www.flightsimulator.com/sim-update-3-msfs-2024/)核 RTE 与配平轮，[SU4](https://www.flightsimulator.com/sim-update-4-msfs-2024/)核 LNAV 与指引。各自只证明曾有修订。
+- **机型和设备**　[波音 Flight deck enhancements](https://www.boeing.com/commercial/737max/by-design)可辨四块大屏及相对布局。[FAA 737 MAX MMEL 修订 7a](https://www.boeing.com/content/dam/boeing/boeingdotcom/commercial/mmel/737_MAX_FAA_MMEL_R7a_20261112.pdf#page=2)日期为 2026-11-12，519 页，原文件 SHA-256 为 `47d2ca6f12d8e6534247136eaa3464969281edfb72e60a54adc542ed224edd30`。按 -8 适用项查设备名，卡片同时列出 PDF 页序和印刷编号。另用 [FAA AD 2020-24-02 第 25 页](https://www.faa.gov/sites/faa.gov/files/2022-08/737_AD_2019-NM-035fr.pdf#page=25)辨认驾驶盘配平开关。不用于现实运行、适航处置或模拟器评分。
+- **第三方线索**　[AviationHunt 的 MAX 总图](https://www.aviationhunt.com/b737-max-cockpit-panels/)按下表分区。下级通用 737 页面只用于识别面板名称和辨别动作。 [SimTuts 的 CDU 教具](https://simtuts.com/guides/boeing-737-cdu-fmc-explained#the-physical-unit)只解释暂存、行选择与执行概念。[Fly Away Simulation](https://flyawaysimulation.com/ask/answers/fly-boeing-737-max-msfs-2024/#what-should-the-flight-mode-annunciator-show)仅查 FMA 一节。各图的终端标法和按键可能有别。以微软默认机资料的 CDU 为检索名，数字式应答机输入另按游戏复核。
+- **分段入口**　[Flight Checklist 文档视图](https://flightchecklist.app/msfs/boeing-737-max/documents)标注更新于 2026-08-21。搜 02 Electrical Power-Up、05 CDU Preflight、08 Engine Start、16 Shutdown 或 17 Secure 等英文栏目。段号仅属于该第三方网页。用来查漏，不移植其步骤和数值。原站失效或阅读器忽略跳页时，保留本地自编释义和章节名供手查。
+
+| 从左座定位 | 交叉观察和原文 |
+|---|---|
+| 主显示 | [P1 / P3](https://www.aviationhunt.com/b737-max-cockpit-panels/#p1p3) 有外、内两对显示器，[中间 P2](https://www.aviationhunt.com/b737-max-cockpit-panels/#p2) 辨认备用仪表和起落架。屏框与显示内容分开查，[PDF 302，印刷 2.31-62-01.1](https://www.boeing.com/content/dam/boeing/boeingdotcom/commercial/mmel/737_MAX_FAA_MMEL_R7a_20261112.pdf#page=302) |
+| 遮光板 | [P7](https://www.aviationhunt.com/b737-max-cockpit-panels/#p7) 两侧 EFIS 之间找 MCP。对比[目标窗 PDF 87，印刷 2.22-11-03.1](https://www.boeing.com/content/dam/boeing/boeingdotcom/commercial/mmel/737_MAX_FAA_MMEL_R7a_20261112.pdf#page=87)与 PFD 顶部模式显示 |
+| 顶板 | [前顶板 P5](https://www.aviationhunt.com/b737-max-cockpit-panels/#p5fwd) 的电源、气源和启动选择器各有分区。[外电 PDF 166，印刷 2.24-41-01.1](https://www.boeing.com/content/dam/boeing/boeingdotcom/commercial/mmel/737_MAX_FAA_MMEL_R7a_20261112.pdf#page=166)核设备名，另从[后顶板](https://www.aviationhunt.com/b737-max-cockpit-panels/#p5aft)查 IRS |
+| 中央台 | [前电子台 P9](https://www.aviationhunt.com/b737-max-cockpit-panels/#p9) 查双 CDU，[操纵座](https://www.aviationhunt.com/b737-max-cockpit-panels/#cs) 区分推力和启动手柄，[后电子台 P8](https://www.aviationhunt.com/b737-max-cockpit-panels/#p8) 查电台、音频和应答机 |
+| 操纵盘 | 握把上的[自动驾驶断开钮 PDF 97，印刷 2.22-11-10.1](https://www.boeing.com/content/dam/boeing/boeingdotcom/commercial/mmel/737_MAX_FAA_MMEL_R7a_20261112.pdf#page=97)与推力手柄的 A/T 断开钮、MCP 断开杆分别找 |
+| 侧板 | 左侧窗下只核[侧壁阅读灯位置](https://www.aviationhunt.com/b737-cockpit-lighting-control/)。[前轮转向手轮 PDF 329，印刷 2.32-51-01.1](https://www.boeing.com/content/dam/boeing/boeingdotcom/commercial/mmel/737_MAX_FAA_MMEL_R7a_20261112.pdf#page=329)可核名称。实际交互与独立机载平板装机待核，游戏 EFB 放在此区便于对照 |
+
+## 资产与许可
+
+本项目采用 GPL-3.0-only。索引使用系统字体、原创矢量方位图与自编中英文，方位图仅示意相对位置。保留机库原有外观示意。未从游戏、第三方机型或手册提取图片、字库、音频、模型或纹理。未取得第三方原件、检查单及其译文的随包分发授权，在线仅链接，离线不缓存原件。参见 [Xbox 内容使用规则](https://www.xbox.com/en-us/developers/rules)和 [Flight Checklist 条款第 8 节](https://flightchecklist.app/terms)。
+
+| 候选 | 分件、许可与取舍 |
+|---|---|
+| [FlightGear · naviat-dev/737-family](https://github.com/naviat-dev/737-family/tree/2d6ebdc77456896bfffb22f0c02fd0e2cc27cf0d/src) | 有 FlightdeckShell、cockpit、ovhd、pedestal 等独立 Blender 文件和 BoeingEFIS 字体。[许可文件](https://github.com/naviat-dev/737-family/blob/2d6ebdc77456896bfffb22f0c02fd0e2cc27cf0d/LICENSE)给出 GPL v2 文本，未确认各项字体、材质和模型可按本项目条件整合，不采用 |
+| [FlightGear · REXO-77/737-MAX](https://github.com/REXO-77/737-MAX/tree/fc4316a01c1ec488789725bb54ed2f454f931ac6/Models/Cockpit) | 有 cockpit-new、overhead 和 pedestal 源件，含 OCRBMT 和 Std7SegCustom 字体。[许可文件](https://github.com/REXO-77/737-MAX/blob/fc4316a01c1ec488789725bb54ed2f454f931ac6/LICENSE)给出 GPL v2 文本，未核清多变体资产来源与逐项授权，不采用 |
+| [AirStudios 候选](https://sketchfab.com/3d-models/boeing-737-max-airplane-cockpit-1e2e2ddbebf84633b4cb6098333346dc)与 [Commons 试飞照片](https://commons.wikimedia.org/wiki/File:737_Max_Cockpit.jpg) | 前者元数据无法稳定复核，未确认再发布权。后者页面说明和元数据存在机型、作者差异，且有试飞附加设备。均不使用 |
+| [Barlow Condensed](https://github.com/google/fonts/blob/main/ofl/barlowcondensed/OFL.txt) | 仅为相近字形候选，SIL OFL 1.1。若引入须保留版权与许可并复核保留名称，当前未打包 |
+
+只查公开元数据、目录和许可，未导入或渲染这些模型。文件分区无法证明近景文字可读、轴心准确或每个护盖和拨杆可独立驱动。三维舱壳、四屏、顶板和中央台等采用 Blender 自建方案，按左座和近景复核照明、遮挡、独立运动与命中。当前资料索引不包含三维实物。

@@ -1,7 +1,7 @@
 import type { TaskId } from './flight/progress'
 import type { WorkshopTarget } from './workshopCards'
 
-export type ShareTarget='a320'|`a320/${string}`|WorkshopTarget|number|'flight'|`flight/${TaskId}`
+export type ShareTarget='a320'|`a320/${string}`|'737'|`737/${string}`|WorkshopTarget|number|'flight'|`flight/${TaskId}`
 
 // 分享链接只指定本次的落点，刷新时继续实际练到的段落。
 export function consumeSegmentLink() {

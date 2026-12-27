@@ -329,9 +329,20 @@ body:has(dialog[open]) { overflow:hidden }
   .cue span,.track button,.captions button { font-size:17px }
   .guide { gap:17px }
   .guide-actions .outlined,.primary { min-height:56px; font-size:18px }
-  .settings>span,.settings>button>span,.settings>a>span { display:inline }
-  .settings { gap:14px }
   .sheet,.sheet.wide { width:min(94vw,860px); margin:auto; border-radius:18px }
+}
+@media(min-width:760px) and (max-width:1023px), (min-width:760px) and (max-width:1100px) and (max-aspect-ratio:4/5) {
+  .settings { gap:4px }
+  .settings>span,.settings>a:is([href="#a320"],[href="#737"])>span { display:none }
+  .settings>button>span,.settings>a>span { display:inline }
+}
+@media(max-width:410px) {
+  .masthead .brand { font-size:0; gap:0 }
+}
+@media(max-width:340px) {
+  .masthead:has(.settings) { width:calc(100% - 10px) }
+  .masthead .settings { gap:0 }
+  .settings>button:last-child { margin-right:0 }
 }
 @media(max-width:504px) {
   .context { margin:5px 0 }

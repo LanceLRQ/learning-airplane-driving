@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import Companion from './Companion'
+import ManualTitle from './ManualTitle'
 import { changeSession } from './session'
 import { currentSession, updateSession } from './currentSession'
 import { consumeSegmentLink } from './sharing'
@@ -9,6 +10,7 @@ import Workshop from './Workshop'
 import Flights from './flight/Flights'
 
 const AirManual=lazy(()=>import('./AirManual'))
+const MaxManual=lazy(()=>import('./MaxManual'))
 const root=createRoot(document.getElementById('root')!)
 let inStartup=false
 
@@ -17,10 +19,13 @@ class ManualBoundary extends Component<{aircraft:string;children:ReactNode}> {
   static getDerivedStateFromError() { return {failed:true} }
   render() {
     const {aircraft,children}=this.props
-    if (!this.state.failed) return <Suspense fallback={<p role="status">正在打开 {aircraft} 速查…</p>}>
+    if (!this.state.failed) return <Suspense fallback={<p role="status">
+      <ManualTitle title={aircraft+' 速查'}/>正在打开 {aircraft} 速查…
+    </p>}>
       {children}
     </Suspense>
     return <div className="companion"><main className="wrap">
+      <ManualTitle title={aircraft+' 速查加载失败'}/>
       <div className="recap">
         <h1><span role="alert">{aircraft} 速查加载失败</span></h1>
         <p>请联网后重新加载当前条目。</p>
@@ -34,11 +39,13 @@ class ManualBoundary extends Component<{aircraft:string;children:ReactNode}> {
 }
 
 function openPage() {
-  const manual=/^#a320(?:\/(.*))?$/.exec(location.hash)
+  const manual=/^#(a320|737)(?:\/(.*))?$/.exec(location.hash)
   if (manual) {
     inStartup=false
-    root.render(<ManualBoundary key="a320" aircraft="A320neo">
-      <AirManual id={manual[1]}/>
+    const [,model,id]=manual
+    const airbus=model==='a320'
+    root.render(<ManualBoundary key={model} aircraft={airbus?'A320neo':'737 MAX 8'}>
+      {airbus?<AirManual id={id}/>:<MaxManual id={id}/>}
     </ManualBoundary>)
     return
   }

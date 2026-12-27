@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { useMachine } from '@xstate/react'
 import { ArrowLeft, ChevronRight, CircleCheck, Moon, RotateCcw, Search, Sun, Volume2, VolumeX } from 'lucide-react'
 import Cockpit, { type View } from '../Cockpit'
-import { aimAt, locatePart, panelViews, pickPart, powerTargets } from './cockpit'
-import { answers, powerComplete, powerIndications, powerLesson, type PowerStart, type Touch } from './power'
+import { aimAt, closeViews, locatePart, panelViews, pickPart, powerTargets, walkTargets } from './cockpit'
+import { answers, initialPower, powerComplete, powerIndications, powerLesson, type PowerStart, type Touch } from './power'
 import { Model } from './Model'
+import { directions, move, type Direction, type Motion, type Pulse } from './motion'
 import Lookup from './Lookup'
 import './deck.css'
 
+const supplied={...initialPower('available'),guardOpen:false,battery:true,externalInUse:true}
 const cases={available:'A　外电可用',absent:'B　无外电',apu:'C　APU 已供电'}
 const tabletUrl='/companion/#737/grd-pwr'
 const names:Record<Touch,string>={
@@ -34,6 +36,16 @@ function contact(ctx:AudioContext) {
 export default function Deck() {
   const [snap,send]=useMachine(powerLesson,{input:'available'})
   const r=snap.context
+  const [motion,setMotion]=useState<Motion>()
+  const [action,setAction]=useState<Direction>()
+  const [pulse,setPulse]=useState<Pulse>()
+  const [selection,select]=useState<{part:ReturnType<typeof pickPart>;message:string}>()
+  function resetMotion() {
+    setMotion({})
+    setPulse(undefined)
+    setAction(undefined)
+    select(undefined)
+  }
   const [night,setNight]=useState(false)
   const [sound,setSound]=useState(false)
   const audio=useRef<AudioContext|null>(null)
@@ -100,18 +112,24 @@ export default function Deck() {
     send({type:'touch',id})
   }
   function hit(name:string,fromHistory=false) {
-    const {node,id,item,touch:action}=pickPart(name)
+    const part=pickPart(name)
+    const {node,id,item,touch:powerAction,side}=part
     if(lookup || fromHistory) {
       if(!item) return read(undefined)
-      const side=node.startsWith('right-')?'副驾驶侧':
-        /^(transfer|source|gen|apu-gen|gen-off)-1$/.test(node)?'左侧':
-        /^(transfer|source|gen|apu-gen|gen-off)-2$/.test(node)?'右侧':undefined
-      read({id,view:aimAt(node),side})
+      read({id,view:aimAt(node),side:[side,part.label!==item.label?part.label:''].filter(Boolean).join(' · ')})
       return
     }
     if(replay!==undefined) return
-    if(action) return touch(action)
-    feedback(item?(node.startsWith('right-')?'副驾驶侧 ':'')+item.label+' · 此处仅辨认':'该处仅作位置参照。')
+    if(motion) {
+      const result=move(motion,node,action)
+      setMotion(result.state)
+      setPulse(result.pulse?{node:result.pulse,sign:result.sign??1}:undefined)
+      if(sound&&audio.current&&(result.pulse||result.state!==motion)) contact(audio.current)
+      select({part,message:[side,part.label,result.message].filter(Boolean).join(' · ')})
+      return
+    }
+    if(powerAction) return touch(powerAction)
+    feedback(item?[side,part.label,'此处仅辨认'].filter(Boolean).join(' · '):'该处仅作位置参照。')
   }
 
   const steps=[
@@ -166,8 +184,8 @@ export default function Deck() {
       </div>
     </header>
     <main>
-      <Cockpit label="737 MAX 8 三维座舱" lookup={lookup} views={panelViews} aim={aim} targets={powerTargets} hit={name=>hit(name)} night={night}>
-        <Model state={state} night={night} stroke={replay===undefined?stroke:undefined}/>
+      <Cockpit label="737 MAX 8 三维座舱" lookup={lookup} views={panelViews} aim={aim} targets={motion?walkTargets:powerTargets} hit={name=>hit(name)} night={night}>
+        <Model state={motion?supplied:state} motion={motion} pulse={pulse} night={night} stroke={!motion&&replay===undefined?stroke:undefined}/>
       </Cockpit>
       <aside><div className="air-rail">
         {lookup?<>
@@ -175,7 +193,40 @@ export default function Deck() {
           {reading?.side && <p>{reading.side}</p>}
           {reading?.view && <button className="text" onClick={()=>focus({...reading.view!})}>定位实物</button>}
           <Lookup id={reading?.id} choose={choose}/>
+        </>:motion?<>
+          <div className="row">
+            <button onClick={()=>{setMotion(undefined);setPulse(undefined);focus({...panelViews.回正})}}><ArrowLeft/>地面供电</button>
+            <button onClick={resetMotion}><RotateCcw/>还原机构</button>
+          </div>
+          <h1>认识座舱</h1>
+          <div className="row">
+            <label htmlFor="max-region">俯身近看</label>
+            <select value="" id="max-region" onChange={e=>focus({...closeViews[e.target.value]})}>
+              <option disabled value="">选择区域</option>
+              {Object.keys(closeViews).map(k=><option key={k}>{k}</option>)}
+            </select>
+          </div>
+          <div className="air-motion" role="group" aria-label="实物点击方式">
+            <button aria-pressed={!action} onClick={()=>setAction(undefined)}>自动</button>
+            {(Object.keys(directions) as Direction[]).map(a=><button key={a} aria-pressed={action===a}
+              onClick={()=>setAction(a===action?undefined:a)}>{directions[a]}</button>)}
+          </div>
+          <p className="air-result" role="status">{selection?.message??'机构已还原。点实物试拨，或先选动作。'}</p>
+          {selection?.part.item&&<div className="air-cue">
+            <h2>{selection.part.item.name}</h2>
+            <p>{selection.part.item.position}</p>
+            <div className="row">
+              <button onClick={()=>focus(aimAt(selection.part.node))}>近看实物</button>
+              <button onClick={()=>{hit(selection.part.node,true);inspect(true)}}>查阅说明</button>
+            </div>
+          </div>}
+          <p>抬头找两枚 ENGINE START，向左转到 GRD。再低头看推力杆后下方，把同侧启动手柄从 CUTOFF 移到 IDLE。</p>
+          <details><summary>键盘与触控板</summary>
+            <p>拖动转头，双指滚动变焦。Tab 到画布，方括号键依次瞄准两枚选择器、两根手柄和常用控件，Enter 操作，Home 回正。</p>
+          </details>
+          <small>固定受电画面，仅演示机构、预选窗与照明。发动机和航电系统不随试拨运行，供电题保留原状。游戏待核。</small>
         </>:<>
+          {replay===undefined&&<div className="row"><button onClick={()=>help(()=>{animate(undefined);resetMotion()})}>认识座舱<ChevronRight/></button></div>}
           <div className="row"><h1>地面供电</h1><button aria-label="重置本题" onClick={()=>reset(r.start)}><RotateCcw/>重置</button></div>
           <div className="row">
             <select aria-label="起始条件" value={r.start} onChange={e=>reset(e.target.value as PowerStart)}>

@@ -12,18 +12,26 @@ for args in [
     ('Knob','c4c0b5',.48,.07), ('Pointer','17191c',.61), ('Legend','ffffff',.56),
     ('GlarePad','24262b',.76), ('Glass','91a4ad',.18,.22,.05),
     ('Display','141821',.145,.16), ('Contact','000000',.91), ('Handle','e1dfd4',.44),
-    ('Leather','353940',.68), ('SeatCover','44474b',.93), ('Seam','a3a7a9',.8),
+    ('Leather','2b2e33',.64), ('SeatCover','62656b',.93), ('Seam','a3a7a9',.8),
     ('Harness','222931',.76), ('Roof','858787',.81), ('Gaiter','484e53',.75),
     ('Chrome','a9b3b8',.22,.87), ('Table','545e67',.69), ('Fabric','333942',.9),
     ('ScreenCase','333943',.62,.08), ('Bone','c1baa5',.57), ('Guard','1e1e20',.39),
-    ('Warning','be8b2b',.4), ('Backplate','24282b',.65)
+    ('TrimBand','167b54',.58), ('RedGlass','521e19',.21), ('Tint','473929',.22,.1,.55),
+    ('Ink','1d1f23',.58), ('Warning','be8b2b',.4), ('Backplate','24282b',.65)
 ]:
     finish(*args)
 mounts={
     'Overhead':((0,430,-300),63,0),
-    'Visor':((0,0,0),0,0)
+    'Visor':((0,0,0),0,0),
+    'RearTop':((0,568,182),90,0),
+    'Forward':((0,-532,-621),-65,0),
+    'Stand':((0,-621,-300),-90,0),
+    'Aft':((0,-576,181),-90,0),
+    'Sides':((0,-334,-167),-90,0)
 }
-for mount,parts in [('Overhead',['electrical','overhead']), ('Visor',['visor']), (None,['front','shell'])]:
+for mount,parts in [('Overhead',['electrical','overhead']), ('RearTop',['aft']), ('Visor',['visor']),
+                    ('Forward',['cdu']), ('Stand',['stand']), ('Aft',['radios']),
+                    ('Sides',['sides']), (None,['front','shell','cabin'])]:
     before=set(geometry)
     for part in parts:
         run_path(str(HERE/(part+'.py')),init_globals=globals())
@@ -41,7 +49,9 @@ for mount,parts in [('Overhead',['electrical','overhead']), ('Visor',['visor']),
 a,b=np.mgrid[-1:1:128j,-1:1:128j]
 shadow=.71*np.exp(-np.maximum(0,np.hypot(a,b)-.5)*9)
 map_texture('Contact',texture('Contact shadows',shadow,True),'Base Color')
-map_texture('Legend',texture('Engraving',mask,True),'Base Color')
+engraving=texture('Engraving',mask,True)
+for mat in ['Legend','Ink']:
+    map_texture(mat,engraving,'Base Color')
 rng=np.random.default_rng(737)
 u,v=np.mgrid[:256,:256]*2*pi/256
 noise=rng.normal(size=u.shape)
@@ -56,6 +66,11 @@ for name,mats,height,depth in [
     for mat in mats:
         normal_maps[mat]=img
         map_texture(mat,img,'Normal')
+
+# 防污织物的短纤维方向、色差与经纬纹使用同一套 UV。
+fibres=noise*.072+np.roll(noise,1,0)*.042+np.roll(noise,1,1)*.028
+nap=texture('Sheepskin',np.clip(fibres[:,:,None]+[.145,.149,.153],.025,.36),True)
+map_texture('SeatCover',nap,'Base Color')
 
 def xyz(v):
     return Vector((v[0]/1000,-v[2]/1000,v[1]/1000))

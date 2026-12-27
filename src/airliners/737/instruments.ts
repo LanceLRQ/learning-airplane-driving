@@ -1,19 +1,28 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
+import { targetValue, type Motion } from './motion'
 import type { powerIndications } from './power'
 
 type Indications=ReturnType<typeof powerIndications>
 
 // 停机位的固定受电样本，显示面贴在各自玻璃下方。主显示按 MAX 宽屏分区。
-export function instrument(name:string,s:Indications) {
+export function instrument(name:string,s:Indications,motion?:Motion) {
   const meter=name==='meters'
   const standby=name==='isfd'
   if(meter||standby?!s.standby:!s.pfd) return
   const right=name.startsWith('right-')
   const id=name.replace(/^right-/,'')
-  const values:Record<string,string>={courseWindow:'000',speedWindow:'100',headingWindow:'000',altitudeWindow:'10000'}
-  if(!['pfd','nd','isfd','meters'].includes(id) && !values[id]) return
+  const course=right?'right-course':'course'
+  const values:Record<string,string>={
+    courseWindow:targetValue(course,motion?.[course]),headingWindow:targetValue('heading',motion?.heading),
+    speedWindow:targetValue('speed',motion?.speed),altitudeWindow:targetValue('altitude',motion?.altitude),
+    vsWindow:targetValue('vs',motion?.vs),
+    'rtp-active':right?'124.250':'118.100','rtp-standby':right?'118.100':'124.250',
+    'aux-rtp-active':'121.900','aux-rtp-standby':'118.500',
+    'nav-act':'110.50','nav-stby':'114.30',xpdr:'2000'
+  }
+  if(!['pfd','nd','isfd','meters','cdu'].includes(id) && !values[id]) return
   const canvas=document.createElement('canvas')
-  canvas.width=values[id]?256:standby?512:1024
+  canvas.width=values[id]?(values[id].length>5?338:256):standby?512:1024
   canvas.height=values[id]?86:standby||meter?512:768
   const c=canvas.getContext('2d')!
   const white='#e6ecf0',amber='#ffb736',green='#6ae893',aqua='#62def9',yellow='#ffdb24'
@@ -41,7 +50,26 @@ export function instrument(name:string,s:Indications) {
     c.stroke()
   }
   if(values[id]) {
-    text(values[id],128,68,70)
+    text(values[id],canvas.width/2,68,70)
+  } else if(id==='cdu') {
+    text('IDENT',512,49,46)
+    const field=(label:string,value:string,x:number,y:number)=>{
+      c.textAlign=x<512?'left':'right'
+      text(label,x,y,33,aqua)
+      text(value,x,y+46,44)
+    }
+    field('MODEL','737-8',28,91)
+    field('ENGINES','LEAP-1B',996,91)
+    field('NAV DATA','----',28,201)
+    field('ACTIVE','----',996,201)
+    field('OP PROGRAM','CLASSROOM',28,313)
+    field('CDU',right?'R':'L',996,313)
+    c.textAlign='center'
+    text('--------------------------------',512,589,43)
+    c.textAlign='left'
+    text('<INDEX',28,643,46)
+    c.textAlign='right'
+    text('POS INIT>',996,643,46)
   } else if(meter) {
     text(s.dc!,244,409,106,green)
     text(s.dc==='24'?'-7':'0',244,178,99,green)
@@ -107,8 +135,8 @@ export function instrument(name:string,s:Indications) {
     if(!standby) {
       for(let i=0;i<3;i++) line(62+129*i,7,62+129*i,75,white,1)
       line(449,7,449,75,white,1)
-      text('10000',481,80,23,'#ef80ff')
-      text('100',36,80,22,'#ef80ff')
+      text(values.altitudeWindow,481,80,23,'#ef80ff')
+      text(values.speedWindow,36,80,22,'#ef80ff')
       arc(256,792,224,Math.PI,2*Math.PI)
       for(let i=-12;i<=12;i++) {
         const a=i*Math.PI/36

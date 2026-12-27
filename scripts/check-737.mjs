@@ -45,4 +45,64 @@ for (const [i,name] of screens.entries()) {
 for(const id of ['TopPanel','GlarePad','Seal','PanelFace']) assert(material(id).normalTexture,id+' 缺少微法线')
 assert(material('Fastener').pbrMetallicRoughness.metallicFactor>.5,'金属质感')
 assert.equal(material('Glass').alphaMode,'BLEND')
-console.log('737 MAX 8 · 地面供电',nodes.length,'节点',info.totalTriangleCount,'三角面',images.length,'张内嵌图')
+
+// 完整舱。前、后电子台和后顶板各有安装平面，转轴及双侧命中不能合批。
+for(const p of ['', 'right-']) {
+  for(const id of ['ptt','ap-disc','trim-1','trim-2']) mesh(p+id,p+'wheel')
+  for(const id of ['seat','pedal-l','pedal-r','shade']) mesh(p+id)
+  assert(material(p+'seat').normalTexture)
+  assert(material(p+'seat').pbrMetallicRoughness.baseColorTexture)
+  mesh(p+'mask','Sides')
+  mesh(p+'maskGrip',p+'mask')
+  assert(bounds(p+'maskGrip').max[2]<.018,'面罩握片不能挂到风挡')
+  for(const id of ['cdu','exec','exec-light','cdu-legs','cdu-rte','cdu-clr','cdu-init']) mesh(p+id,'Forward')
+  for(const s of ['l','r']) for(let i=1;i<=6;i++) mesh(p+'lsk-'+i+s,'Forward')
+  for(const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789') mesh(p+'cdu-'+c+'Legend',p+'cdu-'+c)
+  for(const id of ['rtp-active','rtp-standby','rtp-coarse','rtp-fine','rtp-swap','mic-0','audio-0','nav-act']) mesh(p+id,'Aft')
+  for(let i=0;i<8;i++) {
+    mesh(p+'mic-'+i,'Aft')
+    mesh(p+'mic-on-'+i,'Aft')
+    mesh(p+'audio-'+i+'Lamp',p+'audio-'+i)
+  }
+  mesh(p+'trim','Stand')
+  mesh(p+'trimStripe',p+'trim')
+  assert(bounds(p+'trim').max[2]>.17)
+}
+for(const id of ['bus-switch','standby-switch','dual-bleed','duct-left','duct-right']) mesh(id,'Overhead')
+for(const n of ['1','2']) {
+  const pack=mesh('pack-'+n,'Overhead'),bleed=mesh('bleed-'+n,'Overhead')
+  for(let i=0;i<3;i++) {
+    const name='bleed-flag-'+n+'-'+i
+    const flag=mesh(name,'Overhead')
+    mesh(name+'Text',name)
+    assert(pack.translation[1]>flag.translation[1] && flag.translation[1]>bleed.translation[1],name+' 应夹在 PACK 和 BLEED 开关之间')
+  }
+  mesh('irs-mode-'+n,'RearTop')
+  mesh('eng-start-'+n,'Overhead')
+  mesh('start-'+n,'Stand')
+  mesh('start-'+n+'Cap','start-'+n)
+  for(const id of ['at-disc-','reverse-','toga-']) mesh(id+n,'thrust-'+n)
+}
+for(const id of ['thrust-','start-','irs-mode-','eng-start-']) {
+  assert(mesh(id+'1').translation[0]<mesh(id+'2').translation[0],id+' 左一右二')
+}
+for(const id of ['speed-brake','flaps','parking-brake','park-light']) mesh(id,'Stand')
+for(const id of ['xpdr','xpdr-mode','xpdr-clr','xpdr-ident','panel-light','flood-light']) mesh(id,'Aft')
+for(let i=0;i<=7;i++) mesh('xpdr-'+i,'Aft')
+assert(!index.has('xpdr-8')&&!index.has('xpdr-9'))
+assert(mesh('exec').translation[0]<0 && mesh('right-exec').translation[0]>0)
+assert(mesh('speed-brake').translation[0]<0 && mesh('flaps').translation[0]>0)
+// 面板印字留在固定安装平面，键帽上的随动印字和上方显示窗仍是其它网格。
+for(const [mount,labels] of Object.entries({
+  Overhead:['engine-start','eng-start-1','eng-start-2','eng-start-1-grd','eng-start-2-cont','ign-l','ign-r','apu','hyd','fuel'],
+  Visor:['course','right-course','speed','heading','altitude','vs','spd-intv','alt-intv','baro','right-baro','range','right-range'],
+  Stand:['idle','cutoff','start-1','start-2','park','cutout']
+})) {
+  for(const label of labels) {
+    const name=label+'Label'
+    mesh(name,mount)
+    assert.equal(material(name).name,'Legend',name+' 必须自带可背光英文印字')
+    assert.equal(accessors[primitives(name).attributes.TEXCOORD_0].count,4,name+' 应为独立印字')
+  }
+}
+console.log('737 MAX 8 · 整舱',nodes.length,'节点',info.totalTriangleCount,'三角面',images.length,'张内嵌图')

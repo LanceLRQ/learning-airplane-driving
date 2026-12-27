@@ -1,17 +1,18 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
-import { type BufferGeometry, type CanvasTexture, Mesh, type MeshStandardMaterial } from 'three'
+import { type BufferGeometry, type CanvasTexture, Mesh, type MeshStandardMaterial, Vector3 } from 'three'
 import { instrument } from './instruments'
 import { powerIndications, type PowerState } from './power'
+import type { Motion, Pulse } from './motion'
 
-type Props={state:PowerState; night:boolean; stroke?:{on:boolean}}
+type Props={state:PowerState; night:boolean; stroke?:{on:boolean}; motion?:Motion; pulse?:Pulse}
 type Part=Mesh<BufferGeometry,MeshStandardMaterial>
 
-export function Model({state,night,stroke}:Props) {
+export function Model({state,night,stroke,motion,pulse}:Props) {
   const {scene}=useGLTF('/737/cockpit.glb')
   const {gl,invalidate}=useThree()
-  const {root,meshes}=useMemo(()=>{
+  const {root,meshes,rest}=useMemo(()=>{
     const root=scene.clone()
     const meshes:Record<string,Part>={}
     root.traverse(obj=>{
@@ -24,7 +25,9 @@ export function Model({state,night,stroke}:Props) {
         obj.raycast=()=>{}
       }
       if(mat.name==='Display') mat.envMapIntensity=1.77
-      if(mat.name==='Legend') {
+      if(mat.name==='Glass'&&obj.name!=='duct-press') obj.raycast=()=>{}
+      if(mat.name==='Legend'||mat.name==='Ink') {
+        if(mat.name==='Ink') mat.color.setHex(0x191c21)
         mat.depthWrite=false
         mat.alphaTest=.055
       }
@@ -32,15 +35,14 @@ export function Model({state,night,stroke}:Props) {
       obj.receiveShadow=true
       meshes[obj.name]=obj
     })
-    return {root,meshes}
+    const rest=Object.fromEntries(Object.entries(meshes).map(([name,mesh])=>[name,mesh.position.clone()]))
+    return {root,meshes,rest}
   },[scene])
   const s=useMemo(()=>powerIndications(state),[state])
+  const panel=motion?.['panel-light']??0
+  const flood=motion?.['flood-light']??0
   useEffect(()=>()=>{for(const obj of Object.values(meshes)) obj.material.dispose()},[meshes])
   useLayoutEffect(()=>{
-    meshes['bat-guard'].rotation.x=state.guardOpen?-1.76:0
-    meshes.bat.rotation.x=state.battery?.39:-.39
-    // 网格在 OFF 位已向上倾斜 0.37 弧度。运行中回到 ON 中位，换源不会关停 APU。
-    meshes.apu.rotation.x=state.apuRunning ? .37 : 0
     const active:Record<string,boolean>={
       'ground-available':s.available,'apu-off-bus':s.apuOffBus,
       'transfer-1':s.transferOff,'transfer-2':s.transferOff,'source-1':s.transferOff,'source-2':s.transferOff,
@@ -63,19 +65,82 @@ export function Model({state,night,stroke}:Props) {
         } else {
           m.color.setHex(0xf3eee2)
           m.emissive.setHex(0xffb970)
-          m.emissiveIntensity=s.pfd?(night?1.31:.18):0
+          const local=[obj.parent?.name,obj.parent?.parent?.name].some(id=>id==='Aft'||id==='Stand')
+          m.emissiveIntensity=s.pfd?(night?1.31:.18)*(local?1+panel*.42:1):0
         }
       }
     }
     gl.shadowMap.needsUpdate=true
     invalidate()
-  },[state,s,gl,meshes,invalidate,night])
+  },[s,gl,meshes,invalidate,night,panel])
+
+  // 独立机构演示只改变本模型的杆位。退出时所有节点都回到课程快照。
   useLayoutEffect(()=>{
+    const at=(key:string)=>motion?.[key]??0
+    const x=(key:string,angle:number)=>{meshes[key].rotation.x=angle}
+    const z=(key:string,angle:number)=>{meshes[key].rotation.z=angle}
+    const slide=(key:string,dy:number,dz:number)=>{
+      meshes[key].position.copy(rest[key])
+      meshes[key].position.y+=dy
+      meshes[key].position.z+=dz
+    }
+    x('bat-guard',(motion?at('bat-guard'):state.guardOpen)?-1.76:0)
+    x('bat',(motion?!at('bat'):state.battery)?.39:-.39)
+    // 网格在 OFF 位已向上倾斜 0.37 弧度。运行中回到 ON 中位，换源不会关停 APU。
+    x('apu',state.apuRunning ? .37 : 0)
+    for(const key of ['standby-power','bus-transfer']) meshes[key].rotation.y=-1.75*at(key)
+    meshes['standby-switch'].rotation.y=.4*(1+at('standby-switch'))
+    meshes['bus-switch'].rotation.y=.42-.84*at('bus-switch')
+    for(const p of ['','right-']) {
+      x(p+'trim',at('trim')*.56)
+      const dy=-.006*at('trim')
+      slide(p+'trim-pointer',dy,Math.sqrt(.135**2-(dy-.024)**2)-Math.sqrt(.135**2-.024**2))
+      z(p+'wheel',at('wheel')*-.16)
+      const axis=new Vector3(235,0,p?92:-92).normalize()
+      meshes[p+'shade'].setRotationFromAxisAngle(axis,at(p+'shade')*.93)
+      x(p+'fd',-.78*at(p+'fd'))
+      for(const k of ['course','map-light','chart-light','cdu-brt','rtp-coarse','rtp-fine','range','baro','minimums','efis']) {
+        z(p+k,-.28*at(p+k))
+      }
+      for(let i=0;i<16;i++) z(p+'audio-'+i,-.27*at(p+'audio-'+i))
+    }
+    for(const n of [1,2]) {
+      x('start-'+n,-1.16*at('start-'+n))
+      x('thrust-'+n,-.33*at('thrust-'+n))
+      z('eng-start-'+n,-Math.PI/4*at('eng-start-'+n))
+      z('irs-mode-'+n,-Math.PI/4*at('irs-mode-'+n))
+      x('pack-'+n,.42*at('pack-'+n)-.36)
+      x('bleed-'+n,.72*(at('bleed-'+n)-1))
+      for(const k of ['ctr','fwd','aft']) x('fuel-'+k+'-'+n,.72*at('fuel-'+k+'-'+n))
+    }
+    for(let i=0;i<4;i++) x('hyd-'+i,.72*at('hyd-'+i))
+    x('isolation',.36+.42*at('isolation'))
+    x('apu-bleed',.72*at('apu-bleed'))
+    x('at-arm',-.78*at('at-arm'))
+    slide('disengage',-.011*at('disengage'),0)
+    x('speed-brake',.31*at('speed-brake'))
+    x('flaps',.12*at('flaps'))
+    slide('parking-brake',-.006*at('parking-brake'),.026*at('parking-brake'))
+    meshes['park-light'].material.emissive.setHex(at('parking-brake')&&s.pfd?0xff1000:0)
+    x('vs',.23*at('vs'))
+    for(const k of ['heading','speed','altitude','bank']) z(k,-.29*at(k))
+    z('xpdr-mode',-.815*at('xpdr-mode'))
+    z('autobrake',-Math.PI/5*at('autobrake'))
+    z('panel-light',-2.16*(panel+1))
+    z('flood-light',-2.16*flood)
+    gl.shadowMap.needsUpdate=true
+    invalidate()
+  },[state,s,motion,panel,flood,gl,meshes,rest,invalidate])
+  // 姿态、实际速度和实际高度保持停机状态。两侧主屏的目标数值跟随 MCP 预选。
+  const {heading=0,speed=0,altitude=0,vs=0,course=0,'right-course':right=0}=motion??{}
+  const lightDisplays=useCallback((group:'fixed'|'pfd'|'target',targets?:Motion)=>{
     const maps:CanvasTexture[]=[]
     for(const [name,{material:m}] of Object.entries(meshes)) {
       if(m.name!=='Display') continue
-      const map=instrument(name,s)
-      if(map) maps.push(map)
+      const kind=name.endsWith('Window')?'target':name.endsWith('pfd')?'pfd':'fixed'
+      if(kind!==group) continue
+      const map=instrument(name,s,targets)
+      if(map) {map.anisotropy=8;maps.push(map)}
       m.emissiveMap=map??null
       m.emissive.setHex(0xffffff)
       m.emissiveIntensity=map?(night?.9:1.96):0
@@ -84,18 +149,39 @@ export function Model({state,night,stroke}:Props) {
     invalidate()
     return ()=>{for(const map of maps) map.dispose()}
   },[night,s,meshes,invalidate])
+  useLayoutEffect(()=>lightDisplays('fixed'),[lightDisplays])
+  useLayoutEffect(()=>lightDisplays('pfd',{speed,altitude}),[lightDisplays,speed,altitude])
+  useLayoutEffect(()=>lightDisplays('target',{heading,speed,altitude,vs,course,'right-course':right}),
+    [lightDisplays,heading,speed,altitude,vs,course,right])
 
   // 拨杆回弹只影响机构，接触器状态由操作事件确定。
   const start=useRef(0)
   useLayoutEffect(()=>{
-    start.current=stroke?performance.now():0
+    start.current=stroke||pulse?performance.now():0
     if(!stroke) meshes['grd-pwr'].rotation.x=0
     invalidate()
-  },[stroke,meshes,invalidate])
+    return ()=>{
+      if(!pulse) return
+      const mesh=meshes[pulse.node]
+      mesh.position.copy(rest[pulse.node])
+      mesh.rotation.x=0
+    }
+  },[stroke,pulse,meshes,rest,invalidate])
   useFrame(()=>{
     if(!start.current) return
     const t=Math.min(1,(performance.now()-start.current)/285)
-    meshes['grd-pwr'].rotation.x=(stroke?.on?.43:-.43)*Math.sin(Math.PI*t)
+    const amount=Math.sin(Math.PI*t)
+    if(pulse) {
+      const mesh=meshes[pulse.node]
+      if(/^(gen-|apu-gen-|grd-pwr)/.test(pulse.node)) mesh.rotation.x=pulse.sign*.43*amount
+      else {
+        mesh.position.copy(rest[pulse.node])
+        if(pulse.node.startsWith('at-disc-')) mesh.position.x+=(pulse.node==='at-disc-1'?1:-1)*.003*amount
+        else if(pulse.node.endsWith('ap-disc')) mesh.position.x+=(pulse.node==='ap-disc'?-1:1)*.003*amount
+        else if(pulse.node.endsWith('ptt')) mesh.position.x+=(pulse.node==='ptt'?1:-1)*.003*amount
+        else mesh.position.z-=.0023*amount
+      }
+    } else meshes['grd-pwr'].rotation.x=(stroke?.on?.43:-.43)*amount
     if(t<1) invalidate()
     else start.current=0
   })
@@ -109,5 +195,6 @@ export function Model({state,night,stroke}:Props) {
     <directionalLight color="#c4dcff" position={[.51,-.68,.42]} intensity={night?.21:.82}/>
     <pointLight color="#ffcd8c" position={[-.12,.12,-.35]} intensity={night?(s.pfd?.092:.037):.069} distance={1.09}/>
     <pointLight color="#b8dcff" position={[-.5,-.23,-.59]} intensity={night && s.pfd?.019:0} distance={.78}/>
+    <pointLight color="#ffd3a1" position={[0,-.144,.128]} intensity={(night?.036:.061)*(s.pfd?1+flood*.88:.24)} distance={1.04}/>
   </>
 }

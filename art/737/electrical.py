@@ -45,6 +45,7 @@ for side,d in [(1,-1),(2,1)]:
     cover('disconnect-'+str(side)+'Guard',xx,4,color='Red')
 lamp('standby-off',x,59,'STANDBY|PWR OFF')
 ink('STANDBY POWER',x,36,h=5)
+lever('standby-switch',x,20,short=True)
 cover('standby-power',x,20,horizontal=True)
 for dx,text in [(-17,'BAT'),(0,'OFF'),(17,'AUTO')]:
     ink(text,x+dx,5,h=4.36)
@@ -77,6 +78,7 @@ def printed(text,xx,yy,w,h=4.52):
     box('Backplate',xx,yy,1.32,w,h+.5,.25,.25,.07)
     ink(text,xx,yy,1.35,h,w-.5)
 printed('BUS TRANSFER',x,-115,40,5.05)
+lever('bus-switch',x,-129,1.1,short=True)
 cover('bus-transfer',x,-129,1.1,horizontal=True)
 for dx,text in [(-26,'OFF'),(26,'AUTO')]:
     for i,ch in enumerate(text):

@@ -4,7 +4,8 @@ size = 2048
 strength = .59
 density = {
     'PanelFace':1.36, 'GlarePad':1.35, 'Lining':.55, 'Roof':.59, 'TopPanel':3.6, 'TopBone':5.6,
-    'VisorPanelFace':3.15, 'TopBackplate':6, 'ScreenCase':1.81
+    'VisorPanelFace':3.15, 'TopBackplate':6, 'ScreenCase':1.81, 'RearTopPanel':1.67, 'SidesPanel':1.55,
+    'StandPanelFace':1.56, 'ForwardPanel':3.39, 'ForwardPanelFace':2.47, 'AftPanel':2.79
 }
 bpy.context.view_layer.update()
 

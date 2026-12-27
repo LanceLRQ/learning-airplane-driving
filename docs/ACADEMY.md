@@ -123,7 +123,19 @@
 
 拖动转头，滚轮或双指滚动变焦。Tab 到画布后用方向键转头，Shift 微调，Home 回正。[ 和 ] 依次瞄准护盖、接入杆、可用灯、左右转换汇流条、机长主屏、APU 发电机离线灯、BAT、外电 OFF、电表与左右来源灯，Enter 操作。顶部切日夜和机械声。无提示重做中查看解法、操作回放和资料前会先确认转为带练，保留现场。成绩按本机型、起点和练习方式分开保存在当前浏览器。
 
-用「辨认控件」点实物、印字或搜「电瓶护盖」，平板可打开同一张卡 `/companion/#737/bat-guard`。查阅不操作飞机，退出回原视角。对照[微软 SU2 的 Boeing 737 MAX 8 小节](https://www.flightsimulator.com/msfs2024-sim-update-2/)、[电表与 BAT](https://www.aviationhunt.com/b737-ac-dc-metering-panel/)、[外电及供电指示](https://www.aviationhunt.com/b737-ground-power-and-bus-switching-panel/)和[样件来源与限制](../art/737/SOURCES.md#三维座舱)。未核实同构建游戏的默认设置、灯态、读数和手势，不按这些差异给游戏评分。
+用「辨认控件」点实物、印字或搜「电瓶护盖」，平板可打开同一张卡 `/companion/#737/bat-guard`。查阅不操作飞机，退出回原视角。对照[微软 SU2 的 Boeing 737 MAX 8 小节](https://www.flightsimulator.com/msfs2024-sim-update-2/)、[电表与 BAT](https://www.aviationhunt.com/b737-ac-dc-metering-panel/)、[外电及供电指示](https://www.aviationhunt.com/b737-ground-power-and-bus-switching-panel/)和[座舱来源与限制](../art/737/SOURCES.md#三维座舱)。未核实同构建游戏的默认设置、灯态、读数和手势，不按这些差异给游戏评分。
+
+## 737 MAX 8 认识座舱
+
+在 `/#/cockpit/737` 的地面供电页选「认识座舱」。从机长眼点拖动转头，滚轮或双指滚动变焦。用「俯身近看」靠近四屏、双侧终端、脚舱、前后顶板、操纵座和两侧窗下的设备。「回正」回到机长眼点。
+
+1. **上下找同一侧**　近看「启动选择器」，选「左转 / 退」后点顶板左侧 ENGINE START，读 1 号 GRD。换「右转 / 进」转回 OFF。近看「启动手柄」，点推力杆后下方的 1 号小手柄，核对 CUTOFF 与 IDLE。两件互不代动，这里只练位置和机构。
+2. **分开看旋钮、按钮与显示**　用「自动」在遮光板转 HEADING，读上方预选窗，再按 HDG SEL。切到「双侧终端」，在两部 CDU 上分别按一枚行键和 EXEC，留意键帽弹回、同侧编号和独立灯窗。夜间到「后电子台」，分别转 PANEL 和 FLOOD，比较字面和周围面板的亮度。
+3. **查阅与返回**　点「查阅说明」打开刚才的实物，或用「辨认控件」搜索中英文。在卡片选「定位实物」近看，返回练习恢复原镜头。查阅期间不能拨动。平板用 `/companion/#737/start-levers` 打开同一张卡。伴学工具提示可离线后，断网可读自编摘要。原站链接需要联网。
+
+键盘用 Tab 到画布，方向键转头，Shift 微调，+ 和 − 变焦，Home 回正。`]` 从 1 号选择器开始依次瞄准两侧选择器、两根手柄和常用控件，`[` 反向，Enter 操作。可用 Tab 先选动作，再回到画布操作。护盖会挡住下方拨杆。
+
+「还原机构」仅复原本页。返回「地面供电」保留原题与记录，无提示重做中先确认转为带练。本页采用独立的固定外电画面，演示机械动作、预选窗和局部照明，不模拟发动机运转、飞行模式生效、航线执行或无线电通话。对照[波音四屏与舱内布局](https://www.boeing.com/commercial/737max/by-design)、[MAX 分区](https://www.aviationhunt.com/b737-max-cockpit-panels/)、[操纵座](https://www.aviationhunt.com/boeing-737-control-stand/)和[建模范围](../art/737/SOURCES.md#三维座舱)。MSFS 2024 默认机的装机选项、具体读数、绑定和动作待核，本页不计分。
 
 ## 737 MAX 8 座舱面板索引
 

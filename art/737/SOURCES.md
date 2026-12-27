@@ -43,12 +43,19 @@
 | [AirStudios 候选](https://sketchfab.com/3d-models/boeing-737-max-airplane-cockpit-1e2e2ddbebf84633b4cb6098333346dc)与 [Commons 试飞照片](https://commons.wikimedia.org/wiki/File:737_Max_Cockpit.jpg) | 前者元数据无法稳定复核，未确认再发布权。后者页面说明和元数据存在机型、作者差异，且有试飞附加设备。均不使用 |
 | [Barlow Condensed](https://github.com/google/fonts/blob/main/ofl/barlowcondensed/OFL.txt) | 仅为相近字形候选，SIL OFL 1.1。若引入须保留版权与许可并复核保留名称，当前未打包 |
 
-只查公开元数据、目录和许可，未导入或渲染这些模型。文件分区无法证明近景文字可读、轴心准确或每个护盖和拨杆可独立驱动。三维舱壳、四屏、顶板和中央台等采用 Blender 自建方案，按左座和近景复核照明、遮挡、独立运动与命中。当前资料索引不包含三维实物。
+只查公开元数据、目录和许可，未导入或渲染这些模型。文件分区无法证明近景文字可读、轴心准确或每个护盖和拨杆可独立驱动。三维舱壳、四屏、顶板和中央台等采用 Blender 自建方案，按左座和近景复核照明、遮挡、独立运动与命中。资料索引与伴学页只加载自编文字和方位图。
 
 ## 三维座舱
 
 在仓库根目录使用 Blender 5.2 执行 `blender --background --factory-startup --python-exit-code 1 --python art/737/build.py` 重建 `art/737/cockpit.blend` 和 `public/737/cockpit.glb`。再运行 `npm run check:model`。项目采用 GPL-3.0-only，网格、字形、纹理、读数和触点声均由项目自制。几何和遮挡烘焙沿用项目已有的基本图元、单线刻字与 Cycles 工具。没有引入第三方模型、截图、字体或音频文件。只用浏览器内的字体绘制实时读数，环境反射共用项目机场全景。
 
-- 本期范围为机长位、风挡、P5 前顶板、电表、双路灯组、四屏和遮光板周边。只有 BAT、翻盖和地面电源拨杆可实际操作。量测表位、备用供电、APU 原先的接入与运行情况、停机仪表、光照及亮度采用固定课堂条件。旁边的部件只作方位参照。
+- 地面供电练习从机长位观察 P5 前顶板、电表、双路灯组、四屏和遮光板。该题可动件限 BAT、翻盖和地面电源拨杆。量测表位、备用供电、APU 原先的接入与运行情况、停机仪表、光照及亮度采用固定课堂条件。旁边的部件只作方位参照。
 - 坐标以毫米建模，向右为正 X，向上为正 Y，向前为负 Z，GLB 以米保存。机长眼点为 (-568, 0, 0)。[波音布局](https://www.boeing.com/commercial/737max/by-design)与 [Collins 显示器规格](https://www.rtx.com/collinsaerospace/what-we-do/industries/commercial-aviation/flight-deck/integrated-systems/afd-2100-adaptive-flight-display)供四屏核对，按可见对角线约 15.1 英寸估算矩形显示面为 307 × 230 毫米，非生产图尺寸。对照 [MAX 分区图 P5 FWD 与 P7](https://www.aviationhunt.com/b737-max-cockpit-panels/#p5fwd)和[默认机玩家照片，MEDIA 3046，画面构建 1.7.17.0](https://forums.flightsimulator.com/t/b737-ground-power-available-even-if-no-gpu-connected/762713)核对浅灰配电板、外电白色瞬动杆、跨接线和左右灯组的相对位置。玩家所述故障未作为判分依据。
 - [微软 SU2 1.4.20.0](https://www.flightsimulator.com/msfs2024-sim-update-2/) 的 Boeing 737 MAX 8 一节记录了 BAT 关闭时 GPU 不能上电的修正。外电先接入也有效。BAT 合盖是本题另一个收尾目标。[电表与 BAT](https://www.aviationhunt.com/b737-ac-dc-metering-panel/)以及[外电和汇流条指示](https://www.aviationhunt.com/b737-ground-power-and-bus-switching-panel/)只核对部件用途和动作。课堂中可用灯保留到机外撤源，接入请求与撤选请求后杆体均回中。只核对本题的设备反馈和学员读回，不声称复现特定游戏构建的配电、亮灭次序或启动自检。
+
+### 认识座舱
+
+- [波音 Flight deck enhancements](https://www.boeing.com/commercial/737max/by-design)核对窗框、顶板、左右驾驶盘、驾驶座和中央台的相对比例。[MAX 总图](https://www.aviationhunt.com/b737-max-cockpit-panels/)按 P1 / P2 / P3、P7、P5 FWD / AFT、P9、Control Stand、P8 逐区交叉核对。初步估算前电子台中心在 (0, −532, −621)，操纵座主轴在 (0, −621, −300)，后电子台在 (0, −576, 181)。这些数值仅用于本模型装配和镜头校验。
+- [操纵座](https://www.aviationhunt.com/boeing-737-control-stand/)辨别推力与反推、自动油门断开钮、启动手柄和配平轮。[发动机启动区](https://www.aviationhunt.com/b737-engine-start-panel/)、[液压泵](https://www.aviationhunt.com/b737-hydraulic-control-panel/)和[引气面板](https://www.aviationhunt.com/b737-bleed-air-control-panel/)只辅助核对标识、分组与双针表外观。[后电子台](https://www.aviationhunt.com/b737-max-cockpit-panels/#p8)对照两部调谐面板、两部音频板、应答机和局部照明。通用 737 图与实际机型可能不同。数字式应答机采用 0 至 7 的课堂键盘，装机与输入方式待核。EFB 与未确认的平板支架不设置实体热点。
+- 座椅纤维、织物、皮革、橡胶、铸件与喷涂面板由项目脚本生成颜色、粗糙度和微表面，静态接触阴影烘到共用贴图。金属螺钉、按键坡口、拨杆、护罩、玻璃和灯窗有独立厚度。两侧同名件、随动印字、灯字与窗口按归属分件。所有纹理随 GLB 内嵌，未引入外部照片或原图像素。
+- 独立外电示意仅供找件和试拨。双盘与双配平轮分别联动，已选档位、按钮回弹、预选目标和后电子台调光可观察。四屏、CDU IDENT、电台和应答机保留固定例值。管压等指示、故障件、反推件、脚蹬和部分低频开关只供定位。试拨不运行发动机或航电，不能推断实际系统状态。座舱尺寸、动作行程、光照和默认游戏表现均未经同构建实测，不作为现实操作依据或游戏评分条件。

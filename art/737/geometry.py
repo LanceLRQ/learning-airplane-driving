@@ -23,7 +23,7 @@ def finish(name, hex_color, rough, metal=0, alpha=1):
                        ('Metallic', metal), ('Alpha', alpha)]:
         shader.inputs[param].default_value = val
     m.use_backface_culling = True
-    if alpha < 1 or name in ('Legend','Contact'):
+    if alpha < 1 or name in ('Legend','Ink','Contact'):
         m.surface_render_method = 'BLENDED'
 
 parents = {}
@@ -182,7 +182,7 @@ def map_texture(mat,img,channel):
         graph.links.new(output,normal.inputs['Color'])
         output = normal.outputs['Normal']
     graph.links.new(output,p.inputs[channel])
-    if mat in ('Legend','Contact'):
+    if mat in ('Legend','Ink','Contact'):
         graph.links.new(tex.outputs['Alpha'],p.inputs['Alpha'])
 
 def relief(name, height, scale):
@@ -325,15 +325,19 @@ def lamp(name,x,y,lines,z=0,w=25,h=12):
     for i,row in enumerate(rows):
         ink(row,x,y+(.5*(len(rows)-1)-i)*size*.95,z+3.39,size,w-1.4,text)
 
-def rotary(name,x,y,labels,selected=0,z=0,r=11):
+def rotary(name,x,y,labels,selected=0,z=0,r=11,mark_positions=False):
     # 正上方为零度，右旋为负。独立刻度条始终与旋钮同轴。
     for angle,label in labels:
         a=angle*pi/180
         dx,dy=-sin(a),cos(a)
         line(x+dx*(r+2),y+dy*(r+2),x+dx*(r+6),y+dy*(r+6),z+.05,.64)
-        rows=label.split('|')
-        for i,row in enumerate(rows):
-            ink(row,x+dx*(r+13),y+dy*(r+11)+(len(rows)-1-2*i)*1.75,z,3.85,16)
+        xx,yy=x+dx*(r+13),y+dy*(r+11)
+        if mark_positions:
+            mark(name+'-'+label.lower(),label,xx,yy,z,3.85,16)
+        else:
+            rows=label.split('|')
+            for i,row in enumerate(rows):
+                ink(row,xx,yy+(len(rows)-1-2*i)*1.75,z,3.85,16)
     plane('Contact',x+.74,y-1.2,z+.04,r*4,r*4)
     disk('Gap',x,y,z+.45,r*1.14,1)
     disk('Fastener',x,y,z+1.32,r*1.06,1.12)

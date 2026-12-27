@@ -4,6 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { type BufferGeometry, Mesh, MeshStandardMaterial } from 'three'
 import { rest, type Motion } from './cockpit'
 import { display, displayPage } from './instruments'
+import { ecamKeys, wingPumps, systemIndications, type SystemAction, type Systems } from './systems'
 import { powerIndications, type PowerState, type Touch } from './power'
 
 const screens=['pfd','sd','nd','ewd','right-pfd','right-nd']
@@ -20,8 +21,8 @@ export function target(name:string,lookup:boolean) {
   if(screens.includes(name)) return name
 }
 
-type ModelProps={state:PowerState;night:boolean;press?:{id:Touch};motion?:Motion}
-export function Model({state,night,press,motion}:ModelProps) {
+type ModelProps={state:PowerState;night:boolean;press?:{id:Touch|SystemAction};motion?:Motion;systems?:Systems}
+export function Model({state,night,press,motion,systems}:ModelProps) {
   const {scene}=useGLTF('/a320/cockpit.glb')
   const {gl,invalidate}=useThree()
   const {external,source}=powerIndications(state)
@@ -50,13 +51,15 @@ export function Model({state,night,press,motion}:ModelProps) {
   },[scene])
   const {root,meshes}=model
   const walk=motion!==undefined
+  const ground=useMemo(()=>systems && systemIndications(systems),[systems])
   useEffect(()=>()=>{for(const obj of Object.values(meshes)) obj.material.dispose()},[meshes])
   useLayoutEffect(()=>{
     const pages:Record<string,ReturnType<typeof display>>={}
     for(const [id,{material:mat}] of Object.entries(meshes)) {
       if(mat.name!=='Display') continue
-      const page=displayPage(id,walk)
-      mat.emissiveMap=page?(pages[page]??=display(page,state)):null
+      const screen=displayPage(id,walk || !!ground?.readable)
+      const page=systems?.selfTest && screen==='sd'?'test':screen
+      mat.emissiveMap=source && page?(pages[page]??=display(page,state,systems)):null
       mat.emissive.setHex(0xffffff)
       mat.emissiveIntensity=source && page?(night?.92:1.9):0
       mat.needsUpdate=true
@@ -69,12 +72,20 @@ export function Model({state,night,press,motion}:ModelProps) {
       mat.emissiveIntensity=lit?(night?1.45:.21):0
     }
     meshes.TopBus.material.emissive.setHex(lit && night?0x1e7d34:0)
-    for(const [id,on,color] of [
+    const lamps:[string,boolean,number][]=[
       ['bat-1Off',!state.bat1,0xffffff],['bat-2Off',!state.bat2,0xffffff],
       ['ext-pwrAvail',external==='AVAIL',0x39ff57],['ext-pwrOn',external==='ON',0x23acff],
       ['gen-1Fault',lit,0xffa615],['gen-2Fault',lit,0xffa615],
-      ['Voltage1',true,0xffac19],['Voltage2',true,0xffac19]
-    ] as const) {
+      ['Voltage1',true,0xffac19],['Voltage2',true,0xffac19],
+      ['apu-masterOn',!!systems?.master,0x23acff],['apu-startOn',ground?.start==='ON',0x23acff],
+      ['apu-startAvail',ground?.start==='AVAIL',0x39ff57],['apu-genOff',!!ground?.dc && !systems?.generator,0xffffff],
+      ['apu-bleedOn',!!ground?.bleedOn,0x23acff],['elec-pump-yellowOn',!!ground?.yellow,0x23acff]
+    ]
+    for(const id of wingPumps)
+      lamps.push([id+'Off',lit && !!systems && !systems.pumps[id],0xffffff])
+    for(const [id,page] of Object.entries(ecamKeys))
+      lamps.push([id+'Light',ground?.sd===page,0x39ff57])
+    for(const [id,on,color] of lamps) {
       const lamp=meshes[id]
       lamp.visible=on
       lamp.material.color.setHex(color)
@@ -84,7 +95,17 @@ export function Model({state,night,press,motion}:ModelProps) {
     gl.shadowMap.needsUpdate=true
     invalidate()
     return ()=>{for(const map of Object.values(pages)) map.dispose()}
-  },[external,gl,invalidate,meshes,night,source,state,walk])
+  },[external,gl,ground,invalidate,meshes,night,source,state,systems,walk])
+  useLayoutEffect(()=>{
+    if(!systems) return
+    for(const [id,on] of [
+      ['beacon',systems.beacon],['nav-logo',systems.nav],['seat-belts',systems.belts],['dome',systems.dome]
+    ] as const) meshes[id].rotation.x=on?-.84:0
+    for(const [id,on] of Object.entries({
+      'apu-master':systems.master,'apu-bleed':systems.bleed,'apu-gen':systems.generator,
+      'elec-pump-yellow':systems.yellowPump,...systems.pumps
+    })) meshes[id].position.z=.004-(on?.0008:0)
+  },[systems,meshes])
   // 单件机械示范独立于上电状态。移开时恢复按键、转轴和护盖的建模原位。
   const stroke=useRef(0)
   useLayoutEffect(()=>{
@@ -111,16 +132,22 @@ export function Model({state,night,press,motion}:ModelProps) {
     }
   },[motion,meshes,invalidate,gl])
   const start=useRef(0)
+  const active=useRef<{part:Mesh;z:number}|null>(null)
   useLayoutEffect(()=>{
     start.current=press?performance.now():0
     invalidate()
-  },[press,invalidate])
+    if(!systems || !press || switches.includes(press.id)) return
+    const part=meshes[press.id],z=part.position.z
+    active.current={part,z}
+    return ()=>{part.position.z=z;active.current=null}
+  },[press,invalidate,meshes,systems])
   useFrame(()=>{
     const t=Math.min(1,(performance.now()-start.current)/156)
     for(const id of switches) {
       const latched=id==='bat-1'?state.bat1:id==='bat-2'?state.bat2:state.externalInUse
       meshes[id].position.z=.004-(latched?.0008:0)-(press?.id===id?.00135*Math.sin(Math.PI*t):0)
     }
+    if(active.current) active.current.part.position.z=active.current.z-.00135*Math.sin(Math.PI*t)
     if(motion?.node && motion.action==='press') {
       const part=meshes[motion.node]
       const dt=Math.min(1,(performance.now()-stroke.current)/295)
@@ -132,6 +159,10 @@ export function Model({state,night,press,motion}:ModelProps) {
   })
   return <>
     <primitive object={root} dispose={null}/>
+    {systems && <>
+      <pointLight position={[-.2,.21,-.123]} color="#ffd9b0" distance={1.68} intensity={ground?.dome?.54:0}/>
+      <pointLight position={[-1.03,.12,-.28]} color="#ef2a13" distance={1.01} intensity={ground?.beacon?.18:0}/>
+    </>}
     <hemisphereLight args={['#e4f0ff','#d2ac8d',night?.28:.98]}/>
     <directionalLight castShadow position={[-1.47,.35,.49]} intensity={night?.35:2.82}
       color={night?'#8aa9ff':'#ffdfba'} shadow-mapSize={[2048,2048]} shadow-normalBias={.00036}

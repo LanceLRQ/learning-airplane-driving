@@ -30,6 +30,22 @@ for (const [name,x,y,lenses] of [['bat-1',-11,27,['Off']],['bat-2',11,27,['Off']
     assert(key.children.includes(index.get(name+lens)),name+lens+' 未跟随按键')
   }
 }
+// 地面能源的指示窗须随键帽下压，不能与板面文字合批。
+for (const [base,suffix] of [
+  ['apu-master','On'],['apu-start','Avail'],['apu-start','On'],['apu-gen','Off'],['apu-bleed','On'],
+  ['fuel-l1','Off'],['fuel-l2','Off'],['fuel-r1','Off'],['fuel-r2','Off'],['elec-pump-yellow','On'],
+  ...['elec','apu','bleed','fuel','hyd'].map(page=>['ecam-'+page,'Light'])
+]) {
+  const lamp=base+suffix
+  const attrs=meshes[mesh(lamp).mesh].primitives[0].attributes
+  assert(mesh(base).children.includes(index.get(lamp)),lamp+' 灯窗脱离按键')
+  assert.notEqual(attrs.TEXCOORD_0,undefined,lamp+' 灯窗缺少独立字形')
+}
+for(const [id,x,y] of [['beacon',-106.5,-244],['nav-logo',-44.5,-244],['dome',106.5,-244],['seat-belts',44.5,-287]]) {
+  mesh(id)
+  mesh(id+'Label')
+  position(id,x,y,2.4)
+}
 for (const [name,x,y] of [['pfd',-600,-283],['sd',0,-493]]) {
   const screen=mesh(name)
   position(name,x,y,-707)

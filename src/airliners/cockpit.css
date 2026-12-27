@@ -39,7 +39,7 @@
 @media(max-width:900px) {
   .air-deck aside { display:flex }
   .air-rail { padding:10px 16px 24px; gap:11px }
-  .air-view { grid-template-rows:1fr auto }
+  .air-view { grid-template-rows:1fr auto; grid-template-columns:minmax(0,1fr) }
   .air-view footer { min-height:46px }
 }
 @media(max-width:580px) {

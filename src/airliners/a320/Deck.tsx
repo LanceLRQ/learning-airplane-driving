@@ -5,6 +5,7 @@ import Cockpit, { type View } from '../Cockpit'
 import Lookup from '../Lookup'
 import { Model, target } from './Model'
 import Walk from './Walk'
+import SystemsDeck from './SystemsDeck'
 import { actionName, locatePart, movement, operations, panelViews, resolvePart, rest, walkViews, type Action, type Motion } from './cockpit'
 import { answers, powerComplete, powerIndications, powerLesson, type PowerStart, type Touch } from './power'
 
@@ -36,6 +37,7 @@ export default function Deck() {
   const [snap,send]=useMachine(powerLesson,{input:'available'})
   const r=snap.context
   const [walk,explore]=useState(false)
+  const [systems,studySystems]=useState(false)
   const [aim,focus]=useState<View>()
   const [motion,move]=useState<Motion>(rest)
   const [action,setAction]=useState<Action>()
@@ -163,15 +165,13 @@ export default function Deck() {
     [r.sd,'点读 SD','点中央下屏的 ELEC 电气图，核对绿色连线接到的交流电源。']
   ] as const
   const current=steps.find(([done])=>!done)
-  return <div className={'app air-deck'+(night?' night':'')} onKeyDown={e=>{
-    if(e.key==='Escape' && lookup) inspect(false)
-  }}>
-    <header>
+  function header(reading:boolean,toggle:()=>void) {
+    return <header>
       <a className="brand" href="#/hangar/a320"><ArrowLeft/>A320neo <span className="model">机长位</span></a>
       <nav aria-label="座舱工具">
         <a href="#/courses">课程中心</a>
         <a href="#/cockpit">C172 座舱</a>
-        <button aria-pressed={lookup} onClick={lookup?()=>inspect(false):()=>search()}><Search/>辨认控件</button>
+        <button aria-pressed={reading} onClick={toggle}><Search/>辨认控件</button>
       </nav>
       <div className="tools">
         <button className="tool" aria-label={night?'日间':'夜间'} onClick={()=>setNight(!night)}>{night?<Sun/>:<Moon/>}</button>
@@ -184,6 +184,13 @@ export default function Deck() {
         }}>{sound?<Volume2/>:<VolumeX/>}</button>
       </div>
     </header>
+  }
+  if(systems) return <SystemsDeck night={night} header={header}
+    play={()=>{if(sound && audio.current) click(audio.current)}} back={()=>studySystems(false)}/>
+  return <div className={'app air-deck'+(night?' night':'')} onKeyDown={e=>{
+    if(e.key==='Escape' && lookup) inspect(false)
+  }}>
+    {header(lookup,lookup?()=>inspect(false):()=>search())}
     <main>
       <Cockpit lookup={lookup} label="A320neo 三维座舱" views={walk?walkViews:panelViews} aim={aim} night={night} targets={walk?walkTargets:targets} hit={hit}>
         <Model state={walk?powered:state} night={night} press={walk?undefined:press} motion={walk?motion:undefined}/>
@@ -194,11 +201,14 @@ export default function Deck() {
           {(picked==='right-pfd'||picked==='right-nd') &&
             <p>副驾驶侧 {picked==='right-pfd'?'PFD':'ND'}，仅作位置参照。</p>}
           {located && <button className="text" onClick={()=>focus({...located})}>定位实物</button>}
-          <Lookup picked={picked} choose={choose}/>
+          <Lookup picked={picked} choose={(id,term)=>choose(id,id?locatePart(id,term)?.view:undefined)}/>
         </div>:walk?<Walk hit={part} message={demo} action={action} setAction={setAction} focus={focus} reset={resetWalk}
           inspect={(id,view)=>{choose(id,view);inspect(true)}} back={()=>{explore(false);resetWalk()}}/>:<div className="air-rail">
           <div className="row"><h1>上电对照</h1><button aria-label="重置本题" onClick={()=>reset(r.start)}><RotateCcw/>重置</button></div>
-          {guide && replay===undefined && <button className="text" onClick={()=>{resetWalk();explore(true)}}>认识座舱</button>}
+          {guide && replay===undefined && <div className="row">
+            <button className="text" onClick={()=>{resetWalk();explore(true)}}>认识座舱</button>
+            <button className="text" onClick={()=>studySystems(true)}>地面能源</button>
+          </div>}
           <div className="row">
             <select aria-label="起始条件" value={r.start} onChange={e=>reset(e.target.value as PowerStart)}>
               {(Object.keys(cases) as PowerStart[]).map(k=><option key={k} value={k}>{cases[k]}</option>)}

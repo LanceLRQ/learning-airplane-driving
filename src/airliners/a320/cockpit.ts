@@ -59,7 +59,7 @@ const areas:Record<string,string>={
 }
 const near:Record<string,string>={
   PFD:'pfd fma nd brightness speaker',SD:'sd',脚舱:'pedals',副驾:'fo',EFIS:'baro efis fd priority',
-  顶板上部:'hyd elec-pump fuel-pumps fuel-transfer adirs fire',
+  顶板上部:'hyd elec-pump elec-pump-yellow fuel-pumps fuel-transfer adirs fire',
   引气与灯光:'apu-bleed air-cond ram-air apu-master apu-start beacon nav-logo ext-lt int-lt ice',
   顶板:'safety oxygen recorder calls cargo-smoke man-start ventilation overhead-sides',
   ECAM:'switching ecam',双发手柄:'thrust trim',启动面板:'eng-mode eng-1 eng-2',无线电:'rmp acp flood wxr',
@@ -82,12 +82,20 @@ function viewFor(item:Control,node:string):View {
     base==='ap-disc'||base.startsWith('disc-')?undefined:offsets[base]??offsets[group]
   return {...view,node,eye:[mirror?-x:x,y,z],offset,fov:Math.min(view.fov,item.zone==='overhead'?23:31)}
 }
-export function locatePart(query:string) {
+export function locatePart(query:string,term=query) {
   const item=controls.find(x=>x.id===query) ?? findControls(query)[0]
   if(!item || item.id==='checklists') return
+  // 同一组的速查卡共用文字，定位时仍应落到搜索指定的那只泵、开关或页键。
+  const key=term.normalize('NFKC').toLowerCase().replace(/[\s.-]/g,'')
   const id=item.mirrorOf??item.id
-  const anchor=item.id==='right-approach'?'ls':anchors[id]??id
-  return {...item,view:viewFor(item,item.mirrorOf?'right-'+anchor:anchor)}
+  let node=item.id==='right-approach'?'ls':anchors[id]??id
+  if(item.id==='fuel-pumps') {
+    const pump=/^([lr])tkpump([12])$/.exec(key)
+    if(pump) node='fuel-'+pump[1]+pump[2]
+  }
+  if(item.id==='int-lt' && (key==='dome'||key==='顶灯')) node='dome'
+  if(item.id==='ecam' && /^(ecam)?(elec|apu|bleed|fuel|hyd)$/.test(key)) node='ecam-'+key.replace(/^ecam/,'')
+  return {...item,view:viewFor(item,item.mirrorOf?'right-'+node:node)}
 }
 
 const families:[RegExp,string][]=[

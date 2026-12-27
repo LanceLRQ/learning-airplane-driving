@@ -4,7 +4,7 @@ import { controls, findControls, manualPage, panelName, zones, type Zone } from 
 import { ControlReading } from './a320/Reference'
 import './lookup.css'
 
-type Props={picked?:string;choose:(id?:string)=>void;tablet?:boolean}
+type Props={picked?:string;choose:(id?:string,query?:string)=>void;tablet?:boolean}
 
 export default function Lookup({picked,choose,tablet}:Props) {
   const [query,setQuery]=useState('')
@@ -38,7 +38,7 @@ export default function Lookup({picked,choose,tablet}:Props) {
       </div>
       {!results.length && <p>没有匹配的控件。试试分区浏览，或查
         <a href={manualPage(3).url} target="_blank" rel="noreferrer">手册目录 · PDF 3 · 印刷 2</a>。</p>}
-      {results.map(item=><button className="air-item" key={item.id} aria-label={item.label+' · '+item.name} onClick={()=>choose(item.id)}>
+      {results.map(item=><button className="air-item" key={item.id} aria-label={item.label+' · '+item.name} onClick={()=>choose(item.id,query)}>
         <span><strong>{item.label}</strong>{item.name}</span><small>{panelName(item)}</small><ChevronRight/>
       </button>)}
     </>}

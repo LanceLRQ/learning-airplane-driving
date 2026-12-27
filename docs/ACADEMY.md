@@ -26,6 +26,20 @@
 
 本区在固定外电情景中演示单件机械动作。切换机构时上一件回中，护盖可保持打开。仪表、机上平板与电台显示自编静态样例，按键不提交航电资料，转动旋钮不会触发飞行模式。动作行程、设备联动和游戏按键绑定待核，不计成绩。
 
+## A320neo 地面能源
+
+打开 `/#/cockpit/a320`，在「上电对照」带练页选「地面能源」。五题都停在机位，双发未启动。先用视区下沿切换区域，直接操作三维实物。蓝色 ON、绿色 AVAIL、白色 OFF 与实际供电要分开看。进入启动或自检画面后，可用「推进模拟」看后续画面，等待时长不评分。
+
+1. **冷舱交接**　两只 BAT 选 AUTO，选用 EXT PWR，完成自检后点读 SD 的 ELEC 页。顶板下缘选 MASTER SW、START，看到 AVAIL 后核对 APU GEN 未选 OFF，解除外电选用，保留 GPU 连接。点读交接后的 ELEC 和 APU 页。试试取消 APU GEN 后再解除外电，恢复供电后重新核对。见[电气区，PDF 18（印刷 17）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=18)与[自检，45（44）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=45)。
+2. **无外电启动**　这一题不提供地勤电源。用双电瓶准备并启动 APU，完成自检。比较 START 窗、两只电瓶与交流母线。点中央台 [ECAM 页键，67（66）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=67)后再点读中央下屏，单纯选页不会改变供电。
+3. **动力排查**　比较 APU 页的转速 N、排气温度 EGT、发电和气源。看 [START 与 APU BLEED，70（69）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=70)，操作后交叉点读 BLEED 页与[中央上屏备忘，55（54）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=55)。平板可离线查 `/companion/#a320/apu-bleed`。
+4. **油泵与液压**　对照[顶板，54（53）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=54)与[燃油页，79（78）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=79)补齐两对翼泵，中央 XFR 只辨认。区分 BLUE 和 YELLOW 的 ELEC PUMP，点读 FUEL、HYD 和上屏 FOB。见[系统检查，102（101）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=102)。
+5. **灯光与标志**　操作 BEACON、NAV & LOGO、DOME 和 SEAT BELTS。比较夜间驾驶舱照明、拨杆位置和上屏备忘。各灯只演示两档。顶灯与旅客标志在[灯光面板，70（69）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=70)右下方。
+
+用滚轮或触控板双指变焦。聚焦画布后用方括号键依次瞄准，方向键配合 Shift 微调，Enter 操作。查词、暂停和回放不改现场。无提示时查解法须先确认转为带练。两种结果分开保存在当前站点。
+
+依据 iniBuilds A320neo V2 手册 1.0.4 制作。自检、切源和泵的供电使用固定课堂条件。系统页、压力、油量、负载、灯效和启动过渡为原创示意，不模拟完整母线、阀门、自动跳页、PTU 或真实等待时间。目标 MSFS 2024 构建待核，课堂结果不计游戏成绩。
+
 ## A320neo 座舱面板索引
 
 从「飞机机库」选 Airbus A320neo，点「座舱面板索引」，或打开 `/#/hangar/a320/reference`。本页只供查阅，不会操作飞机或更改成绩。按机长侧、顶板、中央仪表、遮光板、中央台和侧台筛选，图中亮起所在区域。可用 Tab、Enter 选条目，按 Esc 返回结果。

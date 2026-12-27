@@ -154,7 +154,7 @@ for sign,title in [(-1,'EXT LT'),(1,'INT LT')]:
         ('STROBE','strobe','ON OFF'),('BEACON','beacon','ON OFF'),('WING','wing-lt','ON OFF'),('NAV & LOGO','nav-logo','2 OFF'),
         ('RWY TURN OFF','rwy','ON OFF'),('LAND L','land-l','ON RETRACT'),('LAND R','land-r','ON RETRACT'),('NOSE','nose','T.O OFF')
     ] if sign<0 else [
-        ('OVHD INTEG','integ','BRT OFF'),('DOME','dome','BRT OFF'),('ANN LT','ann-lt','TEST DIM'),('ICE IND','ice-lt','ON OFF'),
+        ('OVHD INTEG','integ','BRT OFF'),('ICE IND','ice-lt','ON OFF'),('DOME','dome','BRT OFF'),('ANN LT','ann-lt','TEST DIM'),
         ('SEAT BELTS','seat-belts','ON OFF'),('NO SMOKING','smoking','ON OFF'),('EMER EXIT','emergency','ON OFF'),('EXIT LT','exit','ON OFF')
     ]):
         x=sign*91+((j%4)-1.5)*31

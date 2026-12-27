@@ -1,3 +1,5 @@
+import { systemIndications, type Systems } from './systems'
+import { drawSystemPage } from './systemDisplay'
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { powerIndications, type PowerState } from './power'
 
@@ -10,7 +12,7 @@ export function displayPage(name:string,walk:boolean) {
 }
 
 // 课堂冻结画面。PFD 自检不能证明供电来源，SD 单独标出当前交流来源。
-export function display(name:string,state:PowerState) {
+export function display(name:string,state:PowerState,systems?:Systems) {
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=768
   const c=canvas.getContext('2d')!
@@ -32,7 +34,9 @@ export function display(name:string,state:PowerState) {
     c.lineTo(x+dx,y+dy)
     c.stroke()
   }
-  if(source && name==='sd') {
+  if(source && name==='sd' && systems && systems.page!=='ELEC') {
+    drawSystemPage(c,systems,label,line)
+  } else if(source && name==='sd') {
     label('ELEC',384,59,42)
     line(321,68,126,0,white)
     for(const [x,id,on] of [[184,1,state.bat1],[584,2,state.bat2]] as const) {
@@ -152,7 +156,16 @@ export function display(name:string,state:PowerState) {
     }
     for(const [t,y] of [['N1',118],['EGT',295],['N2',388],['FF',440]] as const) label(t,384,y,32)
     label('KG/H',384,471,22,blue)
-    label('FOB :  ----  KG',170,524,30)
+    if(systems) {
+      const indications=systemIndications(systems)
+      label('FOB',76,524,30)
+      label(String(indications.fob),188,524,33,green)
+      label('KG',278,524,26,blue)
+      for(const memo of indications.memos) {
+        const left=memo==='SEAT BELTS'
+        label(memo,left?146:596,left?604:648,32,green)
+      }
+    } else label('FOB :  ----  KG',170,524,30)
     line(14,547,740,0,white)
     line(467,547,0,202,white)
     label('PARK BRK',596,604,32,green)

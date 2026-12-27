@@ -233,6 +233,13 @@ def push(x,y,z=0,name=None,side=20):
     box(cap,x,y,z+4,side-.4,side-.4,4,1.16,.54)
     for dy in (-.219,.219):
         box(cap,x,y+side*dy,z+4.24,side*.87,side*.41,.39,.53,.19)
+    # 指示字与本体共用局部轴心，离开本课堂时隐藏。
+    if name in ('apu-gen','fuel-l1','fuel-l2','fuel-r1','fuel-r2'):
+        ink('OFF',x,y-4,z+4.27,4.7,16,child(name,'Off','Legend'))
+    if name in ('apu-master','apu-start','apu-bleed','elec-pump-yellow'):
+        ink('ON',x,y-4,z+4.27,4.7,16,child(name,'On','Legend'))
+    if name=='apu-start':
+        ink('AVAIL',x,y+4,z+4.27,4.7,16,child(name,'Avail','Legend'))
     if name in ('bat-1','bat-2','ext-pwr'):
         ink_name=moving(name+'Legend','Legend',x,y,z)
         ink({'bat-1':'BAT 1','bat-2':'BAT 2','ext-pwr':'EXT PWR'}[name],x,y+14.85,z,4.7,26,ink_name)
@@ -300,6 +307,8 @@ def key(x,y,z,w,h,text,name=None,round_key=False,mat='Cap'):
         legend=child(name,'Legend','Legend') if name else 'Legend'
         rows=text.split('|')
         size=min(5.1,h/(len(rows)+.15))
+        if name in ('ecam-elec','ecam-apu','ecam-bleed','ecam-fuel','ecam-hyd'):
+            plane(child(name,'Light','Legend'),x,y+4,z+3.07,11,1.3,SOLID)
         for i,row in enumerate(rows):
             ink(row,x,y+(.5*(len(rows)-1)-i)*size*.93,z+3,size,w-1.7,legend)
 

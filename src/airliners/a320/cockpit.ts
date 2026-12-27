@@ -68,6 +68,8 @@ const near:Record<string,string>={
 // 视线落到实体表面。机械枢轴仍位于杆根、铰链或轮心。
 const offsets:Record<string,[number,number,number]>={
   pedals:[-.084,0,.013],thrust:[0,-.071,.246],trim:[0,0,.166],
+  'eng-1':[0,-.011,.031],'eng-2':[0,-.011,.031],'eng-mode':[0,0,.018],
+  'park-brk':[0,0,.04],'speed-brake':[0,0,.059],flaps:[0,0,.057],
   fma:[0,.075,0],sidestick:[0,.017,.083],'rmp-outer':[0,-.011,.007]
 }
 function viewFor(item:Control,node:string):View {
@@ -94,7 +96,11 @@ export function locatePart(query:string,term=query) {
     if(pump) node='fuel-'+pump[1]+pump[2]
   }
   if(item.id==='int-lt' && (key==='dome'||key==='顶灯')) node='dome'
-  if(item.id==='ecam' && /^(ecam)?(elec|apu|bleed|fuel|hyd)$/.test(key)) node='ecam-'+key.replace(/^ecam/,'')
+  if(item.id==='ecam' && /^(ecam)?(elec|apu|bleed|fuel|hyd|eng|sts|door)$/.test(key)) node='ecam-'+key.replace(/^ecam/,'')
+  if(item.id==='ecam' && ['状态页','status','发动机页','舱门页'].includes(key))
+    node=key==='发动机页'?'ecam-eng':key==='舱门页'?'ecam-door':'ecam-sts'
+  if(item.id==='adirs' && /^ir[123]$/.test(key)) node='adirs-'+key.slice(-1)
+  if(item.id==='rud-trim' && ['配平复位','reset','rudtrimreset'].includes(key)) node='rud-trim-reset'
   return {...item,view:viewFor(item,item.mirrorOf?'right-'+node:node)}
 }
 

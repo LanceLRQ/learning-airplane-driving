@@ -1,6 +1,7 @@
+import { engineReadings, isEngines } from './engines'
 import { systemIndications, type Systems } from './systems'
 
-// 五页共用 SD 的 768 像素坐标。ELEC 沿用上电样件。其它四页只画本情景可交叉核实的系统。
+// 各页共用 SD 的 768 像素坐标。ELEC 沿用上电样件。
 export function drawSystemPage(c:CanvasRenderingContext2D,s:Systems,
   label:(text:string,x:number,y:number,size?:number,color?:string)=>void,
   line:(x:number,y:number,dx:number,dy:number,color?:string)=>void) {
@@ -22,6 +23,44 @@ export function drawSystemPage(c:CanvasRenderingContext2D,s:Systems,
   label(s.page,384,59,42)
   line(321,68,126,0,white)
   switch(s.page) {
+    case 'ENG':{
+      const readings=isEngines(s) && engineReadings(s)
+      if(!readings) break
+      label('OIL',384,223,35)
+      label('PSI',384,264,28,blue)
+      for(const [x,id,value] of [[165,1,readings.left],[603,2,readings.right]] as const) {
+        label(String(id),x,143,42)
+        c.beginPath()
+        c.arc(x,314,103,Math.PI,Math.PI*2)
+        c.strokeStyle=white
+        c.stroke()
+        const angle=Math.PI*(1+value.oil/100)
+        line(x,314,108*Math.cos(angle),108*Math.sin(angle),value.oil?green:amber)
+        label(String(value.oil),x,374,42,value.oil?green:amber)
+        label('0',x-103,353,24)
+        label('100',x+103,353,24)
+      }
+      break
+    }
+    case 'DOOR/OXY':{
+      for(const x of [289,479]) {
+        line(x,190,0,380,white)
+        for(const y of [222,332,376,542]) box(x,y-18,28,36,green)
+      }
+      for(const y of [190,570]) {
+        c.beginPath()
+        c.arc(384,y,95,y===190?Math.PI:0,y===190?2*Math.PI:Math.PI)
+        c.strokeStyle=white
+        c.stroke()
+      }
+      for(const y of [222,542]) label('CABIN',384,y+9,26)
+      for(const y of [281,483]) box(496,y,34,57,green)
+      break
+    }
+    case 'STATUS':{
+      label('NORMAL',384,316,44,green)
+      break
+    }
     case 'APU':{
       label(s.apuOnline?'AVAIL':s.starting?'START':s.master?'MASTER ON':'',384,130,36,green)
       box(155,126,198,181)
@@ -54,19 +93,20 @@ export function drawSystemPage(c:CanvasRenderingContext2D,s:Systems,
       break
     }
     case 'BLEED':{
-      const color=i.air?green:amber
+      const color=i.air||i.engineAir.some(Boolean)?green:amber
       label('PSI',384,131,28,blue)
-      label(String(i.pressure??'--'),384,191,46,color)
+      label(String(i.pressure??(i.engineAir.some(Boolean)?39:'--')),384,191,46,color)
       line(384,213,0,56,color)
       line(136,269,496,0,color)
       for(const [n,x] of [[1,136],[2,632]]) {
-        line(x,269,0,68,amber)
-        valve(x,361,false)
-        line(x,385,0,140,amber)
+        const on=i.engineAir[n-1]
+        line(x,269,0,68,on?green:amber)
+        valve(x,361,on)
+        line(x,385,0,140,on?green:amber)
         label('ENG '+n,x,580,35)
-        label('OFF',x,625,30,amber)
+        label(on?'ON':'OFF',x,625,30,on?green:amber)
       }
-      line(384,269,0,116,color)
+      line(384,269,0,116,i.air?green:amber)
       valve(384,409,i.air)
       line(384,433,0,92,s.apuOnline?green:amber)
       label('APU',384,580,35)
@@ -79,8 +119,9 @@ export function drawSystemPage(c:CanvasRenderingContext2D,s:Systems,
       label('KG',384,215,23,blue)
       for(const [n,x] of [[1,188],[2,580]]) {
         label(String(n),x,133,36)
-        line(x,149,0,35,amber)
-        valve(x,208,false)
+        const on=isEngines(s) && (n===1?s.left:s.right).master
+        line(x,149,0,35,on?green:amber)
+        valve(x,208,on)
         line(x,232,0,54)
         line(x-48,286,96,0)
         label(n===1?'L TK':'R TK',x,448,29)
@@ -106,8 +147,8 @@ export function drawSystemPage(c:CanvasRenderingContext2D,s:Systems,
     }
     case 'HYD':{
       label('PSI',384,110,24,blue)
-      for(const [x,key,pump] of [[139,'GREEN','ENG 1'],[384,'BLUE','ELEC'],[629,'YELLOW','ELEC']] as const) {
-        const on=key==='YELLOW' && i.yellow
+      for(const [x,key,pump,on] of [[139,'GREEN','ENG 1',i.green],[384,'BLUE','ELEC',i.blue],
+        [629,'YELLOW',s.right?.running?'ENG 2':'ELEC',i.yellow]] as const) {
         const color=on?green:amber
         label(key,x,164,34)
         label(on?'3000':'0',x,224,43,color)
@@ -118,8 +159,8 @@ export function drawSystemPage(c:CanvasRenderingContext2D,s:Systems,
         label(pump,x,446,31)
         label(on?'ON':'LOW',x,505,34,color)
       }
-      label('ENG 1 OFF',199,621,30,amber)
-      label('ENG 2 OFF',569,621,30,amber)
+      for(const [x,n,on] of [[199,1,s.left?.running],[569,2,s.right?.running]] as const)
+        label('ENG '+n+(on?' ON':' OFF'),x,621,30,on?green:amber)
       break
     }
   }

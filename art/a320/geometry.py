@@ -307,7 +307,7 @@ def key(x,y,z,w,h,text,name=None,round_key=False,mat='Cap'):
         legend=child(name,'Legend','Legend') if name else 'Legend'
         rows=text.split('|')
         size=min(5.1,h/(len(rows)+.15))
-        if name in ('ecam-elec','ecam-apu','ecam-bleed','ecam-fuel','ecam-hyd'):
+        if name in ('ecam-elec','ecam-apu','ecam-bleed','ecam-fuel','ecam-hyd','ecam-eng','ecam-door','ecam-sts'):
             plane(child(name,'Light','Legend'),x,y+4,z+3.07,11,1.3,SOLID)
         for i,row in enumerate(rows):
             ink(row,x,y+(.5*(len(rows)-1)-i)*size*.93,z+3,size,w-1.7,legend)

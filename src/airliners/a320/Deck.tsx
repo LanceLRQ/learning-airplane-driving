@@ -5,7 +5,7 @@ import Cockpit, { type View } from '../Cockpit'
 import Lookup from '../Lookup'
 import { Model, target } from './Model'
 import Walk from './Walk'
-import SystemsDeck from './SystemsDeck'
+import SystemsDeck, { EnginesDeck } from './SystemsDeck'
 import { actionName, locatePart, movement, operations, panelViews, resolvePart, rest, walkViews, type Action, type Motion } from './cockpit'
 import { answers, powerComplete, powerIndications, powerLesson, type PowerStart, type Touch } from './power'
 
@@ -37,7 +37,7 @@ export default function Deck() {
   const [snap,send]=useMachine(powerLesson,{input:'available'})
   const r=snap.context
   const [walk,explore]=useState(false)
-  const [systems,studySystems]=useState(false)
+  const [systems,studySystems]=useState<'ground'|'engines'>()
   const [aim,focus]=useState<View>()
   const [motion,move]=useState<Motion>(rest)
   const [action,setAction]=useState<Action>()
@@ -185,8 +185,11 @@ export default function Deck() {
       </div>
     </header>
   }
-  if(systems) return <SystemsDeck night={night} header={header}
-    play={()=>{if(sound && audio.current) click(audio.current)}} back={()=>studySystems(false)}/>
+  if(systems) {
+    const Lesson=systems==='ground'?SystemsDeck:EnginesDeck
+    return <Lesson night={night} header={header}
+      play={()=>{if(sound && audio.current) click(audio.current)}} back={()=>studySystems(undefined)}/>
+  }
   return <div className={'app air-deck'+(night?' night':'')} onKeyDown={e=>{
     if(e.key==='Escape' && lookup) inspect(false)
   }}>
@@ -207,7 +210,8 @@ export default function Deck() {
           <div className="row"><h1>上电对照</h1><button aria-label="重置本题" onClick={()=>reset(r.start)}><RotateCcw/>重置</button></div>
           {guide && replay===undefined && <div className="row">
             <button className="text" onClick={()=>{resetWalk();explore(true)}}>认识座舱</button>
-            <button className="text" onClick={()=>studySystems(true)}>地面能源</button>
+            <button className="text" onClick={()=>studySystems('ground')}>地面能源</button>
+            <button className="text" onClick={()=>studySystems('engines')}>双发与关车</button>
           </div>}
           <div className="row">
             <select aria-label="起始条件" value={r.start} onChange={e=>reset(e.target.value as PowerStart)}>

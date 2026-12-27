@@ -1,7 +1,8 @@
-.air-deck { --muted:#adb8c6; --rule:var(--line) }
+.air-deck { grid-template-columns:minmax(0,1fr); --muted:#adb8c6; --rule:var(--line) }
 .air-deck a { color:var(--grey); text-decoration:none }
 .air-deck a:hover,.air-deck button:hover,.air-deck button[aria-pressed=true] { color:var(--accent) }
 .air-deck header .brand { color:var(--ink) }
+.air-view { grid-template-columns:minmax(0,1fr) }
 .air-view canvas:focus { outline:0 }
 .air-view section:has(canvas:focus-visible) { outline:1px solid var(--accent); outline-offset:-1px }
 .air-aim { position:absolute; left:50%; top:50%; width:13px; height:13px; transform:translate(-50%,-50%);
@@ -39,7 +40,7 @@
 @media(max-width:900px) {
   .air-deck aside { display:flex }
   .air-rail { padding:10px 16px 24px; gap:11px }
-  .air-view { grid-template-rows:1fr auto; grid-template-columns:minmax(0,1fr) }
+  .air-view { grid-template-rows:1fr auto }
   .air-view footer { min-height:46px }
 }
 @media(max-width:580px) {
@@ -52,5 +53,5 @@
 .air-motion { display:flex; flex-wrap:wrap; gap:6px }
 .air-motion button { min-height:38px; padding:6px 12px; border:1px solid var(--line); border-radius:6px }
 .air-motion button[aria-pressed=true] { border-color:var(--accent); color:var(--accent) }
-.air-view footer .tools { min-width:0; overflow-x:auto; scrollbar-width:thin }
+.air-view footer .tools { flex-shrink:1; min-width:0; overflow-x:auto; scrollbar-width:thin }
 .air-view footer .text { flex:none }

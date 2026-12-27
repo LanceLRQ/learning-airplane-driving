@@ -1,7 +1,8 @@
 import { systemIndications, type Systems } from './systems'
+import { engineReadings, isEngines } from './engines'
 import { drawSystemPage } from './systemDisplay'
 import { CanvasTexture, SRGBColorSpace } from 'three'
-import { powerIndications, type PowerState } from './power'
+import { powerBuses, powerIndications, type PowerState } from './power'
 
 // 认识座舱采用通电后的固定示意。上电练习只显示自检和指定证据页。
 export function displayPage(name:string,walk:boolean) {
@@ -17,6 +18,7 @@ export function display(name:string,state:PowerState,systems?:Systems) {
   canvas.width=canvas.height=768
   const c=canvas.getContext('2d')!
   const {source}=powerIndications(state)
+  const engines=systems && isEngines(systems)?systems:undefined
   const green='#65ff8b',blue='#55ecff',white='#f0f3fd',amber='#ffc25f'
   c.textAlign='center'
   c.fillStyle='#080d17'
@@ -46,14 +48,18 @@ export function display(name:string,state:PowerState,systems?:Systems) {
       label(on?'AUTO':'OFF',x,190,34,on?green:amber)
       label('AC '+id,x,346,38,green)
       line(x,373,0,61)
-      line(x,434,384-x,0)
+      if(!engines) line(x,434,384-x,0)
     }
-    line(384,434,0,67)
-    c.strokeStyle=white
-    c.strokeRect(247,501,274,147)
-    label(source,384,554,41,green)
-    label('115 V',384,592,28,blue)
-    label('400 HZ',384,628,28,blue)
+    const {bus1,bus2}=powerBuses(state)
+    const sources:[number,string][] = engines?[[184,bus1!],[584,bus2!]]:[[384,source]]
+    for(const [x,id] of sources) {
+      line(x,434,0,67)
+      c.strokeStyle=white
+      c.strokeRect(x-137,501,274,147)
+      label(id,x,554,41,green)
+      label('115 V',x,592,28,blue)
+      label('400 HZ',x,628,28,blue)
+    }
     line(10,690,748,0,white)
     label('TAT +14 °C',164,740,26)
     label('13 H 42',384,740,26,green)
@@ -142,19 +148,40 @@ export function display(name:string,state:PowerState,systems?:Systems) {
     label('VOR1',83,721,25,white)
     label('VOR2',689,721,25,white)
   } else if(source && name==='ewd') {
-    for(const x of [194,570]) {
-      for(const y of [144,323]) {
+    const readings=engines && engineReadings(engines)
+    for(const [x,column] of [[194,readings?.left],[570,readings?.right]] as const) {
+      for(const [y,value,maximum] of [[144,column?.n1,110],[323,column?.egt,1000]] as const) {
         c.beginPath()
-        c.strokeStyle=amber
+        c.strokeStyle=column?white:amber
         c.lineWidth=4
         c.arc(x,y,101,Math.PI,Math.PI*1.99)
         c.stroke()
-        label('XX',x+29,y-5,38,amber)
+        if(value!==undefined) {
+          for(let j=0;j<=10;j++) {
+            const a=Math.PI*(1+j/10)
+            const length=j%5===0?12:6
+            line(x+101*Math.cos(a),y+101*Math.sin(a),-length*Math.cos(a),-length*Math.sin(a),white)
+          }
+          const angle=Math.PI*(1+value/maximum)
+          line(x,y,109*Math.cos(angle),109*Math.sin(angle))
+        }
+        label(value===undefined?'XX':value.toFixed(y===144?1:0),x+44,y-5,38,column?green:amber)
       }
-      label('XX',x,388,32,amber)
-      label('XX',x,440,32,amber)
+      if(column?.avail) label('AVAIL',x,191,35,green)
+      label(column?column.n2.toFixed(1):'XX',x,388,32,column?green:amber)
+      label(column?String(column.ff):'XX',x,440,32,column?green:amber)
     }
     for(const [t,y] of [['N1',118],['EGT',295],['N2',388],['FF',440]] as const) label(t,384,y,32)
+    if(engines) {
+      for(const [t,y] of [['%',149],['°C',325],['%',415]] as const) label(t,384,y,22,blue)
+      label(engines.flap1?'1+F':'0',583,523,34,green)
+      label('S',479,523,24,blue)
+      label('F',685,523,24,blue)
+      for(const side of [-1,1]) {
+        line(583+side*42,505,side*29,0,white)
+        if(engines.flap1) line(583+side*71,505,side*18,17)
+      }
+    }
     label('KG/H',384,471,22,blue)
     if(systems) {
       const indications=systemIndications(systems)
@@ -163,12 +190,13 @@ export function display(name:string,state:PowerState,systems?:Systems) {
       label('KG',278,524,26,blue)
       for(const memo of indications.memos) {
         const left=memo==='SEAT BELTS'
-        label(memo,left?146:596,left?604:648,32,green)
+        label(memo,left?146:596,left?604:memo==='IGNITION'?692:648,32,green)
       }
     } else label('FOB :  ----  KG',170,524,30)
     line(14,547,740,0,white)
     line(467,547,0,202,white)
-    label('PARK BRK',596,604,32,green)
+    if(!engines || engines.brake) label('PARK BRK',596,604,32,green)
+    if(engines?.armed) label('GND SPLRS ARMED',196,648,32,green)
   } else if(source && name==='mcdu') {
     label('A/C STATUS',384,51,43)
     c.textAlign='left'
@@ -188,8 +216,17 @@ export function display(name:string,state:PowerState,systems?:Systems) {
     c.textAlign='left'
     label('A320neo',216,76,37)
     for(const [j,s] of ['DASHBOARD','GROUND','PAYLOAD','TAKEOFF','LANDING','OPTIONS'].entries())
-      label(s,15,84+j*109,22,j===0?amber:white)
-    for(const [s,y] of [['FLIGHT DETAILS',173],['FROM     ----     TO    ----',249],['FLT NBR  ----',311],['WEATHER',466],['METAR       ----',555],['TAF         ----',616]] as const)
+      label(s,15,84+j*109,22,j===(engines?1:0)?amber:white)
+    if(engines) {
+      label('GROUND',226,182,31,amber)
+      label('DOORS',226,252,30)
+      label('CLOSED',508,252,30,green)
+      label('PARK BRK',226,320,30)
+      label(engines.brake?'ON':'OFF',508,320,30,engines.brake?green:amber)
+      label('EQUIPMENT',226,475,31,amber)
+      label('GPU',226,552,30)
+      label(engines.externalAvailable?'CONNECTED':'DISCONNECTED',381,552,30,green)
+    } else for(const [s,y] of [['FLIGHT DETAILS',173],['FROM     ----     TO    ----',249],['FLT NBR  ----',311],['WEATHER',466],['METAR       ----',555],['TAF         ----',616]] as const)
       label(s,225,y,27,y===173||y===466?amber:white)
   } else if(source && name==='fcu') {
     canvas.width=1620
@@ -211,7 +248,7 @@ export function display(name:string,state:PowerState,systems?:Systems) {
     label('QNH',513,225,160,amber)
     label('1013',384,656,298,amber)
   } else if(source && ['xpdr','rmp','rmp-stby','rud-trim-read'].includes(name)) {
-    const value=name==='xpdr'?'7000':name==='rmp'?'122.800':name==='rmp-stby'?'124.000':'0.0'
+    const value=name==='xpdr'?'7000':name==='rmp'?'122.800':name==='rmp-stby'?'124.000':engines?.rudder?'R '+engines.rudder.toFixed(1):'0.0'
     c.scale(1,2.8)
     label(value,384,206,value.length>4?160:208,amber)
   } else if(source) {

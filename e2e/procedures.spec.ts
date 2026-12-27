@@ -126,6 +126,7 @@ test('全图和 NRST 切回 PROC、FPL 后都清除旧标题和第二个量程',
     }
     return [bright(638,72,386,44),bright(638,681,386,39),bright(537,681,101,39)>0]
   })
+  await page.waitForFunction(()=>'mfdTexture' in window)
   await key('右屏 PROC')
   await expect.poll(pixels).toEqual([0,0,true])
   for (let i=0;i<6;i++) await key('ENT')

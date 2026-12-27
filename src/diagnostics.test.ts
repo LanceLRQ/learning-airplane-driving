@@ -187,6 +187,22 @@ test('已核对初始模式，切回 HDG 再 NAV，只能沿用初查，复读�
   expect(phase()).toBe('done')
 })
 
+test('下降中短暂选择 4100 ft 会开始截获，调回 4000 ft 不会自动恢复 VS',()=>{
+  const {read,send,step,phase,current}=open('altitude-b')
+  read(32,16)
+  send({type:'AFCS',key:'VS',screen:'display'})
+  for(let i=0;i<3;i++) send({type:'AFCS',key:'NOSE −',screen:'mfd'})
+  read(16,32,33)
+  expect(phase()).toBe('done')
+  send({type:'SET',id:'Altitude',value:4100})
+  step(6)
+  expect(current().afcs?.vertical).toBe('ALTS')
+  send({type:'SET',id:'Altitude',value:4000})
+  expect(current().afcs?.vertical).toBe('PIT')
+  read(33,16,32)
+  expect(phase()).toBe('correct')
+})
+
 test('已完成的 VS 复读可回看，正常截获后标为历史，未复读不自动通过',()=>{
   for (const complete of [true,false]) {
     const {read,send,step,phase,current}=open('altitude-b')

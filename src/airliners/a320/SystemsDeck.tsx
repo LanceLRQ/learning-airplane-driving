@@ -6,6 +6,8 @@ import Lookup from '../Lookup'
 import { locatePart, resolvePart, closeViews } from './cockpit'
 import { Model, target } from './Model'
 import { systemIndications, systemLabels, systemPower, type SystemAction, type Systems, type SystemStart } from './systems'
+import { canAdvance, engineLabels, isEngines, type EngineAction, type EngineStart } from './engines'
+import { engineCases, engineLesson, engineTasks, nextEngineCheck } from './enginesLesson'
 import { nextSystemCheck, systemCases, systemComplete, systemLesson } from './systemsLesson'
 
 const up=closeViews.顶板.up
@@ -16,15 +18,42 @@ const views:Record<string,View>={
   燃油与液压:{eye:[-.067,.209,-.045],target:[0,.515,-.225],up,fov:36},
   'ECAM 页键':closeViews.ECAM,'E/WD':{eye:[-.201,-.193,-.307],target:[0,-.283,-.707],fov:34},SD:closeViews.SD
 }
+const engineViews:Record<string,View>={
+  回正:views.回正,启动面板:closeViews.启动面板,'E/WD':views['E/WD'],'ECAM 页键':views['ECAM 页键'],SD:views.SD,
+  双发手柄:closeViews.双发手柄,襟翼与驻车:{...closeViews.襟翼与驻车,target:[0,-.677,-.049]},抬头看顶板:views.抬头看顶板,
+  电源近看:views.电源近看,'APU 与灯光':views['APU 与灯光'],气源区:views.气源区,燃油与液压:views.燃油与液压,
+  'IR 选择':resolvePart('adirs-3')!.view,机载平板:closeViews.机载平板
+}
+const engineNodes=Object.keys(engineLabels).filter(k=>k!=='advance' && k!=='gpu')
+const engineTargets=engineNodes.map(id=>resolvePart(id)!.view)
 const targets=Object.keys(systemLabels).filter(k=>k!=='advance' && k!=='gpu')
 const toggles=['beacon','nav-logo','dome','seat-belts']
-const notebook='learning-airplane-driving:a320:systems:'
+const notebook='learning-airplane-driving:a320:'
 type Help='lookup'|'tablet'|'replay'|'guide'
 type Props={night:boolean;header:(active:boolean,toggle:()=>void)=>ReactNode;play:()=>void;back:()=>void}
 
-function feedback(id:SystemAction,s:Systems,before?:Systems) {
+function feedback(id:EngineAction,s:Systems,before?:Systems) {
   const i=systemIndications(s)
-  const label=systemLabels[id]+' · '
+  const label=engineLabels[id]+' · '
+  if(isEngines(s)) {
+    switch(id) {
+      case 'eng-mode':return label+(s.ignition?'IGN/START':'NORM')
+      case 'eng-1':case 'eng-2':{
+        const side=id==='eng-1'?s.left:s.right
+        if(side.phase==='coasting') return label+'OFF · 已中断带转'
+        return label+(side.master?'ON':'OFF')+(side.phase==='blocked'?' · 未带转':side.phase==='stopping'?' · 回落中':'')
+      }
+      case 'adirs-1':case 'adirs-2':case 'adirs-3':return label+(s.ir[id]?'NAV':'OFF')
+      case 'park-brk':return label+(s.brake?'ON':'OFF')
+      case 'flaps':return label+(s.flap1?'1':'0')
+      case 'speed-brake':return label+(s.armed?'提起预位':'解除预位')
+      case 'trim-l':case 'trim-r':return label+(s.trimUp?'UP 1':'0')
+      case 'rud-trim-reset':return label+(i.ac?'按下':'未受电')
+      case 'thrust-1':case 'thrust-2':return label+'IDLE · 已记录'
+      case 'efb':case 'rud-trim-read':case 'ewd':return label+(i.readable?'已记录':i.sd??'无可读显示')
+      case 'advance':if(!before?.starting && !before?.selfTest) return '发动机 · 已推进一幅，核对两侧读数。'
+    }
+  }
   switch(id) {
     case 'gpu':return s.externalAvailable?'机外电源可用。':'地勤电源已撤去。'
     case 'advance':return before?.starting?'APU START · AVAIL'+(s.selfTest?'，显示自检中':''):'显示自检结束'
@@ -47,15 +76,39 @@ function feedback(id:SystemAction,s:Systems,before?:Systems) {
   }
 }
 
-export default function SystemsDeck({night,header,play,back}:Props) {
+export default function SystemsDeck(props:Props) {
   const [snapshot,send]=useMachine(systemLesson,{input:'cold'})
   const round=snapshot.context
-  const item=systemCases[round.start]
+  return <Classroom<SystemStart,SystemAction> {...props} round={round} send={send} cases={systemCases}
+    item={systemCases[round.start]} complete={systemComplete(round)} pending={nextSystemCheck(round)}/>
+}
+
+export function EnginesDeck(props:Props) {
+  const [snapshot,send]=useMachine(engineLesson,{input:'cold'})
+  const round=snapshot.context
+  const item=engineTasks[round.stage]
+  return <Classroom<EngineStart,EngineAction> {...props} round={round} send={send} cases={engineCases} stage={item.title}
+    item={item} complete={round.complete} pending={nextEngineCheck(round)}/>
+}
+
+type ClassProps<S extends string,A extends EngineAction>=Props & {
+  round:{start:S;state:Systems;answer?:string;history:{id?:A;state:Systems;answer?:string;accepted?:boolean}[]}
+  cases:Record<S,{title:string}>
+  item:{task:string;principle:string;question:string;choices:string[];tablet:string}
+  pending?:{target:A;region:string;hint:string}
+  stage?:string
+  complete:boolean
+  send:(event:{type:'reset';start:S}|{type:'touch';id:A}|{type:'answer';choice:string})=>void
+}
+
+function Classroom<S extends string,A extends EngineAction>({night,header,play,back,
+  round,send,cases,stage,item,complete,pending}:ClassProps<S,A>) {
+  const nodes=stage?engineNodes:targets
   const [aim,focus]=useState<View>()
   const [guide,setGuide]=useState(true)
   const [lookup,inspect]=useState(false)
   const [card,choose]=useState<{id:string;view?:View}>()
-  const [press,animate]=useState<{id:SystemAction}>()
+  const [press,animate]=useState<{id:EngineAction}>()
   const [paused,pause]=useState(false)
   const [hint,setHint]=useState(0)
   const [replay,review]=useState<number>()
@@ -66,13 +119,11 @@ export default function SystemsDeck({night,header,play,back}:Props) {
   const history=round.history
   const latest=history.at(-1)
   const record=replay===undefined?undefined:history[replay]
-  const selected=record?.id && targets.includes(record.id)?resolvePart(record.id):undefined
+  const selected=record?.id && nodes.includes(record.id)?resolvePart(record.id):undefined
   const state=record?.state??round.state
   const power=useMemo(()=>systemPower(state),[state])
   const indications=systemIndications(state)
-  const pending=nextSystemCheck(round)
-  const complete=systemComplete(round)
-  const key=notebook+round.start+':'
+  const key=notebook+(stage?'engines:':'systems:')+round.start+':'
   useEffect(()=>{
     function read() {
       try {
@@ -87,7 +138,7 @@ export default function SystemsDeck({night,header,play,back}:Props) {
     return ()=>window.removeEventListener('storage',read)
   },[key,complete,guide])
 
-  function reset(start:SystemStart) {
+  function reset(start:S) {
     send({type:'reset',start})
     pause(false)
     review(undefined)
@@ -112,14 +163,15 @@ export default function SystemsDeck({night,header,play,back}:Props) {
       dialog.current?.showModal()
     } else open(help)
   }
-  function touch(id:SystemAction) {
+  function touch(id:EngineAction) {
     if(paused || record || lookup) return
-    const physical=!['gpu','advance','ewd','sd'].includes(id)
-    animate(physical && !toggles.includes(id)?{id}:undefined)
+    const physical=!['gpu','advance','ewd','sd','efb','thrust-1','thrust-2','rud-trim-read'].includes(id)
+    const push=id in systemLabels || id.startsWith('ecam-') || id==='rud-trim-reset'
+    animate(physical && push && !toggles.includes(id)?{id}:undefined)
     if(physical) play()
     setHint(0)
     say('')
-    send({type:'touch',id})
+    send({type:'touch',id:id as A})
   }
   function hit(name:string) {
     const part=resolvePart(name)
@@ -130,21 +182,21 @@ export default function SystemsDeck({night,header,play,back}:Props) {
     }
     if(paused || record) return
     const node=part?.node
-    if(!node || !targets.includes(node) || name.endsWith('Label') ||
-      (name.endsWith('Legend') && !node.startsWith('ecam-'))) {
+    if(!node || !nodes.includes(node) || name.endsWith('Label') ||
+      (name.endsWith('Legend') && !node.startsWith('ecam-') && !['eng-1','eng-2','park-brk'].includes(node))) {
       say(part?part.label+' · 仅辨认':'此处没有可操作的设备。')
       return
     }
-    touch(node as SystemAction)
+    touch(node as A)
   }
   const result=message || (latest?.id?feedback(latest.id,state,history.at(-2)?.state):
-    latest?.answer?complete?'核对通过':'尚未吻合，请重新核对操作和读数。':'')
+    latest?.answer?complete?'核对通过':latest.accepted?'本段通过 · 继续'+stage:'尚未吻合，请重新核对操作和读数。':'')
   return <div className={'app air-deck'+(night?' night':'')} onKeyDown={e=>{
     if(e.key==='Escape' && lookup) inspect(false)
   }}>
     {header(lookup,lookup?()=>inspect(false):()=>request('lookup'))}
     <main>
-      <Cockpit label="A320neo 三维座舱" views={views} aim={aim} lookup={lookup} night={night} targets={targets} hit={hit}>
+      <Cockpit label="A320neo 三维座舱" views={stage?engineViews:views} aim={aim} lookup={lookup} night={night} targets={stage?engineTargets:targets} hit={hit}>
         <Model state={power} night={night} systems={state} press={press}/>
       </Cockpit>
       <aside><div className="air-rail">
@@ -154,11 +206,11 @@ export default function SystemsDeck({night,header,play,back}:Props) {
         </>:<>
           <div className="row"><button onClick={back}><ArrowLeft/>上电对照</button>
             <button aria-label="重置本题" onClick={()=>reset(round.start)}><RotateCcw/>重置</button></div>
-          <div className="row"><h1>地面能源</h1>
+          <div className="row"><h1>{stage?'双发与关车':'地面能源'}</h1>
             {!record && <button onClick={()=>pause(!paused)}>{paused?'继续练习':'暂停'}</button>}</div>
           <div className="row">
-            <select aria-label="能源情景" value={round.start} onChange={e=>reset(e.target.value as SystemStart)}>
-              {(Object.keys(systemCases) as SystemStart[]).map(k=><option key={k} value={k}>{systemCases[k].title}</option>)}
+            <select aria-label={stage?'双发情景':'能源情景'} value={round.start} onChange={e=>reset(e.target.value as S)}>
+              {(Object.keys(cases) as S[]).map(k=><option key={k} value={k}>{cases[k].title}</option>)}
             </select>
             {!record && <button onClick={()=>{
               if(!guide && !complete) return request('guide')
@@ -179,18 +231,19 @@ export default function SystemsDeck({night,header,play,back}:Props) {
             </div>
             <details open><summary>操作记录</summary>
               {history.map(({id,answer},j)=><button key={j} aria-current={j===replay?'step':undefined}
-                onClick={()=>review(j)}>{j+1}　{id?systemLabels[id]:answer}<ChevronRight/></button>)}
+                onClick={()=>review(j)}>{j+1}　{id?engineLabels[id]:answer}<ChevronRight/></button>)}
             </details>
           </div>:paused?<p role="status">已暂停，机上状态和读数保留。</p>:<>
+            {stage && <h2>{stage}</h2>}
             <p>{item.task}</p>
             {guide && !complete && <div className="air-cue">
               <p>{!pending?'根据刚才的仪表和灯窗选择读回。':hint===0?item.principle:hint===1?pending.region:pending.hint}</p>
               {pending && (hint<2?<button onClick={()=>setHint(hint+1)}>{hint?'操作提示':'区域提示'}<ChevronRight/></button>:
-                targets.includes(pending.target) && <button onClick={()=>focus(resolvePart(pending.target)?.view)}><Crosshair/>定位实物</button>)}
+                nodes.includes(pending.target) && <button onClick={()=>focus(resolvePart(pending.target)?.view)}><Crosshair/>定位实物</button>)}
             </div>}
             <div className="row air-ground">
               {state.gpuService?<button onClick={()=>touch('gpu')}>{state.externalAvailable?'撤去 GPU':'请求 GPU'}</button>:<span>地勤不可用</span>}
-              <button disabled={!state.selfTest && !state.starting} onClick={()=>touch('advance')}>推进模拟</button>
+              <button disabled={isEngines(state)?!canAdvance(state):!state.selfTest && !state.starting} onClick={()=>touch('advance')}>推进模拟</button>
             </div>
             <p role="status" className={complete?'air-met':'air-result'}>{result}</p>
             <div className="air-question"><h2>{item.question}</h2>
@@ -206,7 +259,8 @@ export default function SystemsDeck({night,header,play,back}:Props) {
           <details>
             <summary>操作与课堂范围</summary>
             <p>拖动转头，滚轮或双指变焦。聚焦画布后用方括号键瞄准，方向键微调，Enter 操作。中央台按页键后，点中央下屏 SD 或上屏 E/WD 记录。</p>
-            <p>启动和自检用「推进模拟」切换画面，不计时。灯光取两档，双发停机，油量固定。未模拟完整配电、PTU 和自动选页。</p>
+            {stage?<p>点实物切换两档，点手柄、屏幕和数字窗取证。方括号键俯身瞄准。主开关 ON 后按「推进模拟」分幅观察。缺气未成须关回重试。两侧独立演示，未模拟共用气源的供气能力，不提供实机同时启动指导。机位、舱门、推力杆和油量固定，未模拟完整配电、自动选页、APU 冷却和 PTU。</p>:
+              <p>启动和自检用「推进模拟」切换画面，不计时。灯光取两档，双发停机，油量固定。未模拟完整配电、PTU 和自动选页。</p>}
           </details>
           <small>ECAM 课堂示意 · 游戏待核，仅供模拟学习</small>
         </>}

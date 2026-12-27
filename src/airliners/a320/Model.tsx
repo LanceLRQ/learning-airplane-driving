@@ -4,7 +4,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { type BufferGeometry, Mesh, MeshStandardMaterial } from 'three'
 import { rest, type Motion } from './cockpit'
 import { display, displayPage } from './instruments'
-import { ecamKeys, wingPumps, systemIndications, type SystemAction, type Systems } from './systems'
+import { isEngines, inertial, type EngineAction } from './engines'
+import { ecamKeys, enginePages, wingPumps, systemIndications, type Systems } from './systems'
 import { powerIndications, type PowerState, type Touch } from './power'
 
 const screens=['pfd','sd','nd','ewd','right-pfd','right-nd']
@@ -21,7 +22,7 @@ export function target(name:string,lookup:boolean) {
   if(screens.includes(name)) return name
 }
 
-type ModelProps={state:PowerState;night:boolean;press?:{id:Touch|SystemAction};motion?:Motion;systems?:Systems}
+type ModelProps={state:PowerState;night:boolean;press?:{id:Touch|EngineAction};motion?:Motion;systems?:Systems}
 export function Model({state,night,press,motion,systems}:ModelProps) {
   const {scene}=useGLTF('/a320/cockpit.glb')
   const {gl,invalidate}=useThree()
@@ -75,15 +76,15 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
     const lamps:[string,boolean,number][]=[
       ['bat-1Off',!state.bat1,0xffffff],['bat-2Off',!state.bat2,0xffffff],
       ['ext-pwrAvail',external==='AVAIL',0x39ff57],['ext-pwrOn',external==='ON',0x23acff],
-      ['gen-1Fault',lit,0xffa615],['gen-2Fault',lit,0xffa615],
+      ['gen-1Fault',lit && !systems?.left?.running,0xffa615],['gen-2Fault',lit && !systems?.right?.running,0xffa615],
       ['Voltage1',true,0xffac19],['Voltage2',true,0xffac19],
       ['apu-masterOn',!!systems?.master,0x23acff],['apu-startOn',ground?.start==='ON',0x23acff],
       ['apu-startAvail',ground?.start==='AVAIL',0x39ff57],['apu-genOff',!!ground?.dc && !systems?.generator,0xffffff],
-      ['apu-bleedOn',!!ground?.bleedOn,0x23acff],['elec-pump-yellowOn',!!ground?.yellow,0x23acff]
+      ['apu-bleedOn',!!ground?.bleedOn,0x23acff],['elec-pump-yellowOn',!!ground?.ac && !!systems?.yellowPump,0x23acff]
     ]
     for(const id of wingPumps)
       lamps.push([id+'Off',lit && !!systems && !systems.pumps[id],0xffffff])
-    for(const [id,page] of Object.entries(ecamKeys))
+    for(const [id,page] of Object.entries({...ecamKeys,...enginePages}))
       lamps.push([id+'Light',ground?.sd===page,0x39ff57])
     for(const [id,on,color] of lamps) {
       const lamp=meshes[id]
@@ -98,6 +99,16 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
   },[external,gl,ground,invalidate,meshes,night,source,state,systems,walk])
   useLayoutEffect(()=>{
     if(!systems) return
+    if(isEngines(systems)) {
+      for(const id of inertial) meshes[id].rotation.z=systems.ir[id]?0:.84
+      meshes['eng-mode'].rotation.z=systems.ignition?-.92:0
+      meshes['eng-1'].rotation.x=systems.left.master?-.74:0
+      meshes['eng-2'].rotation.x=systems.right.master?-.74:0
+      meshes['park-brk'].rotation.z=systems.brake?-Math.PI/2:0
+      meshes['speed-brake'].position.z=systems.armed?.014:.001
+      meshes.flaps.position.y=systems.flap1?-.037:-.017
+      meshes['trim-l'].rotation.x=meshes['trim-r'].rotation.x=systems.trimUp?-.213:0
+    }
     for(const [id,on] of [
       ['beacon',systems.beacon],['nav-logo',systems.nav],['seat-belts',systems.belts],['dome',systems.dome]
     ] as const) meshes[id].rotation.x=on?-.84:0

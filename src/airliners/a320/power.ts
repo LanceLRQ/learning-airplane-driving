@@ -9,6 +9,8 @@ export type PowerState={
   externalAvailable:boolean
   externalInUse:boolean
   apu:boolean
+  gen1?:boolean
+  gen2?:boolean
 }
 
 export function initialPower(start:PowerStart):PowerState {
@@ -25,8 +27,16 @@ export function operatePower(state:PowerState,action:PowerAction):PowerState {
   }
 }
 
+export function powerBuses(state:PowerState) {
+  const backup=state.externalInUse?'EXT PWR':state.apu?'APU GEN':null
+  const bus1=state.gen1?'GEN 1':backup??(state.gen2?'GEN 2':null)
+  const bus2=state.gen2?'GEN 2':backup??(state.gen1?'GEN 1':null)
+  return {bus1,bus2}
+}
+
 export function powerIndications(state:PowerState) {
-  const source=state.externalInUse ? 'EXT PWR' : state.apu ? 'APU GEN' : null
+  const {bus1,bus2}=powerBuses(state)
+  const source=bus1===bus2?bus1:bus1+' + '+bus2
   return {
     external:state.externalInUse ? 'ON' : state.externalAvailable ? 'AVAIL' : null,
     source,

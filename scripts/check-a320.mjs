@@ -7,7 +7,7 @@ const {issues,info}=await validateBytes(bytes)
 assert.equal(issues.numErrors+issues.numWarnings,0,JSON.stringify(issues.messages.filter(m=>m.severity<2).slice(0,5)))
 const json=bytes.toString('utf8',20,20+bytes.readUInt32LE(12))
 assert.doesNotMatch(json,/file:|\/Users\/|\/private\/|\/Volumes\/|[A-Za-z]:\\/)
-const {nodes,meshes,materials,accessors,images,buffers}=JSON.parse(json)
+const {nodes,meshes,materials,accessors,images,buffers,bufferViews}=JSON.parse(json)
 assert([...buffers,...images].every(b=>!b.uri) && images.length>=4,'A320 贴图与几何必须内嵌')
 const index=new Map(nodes.map((n,i)=>[n.name,i]))
 assert.equal(index.size,nodes.length)
@@ -34,7 +34,7 @@ for (const [name,x,y,lenses] of [['bat-1',-11,27,['Off']],['bat-2',11,27,['Off']
 for (const [base,suffix] of [
   ['apu-master','On'],['apu-start','Avail'],['apu-start','On'],['apu-gen','Off'],['apu-bleed','On'],
   ['fuel-l1','Off'],['fuel-l2','Off'],['fuel-r1','Off'],['fuel-r2','Off'],['elec-pump-yellow','On'],
-  ...['elec','apu','bleed','fuel','hyd'].map(page=>['ecam-'+page,'Light'])
+  ...['elec','apu','bleed','fuel','hyd','eng','door','sts'].map(page=>['ecam-'+page,'Light'])
 ]) {
   const lamp=base+suffix
   const attrs=meshes[mesh(lamp).mesh].primitives[0].attributes
@@ -73,10 +73,20 @@ for (const name of [
 ]) mesh(name)
 for(const [base,part] of [['thrust-1','disc-1'],['thrust-2','disc-2'],['sidestick','ap-disc'],['right-sidestick','right-ap-disc'],
   ['gen-1','gen-1Fault'],['gen-2','gen-2Fault'],['thrust-1','thrust-1Reverser'],['thrust-2','thrust-2Reverser'],
-  ['mcdu-init','mcdu-initLegend'],['eng-mode','eng-modeLine'],['speed','speedLine']]){
+  ['mcdu-init','mcdu-initLegend'],['park-brk','park-brkLegend'],['park-brk','park-brkLine'],['trim-l','trim-lTip'],['trim-r','trim-rTip'],['eng-1','eng-1Legend'],['eng-2','eng-2Legend'],['eng-mode','eng-modeLine'],['speed','speedLine']]){
   mesh(part)
   assert(mesh(base).children.includes(index.get(part)),part+' 必须跟随 '+base)
 }
+// PARK BRK 顺时针旋到 ON 时，文字必须从左向右可读。检查字图横坐标随局部 Y 递增。
+const parkLabel=meshes[mesh('park-brkLegend').mesh].primitives[0].attributes
+const binary=28+bytes.readUInt32LE(12)
+const yAxis=accessors[parkLabel.POSITION],uAxis=accessors[parkLabel.TEXCOORD_0]
+const values=[0,1,2,3].map(i=>{
+  const y=bytes.readFloatLE(binary+bufferViews[yAxis.bufferView].byteOffset+(yAxis.byteOffset??0)+12*i+4)
+  const u=bytes.readFloatLE(binary+bufferViews[uAxis.bufferView].byteOffset+(uAxis.byteOffset??0)+8*i)
+  return y*u
+})
+assert(values.reduce((sum,v)=>sum+v,0)>0,'PARK BRK 在 ON 位铭牌倒置')
 // 固定地面情景中双侧 EFIS 的指针须与 ND 的 ARC 和 40 NM 量程相符。
 for(const side of ['','right-']) for(const [name,angle] of [['efis',-Math.PI/4],['range',Math.PI/10]]){
   const {attributes}=meshes[mesh(side+name+'Line').mesh].primitives[0]

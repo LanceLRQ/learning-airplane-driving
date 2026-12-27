@@ -151,7 +151,10 @@ for (const variant of ['a','b']) {
     await read(896,116);await read(590,95);await read(693,95)
     await passed()
     await lesson.locator('summary').click()
-    await press('ALT 内圈加');await press('ALT 内圈减')
+    // 先把目标调远，避免下降组在两次按键间进入 4100 ft 的截获区。
+    await press(up?'ALT 内圈加':'ALT 内圈减')
+    await expect(lesson).not.toContainText('独立通过')
+    await press(up?'ALT 内圈减':'ALT 内圈加')
     await expect(lesson).not.toContainText('独立通过')
     await read(693,95);await read(896,116);await read(590,95)
     await passed()

@@ -1,4 +1,4 @@
-import { initialPower, operatePower, powerIndications, type PowerState } from './power'
+import { initialPower, operatePower, powerBuses, powerIndications, type PowerState } from './power'
 
 // 左外、左内、中央、右内、右外。地面停机样例不模拟消耗或转输。
 const tanks=[700,2400,0,2400,700] as const
@@ -7,6 +7,7 @@ export const wingPumps=['fuel-l1','fuel-l2','fuel-r1','fuel-r2'] as const
 export const ecamKeys={
   'ecam-elec':'ELEC','ecam-apu':'APU','ecam-bleed':'BLEED','ecam-fuel':'FUEL','ecam-hyd':'HYD'
 } as const
+export const enginePages={'ecam-eng':'ENG','ecam-door':'DOOR/OXY','ecam-sts':'STATUS'} as const
 export const systemLabels={
   'bat-1':'BAT 1','bat-2':'BAT 2','ext-pwr':'EXT PWR','apu-gen':'APU GEN',
   'apu-master':'APU MASTER SW','apu-start':'APU START','apu-bleed':'APU BLEED',
@@ -16,8 +17,11 @@ export const systemLabels={
 } as const
 export type SystemAction=keyof typeof systemLabels
 export type SystemStart='cold'|'battery'|'bleed'|'pumps'|'lights'
-export type SystemPage=typeof ecamKeys[keyof typeof ecamKeys]
-export type Systems=Omit<PowerState,'apu'> & {
+export type SystemPage=typeof ecamKeys[keyof typeof ecamKeys] | typeof enginePages[keyof typeof enginePages]
+export type Systems=Omit<PowerState,'apu'|'gen1'|'gen2'> & {
+  ignition?:boolean
+  left?:{running:boolean}
+  right?:{running:boolean}
   gpuService:boolean
   master:boolean
   starting:boolean
@@ -50,28 +54,33 @@ export function initialSystems(start:SystemStart):Systems {
 // 与上电样件共用同一套交流来源选择。APU 在运行和发电机可接入是两个条件。
 export function systemPower(s:Systems):PowerState {
   return {bat1:s.bat1,bat2:s.bat2,externalAvailable:s.externalAvailable,externalInUse:s.externalInUse,
-    apu:s.apuOnline && s.generator}
+    apu:s.apuOnline && s.generator,gen1:s.left?.running,gen2:s.right?.running}
 }
 
 export function systemIndications(s:Systems) {
-  const {source,external}=powerIndications(systemPower(s))
+  const power=systemPower(s)
+  const {source,external}=powerIndications(power)
+  const {bus1,bus2}=powerBuses(power)
   const ac=!!source
   const dc=ac || s.bat1 && s.bat2
   const readable=ac && !s.selfTest
   const air=s.bleed && s.apuOnline
+  const engineAir=[!!s.left?.running && !air,!!s.right?.running && !air]
   const memos:string[]=[]
   if(readable) {
     if(s.belts) memos.push('SEAT BELTS')
     if(s.apuOnline) memos.push(air?'APU BLEED':'APU AVAIL')
+    if(s.ignition) memos.push('IGNITION')
   }
   return {
-    source,external,ac,dc,readable,air,memos,tanks,fob,bleedOn:dc && s.bleed,
+    source,external,bus1,bus2,ac,dc,readable,air,engineAir,memos,tanks,fob,bleedOn:dc && s.bleed,
     // 固定课堂数值只用于观察各区，不能用作真实阈值。
     apuN:s.apuOnline?100:s.starting?43:null,egt:s.apuOnline?430:s.starting?310:null,
-    pressure:air?35:null,load:s.apuOnline && s.generator?(source==='APU GEN'?26:0):null,
+    pressure:air?35:null,load:s.apuOnline && s.generator?(source==='APU GEN'?26:bus1==='APU GEN'||bus2==='APU GEN'?13:0):null,
     start:s.apuOnline?'AVAIL':s.starting?'ON':null,
     sd:readable?s.page:ac?'SELF TEST':null,
-    fuel:wingPumps.map(k=>ac && s.pumps[k]),yellow:ac && s.yellowPump,
+    fuel:wingPumps.map(k=>ac && s.pumps[k]),green:!!s.left?.running,
+    yellow:!!s.right?.running || ac && s.yellowPump,blue:ac && (!!s.left?.running || !!s.right?.running),
     beacon:ac && s.beacon,nav:ac && s.nav,dome:ac && s.dome
   } as const
 }

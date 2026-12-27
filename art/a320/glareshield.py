@@ -35,7 +35,13 @@ for x,name in [(-112,'speed'),(-58,'hdg'),(58,'alt'),(122,'vs')]:
     arc(x,y,-558,17,0,pi*2,1, n=48)
     disk('Gap',x,y,-557,16.5,2)
     disk('Rail',x,y,-555,15,3)
-    disk('Seal',x,y,-553,13.7,3)
+    if name=='alt':
+        # 步进环独立于高度预选轴。短指针对准上沿 100 或 1000。
+        ring=moving('alt-step','Seal',x,y,-554)
+        lathe(ring,x,y,[(-555,14),(-553,15.9),(-549,15.9),(-548,14.8)],64,.37)
+        box(child(ring,'Line','Pointer'),x,y+14,-547.8,1.7,3.4,.54,.3)
+    else:
+        disk('Seal',x,y,-553,13.7,3)
     disk('Chrome',x,y,-548,6,6)
     # 短柄可轴向推拉；航向旋钮有八个较深的齿槽。
     moving(name,'Knob',x,y,-550)
@@ -81,7 +87,12 @@ for s,side in [(-1,''),(1,'right-')]:
     ink('STD',a,-133,-533,3.7,14,side+'baroLegend')
     ink('IN HG        HPA',a,-115,-558,4.1)
     for dx,t in [(-11,'FD'),(11,'LS')]:
-        key(a+dx,-161,-558,18,13,t,side+t.lower())
+        name=side+t.lower()
+        key(a+dx,-161,-558,18,13,'' if t=='FD' else t,name)
+        if t=='FD':
+            ink(t,a+dx,-163,-555,4.8,16,child(name,'Legend','Legend'))
+            for i in range(3):
+                box(child(name,'Light','Lens'),a+dx,-159.5+i*1.17,-554.8,10,.82,.45,.22)
     line(a-s*26,-114,a-s*26,-172,-558)
     for j,(d,tags) in enumerate([(0,['LS','VOR','NAV','ARC','PLAN']),(58,['10','20','40','80','160','320'])]):
         a=x-s*(d-3)

@@ -20,6 +20,18 @@ function position(name,x,y,z) {
   const node=nodes[index.get(name)]
   assert([x,y,z].every((v,i)=>Math.abs(node.translation[i]*1000-v)<.01),name+' 安装原点')
 }
+// FCU 旋钮、独立步进环和灯窗均需随所属机构运动。
+for(const [name,x] of [['speed',-112],['hdg',-58],['alt',58],['vs',122]]) {
+  position(name,x,-128,-550)
+  assert(mesh(name).children.includes(index.get(name+'Line')),name+' 指针脱离转轴')
+}
+mesh('alt-step')
+position('alt-step',58,-128,-554)
+assert(mesh('alt-step').children.includes(index.get('alt-stepLine')),'高度步进指针脱离选择环')
+for(const name of ['ap-1','ap-2','athr','fd','right-fd']) {
+  mesh(name+'Light')
+  assert(mesh(name).children.includes(index.get(name+'Light')),name+' 灯窗脱离按键')
+}
 position('Overhead',0,470,-315)
 for (const [name,x,y,lenses] of [['bat-1',-11,27,['Off']],['bat-2',11,27,['Off']],['ext-pwr',40,-32,['Avail','On']]]) {
   const key=mesh(name)

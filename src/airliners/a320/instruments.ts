@@ -2,6 +2,8 @@ import { systemIndications, type Systems } from './systems'
 import { engineReadings, isEngines } from './engines'
 import { avionicsReadings, departures, isAvionics } from './avionics'
 import { drawBrief, drawDigits, drawTerminal } from './avionicsDisplay'
+import { isModes, modeEngineReadings } from './modes'
+import { drawFcu, drawModePfd } from './modesDisplay'
 import { drawSystemPage } from './systemDisplay'
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { powerBuses, powerIndications, type PowerState } from './power'
@@ -24,12 +26,13 @@ export function display(name:string,state:PowerState,systems?:Systems) {
   const panel=avionics && avionicsReadings(avionics)
   const qnh=String(avionics?.brief.qnh??1013)
   const engines=systems && isEngines(systems)?systems:undefined
+  const flight=systems && isModes(systems)?systems:undefined
   const green='#65ff8b',blue='#55ecff',white='#f0f3fd',amber='#ffc25f'
   c.textAlign='center'
   c.fillStyle='#080d17'
   c.fillRect(0,0,768,768)
   function label(text:string,x:number,y:number,size=28,color=white) {
-    c.font=avionics?'500 '+size+'px Menlo, Consolas, monospace':'600 '+size+'px monospace'
+    c.font=avionics||flight?'500 '+size+'px Menlo, Consolas, monospace':'600 '+size+'px monospace'
     c.fillStyle=color
     c.fillText(text,x,y)
   }
@@ -72,7 +75,7 @@ export function display(name:string,state:PowerState,systems?:Systems) {
   } else if(source && (name==='pfd'||name==='isis')) {
     // 地面固定示意。留空 FMA，不暗示 AP 或 A/THR 已接通。
     const yellow='#ffde45'
-    if(name==='pfd') {
+    if(!flight && name==='pfd') {
       for(const x of [158,345,503,624]) line(x,15,0,99,white)
       line(12,116,744,0,white)
       label('00100',606,174,29,blue)
@@ -103,36 +106,49 @@ export function display(name:string,state:PowerState,systems?:Systems) {
     c.fillStyle=yellow
     c.fillRect(342,390,16,16)
     c.restore()
-    c.fillStyle='#404850'
-    for(const x of [24,569]) c.fillRect(x,208,105,382)
-    for(let i=-6;i<=6;i++) {
-      const y=398+i*31
-      line(570,y,17,0,white)
-      if(i%2===0) label(String(100-i*50),627,y+8,25)
-      if(i<0) {
-        line(105,y,24,0,white)
-        if(i%2===0) label(String(20-i*5),66,y+8,25)
+    if(flight) drawModePfd(c,flight,label,line,name==='isis')
+    else {
+      c.fillStyle='#404850'
+      for(const x of [24,569]) c.fillRect(x,208,105,382)
+      for(let i=-6;i<=6;i++) {
+        const y=398+i*31
+        line(570,y,17,0,white)
+        if(i%2===0) label(String(100-i*50),627,y+8,25)
+        if(i<0) {
+          line(105,y,24,0,white)
+          if(i%2===0) label(String(20-i*5),66,y+8,25)
+        }
+        line(703,y,16,0,white)
       }
-      line(703,y,16,0,white)
+      c.fillStyle='#030912'
+      c.fillRect(571,371,114,54)
+      label('00100',630,407,32,green)
+      line(688,397,58,0)
+      // 停机示例无可读空速。最低标注刻度在指针上方，地速另看 ND。
+      label('---',66,406,29,white)
+      line(100,396,42,0,yellow)
+      label('QNH '+qnh,605,637,28,blue)
+      line(145,652,410,0,white)
+      for(let i=-8;i<=8;i++) {
+        line(350+25*i,652,0,i%2===0?22:11,white)
+        if(i%2===0) label(String((36+i/2)%36).padStart(2,'0'),350+25*i,702,27)
+      }
+      line(350,631,0,51,yellow)
     }
-    c.fillStyle='#030912'
-    c.fillRect(571,371,114,54)
-    label('00100',630,407,32,green)
-    line(688,397,58,0)
-    // 停机示例无可读空速。最低标注刻度在指针上方，地速另看 ND。
-    label('---',66,406,29,white)
-    line(100,396,42,0,yellow)
-    label('QNH '+qnh,605,637,28,blue)
-    line(145,652,410,0,white)
-    for(let i=-8;i<=8;i++) {
-      line(350+25*i,652,0,i%2===0?22:11,white)
-      if(i%2===0) label(String((36+i/2)%36).padStart(2,'0'),350+25*i,702,27)
-    }
-    line(350,631,0,51,yellow)
   } else if(source && name==='nd') {
-    label('GS  0    TAS ---',158,54,28,green)
+    label(flight?'GS '+flight.sample.speed+'   TAS '+flight.sample.speed:'GS  0    TAS ---',158,54,28,green)
     label('--- / ---',102,90,25)
-    if(panel && avionics) {
+    if(flight) {
+      const x=384+(flight.navActive?0:flight.remaining*(flight.sample.phase==='CLB'?11:-11))
+      const to=flight.sample.waypoint
+      label(to,653,53,41)
+      c.setLineDash(flight.navActive?[]:[13,10])
+      line(x,651,0,-382)
+      c.setLineDash([])
+      c.strokeStyle=green
+      c.strokeRect(x-7,262,14,14)
+      label(to,x+68,259,31,green)
+    } else if(panel && avionics) {
       label(panel.to,653,53,41)
       const {pendingChange,activePlan}=avionics
       for(const sid of [activePlan.sid,pendingChange]) {
@@ -164,7 +180,7 @@ export function display(name:string,state:PowerState,systems?:Systems) {
       const a=i*Math.PI/18
       const x=Math.sin(a),y=-Math.cos(a)
       line(384+x*519,652+y*519,x*20,y*20,white)
-      if(i%3===0) label(String((36+i)%36).padStart(2,'0'),384+x*559,663+y*559,29)
+      if(i%3===0) label(String((36+i+Math.round((flight?.heading??0)/10))%36).padStart(2,'0'),384+x*559,663+y*559,29)
     }
     line(384,620,0,75,'#ffdf51')
     line(342,654,84,0,'#ffdf51')
@@ -172,7 +188,7 @@ export function display(name:string,state:PowerState,systems?:Systems) {
     label('VOR1',83,721,25,white)
     label('VOR2',689,721,25,white)
   } else if(source && name==='ewd') {
-    const readings=engines && engineReadings(engines)
+    const readings=flight?modeEngineReadings(flight):engines && engineReadings(engines)
     for(const [x,column] of [[194,readings?.left],[570,readings?.right]] as const) {
       for(const [y,value,maximum] of [[144,column?.n1,110],[323,column?.egt,1000]] as const) {
         c.beginPath()
@@ -262,13 +278,16 @@ export function display(name:string,state:PowerState,systems?:Systems) {
     c.textAlign='center'
     c.fillStyle='#100f0b'
     c.fillRect(0,0,1620,144)
-    for(const [x,title,value] of [[166,'SPD','--- •'],[495,'HDG','--- •'],[1103,'ALT','00100'],[1431,'V/S','-----']] as const) {
-      label(title,x,44,37,amber)
-      label(value,x,119,79,amber)
+    if(flight) drawFcu(c,flight,label)
+    else {
+      for(const [x,title,value] of [[166,'SPD','--- •'],[495,'HDG','--- •'],[1103,'ALT','00100'],[1431,'V/S','-----']] as const) {
+        label(title,x,44,37,amber)
+        label(value,x,119,79,amber)
+      }
+      label('LAT',374,44,35,amber)
+      label('HDG    V/S',778,109,32,amber)
+      label('LVL/CH',1260,44,31,amber)
     }
-    label('LAT',374,44,35,amber)
-    label('HDG    V/S',778,109,32,amber)
-    label('LVL/CH',1260,44,31,amber)
   } else if(source && name==='clock') {
     label('UTC',384,299,80,blue)
     label('13:42:00',384,433,116)

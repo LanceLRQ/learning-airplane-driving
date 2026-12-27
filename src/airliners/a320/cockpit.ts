@@ -70,7 +70,7 @@ const offsets:Record<string,[number,number,number]>={
   pedals:[-.084,0,.013],thrust:[0,-.071,.246],trim:[0,0,.166],
   'eng-1':[0,-.011,.031],'eng-2':[0,-.011,.031],'eng-mode':[0,0,.018],
   'park-brk':[0,0,.04],'speed-brake':[0,0,.059],flaps:[0,0,.057],
-  fma:[0,.075,0],sidestick:[0,.017,.083],'rmp-outer':[0,-.011,.007]
+  fma:[0,.075,0],'alt-step':[-.014,0,.005],sidestick:[0,.017,.083],'rmp-outer':[0,-.011,.007]
 }
 function viewFor(item:Control,node:string):View {
   const base=node.replace(/^right-/,'')
@@ -91,6 +91,10 @@ export function locatePart(query:string,term=query) {
   const key=term.normalize('NFKC').toLowerCase().replace(/[\s.-]/g,'')
   const id=item.mirrorOf??item.id
   let node=item.id==='right-approach'?'ls':anchors[id]??id
+  if(id==='ap' && key==='ap2') node='ap-2'
+  if(id==='sidestick' && ['apdisc','ap断开','断开自动驾驶','侧杆红钮'].includes(key)) node='ap-disc'
+  if(id==='thrust' && (key.startsWith('a/thrdisc') || key==='自动推力断开')) node=key.endsWith('2')?'disc-2':'disc-1'
+  if(id==='alt' && ['高度步进','步进环','100/1000'].includes(key)) node='alt-step'
   if(id==='lsk' && /^(mcdu)?[lr][1-6]$/.test(key)) node='mcdu-'+key.slice(-2)
   if(id==='f-pln' && /^(insert\*?|\*?erase)$/.test(key)) node=key.startsWith('insert')?'mcdu-r6':'mcdu-l6'
   if(id==='xpdr' && key.includes('模式')) node='xpdr-switch1'
@@ -123,7 +127,7 @@ const families:[RegExp,string][]=[
   [/^fuel-[lr]/,'fuel-pumps'],[/^(xfr-|fuel-mode|fuel-feed)/,'fuel-transfer'],[/^(rat|hyd-)/,'hyd'],
   [/^elec-pump-/,'elec-pump'],[/^(adr|ir|adirs)-/,'adirs'],[/^fire-/,'fire'],
   [/^(strobe|wing-lt|rwy|land-|nose)/,'ext-lt'],[/^(integ|dome|ann-lt|ice-lt|seat-belts|smoking|emergency|exit)/,'int-lt'],
-  [/^ice-/,'ice'],[/^(brk-|steering)/,'gear'],[/^(mach|metric|exped)$/,'fcu'],[/^ap-[12]$/,'ap'],
+  [/^ice-/,'ice'],[/^(brk-|steering)/,'gear'],[/^alt-step$/,'alt'],[/^(mach|metric|exped)$/,'fcu'],[/^ap-[12]$/,'ap'],
   [/^(qnh|baro)/,'baro'],[/^(range|efis-|adf-)/,'efis'],[/^(ls|loc|appr)$/,'approach'],
   [/^mcdu-data$/,'mcdu-status'],[/^mcdu-[lr][1-6]$/,'lsk'],[/^mcdu-/,'mcdu'],[/^switching-/,'switching'],
   [/^ecam-/,'ecam'],[/^(thrust-|disc-)/,'thrust'],[/^trim-/,'trim'],[/^rmp-/,'rmp'],[/^acp-/,'acp'],

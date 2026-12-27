@@ -5,6 +5,7 @@ import Cockpit, { type View } from '../Cockpit'
 import Lookup from '../Lookup'
 import { Model, target } from './Model'
 import Walk from './Walk'
+import ModesDeck from './ModesDeck'
 import AvionicsDeck from './AvionicsDeck'
 import SystemsDeck, { EnginesDeck } from './SystemsDeck'
 import { actionName, locatePart, movement, operations, panelViews, resolvePart, rest, walkViews, type Action, type Motion } from './cockpit'
@@ -38,7 +39,7 @@ export default function Deck() {
   const [snap,send]=useMachine(powerLesson,{input:'available'})
   const r=snap.context
   const [walk,explore]=useState(false)
-  const [systems,studySystems]=useState<'ground'|'engines'|'avionics'>()
+  const [systems,studySystems]=useState<'ground'|'engines'|'avionics'|'modes'>()
   const [aim,focus]=useState<View>()
   const [motion,move]=useState<Motion>(rest)
   const [action,setAction]=useState<Action>()
@@ -187,7 +188,7 @@ export default function Deck() {
     </header>
   }
   if(systems) {
-    const Lesson=systems==='avionics'?AvionicsDeck:systems==='ground'?SystemsDeck:EnginesDeck
+    const Lesson=systems==='modes'?ModesDeck:systems==='avionics'?AvionicsDeck:systems==='ground'?SystemsDeck:EnginesDeck
     return <Lesson night={night} header={header}
       play={()=>{if(sound && audio.current) click(audio.current)}} back={()=>studySystems(undefined)}/>
   }
@@ -214,6 +215,7 @@ export default function Deck() {
             <button className="text" onClick={()=>studySystems('ground')}>地面能源</button>
             <button className="text" onClick={()=>studySystems('engines')}>双发与关车</button>
             <button className="text" onClick={()=>studySystems('avionics')}>航电输入</button>
+            <button className="text" onClick={()=>studySystems('modes')}>FCU 与模式</button>
           </div>}
           <div className="row">
             <select aria-label="起始条件" value={r.start} onChange={e=>reset(e.target.value as PowerStart)}>

@@ -4,6 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { type BufferGeometry, Mesh, MeshStandardMaterial } from 'three'
 import { rest, type Motion } from './cockpit'
 import { display, displayPage } from './instruments'
+import { isModes } from './modes'
 import { isAvionics, modes } from './avionics'
 import { isEngines, inertial } from './engines'
 import { ecamKeys, enginePages, wingPumps, systemIndications, type Systems } from './systems'
@@ -23,7 +24,7 @@ export function target(name:string,lookup:boolean) {
   if(screens.includes(name)) return name
 }
 
-type ModelProps={state:PowerState;night:boolean;press?:{id:string};motion?:Motion;systems?:Systems}
+type ModelProps={state:PowerState;night:boolean;press?:{id:string;action?:Motion['action']};motion?:Motion;systems?:Systems}
 export function Model({state,night,press,motion,systems}:ModelProps) {
   const {scene}=useGLTF('/a320/cockpit.glb')
   const {gl,invalidate}=useThree()
@@ -53,6 +54,9 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
   },[scene])
   const {root,meshes}=model
   const walk=motion!==undefined
+  const flight=systems && isModes(systems)?systems:undefined
+  const fixedPages=useMemo<Record<string,ReturnType<typeof display>>>(()=>({}),[meshes])
+  useEffect(()=>()=>{for(const map of Object.values(fixedPages)) map.dispose()},[fixedPages])
   const avionics=systems && isAvionics(systems)?systems:undefined
   const ground=useMemo(()=>systems && systemIndications(systems),[systems])
   useEffect(()=>()=>{for(const obj of Object.values(meshes)) obj.material.dispose()},[meshes])
@@ -63,7 +67,8 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
       const screen=displayPage(id,walk || !!ground?.readable)
       const off=avionics && (screen==='efb' && !avionics.tablet || (screen==='rmp'||screen==='rmp-stby') && !avionics.radioOn)
       const page=off?undefined:systems?.selfTest && screen==='sd'?'test':screen
-      mat.emissiveMap=source && page?(pages[page]??=display(page,state,systems)):null
+      const cache=flight && page && !['pfd','nd','fcu','isis','ewd'].includes(page)?fixedPages:pages
+      mat.emissiveMap=source && page?(cache[page]??=display(page,state,systems)):null
       mat.emissive.setHex(0xffffff)
       mat.emissiveIntensity=source && page?(night?.92:1.9):0
       mat.needsUpdate=true
@@ -77,6 +82,9 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
     }
     meshes.TopBus.material.emissive.setHex(lit && night?0x1e7d34:0)
     const lamps:[string,boolean,number][]=[
+      ['ap-1Light',lit && flight?.autopilot===1,0x71ff53],['ap-2Light',lit && flight?.autopilot===2,0x71ff53],
+      ['athrLight',lit && !!flight?.autoThrust,0x71ff53],['fdLight',lit && !!flight?.fd,0x71ff53],
+      ['right-fdLight',lit && !!flight,0x71ff53],
       ['bat-1Off',!state.bat1,0xffffff],['bat-2Off',!state.bat2,0xffffff],
       ['ext-pwrAvail',external==='AVAIL',0x39ff57],['ext-pwrOn',external==='ON',0x23acff],
       ['gen-1Fault',lit && !systems?.left?.running,0xffa615],['gen-2Fault',lit && !systems?.right?.running,0xffa615],
@@ -112,9 +120,14 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
     gl.shadowMap.needsUpdate=true
     invalidate()
     return ()=>{for(const map of Object.values(pages)) map.dispose()}
-  },[avionics,external,gl,ground,invalidate,meshes,night,source,state,systems,walk])
+  },[avionics,external,flight,fixedPages,gl,ground,invalidate,meshes,night,source,state,systems,walk])
   useLayoutEffect(()=>{
     if(!systems) return
+    if(isModes(systems)) {
+      for(const [node,turns] of Object.entries(systems.rotation)) meshes[node].rotation.z=-turns*.31
+      meshes['alt-step'].rotation.z=systems.step===100?.45:-.52
+      meshes['thrust-1'].rotation.x=meshes['thrust-2'].rotation.x=systems.lever==='CL'?-.355:-.67
+    }
     if(isAvionics(systems)) {
       meshes['xpdr-switch1'].rotation.z=(1-modes.indexOf(systems.mode))*.74
       meshes['rmp-outer'].rotation.z=-systems.turns.outer*.31
@@ -164,14 +177,16 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
     }
   },[motion,meshes,invalidate,gl])
   const start=useRef(0)
-  const active=useRef<{part:Mesh;z:number}|null>(null)
+  const active=useRef<{part:Mesh;axis:'x'|'z';origin:number;delta:number}|null>(null)
   useLayoutEffect(()=>{
     start.current=press?performance.now():0
     invalidate()
     if(!systems || !press || switches.includes(press.id)) return
-    const part=meshes[press.id],z=part.position.z
-    active.current={part,z}
-    return ()=>{part.position.z=z;active.current=null}
+    const part=meshes[press.id],axis=press.id.startsWith('disc-')?'x':'z'
+    const origin=part.position[axis]
+    const delta=axis==='x'?(press.id==='disc-1'?.002:-.002):press.action==='pull'?.005:press.action==='push'?-.003:-.00135
+    active.current={part,axis,origin,delta}
+    return ()=>{part.position[axis]=origin;active.current=null}
   },[press,invalidate,meshes,systems])
   useFrame(()=>{
     const t=Math.min(1,(performance.now()-start.current)/156)
@@ -179,7 +194,10 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
       const latched=id==='bat-1'?state.bat1:id==='bat-2'?state.bat2:state.externalInUse
       meshes[id].position.z=.004-(latched?.0008:0)-(press?.id===id?.00135*Math.sin(Math.PI*t):0)
     }
-    if(active.current) active.current.part.position.z=active.current.z-.00135*Math.sin(Math.PI*t)
+    if(active.current) {
+      const {part,axis,origin,delta}=active.current
+      part.position[axis]=origin+delta*Math.sin(Math.PI*t)
+    }
     if(motion?.node && motion.action==='press') {
       const part=meshes[motion.node]
       const dt=Math.min(1,(performance.now()-stroke.current)/295)

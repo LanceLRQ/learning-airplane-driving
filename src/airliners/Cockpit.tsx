@@ -13,7 +13,7 @@ type Props={
   views:Record<string,View>
   night:boolean
   targets:(string|View)[]
-  hit:(name:string)=>void
+  hit:(name:string,uv?:Vector2)=>void
   lookup:boolean
   aim?:View
   children:ReactNode
@@ -99,7 +99,7 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
       camera.updateMatrixWorld()
       ray.setFromCamera(new Vector2(x,y),camera)
       const first=ray.intersectObjects(scene.children,true).find(i=>i.object.visible)
-      shot.current.hit(first?.object.name??'')
+      shot.current.hit(first?.object.name??'',first?.uv)
     }
     function turn(dx:number,dy:number) {
       moving.current=false

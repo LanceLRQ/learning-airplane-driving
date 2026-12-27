@@ -68,6 +68,22 @@
 
 **练习范围**　任务单、数据库代号、离场与航点均为虚构样本。地面固定位置只显示航线参考，未模拟导航跟随、音频通信、真实应答或完整航电数据库。无账号或外部导入要求。电源与自检、25 kHz 调谐步进、按键消息、输入中间态和临时路线样式均为课堂示意。同构建 MSFS 2024 待核，不计游戏成绩。无提示时打开解法须先确认转入带练，本轮保留输入，分开记录结果。
 
+## A320neo FCU 与模式
+
+从 `/#/cockpit/a320` 的上电带练页选「FCU 与模式」。双发已供电，窗外固定，只播放选定的空中仪表片段。A 从 8 000 ft 开始，B 从 9 000 ft 开始。机长 PFD 顶端的 [FMA，PDF 17（印刷 16）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=17) 从左向右是推力、纵向、横向、进近能力和接通状态。课堂把第四列留空。当前引导看上行绿色，预位看下行蓝色，最右列的颜色另有含义。
+
+先选「左转」「右转」「推入」「拉出」，再点 [FCU 实物旋钮，33（32）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=33)。按键直接点。用鼠标或触控板拖动转头，滚动放大。键盘 Tab 到画布后按方括号瞄准，数字 1 至 4 对应四个动作，Enter 操作。切到「PFD」或「FMA」，点任务指定的列取证。只看选择窗和灯，交卷时仍缺少读数。
+
+1. **航向与预位**　A 组旋转 HDG 到 242°，拉出选航向，推入请求跟回 RIVER。点第三列，区分正在引导的 HDG 和预位的 NAV。点「播放仪表」，到交汇时再点同一列。若只转一格到 241°，仪表会停在未交汇的状态，改正再试。对照[横向与指引参考，34（33）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=34)。
+2. **高度与截获**　B 组转 ALT 到 8 800 ft，拉出后点读 OP DES。保持同一数字，确认 NAV 生效，再推入 ALT。对照[下降示例，94（93）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=94)，读 THR IDLE、DES 与蓝色 ALT。播放到 ALT* 点读，再播放至 ALT 保持。A 组改练爬升。步进环可选 100 或 1000 ft，手册对圈层的说法不一，具体操作待核。
+3. **垂直速度与调平**　旋转并拉出最右旋钮，点第二列核对目标。按 [V/S 说明，36（35）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=36) 推入调平，重新点读。可切换 HDG V/S 与 TRK FPA，观察 PFD 指引形式、单位和两个选择窗同时变化。
+4. **速度与推力**　点第一列和右列。拉出 SPD 选定给定的速度，再推回管理。两次都点左侧速度带，比较青色与品红色目标。点中央台任一推力手柄将双杆同步从 MCT 收到 CL，复读推力与右列。对照[推力杆，37（36）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=37)、[预位，79（78）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=79)与[工作，81（80）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=81)。
+5. **指引与断开**　先在右列读 1 FD 2，再按本题的 AP 和 A/THR。分别用侧杆红钮退出 AP、推力杆外侧红钮退出自动推力，按左 EFIS 上的 FD 关机长指引。每个观察点都回右列核对。见[接通与断开，35（34）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=35)与[机长侧杆，22（21）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=22)。
+
+播放会在模式切换时停住，允许停住后改正、继续播放或重置。视角、查词和提示不会触发截获。无提示重做中查词、看回放、开平板或取提示需先确认转为带练，保留现场，本轮只记带练。平板 `/companion/#a320/fma` 可离线查同一套术语，原文需联网。
+
+依据 iniBuilds A320neo V2 手册 1.0.4 制作。无风、虚构航段、上下各 300 ft 的仪表片段，交汇方向和阶段由题目给定，需 AP 跟随才推进。单 AP、右 FD 常开、双杆联动、速度用节。显示、数据、时间和换算为课堂近似。未模拟进近、告警、马赫数切换与飞行动力学，MSFS 2024 同构建交互和差异待核，不作游戏评分。
+
 ## A320neo 座舱面板索引
 
 从「飞机机库」选 Airbus A320neo，点「座舱面板索引」，或打开 `/#/hangar/a320/reference`。本页只供查阅，不会操作飞机或更改成绩。按机长侧、顶板、中央仪表、遮光板、中央台和侧台筛选，图中亮起所在区域。可用 Tab、Enter 选条目，按 Esc 返回结果。

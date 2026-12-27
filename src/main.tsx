@@ -164,6 +164,13 @@ export default function Cockpit(props:Props) {
   const help = useRef<HTMLDialogElement>(null)
   const more = useRef<HTMLDivElement>(null)
   const seat = useSeat()
+  useLayoutEffect(()=>{
+    if (!frame?.snapshot.afcs) return
+    const event=avionics?.moments.find(m=>m===frame)
+    const input=event?.input
+    const right=event?.pick?.screen==='mfd' || input && 'screen' in input && input.screen==='mfd'
+    seat.focus(right?'mfd':'display')
+  },[frame])
   const loaded = useCallback((available:boolean) => {
     setScene(available ? 'ready' : 'lost')
     if (!available) pause()
@@ -219,7 +226,7 @@ export default function Cockpit(props:Props) {
   function reset(start:Start,checkpoint?:Panel,readOnly=false) {
     input.cancel()
     aircraft.reset(start,checkpoint)
-    if (start==='powered' || start==='cold' || checkpoint && isAvionicsScene(start)) setGround(undefined)
+    if (start==='powered' || start==='cold' || checkpoint && (isAvionicsScene(start) || isPilotScene(start))) setGround(undefined)
     else {
       setGround({scene:start,picks:[],navFind:start==='nav'?0:undefined})
       aircraft.session.listen((_,before,after,input)=>{

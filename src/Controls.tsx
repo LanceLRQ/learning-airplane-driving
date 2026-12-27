@@ -373,13 +373,53 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled,startP
   </>
 }
 
+export function PilotControls({p,send,disabled,start}:Operate & {disabled:boolean;start:Start}) {
+  const track=p.afcs?.track,climb=isClimbScene(start),alternate=start.endsWith('-alt')
+  const modeKeys=['AP','FD','HDG','ALT'] as const
+  const pilotKeys=track?[...modeKeys,'NAV','APR'] as const:climb?[...modeKeys,'VS','FLC','NOSE +','NOSE −'] as const:modeKeys
+  return <>
+    <fieldset className={track?'track-keys':climb?'climb-keys':undefined} disabled={disabled} aria-label="自动驾驶屏框">
+      {(['display','mfd'] as const).map(screen=>{
+        const side=screen==='display'?'左框':'右框'
+        const off=readings(p)[screen==='display'?'pfd':'mfd']!=='on'
+        return <div className="segments" key={screen}>
+          {(track || climb) && <span>{side}</span>}
+          {pilotKeys.map(key=>
+            <button key={key} disabled={off} aria-label={side+' '+key}
+              onClick={()=>send({type:'AFCS',screen,key})}>{track || climb?key:side+' '+key}</button>)}
+        </div>
+      })}
+    </fieldset>
+    <div className="segments">
+      <button disabled={disabled || readings(p).pfd!=='on'} onClick={()=>send({type:'DISC'})}>AP DISC</button>
+    </div>
+    {start==='disconnect-alt' && <fieldset disabled={disabled || readings(p).pfd!=='on'} className="track-conditions">
+      <legend>课堂条件 · 默认指引</legend>
+      <div className="segments">
+        <button aria-pressed={!p.afcs?.guidanceAvailable} onClick={()=>send({type:'GUIDANCE',available:false})}>指引失效</button>
+        <button aria-pressed={p.afcs?.guidanceAvailable} onClick={()=>send({type:'GUIDANCE',available:true})}>恢复指引</button>
+      </div>
+    </fieldset>}
+    {track && <fieldset disabled={disabled || readings(p).pfd!=='on'} className="track-conditions">
+      <legend>课堂条件</legend>
+      <div className="segments">
+        {([1.5,.5,2,null] as const).map(dots=><button key={String(dots)} aria-pressed={track.dots===dots}
+          onClick={()=>send({type:'TRACK',dots})}>{dots===null?'丢失 GPS':dots===2?'满偏':dots+' 格'}</button>)}
+      </div>
+      {alternate && <div className="segments">
+        {([['before','首点'],['above','路径在上'],['invalid','无垂直信号'],['susp','SUSP'],['on','到达路径']] as const).map(([path,title])=>
+          <button key={path} disabled={!p.plan.approach?.active || !p.plan.approach.lpv} aria-pressed={track.path===path}
+            onClick={()=>send({type:'TRACK',path})}>{title}</button>)}
+      </div>}
+    </fieldset>}
+  </>
+}
+
 export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
   const { p,start,playing,recorded,replay,send } = aircraft
   const pilot=isPilotScene(start)
   const track=p.afcs?.track
   const pilotTopic=isDisconnectScene(start)?'disconnect':isTrackScene(start)?'track':isClimbScene(start)?'climb':isHoldScene(start)?'hold':'pilot'
-  const modeKeys=['AP','FD','HDG','ALT'] as const
-  const pilotKeys=track?[...modeKeys,'NAV','APR'] as const:pilotTopic==='climb'?[...modeKeys,'VS','FLC','NOSE +','NOSE −'] as const:modeKeys
   const [pilotMenu,setPilotMenu]=useState(false)
   const radio=isRadioScene(start)
   const avionics=isAvionicsScene(start)
@@ -491,40 +531,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
         </div>
       </>}
       {ground ? <GroundPractice round={ground} p={p} step={hint} locate={locate} quiet={quiet}>
-        {pilot && <fieldset className={track?'track-keys':pilotTopic==='climb'?'climb-keys':undefined} disabled={disabled} aria-label="自动驾驶屏框">
-          {(['display','mfd'] as const).map(screen=>{
-            const side=screen==='display'?'左框':'右框'
-            const off=readings(p)[screen==='display'?'pfd':'mfd']!=='on'
-            return <div className="segments" key={screen}>
-              {(track || pilotTopic==='climb') && <span>{side}</span>}
-              {pilotKeys.map(key=>
-                <button key={key} disabled={off} aria-label={side+' '+key}
-                  onClick={()=>send({type:'AFCS',screen,key})}>{track || pilotTopic==='climb'?key:side+' '+key}</button>)}
-            </div>
-          })}
-        </fieldset>}
-        {pilot && <div className="segments">
-          <button disabled={disabled || readings(p).pfd!=='on'} onClick={()=>send({type:'DISC'})}>AP DISC</button>
-        </div>}
-        {start==='disconnect-alt' && <fieldset disabled={disabled || readings(p).pfd!=='on'} className="track-conditions">
-          <legend>课堂条件 · 默认指引</legend>
-          <div className="segments">
-            <button aria-pressed={!p.afcs?.guidanceAvailable} onClick={()=>send({type:'GUIDANCE',available:false})}>指引失效</button>
-            <button aria-pressed={p.afcs?.guidanceAvailable} onClick={()=>send({type:'GUIDANCE',available:true})}>恢复指引</button>
-          </div>
-        </fieldset>}
-        {track && <fieldset disabled={disabled || readings(p).pfd!=='on'} className="track-conditions">
-          <legend>课堂条件</legend>
-          <div className="segments">
-            {([1.5,.5,2,null] as const).map(dots=><button key={String(dots)} aria-pressed={track.dots===dots}
-              onClick={()=>send({type:'TRACK',dots})}>{dots===null?'丢失 GPS':dots===2?'满偏':dots+' 格'}</button>)}
-          </div>
-          {alternate && <div className="segments">
-            {([['before','首点'],['above','路径在上'],['invalid','无垂直信号'],['susp','SUSP'],['on','到达路径']] as const).map(([path,title])=>
-              <button key={path} disabled={!p.plan.approach?.active || !p.plan.approach.lpv} aria-pressed={track.path===path}
-                onClick={()=>send({type:'TRACK',path})}>{title}</button>)}
-          </div>}
-        </fieldset>}
+        {pilot && <PilotControls p={p} send={send} disabled={disabled} start={start}/>}
         {radio && !nav && !xpdr && !audio && !first && hint?.complete &&
           <button className="primary" onClick={()=>reset('monitor',p)}>接着练监听</button>}
         {configuration && <ConfigurationWatch p={p} phase={playing?undefined:ground.phase} measuring={measuring}/>}

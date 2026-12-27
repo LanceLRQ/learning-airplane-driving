@@ -104,7 +104,7 @@ function CourseCenter({hash,data,launch}:Props) {
       <CourseProgress completed={data.completed}/>
       <button className="ac-ground" onClick={()=>launch('ground')}><Trophy/>地面考核</button>
       <button className="ac-ground" onClick={()=>launch('radio')}><Trophy/>无线电考核</button>
-      <button className="ac-ground" onClick={()=>launch('avionics')}><Trophy/>航电考核</button>
+      <button className="ac-ground" title="双屏、导航与自动驾驶考核" onClick={()=>launch('avionics')}><Trophy/>航电考核</button>
       <a className="basics-access" href="#/basics"><BookOpen/>航空基础课</a>
       <a className="basics-access" href="/companion/"><TabletSmartphone/>游戏伴学</a>
       <a className="basics-access" href="/companion/#flight"><Plane/>飞行任务</a>

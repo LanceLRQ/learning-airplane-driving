@@ -1,7 +1,8 @@
+import { autopilotPapers, assessPilot, pilotGoal, pilotMoments, pilotTargets } from './autopilotExam'
 import { altimeterCases } from './altimeter'
 import { captureAltitude } from './altimeterGround'
 import { assessNavigation, navigationCards, navigationGoal, navigationStart, navigationTargets } from './navigationExam'
-import { capture, captureNavigation, captureCom, type Pick, type Screen } from './assessment'
+import { captureMode, capture, captureNavigation, captureCom, type Pick, type Screen } from './assessment'
 import { cdiCases, cdiData } from './cdi'
 import { captureCdi } from './cdiGround'
 import { eisAvailable, fixedEisRun } from './eis'
@@ -17,7 +18,8 @@ export const cards={
   altA:{kind:'alt',scene:'altimeter'},altB:{kind:'alt',scene:'altimeter-alt'},
   cdiA:{kind:'cdi',scene:'cdi'},cdiB:{kind:'cdi',scene:'cdi-alt'},
   eisA:{kind:'eis',scene:'eis'},eisB:{kind:'eis',scene:'eis-alt'},
-  ...navigationCards
+  ...navigationCards,
+  ...autopilotPapers
 } as const
 export type AvionicsPaper=keyof typeof cards
 export function isNavigationCard(card:typeof cards[AvionicsPaper]) {
@@ -26,11 +28,12 @@ export function isNavigationCard(card:typeof cards[AvionicsPaper]) {
 export const targets={
   load:'列表装载',receive:'换频与接收',map:'返回地图',baro:'主表指示',standby:'备用高度表',altitude:'预选高度',
   source:'有效来源',course:'向台归中',rpm:'单屏转速',tanks:'分箱油量',remaining:'计算余量',
-  ...navigationTargets
+  ...navigationTargets,
+  ...pilotTargets
 }
 type Target=keyof typeof targets
 type Observation=Moment & {pick?:Pick;attempted?:number;input?:Input}
-export type Finding={target:Target;moment:Moment;detail:string}
+export type Finding={target:Target;moment:Moment;detail:string;deviation?:Moment;correction?:Moment}
 export type AvionicsRound={
   paper:AvionicsPaper
   drill?:Target
@@ -43,6 +46,7 @@ export function avionicsGoal(paper:AvionicsPaper) {
   const card=cards[paper]
   const p=initialPanel(card.scene)
   switch (card.kind) {
+    case 'pilot':case 'hold':case 'track':case 'disconnect':return pilotGoal(card)
     case 'freq':return (paper==='freqA'?'从左屏列表查 SIMB，装入并点 COM2 待用。交换后加听，点 COM2 RX，原现用转为待用。':
       '从右屏列表查 SIMC，装入并点 COM2 待用，保留 COM2 现用，返回地图。')+
       '保留 MIC 1 和 COM1 两栏。初始现用 / 待用为 COM1 '+mhz(p.com.active1)+' / '+mhz(p.controls.COM)+'，COM2 '+mhz(p.com.active2)+' / '+mhz(p.com.standby2)+'。'
@@ -79,7 +83,7 @@ export function avionicsPanel(paper:AvionicsPaper,drill?:Target) {
 // 每次转移单独保留，避免合并同一拍的连续操作时丢掉短暂失电或调离目标的记录。
 export function avionicsTransition(round:AvionicsRound,a:Panel,b:Panel,at:number,input?:Input):AvionicsRound {
   if (round.result) return round
-  const events=appendMoment([],at,a,b,input)
+  const events=a.afcs?pilotMoments(at,a,b,input):appendMoment([],at,a,b,input)
   if (!events.length) return round
   return {...round,moments:[...round.moments,...events.map(event=>({...event,input}))]}
 }
@@ -87,7 +91,7 @@ export function avionicsTransition(round:AvionicsRound,a:Panel,b:Panel,at:number
 export function readAvionics(round:AvionicsRound,p:Panel,screen:Screen,row:number,at:number):AvionicsRound {
   if (round.result) return round
   // 航电题只接受退出弹窗后的发动机取证。旧课可直接读取没有被遮挡的仪表。
-  const pick=captureNavigation(p,screen,row,at) ?? captureAltitude(p,screen,row,at) ?? captureCdi(p,screen,row,at) ??
+  const pick=(p.afcs && captureMode(p,screen,row,at)) ?? captureNavigation(p,screen,row,at) ?? captureAltitude(p,screen,row,at) ?? captureCdi(p,screen,row,at) ??
     captureCom(p,screen,row,at) ?? capture(p,screen,eisAvailable(p,screen)?row:0,at)
   const title=(row===17?'':screen==='display'?'PFD · ':'MFD · ')+(pick.row?pick.label:row===20 && screen==='mfd'?'右屏顶栏':'点选位置')
   const event:Observation={at,title,detail:pick.value,lesson:5,important:true,snapshot:p,pick,attempted:row}
@@ -103,6 +107,8 @@ function onMap(p:Panel) {
 export function assessAvionics({paper,drill,moments}:AvionicsRound,p:Panel,duration:number) {
   const card=cards[paper],start=avionicsPanel(paper,drill)
   const final:Moment={at:duration,title:'交卷',detail:'本项缺少操作或读数。',lesson:5,important:true,snapshot:p}
+  if (card.kind==='pilot' || card.kind==='hold' || card.kind==='track' || card.kind==='disconnect')
+    return assessPilot(card,{paper,drill,moments},start,final)
   if (isNavigationCard(card)) return assessNavigation(card,{paper,drill,moments},start,final)
   const issues:Finding[]=[]
   const first:Partial<Record<Target,Moment>>={}

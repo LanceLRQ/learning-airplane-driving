@@ -11,7 +11,9 @@ export const avionicsExams={
   freqA:'查频 · A',freqB:'查频 · B',altA:'校表 · A',altB:'校表 · B',
   cdiA:'导航源 · A',cdiB:'导航源 · B',eisA:'发动机读数 · A',eisB:'发动机读数 · B',
   directA:'直飞 · A',directB:'直飞 · B',fplA:'改计划 · A',fplB:'改计划 · B',
-  legA:'恢复导航 · A',legB:'恢复导航 · B',procA:'辨认程序状态 · A',procB:'辨认程序状态 · B'
+  legA:'恢复导航 · A',legB:'恢复导航 · B',procA:'辨认程序状态 · A',procB:'辨认程序状态 · B',
+  pilotA:'谁在控制 · A',pilotB:'谁在控制 · B',holdA:'目标与模式 · A',holdB:'目标与模式 · B',
+  trackA:'导航未截获 · A',trackB:'导航未截获 · B',disconnectA:'断开与确认 · A',disconnectB:'断开与确认 · B'
 }
 export type AvionicsLog=Log<keyof typeof avionicsExams>
 type Mark<T>=Attempt & {paper:T}

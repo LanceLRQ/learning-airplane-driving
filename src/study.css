@@ -164,6 +164,8 @@ section:focus-visible .reticle::before {
 .ground-exam .choices { margin-top:8px }
 .ground-exam .choices button { padding-block:6px; font-size:13px }
 .ground-exam .finding .text { color:var(--accent) }
+.ground-exam .track-conditions .segments + .segments { flex-wrap:wrap }
+.ground-exam .track-conditions .segments + .segments button { flex-basis:72px }
 .ground-exam .check-list { border-top:1px solid var(--line) }
 .ground-exam .check-list summary { justify-content:start; font-size:13px; color:var(--grey) }
 .ground-exam .check-list summary svg:last-child { margin-left:auto }

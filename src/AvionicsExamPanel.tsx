@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowRight, ChevronDown, History, Keyboard, ListChecks, Pause, RotateCcw, Send, X } from 'lucide-react'
-import { PanelControls } from './Controls'
+import { PanelControls, PilotControls } from './Controls'
 import { Timeline } from './Training'
 import { navigationTopics } from './companion/topics'
 import { assessAvionics, avionicsGoal, cards, isNavigationCard, targets, type AvionicsRound } from './avionicsExam'
@@ -47,9 +47,12 @@ function Review({study,round,aircraft,ready}:Props) {
         <button className="text" disabled={!ready} onClick={()=>{setFrame(moment);setTimeline(true)}}>回看{targets[target]}</button>
         <button className="text" disabled={!ready} onClick={()=>startAvionics(paper,target)}>补练{targets[target]}<ArrowRight/></button>
       </div>)}
-      {passed?.map(({target,moment})=><div className="finding" key={target}>
-        <h3>{targets[target]} · 已核对<time>{timeLabel(moment.at)}</time></h3>
+      {passed?.map(({target,moment,deviation,correction,detail})=><div className="finding" key={target}>
+        <h3>{targets[target]} · {correction?'已纠正':'已核对'}<time>{timeLabel(moment.at)}</time></h3>
         <p>{moment.title} · {moment.detail}</p>
+        {moment.snapshot.afcs && <p>{detail}</p>}
+        {deviation && <button aria-label={'纠正前'+targets[target]} className="text" disabled={!ready} onClick={()=>{setFrame(deviation);setTimeline(true)}}>纠正前 · {timeLabel(deviation.at)}</button>}
+        {correction && correction!==moment && <button aria-label={'回看纠正'+targets[target]} className="text" disabled={!ready} onClick={()=>{setFrame(correction);setTimeline(true)}}>回看纠正 · {timeLabel(correction.at)}</button>}
         <button className="text" disabled={!ready} onClick={()=>{setFrame(moment);setTimeline(true)}}>回看{targets[target]}</button>
       </div>)}
       {!passed && moments.some(m=>m.pick) && <div className="finding">
@@ -95,6 +98,7 @@ export function AvionicsExam(props:Props) {
           <p className={issue?'quiet':'ok'} role="status">{issue?issue.detail:'补练完成'}</p>
         </>}
         <p className="quiet" aria-live="polite">{latest?'已点选 '+picks.length+' 次 · '+timeLabel(latest.at):'点选仪表，或用准星对准后按 Enter。'}</p>
+        {aircraft.p.afcs && <PilotControls p={aircraft.p} send={aircraft.send} disabled={disabled} start={card.scene}/>}
         <details className="check-list">
           <summary><Keyboard/>操纵面板<ChevronDown/></summary>
           <PanelControls p={aircraft.p} send={aircraft.send} group={group} onGroup={onGroup} disabled={disabled} exam blind/>

@@ -1,3 +1,4 @@
+import { pilotSubjects } from './autopilotExam'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronRight, LockKeyhole, X } from 'lucide-react'
 import { exams, type Paper } from './groundProgress'
@@ -36,6 +37,12 @@ export function Confirm({study,ready}:{study:Study;ready:boolean}) {
       <div className="choices avionics-choices" role="group" aria-label="航电题目">
         {(['freq','alt','cdi','eis','direct','fpl','leg','proc'] as const).map(k=><button key={k} aria-pressed={k===kind} onClick={()=>setTask(`${k}${variant}`)}>
           <i/>{avionicsSubjects[k]}
+        </button>)}
+      </div>
+      <p className="quiet">自动驾驶 · 固定短情景</p>
+      <div className="choices avionics-choices" role="group" aria-label="自动驾驶题目">
+        {(['pilot','hold','track','disconnect'] as const).map(k=><button key={k} aria-pressed={k===kind} onClick={()=>setTask(`${k}${variant}`)}>
+          <i/>{pilotSubjects[k]}
         </button>)}
       </div>
       <div className="segments subjects" role="group" aria-label="考核起点">

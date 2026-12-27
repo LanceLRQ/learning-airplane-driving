@@ -33,7 +33,8 @@ function exam(paper:AvionicsRound['paper'],drill?:AvionicsRound['drill']) {
 test('八类各两题，和历史题组逐一对应',()=>{
   expect(Object.values(subjects)).toEqual(['查频','校表','导航源','发动机读数','直飞','改计划','恢复导航','辨认程序状态'])
   expect(Object.keys(cards)).toEqual(Object.keys(avionicsExams))
-  expect(Object.keys(cards)).toHaveLength(16)
+  expect(Object.keys(cards).filter(k=>/^(freq|alt|cdi|eis|direct|fpl|leg|proc)[AB]$/.test(k))).toHaveLength(16)
+  expect(Object.keys(cards)).toHaveLength(24)
 })
 
 for (const group of ['A','B'] as const) {

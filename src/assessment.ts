@@ -1,3 +1,4 @@
+import { bearing, headingWindows } from './altimeter'
 import { modeText, visibleModes } from './autopilot'
 import { firstPlanRow, guidance, planRowLabel, planRows, visiblePlanList } from './flightPlan'
 import { visibleRoute } from './mfdPages'
@@ -58,6 +59,9 @@ export function captureCom(p:Panel,screen:Screen,row:number,at:number):Pick|unde
 
 export function captureMode(p:Panel,screen:Screen,row:number,at:number):Pick|undefined {
   if (screen!=='display') return
+  const heading=headingWindows.find(w=>w.row===row)
+  if (heading && p.afcs && readings(p).pfd==='on' && !p.proc.display && !p.plan.display && !p.direct.display)
+    return {screen,row,at,label:heading.label,value:bearing(row===34?p.controls.Heading:p.afcs.heading)}
   const {modes}=instrumentData(p)
   if (!modes) return
   const cell=visibleModes(modes).find(cell=>cell.row===row)

@@ -59,3 +59,9 @@
 - [操纵座](https://www.aviationhunt.com/boeing-737-control-stand/)辨别推力与反推、自动油门断开钮、启动手柄和配平轮。[发动机启动区](https://www.aviationhunt.com/b737-engine-start-panel/)、[液压泵](https://www.aviationhunt.com/b737-hydraulic-control-panel/)和[引气面板](https://www.aviationhunt.com/b737-bleed-air-control-panel/)只辅助核对标识、分组与双针表外观。[后电子台](https://www.aviationhunt.com/b737-max-cockpit-panels/#p8)对照两部调谐面板、两部音频板、应答机和局部照明。通用 737 图与实际机型可能不同。数字式应答机采用 0 至 7 的课堂键盘，装机与输入方式待核。EFB 与未确认的平板支架不设置实体热点。
 - 座椅纤维、织物、皮革、橡胶、铸件与喷涂面板由项目脚本生成颜色、粗糙度和微表面，静态接触阴影烘到共用贴图。金属螺钉、按键坡口、拨杆、护罩、玻璃和灯窗有独立厚度。两侧同名件、随动印字、灯字与窗口按归属分件。所有纹理随 GLB 内嵌，未引入外部照片或原图像素。
 - 独立外电示意仅供找件和试拨。双盘与双配平轮分别联动，已选档位、按钮回弹、预选目标和后电子台调光可观察。四屏、CDU IDENT、电台和应答机保留固定例值。管压等指示、故障件、反推件、脚蹬和部分低频开关只供定位。试拨不运行发动机或航电，不能推断实际系统状态。座舱尺寸、动作行程、光照和默认游戏表现均未经同构建实测，不作为现实操作依据或游戏评分条件。
+
+### 地面系统
+
+- 2026-12-27 按 [MAX 的 P5 FWD 与 P9 分区](https://www.aviationhunt.com/b737-max-cockpit-panels/)及本机索引中 FAA MMEL 7a 的 ATA 21、24、28、29、36、49 条目复查部件名。[微软 1.2.7.0 的 Boeing 737 MAX 8 小节](https://www.flightsimulator.com/release-notes-1-2-7-0-available-now-msfs-2024/)记录过 APU 告警与灯态变更。未取得同构建游戏内检查单或对应完整官方手册。
+- [APU Switch 与 LOW OIL PRESSURE](https://www.aviationhunt.com/b737-apu-switch-and-lights/)、[Ground Power 与 APU Generator Switches](https://www.aviationhunt.com/b737-ground-power-and-bus-switching-panel/)、[ISOLATION VALVE 与 DUCT PRESSURE](https://www.aviationhunt.com/b737-bleed-air-control-panel/)、[PACK 与温度取样](https://www.aviationhunt.com/b737-air-conditioning-control-panel/)用于核对名称和面板关系。温度表摄氏刻度、两只可选的 PACK 取样位、管压双针和随动字牌均由项目脚本绘制，其他温区位置只作参照。
+- [主油箱与中央箱泵](https://www.aviationhunt.com/b737-fuel-control-panel/)、[液压开关与指示](https://www.aviationhunt.com/b737-hydraulic-control-panel/)、[MFD 的 SYS](https://www.aviationhunt.com/b737-mfd-panel/)和 [液压 Control and indication 里的 MAX 说明](https://737encyclopedia.com/systems/hydraulics)供交叉辨认。SYS 只演示液压两列和静态操纵面位置。分侧空调负载、气路连通、燃油与压力、指示电源、自检和冷却过渡均为固定情景。通用面板说明不代表默认机的特定构建，不推定游戏阈值和时序。

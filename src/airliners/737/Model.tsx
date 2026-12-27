@@ -5,11 +5,12 @@ import { type BufferGeometry, type CanvasTexture, Mesh, type MeshStandardMateria
 import { instrument } from './instruments'
 import { powerIndications, type PowerState } from './power'
 import type { Motion, Pulse } from './motion'
+import { systemIndications, type Systems } from './systems'
 
-type Props={state:PowerState; night:boolean; stroke?:{on:boolean}; motion?:Motion; pulse?:Pulse}
+type Props={state:PowerState; night:boolean; stroke?:{on:boolean}; motion?:Motion; pulse?:Pulse; systems?:Systems}
 type Part=Mesh<BufferGeometry,MeshStandardMaterial>
 
-export function Model({state,night,stroke,motion,pulse}:Props) {
+export function Model({state,night,stroke,motion,pulse,systems}:Props) {
   const {scene}=useGLTF('/737/cockpit.glb')
   const {gl,invalidate}=useThree()
   const {root,meshes,rest}=useMemo(()=>{
@@ -25,7 +26,7 @@ export function Model({state,night,stroke,motion,pulse}:Props) {
         obj.raycast=()=>{}
       }
       if(mat.name==='Display') mat.envMapIntensity=1.77
-      if(mat.name==='Glass'&&obj.name!=='duct-press') obj.raycast=()=>{}
+      if(mat.name==='Glass'&&obj.name!=='duct-press'&&obj.name!=='air-temp') obj.raycast=()=>{}
       if(mat.name==='Legend'||mat.name==='Ink') {
         if(mat.name==='Ink') mat.color.setHex(0x191c21)
         mat.depthWrite=false
@@ -39,6 +40,7 @@ export function Model({state,night,stroke,motion,pulse}:Props) {
     return {root,meshes,rest}
   },[scene])
   const s=useMemo(()=>powerIndications(state),[state])
+  const i=useMemo(()=>systems&&systemIndications(systems),[systems])
   const panel=motion?.['panel-light']??0
   const flood=motion?.['flood-light']??0
   useEffect(()=>()=>{for(const obj of Object.values(meshes)) obj.material.dispose()},[meshes])
@@ -46,10 +48,14 @@ export function Model({state,night,stroke,motion,pulse}:Props) {
     const active:Record<string,boolean>={
       'ground-available':s.available,'apu-off-bus':s.apuOffBus,
       'transfer-1':s.transferOff,'transfer-2':s.transferOff,'source-1':s.transferOff,'source-2':s.transferOff,
-      'gen-off-1':s.standby,'gen-off-2':s.standby,'drive-1':s.standby,'drive-2':s.standby
+      'gen-off-1':s.standby,'gen-off-2':s.standby,'drive-1':s.standby,'drive-2':s.standby,...i?.lamps
     }
     for(const [name,obj] of Object.entries(meshes)) {
       const m=obj.material
+      if(name==='duct-left'||name==='duct-right'||name==='air-temp-needle') {
+        m.emissive.setHex(0xffdba2)
+        m.emissiveIntensity=night&&i?.readable?.44:0
+      }
       if(m.name==='Legend') {
         if(name.endsWith('Text')) {
           const id=name.slice(0,-4)
@@ -72,7 +78,7 @@ export function Model({state,night,stroke,motion,pulse}:Props) {
     }
     gl.shadowMap.needsUpdate=true
     invalidate()
-  },[s,gl,meshes,invalidate,night,panel])
+  },[s,i,gl,meshes,invalidate,night,panel])
 
   // 独立机构演示只改变本模型的杆位。退出时所有节点都回到课程快照。
   useLayoutEffect(()=>{
@@ -87,7 +93,11 @@ export function Model({state,night,stroke,motion,pulse}:Props) {
     x('bat-guard',(motion?at('bat-guard'):state.guardOpen)?-1.76:0)
     x('bat',(motion?!at('bat'):state.battery)?.39:-.39)
     // 网格在 OFF 位已向上倾斜 0.37 弧度。运行中回到 ON 中位，换源不会关停 APU。
-    x('apu',state.apuRunning ? .37 : 0)
+    x('apu',(systems?['on','starting','running'].includes(systems.apu):state.apuRunning)?.37:0)
+    z('duct-left',-(i?.duct?.[0]??0)*Math.PI/60)
+    z('duct-right',-(i?.duct?.[1]??0)*Math.PI/60)
+    z('air-temp-needle',-(i?.temperature??0)*2.6*Math.PI/180)
+    z('temp-source',systems?(at('temp-source')?-1:1)*132*Math.PI/180:0)
     for(const key of ['standby-power','bus-transfer']) meshes[key].rotation.y=-1.75*at(key)
     meshes['standby-switch'].rotation.y=.4*(1+at('standby-switch'))
     meshes['bus-switch'].rotation.y=.42-.84*at('bus-switch')
@@ -130,16 +140,19 @@ export function Model({state,night,stroke,motion,pulse}:Props) {
     z('flood-light',-2.16*flood)
     gl.shadowMap.needsUpdate=true
     invalidate()
-  },[state,s,motion,panel,flood,gl,meshes,rest,invalidate])
+  },[state,s,i,systems,motion,panel,flood,gl,meshes,rest,invalidate])
   // 姿态、实际速度和实际高度保持停机状态。两侧主屏的目标数值跟随 MCP 预选。
   const {heading=0,speed=0,altitude=0,vs=0,course=0,'right-course':right=0}=motion??{}
+  // 拨动与显示无关的机械件时，不重建整套屏幕纹理。
+  const display=useMemo(()=>i&&{readable:i.readable,hyd:i.hyd,fuel:i.fuel},
+    [i?.readable,i?.hyd?.[0],i?.hyd?.[1],i?.fuel])
   const lightDisplays=useCallback((group:'fixed'|'pfd'|'target',targets?:Motion)=>{
     const maps:CanvasTexture[]=[]
     for(const [name,{material:m}] of Object.entries(meshes)) {
       if(m.name!=='Display') continue
       const kind=name.endsWith('Window')?'target':name.endsWith('pfd')?'pfd':'fixed'
       if(kind!==group) continue
-      const map=instrument(name,s,targets)
+      const map=instrument(name,s,targets,display)
       if(map) {map.anisotropy=8;maps.push(map)}
       m.emissiveMap=map??null
       m.emissive.setHex(0xffffff)
@@ -148,7 +161,7 @@ export function Model({state,night,stroke,motion,pulse}:Props) {
     }
     invalidate()
     return ()=>{for(const map of maps) map.dispose()}
-  },[night,s,meshes,invalidate])
+  },[night,s,display,meshes,invalidate])
   useLayoutEffect(()=>lightDisplays('fixed'),[lightDisplays])
   useLayoutEffect(()=>lightDisplays('pfd',{speed,altitude}),[lightDisplays,speed,altitude])
   useLayoutEffect(()=>lightDisplays('target',{heading,speed,altitude,vs,course,'right-course':right}),
@@ -164,7 +177,8 @@ export function Model({state,night,stroke,motion,pulse}:Props) {
       if(!pulse) return
       const mesh=meshes[pulse.node]
       mesh.position.copy(rest[pulse.node])
-      mesh.rotation.x=0
+      // 紧接着读灯也会结束瞬时动画。START 的释放位置是 ON。
+      mesh.rotation.x=pulse.node==='apu'?.37:0
     }
   },[stroke,pulse,meshes,rest,invalidate])
   useFrame(()=>{
@@ -173,7 +187,8 @@ export function Model({state,night,stroke,motion,pulse}:Props) {
     const amount=Math.sin(Math.PI*t)
     if(pulse) {
       const mesh=meshes[pulse.node]
-      if(/^(gen-|apu-gen-|grd-pwr)/.test(pulse.node)) mesh.rotation.x=pulse.sign*.43*amount
+      if(pulse.node==='apu') mesh.rotation.x=.37+.37*amount
+      else if(/^(gen-|apu-gen-|grd-pwr)/.test(pulse.node)) mesh.rotation.x=pulse.sign*.43*amount
       else {
         mesh.position.copy(rest[pulse.node])
         if(pulse.node.startsWith('at-disc-')) mesh.position.x+=(pulse.node==='at-disc-1'?1:-1)*.003*amount

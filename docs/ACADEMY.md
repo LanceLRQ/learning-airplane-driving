@@ -137,6 +137,20 @@
 
 「还原机构」仅复原本页。返回「地面供电」保留原题与记录，无提示重做中先确认转为带练。本页采用独立的固定外电画面，演示机械动作、预选窗和局部照明，不模拟发动机运转、飞行模式生效、航线执行或无线电通话。对照[波音四屏与舱内布局](https://www.boeing.com/commercial/737max/by-design)、[MAX 分区](https://www.aviationhunt.com/b737-max-cockpit-panels/)、[操纵座](https://www.aviationhunt.com/boeing-737-control-stand/)和[建模范围](../art/737/SOURCES.md#三维座舱)。MSFS 2024 默认机的装机选项、具体读数、绑定和动作待核，本页不计分。
 
+## 737 MAX 8 地面系统
+
+从 `/#/cockpit/737` 的地面供电页进入「地面系统」。选 A 至 F 的停机位，先看机上初值，再操作与点读。点「下一步提示」看区域，再看操作和定位。每次定位只移动眼点。拖动转头，滚轮或双指变焦。用 Tab 聚焦画布，方括号键依次瞄准实物，Enter 操作，Home 回正。方向选择只改变下一次点按的方式，三档件可指定上、下方向逐档拨动。点「自动」恢复默认点按方式。
+
+1. **A　冷舱交接**　点 BAT 护盖接通电瓶，核对 GRD POWER AVAILABLE，向 ON 瞬拨 GRD PWR。显示自检时点「推进模拟」，再点机长 PFD。自动方式点前顶板风挡侧的 [APU](https://www.aviationhunt.com/b737-apu-switch-and-lights/) 启动，观察 LOW OIL PRESSURE，推进后看蓝色 APU GEN OFF BUS。选用两只内侧 APU GEN，交叉点读分侧来源、汇流条、共用灯窗及机长外屏。换源后还可见外电可用灯。
+2. **B　无地勤电源**　用电瓶和机上辅助动力，只选左侧 APU GEN。此题 BUS TRANSFER 在 AUTO，比较右侧 [SOURCE OFF 与 TRANSFER BUS OFF](https://www.aviationhunt.com/b737-ground-power-and-bus-switching-panel/)。试拨右侧接入，再选「上拨 / 左转」点同一杆帽撤选，核对指示变化。只退出一侧发电选择不会关停 APU。
+3. **C、D　气电交接与管压排查**　一个起点有管压但发电机离线，另一个起点 APU 带电却没有引气。分别在「配电」和「气源」视角检查发电机离线灯、两只来源灯和 [DUCT PRESS](https://www.aviationhunt.com/b737-bleed-air-control-panel/) 的 L、R 指针。若撤掉正在使用的外电，先重新建立交流供电，再完成显示自检和点读。
+4. **E　右侧空调**　对照 [ISOLATION VALVE 的 AUTO](https://www.aviationhunt.com/b737-bleed-air-control-panel/) 与 [PACK 和 AIR TEMP](https://www.aviationhunt.com/b737-air-conditioning-control-panel/)。本题两只发动机引气开关在 ON，发动机停转。保留两只组件的 AUTO，连通气路后重新核对双针。选「温度」，在 R PACK 取样位点温度表。切换到 L PACK 不会改变供气。
+5. **F　油量与泵压**　在机长内屏点读三个油箱的油量。找 [FUEL PUMPS](https://www.aviationhunt.com/b737-fuel-control-panel/) 的 2 FWD 和相应低压灯，空中央箱保留两只泵关闭。按 [HYD PUMPS](https://www.aviationhunt.com/b737-hydraulic-control-panel/) 框线确认 A 的 ENG 1 和 ELEC 2，点读两盏低压灯。在两台 CDU 间按 [MFD 的 SYS](https://www.aviationhunt.com/b737-mfd-panel/)，再点读副驾驶内屏 [液压系统压力](https://737encyclopedia.com/systems/hydraulics)。QTY 为液量百分比，另读 PRESS。
+
+暂停、查词和回放均保留现场，回放可定位原操作与相应资料。无提示重做时，打开提示、查词、平板或回放前需确认转为带练。两类结果按题目分开保存在当前浏览器。平板可直接打开 `/companion/#737/air-temp`、`/companion/#737/hyd-display`。在伴学工具确认离线就绪后，断网仍可查阅同一份自编说明。
+
+本课只模拟固定停机位。两发停机，APU 启动供油条件已备，未模拟燃油消耗、实际负载管理和故障。推进只切换已请求的启动、冷却和显示自检画面。屏幕布局、灯态、数值、跨供、温度和操作时序采用课堂样例。来源及限制见[地面系统资料](../art/737/SOURCES.md#地面系统)。未核对同构建 MSFS 2024，不计游戏成绩。
+
 ## 737 MAX 8 座舱面板索引
 
 从「飞机机库」选 Boeing 737 MAX 8，打开「座舱面板索引」，或直达 `/#/hangar/737/reference`。按主显示、遮光板、顶板、中央台、操纵盘和侧板筛选。方位图高亮对应区域。可用鼠标、触控板或 Tab 和 Enter 选择，Esc 回到查找结果。分级中「可操作」表示有设备动作可对照，「可读」指显示或指示，「仅辨认」用来找位置，「未证实」需复核装机或交互。本页不会操纵飞机、提交读数或计分。

@@ -4,6 +4,7 @@ import { MeshStandardMaterial, Raycaster, Vector3 } from 'three'
 import { expect, test } from 'vitest'
 import { move } from './motion'
 import { aimAt, closeViews, locatePart, pickPart, walkTargets } from './cockpit'
+import { systemAction, systemNodes } from './systemPanel'
 import { controls,findControls } from './index'
 
 test('查 CDU 定位中央台，双侧同名键区分左右，屏和行键分开',()=>{
@@ -58,7 +59,7 @@ test('整舱实际网格中，准星先击中目标或遮挡它的护盖，不�
   const {scene}=await loader.parseAsync(new Uint8Array(bytes).buffer,'')
   scene.traverse(obj=>{
     if('material' in obj && obj.material instanceof MeshStandardMaterial &&
-      (obj.material.name==='Contact'||(obj.material.name==='Glass'&&obj.name!=='duct-press'))) obj.raycast=()=>{}
+      (obj.material.name==='Contact'||(obj.material.name==='Glass'&&obj.name!=='duct-press'&&obj.name!=='air-temp'))) obj.raycast=()=>{}
   })
   scene.updateMatrixWorld(true)
   const hit=(view:ReturnType<typeof aimAt>)=>{
@@ -71,6 +72,7 @@ test('整舱实际网格中，准星先击中目标或遮挡它的护盖，不�
     if(!name.endsWith('Label')) return
     const part=pickPart(name)
     expect.soft(part,name).toMatchObject({node:name,touch:undefined})
+    expect.soft(systemAction(part.node),name).toBeUndefined()
     expect.soft(move({},part.node),name).toEqual({state:{},message:'仅辨认'})
     expect.soft(hit(aimAt(name)),name+' 定位').toBe(name)
     expect.soft(findControls(part.label,part.item?.zone),name+' 检索').toContain(part.item)
@@ -97,6 +99,10 @@ test('整舱实际网格中，准星先击中目标或遮挡它的护盖，不�
     const name=view.node!
     const guards:Record<string,string>={'bus-switch':'bus-transfer','standby-switch':'standby-power',bat:'bat-guard'}
     expect.soft(hit(view),name).toBe(guards[name]??name)
+  }
+  for(const node of systemNodes) {
+    const actual=hit(aimAt(node))
+    expect.soft(systemAction(actual),node+' → '+actual).toBe(node==='bat'?'bat-guard':node)
   }
   for(const card of controls) {
     const view=locatePart(card.id)

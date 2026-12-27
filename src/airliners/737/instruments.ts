@@ -1,11 +1,12 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { targetValue, type Motion } from './motion'
+import type { systemIndications } from './systems'
 import type { powerIndications } from './power'
 
 type Indications=ReturnType<typeof powerIndications>
 
 // 停机位的固定受电样本，显示面贴在各自玻璃下方。主显示按 MAX 宽屏分区。
-export function instrument(name:string,s:Indications,motion?:Motion) {
+export function instrument(name:string,s:Indications,motion?:Motion,systems?:Pick<ReturnType<typeof systemIndications>,'readable'|'hyd'|'fuel'>) {
   const meter=name==='meters'
   const standby=name==='isfd'
   if(meter||standby?!s.standby:!s.pfd) return
@@ -49,7 +50,13 @@ export function instrument(name:string,s:Indications,motion?:Motion) {
     c.lineWidth=2
     c.stroke()
   }
-  if(values[id]) {
+  if(systems&&!systems.readable&&(id==='pfd'||id==='nd')) {
+    text('DISPLAY TEST',512,365,42)
+    for(let j=0;j<6;j++) {
+      c.fillStyle=[white,amber,green,aqua,yellow,'#ef80ff'][j]
+      c.fillRect(326+62*j,403,57,22)
+    }
+  } else if(values[id]) {
     text(values[id],canvas.width/2,68,70)
   } else if(id==='cdu') {
     text('IDENT',512,49,46)
@@ -149,10 +156,12 @@ export function instrument(name:string,s:Indications,motion?:Motion) {
       text('▲',256,710,26)
     }
   } else {
-    const width=right?1024:515
+    const hyd=right&&systems?.hyd
+    const width=right&&!hyd?1024:515
     const cx=width/2
     c.save()
     c.beginPath()
+    if(hyd) c.translate(509,0)
     c.rect(0,0,width,768)
     c.clip()
     text('GS  0   TAS  ---',117,41,22)
@@ -168,7 +177,34 @@ export function instrument(name:string,s:Indications,motion?:Motion) {
     line(7,696,width-9,696)
     text('RANGE  20',cx,741,23,aqua)
     c.restore()
-    if(!right) {
+    if(hyd) {
+      line(507,0,507,768,'#52616a')
+      text('SYS',62,44,24,green)
+      text('HYDRAULIC',251,88,26,aqua)
+      line(32,78,157,78,aqua)
+      line(342,78,466,78,aqua)
+      text('QTY %',251,190,24,aqua)
+      text('PRESS',251,250,24,aqua)
+      for(const [j,x] of [101,400].entries()) {
+        text(j?'B':'A',x,133,27,aqua)
+        text(j?'94':'97',x,193,36)
+        text(String(hyd[j]),x,254,36)
+      }
+      // 停机位示意，仅液压读数随电泵改变。
+      text('FLT CONT',251,346,24,aqua)
+      line(32,337,157,337,aqua)
+      line(342,337,466,337,aqua)
+      for(const x of [85,181,321,417]) {
+        text(x===85||x===417?'AIL':'ELEV',x,412,21,aqua)
+        line(x,439,x,589)
+        for(const y of [439,514,589]) line(x-9,y,x+9,y)
+        text(x<251?'◀':'▶',x+(x<251?20:-20),522,21)
+      }
+      text('RUDDER',251,648,21,aqua)
+      line(101,685,401,685)
+      for(const x of [101,251,401]) line(x,676,x,694)
+      text('▲',251,712,23)
+    } else if(!right) {
       line(516,0,516,768,'#525e68')
       text('TAT +15°C',641,44,23)
       for(let j=0;j<3;j++) {
@@ -189,7 +225,7 @@ export function instrument(name:string,s:Indications,motion?:Motion) {
       for(let j=0;j<3;j++) {
         const x=617+149*j
         arc(x,675,48,-Math.PI*.95,-Math.PI*.05)
-        text(j===1?'0':'3400',x,691,23)
+        text(String(systems?.fuel?.[j]??(j===1?0:3400)),x,691,23)
       }
     }
   }

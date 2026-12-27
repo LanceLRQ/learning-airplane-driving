@@ -7,6 +7,7 @@ import { answers, initialPower, powerComplete, powerIndications, powerLesson, ty
 import { Model } from './Model'
 import { directions, move, type Direction, type Motion, type Pulse } from './motion'
 import Lookup from './Lookup'
+import SystemsDeck from './SystemsDeck'
 import './deck.css'
 
 const supplied={...initialPower('available'),guardOpen:false,battery:true,externalInUse:true}
@@ -46,6 +47,7 @@ export default function Deck() {
     setAction(undefined)
     select(undefined)
   }
+  const [systems,setSystems]=useState(false)
   const [night,setNight]=useState(false)
   const [sound,setSound]=useState(false)
   const audio=useRef<AudioContext|null>(null)
@@ -162,15 +164,13 @@ export default function Deck() {
     return passed?'核对通过':guide?(current?'尚缺一项操作或读回。请核对未完成项。':'供电来源不符，请再查指示。'):'尚未吻合，请重新核对。'
   }
 
-  return <div className={'app air-deck max-deck'+(night?' night':'')} onKeyDown={e=>{
-    if(e.key==='Escape' && lookup) inspect(false)
-  }}>
+  const header=(active:boolean,toggle:()=>void)=>
     <header>
       <a href="#/hangar/737" className="brand"><ArrowLeft/>737 MAX 8<span className="model">机长位</span></a>
       <nav aria-label="座舱工具">
         <a href="#/courses">课程中心</a>
         <a href="#/cockpit">C172 座舱</a>
-        <button aria-pressed={lookup} onClick={search}><Search/>辨认控件</button>
+        <button aria-pressed={active} onClick={toggle}><Search/>辨认控件</button>
       </nav>
       <div className="tools">
         <button className="tool" aria-label={night?'日间':'夜间'} onClick={()=>setNight(!night)}>{night?<Sun/>:<Moon/>}</button>
@@ -183,6 +183,13 @@ export default function Deck() {
         }}>{sound?<Volume2/>:<VolumeX/>}</button>
       </div>
     </header>
+  if(systems) return <SystemsDeck night={night} header={header} back={()=>setSystems(false)}
+    play={()=>{if(sound&&audio.current) contact(audio.current)}}/>
+
+  return <div className={'app air-deck max-deck'+(night?' night':'')} onKeyDown={e=>{
+    if(e.key==='Escape' && lookup) inspect(false)
+  }}>
+    {header(lookup,search)}
     <main>
       <Cockpit label="737 MAX 8 三维座舱" lookup={lookup} views={panelViews} aim={aim} targets={motion?walkTargets:powerTargets} hit={name=>hit(name)} night={night}>
         <Model state={motion?supplied:state} motion={motion} pulse={pulse} night={night} stroke={!motion&&replay===undefined?stroke:undefined}/>
@@ -226,7 +233,8 @@ export default function Deck() {
           </details>
           <small>固定受电画面，仅演示机构、预选窗与照明。发动机和航电系统不随试拨运行，供电题保留原状。游戏待核。</small>
         </>:<>
-          {replay===undefined&&<div className="row"><button onClick={()=>help(()=>{animate(undefined);resetMotion()})}>认识座舱<ChevronRight/></button></div>}
+          {replay===undefined&&<div className="row"><button onClick={()=>help(()=>{animate(undefined);resetMotion()})}>认识座舱<ChevronRight/></button>
+            <button onClick={()=>help(()=>{animate(undefined);setSystems(true)})}>地面系统<ChevronRight/></button></div>}
           <div className="row"><h1>地面供电</h1><button aria-label="重置本题" onClick={()=>reset(r.start)}><RotateCcw/>重置</button></div>
           <div className="row">
             <select aria-label="起始条件" value={r.start} onChange={e=>reset(e.target.value as PowerStart)}>

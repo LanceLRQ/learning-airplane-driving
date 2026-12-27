@@ -69,7 +69,32 @@ for(const p of ['', 'right-']) {
   assert(bounds(p+'trim').max[2]>.17)
 }
 for(const id of ['bus-switch','standby-switch','dual-bleed','duct-left','duct-right']) mesh(id,'Overhead')
+for(const dial of ['duct-press','air-temp']) {
+  const face=mesh(dial,'Overhead')
+  assert.equal(material(dial).alphaMode,'BLEND')
+  for(const name of dial==='air-temp'?['air-temp-needle']:['duct-left','duct-right']) {
+    const hand=mesh(name,'Overhead')
+    assert([0,1].every(axis=>Math.abs(hand.translation[axis]-face.translation[axis])<1e-6),name+' 与表面同轴')
+    assert(hand.translation[2]<face.translation[2],name+' 必须位于玻璃下方')
+  }
+}
+// 左右压针重合时，两张字牌仍须分置在指针两侧。
+const a=bounds('duct-leftLine'),b=bounds('duct-rightLine')
+const delta=[0,1].map(i=>(a.min[i]+a.max[i]-b.min[i]-b.max[i])/2)
+assert(Math.hypot(...delta)>.0055,'压力归零时 L 和 R 字牌不能相互遮住')
+mesh('temp-sourceLine','temp-source')
+mesh('apu-flag-1Text','apu-flag-1')
+mesh('mfd-sys','Forward')
+for(let i=0;i<4;i++) {
+  mesh('hyd-'+i+'Cap','hyd-'+i)
+  mesh('hyd-low-'+i+'Text','hyd-low-'+i)
+}
 for(const n of ['1','2']) {
+  for(const kind of ['ctr','aft','fwd']) {
+    const name='fuel-'+kind+'-'+n
+    mesh(name+'Cap',name)
+    mesh(name+'LowText',name+'Low')
+  }
   const pack=mesh('pack-'+n,'Overhead'),bleed=mesh('bleed-'+n,'Overhead')
   for(let i=0;i<3;i++) {
     const name='bleed-flag-'+n+'-'+i
@@ -94,7 +119,7 @@ assert(mesh('exec').translation[0]<0 && mesh('right-exec').translation[0]>0)
 assert(mesh('speed-brake').translation[0]<0 && mesh('flaps').translation[0]>0)
 // 面板印字留在固定安装平面，键帽上的随动印字和上方显示窗仍是其它网格。
 for(const [mount,labels] of Object.entries({
-  Overhead:['engine-start','eng-start-1','eng-start-2','eng-start-1-grd','eng-start-2-cont','ign-l','ign-r','apu','hyd','fuel'],
+  Overhead:['engine-start','eng-start-1','eng-start-2','eng-start-1-grd','eng-start-2-cont','ign-l','ign-r','apu','hyd','fuel','air-temp'],
   Visor:['course','right-course','speed','heading','altitude','vs','spd-intv','alt-intv','baro','right-baro','range','right-range'],
   Stand:['idle','cutoff','start-1','start-2','park','cutout']
 })) {

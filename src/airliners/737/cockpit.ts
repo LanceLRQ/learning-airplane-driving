@@ -34,6 +34,7 @@ export const closeViews:Record<string,View>={
 }
 
 const parts:Record<string,string>={
+  'apu-flag-1':'apu-low','air-temp-needle':'air-temp',
   'grd-on':'grd-pwr','grd-off':'grd-pwr','dc-meter':'meters','ac-meter':'meters',
   'transfer-1':'transfer-bus','transfer-2':'transfer-bus','source-1':'source-off','source-2':'source-off',
   'gen-1':'gen','gen-2':'gen','gen-off-1':'gen','gen-off-2':'gen','apu-gen-1':'apu-gen','apu-gen-2':'apu-gen',
@@ -191,6 +192,7 @@ export function aimAt(node:string):View {
     if(id==='irs'&&node!=='irs') {eye=[-.116,.223,.132];axis=[0,0,1]}
     else if(['fuel','center-fuel','crossfeed'].includes(id)) eye=[-.27,.072,-.298]
     else if(['engine-start','ignition','apu','beacon','position','external-lights'].includes(id)) eye=[-.097,.02,-.419]
+    else if(id==='air-temp'||id==='temp-source') {eye=[.271,.274,.055];fov=29}
     else if(['hyd','anti-ice','heat'].includes(id)) eye=[.112,.083,-.046]
     else if(['eng-bleed','duct','packs','apu-bleed','isolation','alt-cabin','dual-bleed'].includes(id)) eye=[.258,.085,-.14]
     if(id==='bat-guard') offset=[0,-.014,.016]
@@ -205,6 +207,7 @@ export const powerTargets=['bat-guard','grd-pwr','ground-available','transfer-1'
   'apu-off-bus','bat','grd-off','meters','source-1','source-2'].map(aimAt)
 
 const focusNode:Record<string,string>={
+  'apu-low':'apu-flag-1','fuel-qty':'nd','hyd-display':'right-nd',
   'transfer-bus':'transfer-1','source-off':'source-1','apu-gen':'apu-gen-1','gen':'gen-1','du':'pfd',
   'engine-start':'eng-start-1','ignition':'ign','eng-bleed':'bleed-1','duct':'duct-press','packs':'pack-1',
   'belts':'seat-belts','cmd':'cmd-a','lvl-chg':'change','mcp':'heading','cws':'cws-a',

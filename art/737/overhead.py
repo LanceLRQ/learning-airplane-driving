@@ -58,11 +58,27 @@ def dial(name,x,y,r,legend,ticks=44):
         for j,word in enumerate(['DUCT','PRESS','PSI']): ink(word,x+14,y+5-j*4.7,5.13,4.23,13)
         for i,label in enumerate(['left','right']):
             a=(-52*pi/180)
-            zz=5.48+i*.33
+            zz=5.48+(1-i)*.45
             arm=moving('duct-'+label,'Handle',x,y,zz)
             box(arm,x+9*cos(a),y+9*sin(a),zz,19-i*3,1.8+i*.68,.32,.47,.08,a)
-            box(arm,x+7*cos(a),y+7*sin(a),zz,6,5.5,.32,1,.08,a)
-            ink(label[0].upper(),x+7*cos(a),y+7*sin(a),zz,4.19,3.8,child(arm,'Line','Ink'))
+            # 两枚字牌分别位于各自针杆外缘，双针叠合时仍能读到 L 与 R。
+            offset=3.1 if i==0 else -3.1
+            px=x+8.4*cos(a)+offset*sin(a)
+            py=y+8.4*sin(a)-offset*cos(a)
+            disk(arm,px,py,zz,3.12,.36,20,.07)
+            plane(child(arm,'Line','Ink'),px,py,zz+.24,3.15,4.32,glyph(label[0].upper()),pi/3.3)
+    elif name=='air-temp':
+        for j in range(21):
+            a=(220-j*13)*pi/180
+            d=r-(5 if j%4==0 else 3.2)
+            line(x+d*cos(a),y+d*sin(a),x+(r-1)*cos(a),y+(r-1)*sin(a),5.08,.52)
+            if j%4==0: ink(str(j*5),x+13*cos(a),y+13*sin(a),5.14,h=4.02)
+        ink('TEMP',x,y-7,5.14,4.06,12)
+        ink('C',x+.6,y-12,5.14,4.3)
+        arc(x-1.9,y-10.4,5.14,.67,0,2*pi,.39)
+        a=220*pi/180
+        arm=moving('air-temp-needle','Handle',x,y,5.74)
+        box(arm,x+9.3*cos(a),y+9.3*sin(a),5.74,18.6,1.34,.45,.45,.12,a)
     else:
         for j in range(ticks+1):
             a=(228-j*276/ticks)*pi/180
@@ -71,7 +87,7 @@ def dial(name,x,y,r,legend,ticks=44):
         ink(legend,x,y+r*.43,5.08,h=4.44)
         box(moving(name,'Handle',x,y,5),x+.22*r,y+.22*r,5.3,r*.82,2,1,.8,.36,pi/4)
     disk('Cap',x,y,5.7,3.8,2)
-    disk(moving('duct-press','Glass',x,y,6.5) if name=='duct-press' else 'Glass',x,y,6.5,r-.4,.44,52)
+    disk(moving(name,'Glass',x,y,7.1) if name in ('duct-press','air-temp') else 'Glass',x,y,7.1,r-.4,.44,52)
 
 dial('fuel-temp',-270,-83,25,'FUEL TEMP')
 for sign,n in [(-1,'1'),(1,'2')]:
@@ -178,7 +194,8 @@ for xx in (68,115,165):
 dial('cabin-alt',116,-182,39,'CABIN ALT')
 dial('cabin-vsi',116,-249,21,'CABIN CLIMB')
 dial('air-temp',229,248,22,'AIR TEMP')
-rotary('temp-source',300,244,[(60,'CONT CAB'),(0,'FWD'),(-60,'AFT')])
+mark('air-temp','AIR TEMP',300,276,h=4.85)
+rotary('temp-source',300,244,[(132,'L PACK'),(60,'CONT CAB'),(0,'FWD'),(-60,'AFT'),(-132,'R PACK')])
 for i,xx in enumerate((223,270,317)):
     lamp('heat-'+str(i),xx,187,'ZONE|TEMP')
     rotary('temp-'+str(i),xx,137,[(65,'COLD'),(0,'AUTO'),(-65,'HOT')])

@@ -1,0 +1,229 @@
+import { useEffect, useRef, useState } from 'react'
+import { useMachine } from '@xstate/react'
+import { ArrowLeft, ChevronRight, CircleCheck, Moon, RotateCcw, Search, Sun, Volume2, VolumeX } from 'lucide-react'
+import Cockpit, { type View } from '../Cockpit'
+import Lookup from '../Lookup'
+import { Model, target } from './Model'
+import { answers, powerComplete, powerIndications, powerLesson, type PowerStart, type Touch } from './power'
+
+const up:[number,number,number]=[0,.454,.891]
+const seat:[number,number,number]=[-.6,0,0]
+const views:Record<string,View>={
+  回正:{eye:seat,target:[-.286,-.245,-.76],fov:59},
+  抬头看顶板:{eye:seat,target:[0,.47,-.315],up,fov:52},
+  电源近看:{eye:[-.084,.09,-.117],target:[0,.47,-.315],up,fov:28},
+  PFD:{eye:[-.57,-.18,-.207],target:[-.6,-.283,-.707],fov:34},
+  SD:{eye:[-.259,-.263,-.284],target:[0,-.493,-.707],fov:36}
+}
+const targets=['bat-1','bat-2','ext-pwr','ElecPlate','pfd','sd']
+const cases={available:'A　外电可用',absent:'B　无外电',apu:'C　已有交流供电'}
+const names:Record<Touch,string>={'bat-1':'BAT 1','bat-2':'BAT 2','ext-pwr':'EXT PWR',gpu:'地勤 GPU',pfd:'PFD',sd:'SD',elec:'ELEC'}
+const tabletUrl='/companion/#a320/ext-pwr'
+const notebook='learning-airplane-driving:a320:power:'
+
+// 一次按键只合成短促的机械触点声，查词和回放不触发。
+function click(ctx:AudioContext) {
+  const buffer=ctx.createBuffer(1,Math.round(ctx.sampleRate*.062),ctx.sampleRate)
+  const samples=buffer.getChannelData(0)
+  for(let i=0;i<samples.length;i++) {
+    const t=i/ctx.sampleRate
+    samples[i]=(.23*Math.sin(t*4050)+.28*(Math.random()-.5))*
+      (Math.exp(-t*244)+.42*Math.exp(-Math.abs(t-.029)*354))
+  }
+  const sound=ctx.createBufferSource()
+  sound.buffer=buffer
+  sound.connect(ctx.destination)
+  sound.start()
+}
+
+export default function Deck() {
+  const [snap,send]=useMachine(powerLesson,{input:'available'})
+  const r=snap.context
+  const [night,setNight]=useState(false)
+  const [sound,setSound]=useState(false)
+  const audio=useRef<AudioContext|null>(null)
+  const [guide,setGuide]=useState(true)
+  const [hint,setHint]=useState(false)
+  const [lookup,inspect]=useState(false)
+  const [picked,choose]=useState<string>()
+  const [press,animate]=useState<{id:Touch}>()
+  const [replay,review]=useState<number>()
+  const [note,setNote]=useState('')
+  const [message,feedback]=useState('')
+  const turn=useRef<HTMLDialogElement>(null)
+  const openTablet=useRef(false)
+  const seen=r.history.at(-1)
+  const state=replay===undefined?r.state:r.history[replay].state
+  const lights=powerIndications(state)
+  const passed=powerComplete(r)
+  const canReview=guide || passed
+  const apu=r.start==='apu'
+  const restore=apu && !state.externalAvailable?'点「请求 GPU」恢复外电可用，再点读电压窗。':
+    apu && state.externalInUse?'再按一次 EXT PWR 解除外电选用，保留机外电源连接。':''
+  const key=notebook+r.start
+  useEffect(()=>()=>{void audio.current?.close()},[])
+  useEffect(()=>{
+    try {
+      const independent=localStorage.getItem(key)==='solo'
+      if(passed && !independent) localStorage.setItem(key,guide?'guided':'solo')
+      const saved=localStorage.getItem(key)
+      setNote(saved==='solo'?'无提示已核对':saved==='guided'?'带练已核对':'')
+    } catch {setNote('本机存储不可用')}
+  },[passed,key,guide])
+  function reset(start:PowerStart) {
+    send({type:'reset',start})
+    review(undefined)
+    setHint(false)
+    feedback('')
+    animate(undefined)
+    choose(undefined)
+    inspect(false)
+  }
+  function search(tablet=false) {
+    if(!guide) {
+      openTablet.current=tablet
+      return turn.current?.showModal()
+    }
+    inspect(true)
+    choose(undefined)
+  }
+  function touch(id:Touch) {
+    if(lookup || replay!==undefined) return
+    if(id==='bat-1'||id==='bat-2'||id==='ext-pwr') {
+      animate({id})
+      if(sound && audio.current) click(audio.current)
+    }
+    feedback('')
+    send({type:'touch',id})
+  }
+  function hit(name:string) {
+    const id=target(name,lookup)
+    if(lookup) {
+      choose(id)
+      return
+    }
+    if(replay!==undefined) return
+    if(id==='bat-1'||id==='bat-2'||id==='ext-pwr'||id==='elec'||id==='pfd'||id==='sd') touch(id)
+    else feedback('该处仅作位置参照。')
+  }
+  function describe() {
+    if(message) return message
+    if(!seen) return ''
+    switch(seen.action) {
+      case 'bat-1':return 'BAT 1 · '+(state.bat1?'AUTO，OFF 熄灭':'OFF')
+      case 'bat-2':return 'BAT 2 · '+(state.bat2?'AUTO，OFF 熄灭':'OFF')
+      case 'ext-pwr':return lights.external?'EXT PWR · '+lights.external:'没有 AVAIL，按键未接入外电。'
+      case 'gpu':return state.externalAvailable?'机外电源已就绪，顶板尚未选用。':'地面电源已撤去。'
+      case 'elec':return 'EXT PWR · '+(lights.external??'灯灭')
+      case 'pfd':return lights.pfd?'PFD · SELF TEST，自检中。':'PFD · 无可读显示。'
+      case 'sd':return lights.sd?'SD · ELEC，已记录。':'SD · 无可读显示。'
+    }
+    return passed?'核对通过':guide?restore || '尚未吻合。检查条件、灯窗和显示。':'尚未吻合，请重新核对。'
+  }
+  const steps=[
+    [state.bat1 && state.bat2,'两只电瓶选 AUTO','分别看 BAT 1 和 BAT 2。按下白色 OFF 仍亮的按键，电压窗可单独读数。'],
+    [r.top && state.externalAvailable && (apu?!state.externalInUse:state.externalInUse),
+      apu?'保留原供电，点读 ELEC':'核对 EXT PWR',
+      apu?restore || '点顶板电气区的电压窗读外电灯态。别把 AVAIL 当成外电正在供电。':
+      !state.externalAvailable?'缺少外电。请求地勤接入 GPU，再检查顶板。':'绿色 AVAIL 是可用。按 EXT PWR 选用，核对蓝色 ON。'],
+    [r.pfd,'点读 PFD','回到机长正前方，点左屏的自检文字。自检只能证明屏幕已受电。'],
+    [r.sd,'点读 SD','点中央下屏的 ELEC 电气图，核对绿色连线接到的交流电源。']
+  ] as const
+  const current=steps.find(([done])=>!done)
+  return <div className={'app air-deck'+(night?' night':'')} onKeyDown={e=>{
+    if(e.key==='Escape' && lookup) inspect(false)
+  }}>
+    <header>
+      <a className="brand" href="#/hangar/a320"><ArrowLeft/>A320neo <span className="model">机长位</span></a>
+      <nav aria-label="座舱工具">
+        <a href="#/courses">课程中心</a>
+        <a href="#/cockpit">C172 座舱</a>
+        <button aria-pressed={lookup} onClick={lookup?()=>inspect(false):()=>search()}><Search/>辨认控件</button>
+      </nav>
+      <div className="tools">
+        <button className="tool" aria-label={night?'日间':'夜间'} onClick={()=>setNight(!night)}>{night?<Sun/>:<Moon/>}</button>
+        <button className="tool" aria-label="声音" aria-pressed={sound} disabled={typeof AudioContext==='undefined'} onClick={()=>{
+          if(!sound) {
+            audio.current??=new AudioContext()
+            void audio.current.resume()
+          }
+          setSound(!sound)
+        }}>{sound?<Volume2/>:<VolumeX/>}</button>
+      </div>
+    </header>
+    <main>
+      <Cockpit lookup={lookup} label="A320neo 三维座舱" views={views} night={night} targets={targets} hit={hit}>
+        <Model state={state} night={night} press={press}/>
+      </Cockpit>
+      <aside>
+        {lookup?<div className="air-rail">
+          <div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>回到练习</button><span>只读 · 已暂停</span></div>
+          <p>{picked==='right-pfd' || picked==='right-nd'?
+            '副驾驶侧 '+(picked==='right-pfd'?'PFD':'ND')+'，仅作位置参照。':
+            '点电源键、铭牌或显示器查词，或搜索本机型。'}</p>
+          <Lookup picked={picked} choose={choose}/>
+        </div>:<div className="air-rail">
+          <div className="row"><h1>上电对照</h1><button aria-label="重置本题" onClick={()=>reset(r.start)}><RotateCcw/>重置</button></div>
+          <div className="row">
+            <select aria-label="起始条件" value={r.start} onChange={e=>reset(e.target.value as PowerStart)}>
+              {(Object.keys(cases) as PowerStart[]).map(k=><option key={k} value={k}>{cases[k]}</option>)}
+            </select>
+            <button onClick={()=>{reset(r.start);setGuide(!guide)}}>{guide?'无提示重做':'重新带练'}</button>
+          </div>
+          {replay!==undefined?<div className="air-replay">
+            <h2>回放 · 第 {replay+1} 步</h2>
+            {canReview && <p>EXT PWR　{lights.external??'灯灭'}　/　SD　{lights.source??'无显示'}</p>}
+            <button onClick={()=>review(undefined)}>退出回放</button>
+          </div>:<>
+            <p>{apu?'保留原来的供电，保持外电可用。点读 ELEC 电压窗、PFD 和 SD。':'两只电瓶选 AUTO，选用外电，点读 PFD 和 SD。操作顺序不限。'}</p>
+            {guide && <>
+              <div className="air-progress">
+                {steps.map(([done,name])=><div key={name} className={done?'air-met':''}><CircleCheck/>{name}</div>)}
+              </div>
+              {current && <div className="air-cue">
+                <p>{hint?current[2]:'电瓶窗读直流电压。外电灯窗看选择，实际受电看显示器。'}</p>
+                <button onClick={()=>setHint(!hint)}>{hint?'收起提示':'下一步提示'}<ChevronRight/></button>
+              </div>}
+            </>}
+            <div className="row air-ground"><span>机外条件</span>
+              <button onClick={()=>touch('gpu')}>{state.externalAvailable?'撤去 GPU':'请求 GPU'}</button></div>
+            <div className="air-question">
+              <h2>外电灯态 · 当前交流电源</h2>
+              {answers.map(choice=><button key={choice} aria-pressed={r.answer===choice} onClick={()=>{
+                feedback('')
+                send({type:'answer',choice})
+              }}>{choice}<ChevronRight/></button>)}
+            </div>
+            <p role="status" className={passed?'air-met':'air-result'}>{describe()}</p>
+          </>}
+          <details open={replay!==undefined || undefined}>
+            <summary>操作记录 · {r.history.length}</summary>
+            {r.history.map(({action},i)=><button key={i} aria-current={i===replay?'step':undefined}
+              onClick={()=>review(i)}>{i+1}　{action in names?names[action as Touch]:action}<ChevronRight/></button>)}
+          </details>
+          <details>
+            <summary>操作与课堂范围</summary>
+            <p>拖动转头，滚轮或双指滚动变焦。Tab 到画布，用方向键转头，Shift 微调。方括号键依次瞄准电瓶、外电、电气面板和双屏，Enter 操作。Home 回正。</p>
+            <p>固定机位。仅三个电源键可按，地勤仅切换机外条件。亮度正常，PFD 冻结自检，SD 预选简化 ELEC。示例数值、切源和灯态供课堂对照，游戏待核，不计游戏成绩。</p>
+          </details>
+          {canReview?<a href={tabletUrl} target="_blank" rel="noopener">平板速查 · EXT PWR</a>:
+            <button onClick={()=>search(true)}>平板速查 · EXT PWR</button>}
+          <small>固定情景 · 仅供模拟学习{note?'　'+note:''}</small>
+        </div>}
+      </aside>
+    </main>
+    <dialog ref={turn} aria-label="转为带练">
+      <h2>查阅后转为带练？</h2>
+      <p>保留当前操作和读数，本轮不计作无提示重做。</p>
+      <div className="row">
+        <button onClick={()=>turn.current?.close()}>继续重做</button>
+        <button className="primary" onClick={()=>{
+          turn.current?.close()
+          setGuide(true)
+          if(openTablet.current) window.open(tabletUrl,'_blank','noopener')
+          else {inspect(true);choose(undefined)}
+        }}>转为带练</button>
+      </div>
+    </dialog>
+  </div>
+}

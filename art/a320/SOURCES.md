@@ -49,3 +49,9 @@
 **建模决策**　用 Blender 自建驾驶位可见结构。屏面、边键、指示窗、旋钮轴、护盖和盖下开关分别建模。按左座全景和局部近景检查遮挡、文字、独立运动与点击边界。分区示意不作为三维尺寸依据。
 
 **几何参考**　[VIER IM POTT 的模拟硬件图](https://vier-im-pott.com/en/component/sppagebuilder/page/31)仅用于比较比例。分别对照[眼点](https://de2y7ybiap967.cloudfront.net/images/downloads/VIERIMPOTT_eye_position_shell_CS_and_FO.pdf#page=1)、[正板](https://vier-im-pott.com/images/downloads/VIERIMPOTT_dimensions_mip.pdf#page=1)、[顶板外廓](https://de2y7ybiap967.cloudfront.net/images/downloads/VIERIMPOTT_dimensions_outer_overhead.pdf#page=1)、[中央台](https://de2y7ybiap967.cloudfront.net/images/downloads/VIERIMPOTT_dimensions_pedestal.pdf#page=1)和[面板开口](https://de2y7ybiap967.cloudfront.net/images/downloads/VIERIMPOTT_dimensions_pedestal_panels.pdf#page=1)。不复用图纸、字形或纹理，不将家用硬件尺寸当作真机或游戏精确测量。
+
+## 三维电源样件
+
+项目按 GPL-3.0-only 自建 [Blender 源文件](cockpit.blend)和[独立 GLB](../../public/a320/cockpit.glb)。在项目根目录运行 `blender --background --factory-startup --python-exit-code 1 --python art/a320/build.py` 重新生成两者。脚本沿用本项目 C172 的几何和自绘工业字笔画。贴图由脚本生成并打包，网页使用项目已有的 Poly Haven [Derelict Airfield 01](https://polyhaven.com/a/derelict_airfield_01) 环境贴图（Alexander Scholten，[CC0](https://polyhaven.com/license)）。按钮触点声由浏览器合成，不使用游戏录音。
+
+脚本以毫米建模，导出为米。横向原点在机身中线，机长眼点为 (−600, 0, 0)，向右为 +X，向上为 +Y，向前为 −Z。顶板以电气区中心为原点，沿 X 轴上仰 63°。电瓶、外电按键使用独立轴心，灯窗随键帽运动。点读屏面和操纵按钮均按三维遮挡取最近实体。中央台现阶段只做支撑，电气区外的控件用作位置参照。色彩、角度、灯光、声音和分件深度为原创近似，仅供模拟学习。

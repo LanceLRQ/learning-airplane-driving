@@ -1,3 +1,4 @@
+import { Component, lazy, Suspense, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import Companion from './Companion'
 import { changeSession } from './session'
@@ -7,10 +8,40 @@ import './companion.css'
 import Workshop from './Workshop'
 import Flights from './flight/Flights'
 
+const AirManual=lazy(()=>import('./AirManual'))
 const root=createRoot(document.getElementById('root')!)
 let inStartup=false
 
+class ManualBoundary extends Component<{aircraft:string;children:ReactNode}> {
+  state={failed:false}
+  static getDerivedStateFromError() { return {failed:true} }
+  render() {
+    const {aircraft,children}=this.props
+    if (!this.state.failed) return <Suspense fallback={<p role="status">正在打开 {aircraft} 速查…</p>}>
+      {children}
+    </Suspense>
+    return <div className="companion"><main className="wrap">
+      <div className="recap">
+        <h1><span role="alert">{aircraft} 速查加载失败</span></h1>
+        <p>请联网后重新加载当前条目。</p>
+        <div className="actions">
+          <a className="outlined" href="#">返回 C172 伴学</a>
+          <button className="primary" onClick={()=>location.reload()}>重新加载</button>
+        </div>
+      </div>
+    </main></div>
+  }
+}
+
 function openPage() {
+  const manual=/^#a320(?:\/(.*))?$/.exec(location.hash)
+  if (manual) {
+    inStartup=false
+    root.render(<ManualBoundary key="a320" aircraft="A320neo">
+      <AirManual id={manual[1]}/>
+    </ManualBoundary>)
+    return
+  }
   if (/^#workshop(?:\/|$)/.test(location.hash)) {
     inStartup=false
     root.render(<Workshop path={location.hash.slice(1)}/>)

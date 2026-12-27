@@ -1,0 +1,36 @@
+.air-lookup { overflow:auto; min-height:0; overflow-wrap:anywhere; line-height:1.65 }
+.air-lookup article { outline:none }
+.air-lookup article>button,.air-lookup a,.air-filters button { color:var(--accent); min-height:44px; padding:0; text-decoration:none }
+.air-lookup article>button { margin-bottom:10px }
+.air-lookup label { display:flex; align-items:center; gap:10px; padding:.7em 1em; border:1px solid var(--line); border-radius:8px; color:var(--muted) }
+.air-lookup input,.air-lookup select { background:none; color:inherit; font:inherit; min-width:0 }
+.air-lookup input { border:0; width:100%; cursor:text }
+.air-lookup select { border:1px solid var(--line); border-radius:6px; padding:0 8px; height:44px }
+.air-lookup option { background:#161c26 }
+.air-filters { display:flex; justify-content:space-between; align-items:center; margin-block:1em }
+.air-lookup .air-item { display:grid; grid-template-columns:minmax(0,1fr) auto 18px; text-align:left; gap:.5em; padding:.7em .3em;
+  width:100%; border-radius:0; border-bottom:1px solid var(--line); align-items:center }
+.air-item strong { display:block; font-size:1.08em; font-weight:600 }
+.air-item small,.air-reference-note,.air-lookup dt { color:var(--muted) }
+.air-reference-note { margin:1em 0; font-size:.93em }
+.air-lookup .ac-locator { color:#637488; width:100%; height:auto }
+.air-lookup .ac-locator .active { color:var(--accent) }
+.air-lookup .ac-reading-head { display:grid; grid-template-columns:minmax(0,1fr) 36%; align-items:center; gap:8px }
+.air-lookup .ac-reading-head span { color:var(--accent) }
+.air-lookup .ac-reading-head h2 { font-size:1.58em; line-height:1.2; margin:.3em 0 }
+.air-lookup .ac-readback { color:#bdd8f3; padding-block:.86em; border-block:1px solid var(--line); margin-block:1em }
+.air-lookup dt { margin-top:.8em }
+.air-lookup dd { text-align:left; color:inherit }
+.air-lookup .ac-citations { margin-top:1em; padding-top:1em; border-top:1px solid var(--line) }
+.air-lookup .ac-citations a { font-size:.92em; display:inline-flex; gap:.2em; align-items:center; margin-right:1em }
+.air-lookup a svg { width:1em }
+.air-lookup button:hover,.air-lookup a:hover { color:white }
+.air-handbook { --accent:var(--gold) }
+.air-handbook .wrap { max-width:780px }
+.air-handbook .masthead { display:flex; gap:10px; flex-wrap:wrap; height:auto; padding-block:12px }
+.air-handbook .masthead>a { margin-right:auto; padding-inline:0 }
+.air-handbook .masthead button[aria-pressed=true] { color:var(--accent) }
+.air-handbook h1 { font-size:1.5em; margin-block:1em }
+.air-handbook.large { font-size:1.21rem }
+.air-handbook .air-lookup { overflow:visible; padding-bottom:2rem }
+.air-handbook .masthead button { padding-inline:4px }

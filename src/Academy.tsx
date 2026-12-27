@@ -225,6 +225,8 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog}:Props) {
           <topic.icon/>{topic.title}<ChevronRight/>
         </a>)}
       </nav>
+      <h2>客机座舱</h2>
+      <a className="ac-more" href="#/cockpit/a320"><Gauge/>A320neo 上电<ChevronRight/></a>
     </div>
     </div>
   </div>
@@ -285,18 +287,19 @@ function Hangar({hash,launch}:Props) {
           <button className="ac-action" onClick={()=>launch('free')}><Gauge/>进入座舱</button>
           <a href="#/courses" className="ac-outline"><BookOpen/>查看课程</a>
         </div> : selected.id==='a320' ? <div className="ac-actions">
-          <a className="ac-action" href="#/hangar/a320/reference"><BookOpen/>座舱面板索引</a>
+          <a className="ac-action" href="#/cockpit/a320"><Gauge/>顶板上电</a>
+          <a className="ac-outline" href="#/hangar/a320/reference"><BookOpen/>座舱面板索引</a>
         </div> : <p className="ac-planned"><LockKeyhole/>机型规划中，座舱和课程尚未开放</p>}
       </div>
     </div>
     <div className="ac-wrap ac-fleet">
-      <div className="ac-heading"><h2>飞机机库</h2><span>1 架可进入座舱</span></div>
+      <div className="ac-heading"><h2>飞机机库</h2><span>2 架可进入座舱</span></div>
       <div className="ac-planes">
         {fleet.map(plane=><a key={plane.id} href={'#/hangar/'+plane.id} aria-current={selected.id===plane.id ? 'true' : undefined}>
           <img src={'/academy/'+plane.id+'.webp'} alt=""/>
           <div>
             <strong>{plane.name}{plane.id==='737' && ' MAX 8'}</strong>
-            {plane.id==='c172' ? <span><CircleCheck/>可进入座舱</span> : plane.id==='a320' ? <span><BookOpen/>可查面板资料</span> : <span><LockKeyhole/>规划中</span>}
+            {plane.id==='c172' ? <span><CircleCheck/>可进入座舱</span> : plane.id==='a320' ? <span><BookOpen/>顶板上电与面板资料</span> : <span><LockKeyhole/>规划中</span>}
           </div>
           <ChevronRight/>
         </a>)}

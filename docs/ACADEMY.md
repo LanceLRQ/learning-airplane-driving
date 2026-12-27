@@ -2,6 +2,18 @@
 
 从「课程中心」打开，或点伴学页上方的放大镜。除单列机型外，专题适用于 MSFS 2024 默认 Cessna 172 Skyhawk (G1000) 的模拟学习。示例来自学院自建座舱，与具体游戏版本、插件和设备设置可能有差异。请在游戏里核对，不用于真实飞行。
 
+## A320neo 上电对照
+
+机库选 Airbus A320neo 后点「顶板上电」，或从课程中心选「A320neo 上电」。直达 `/#/cockpit/a320`。选「抬头看顶板」从机长眼点寻找 ELEC，选「电源近看」俯身观察。顶板中列由上至下依次为防火、液压、燃油、电气和空调区，见 [V2 手册 PDF 21（印刷 20）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=21)。
+
+1. A 组看两侧电压窗，分别按 BAT 1、BAT 2 选 AUTO。窗内电压与白色 OFF 是不同的观察。EXT PWR 亮绿色 AVAIL 表示外电可用。按它选用，核对蓝色 ON。电瓶与外电的操作顺序不限。
+2. 选 PFD，点读左屏自检。选 SD，点读中央下屏的 ELEC 页。将顶板灯态与电气图上实际连接的交流来源配对。改变电源后，重新读受影响的显示。
+3. B 组先试按没有 AVAIL 的 EXT PWR，查明条件后点「请求 GPU」模拟取得地面电源，再亲自选用。C 组请保留原供电，点读电压窗、主屏与下屏，看看已有 APU 供电时是否仍能看到 AVAIL。
+
+拖动转头，滚轮和触控板双指滚动变焦。用 Tab 聚焦三维视区，用方向键瞄准，Shift 微调，Enter 操作，左右方括号键依次对准实物，加减键缩放，Home 回正。顶部可切日夜和开关合成触点声。「辨认控件」允许点键帽、铭牌或屏幕查阅，离开时回到原视角。无提示重做时先确认转为带练。展开操作记录可回放每一步。本机浏览器按起点保存核对标记，本轮操作记录只留在当前页面。
+
+平板打开 `/companion/#a320/ext-pwr` 可读同一张速查卡。伴学工具提示离线就绪后可以离线重开。原文需联网。对照 [灯态，PDF 18（印刷 17）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=18)、[自检，45（44）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=45)、[电压与外电，101（100）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=101)和[电气核对，104（103）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=104)。样件只开放三枚顶板按键及受电读回。屏幕亮度预设正常，PFD 自检与 SD 简化电气图冻结在两个观察点。数值、灯态、切源、操作手势和时序未在同构建游戏核实，不计游戏成绩。
+
 ## A320neo 座舱面板索引
 
 从「飞机机库」选 Airbus A320neo，点「座舱面板索引」，或打开 `/#/hangar/a320/reference`。本页只供查阅，不会操作飞机或更改成绩。按机长侧、顶板、中央仪表、遮光板、中央台和侧台筛选，图中亮起所在区域。可用 Tab、Enter 选条目，按 Esc 返回结果。

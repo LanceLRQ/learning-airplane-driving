@@ -46,6 +46,8 @@ test('仅缓存伴学，关闭原页后可断网重开并查看未读段落图',
   await expect(page.getByText('本任务可离线阅读')).toBeVisible()
   expect(await page.evaluate(async()=>(await navigator.serviceWorker.getRegistrations()).map(r=>new URL(r.scope).pathname)))
     .toEqual(['/companion/'])
+  await page.goto('/companion/#a320/ext-pwr')
+  await expect(page.getByRole('article')).toContainText('AVAIL')
   const {cached,assets}=await page.evaluate(async()=>{
     const cached:string[]=[]
     for (const name of await caches.keys()) {
@@ -54,6 +56,11 @@ test('仅缓存伴学，关闭原页后可断网重开并查看未读段落图',
     }
     const assets=Array.from(document.querySelectorAll<HTMLScriptElement|HTMLLinkElement>('script[src],link[href]'),
       node=>new URL('href' in node?node.href:node.src).pathname)
+    // 动态入口也属于伴学，按页面实际加载的脚本和样式核对完整缓存。
+    for (const entry of performance.getEntriesByType('resource')) {
+      const path=new URL(entry.name).pathname
+      if (/^\/assets\/.+\.(js|css)$/.test(path) && !assets.includes(path)) assets.push(path)
+    }
     return {cached,assets}
   })
   const images=readdirSync('public/companion').filter(f=>f.endsWith('.webp')).map(f=>'/companion/'+f)

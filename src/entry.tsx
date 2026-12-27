@@ -9,9 +9,10 @@ import { readProgress } from './progress'
 import './screen.css'
 import Academy from './Academy'
 
+const A320Deck=lazy(()=>import('./airliners/a320/Deck'))
 const Cockpit = lazy(()=>import('./main'))
 const titles = {
-  path:'学习路线 · 左座课堂',home:'学习首页 · 左座课堂',basics:'航空基础 · 左座课堂',courses:'课程中心 · 左座课堂',
+  a320:'A320neo 上电对照 · 左座课堂',path:'学习路线 · 左座课堂',home:'学习首页 · 左座课堂',basics:'航空基础 · 左座课堂',courses:'课程中心 · 左座课堂',
   hangar:'飞机机库 · 左座课堂',cockpit:'左座课堂 · Cessna 172 G1000'
 }
 
@@ -32,6 +33,7 @@ class CockpitBoundary extends Component<{children:ReactNode}> {
 }
 
 function pageFor(hash:string) {
+  if (hash==='#/cockpit/a320') return 'a320'
   if (hash==='#/path' || routePractice(hash)) return 'path'
   if (hash==='#/basics' || chapters.some(topic=>hash==='#/basics/'+topic)) return 'basics'
   if (hash==='#/cockpit' || /^#\/cockpit\/locate\/[^/]+$/.test(hash)) return 'cockpit'
@@ -89,6 +91,11 @@ function Entry() {
     setRoute({hash:next,index})
   }
 
+  if (page==='a320') return <CockpitBoundary>
+    <Suspense fallback={<div className="placeholder" role="status">正在加载 A320neo 座舱</div>}>
+      <A320Deck/>
+    </Suspense>
+  </CockpitBoundary>
   if (page!=='cockpit') return <Academy avionicsLog={avionicsLog} log={log} radioLog={radioLog} page={page} hash={hash} {...storage} book={book} setBook={setBook} launch={launch}/>
   return <CockpitBoundary>
     <Suspense fallback={<div className="placeholder" role="status">正在加载座舱</div>}>

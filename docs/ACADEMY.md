@@ -23,6 +23,12 @@
 
 设备对照采用 [Cessna 172S NAV III，172SPHBUS-02 修订 2，图 7-7](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=263) 与 Garmin G1000 NXi Cessna NAV III 190-02177-03 Rev. A 的[通信](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=137)、[纵向](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=431)和[横向](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=437)章节。
 
+## 控件与游戏对照
+
+课程中心或控件图鉴可打开 `/companion/#coverage`。选地面供电、COM 换频、取消临时直飞或 AP 断开，先看同一起点下的两种网页反馈，再点铭牌旁的查询入口找实物，或在电脑打开对应带练。四项均为游戏待核，不计分。见[控件清单与同构建复核方法](C172-COVERAGE.md)。
+
+图鉴能按可操作、有限演示、仅行程、动态读数、仅辨认和未装筛选。输入「游戏待核」可查仍缺游戏证据的条目。自动驾驶短题里的模式键和 AP DISC 在地面仅供辨认。离线准备完成后可断网读案例和图鉴，原站手册及三维带练需要联网。
+
 ## 控件图鉴
 
 收藏 `/companion/#atlas`。34 组设备沿用手册的图号，另有 115 个细项。编号 A 开头的条目是补充设备。「三维课堂」标明网页可练的动作范围。选装未装的设备没有定位链接。

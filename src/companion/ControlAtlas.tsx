@@ -1,20 +1,27 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type MouseEventHandler } from 'react'
 import { ArrowLeft, Box, ChevronRight, Search, X } from 'lucide-react'
-import { devicePractice } from '../courseRoutes'
+import { devicePractice, practiceGroups, practiceHash } from '../courseRoutes'
 import { searchAtlas, type AtlasEntry } from './atlas'
-import { capability, details, devices } from '../devices'
+import { details, devices } from '../devices'
+import { levels, type verificationCases } from '../cockpitCoverage'
 import Figure, { Inspection } from './Figure'
 
-export default function ControlAtlas({initialQuery=''}:{initialQuery?:string}) {
-  const [query,setQuery]=useState(initialQuery)
+export default function ControlAtlas({initialQuery='',check,switchTopic}:{
+  initialQuery?:string
+  check?:ReturnType<typeof verificationCases>[number]
+  switchTopic:MouseEventHandler<HTMLAnchorElement>
+}) {
+  const [level,setLevel]=useState('')
+  const [query,setQuery]=useState(check?.device ?? initialQuery)
   const [picked,setPicked]=useState<AtlasEntry>()
   const search=useRef<HTMLInputElement>(null)
   const detail=useRef<HTMLElement>(null)
   const last=useRef<HTMLButtonElement>(null)
-  const matches=searchAtlas(query)
+  const matches=searchAtlas(query).filter(e=>!level || e.level===level)
   const shown=picked ?? matches[0]
   const device=shown?.device
-  const practice=device && devicePractice(device.name)
+  const source=check && check.device===device?.name && Object.values(practiceGroups).flat().find(p=>p.scene===check.scene)
+  const practice=source ? {href:practiceHash(source.scene),label:'带练 · '+source.title} : device && devicePractice(device.name)
 
   function filter(term:string) {
     last.current=null
@@ -40,17 +47,24 @@ export default function ControlAtlas({initialQuery=''}:{initialQuery?:string}) {
       </div>
       <div className="atlas-suggest">{['红色那个','油压','电瓶'].map(term=>
         <button key={term} aria-pressed={term===query} onClick={()=>filter(term)}>{term}</button>)}</div>
-      <div className="atlas-count" role="status">
-        <span>C172 · G1000</span>{query.trim()?matches.length+' 个结果':devices.length+' 组设备 · '+details.length+' 个细项'}
+      <div className="atlas-scope">
+        <select aria-label="课堂范围" value={level} onChange={e=>{setLevel(e.target.value);setPicked(undefined)}}>
+          <option value="">全部课堂范围</option>
+          {levels.map(label=><option key={label}>{label}</option>)}
+        </select>
+        <a href="#coverage" onClick={switchTopic}>控件与游戏对照<ChevronRight/></a>
       </div>
-      {!matches.length && <p className="muted">没有匹配的控件，试试上面的常用说法。</p>}
-      <ul key={query} aria-label="控件列表">{matches.map(entry=>{
+      <div className="atlas-count" role="status">
+        <span>C172 · G1000</span>{query.trim() || level?matches.length+' 个结果':devices.length+' 组设备 · '+details.length+' 个细项'}
+      </div>
+      {!matches.length && <p className="muted">没有匹配的控件，试试其他关键词或课堂范围。</p>}
+      <ul key={query+level} aria-label="控件列表">{matches.map(entry=>{
         const item=entry.device
         return <li key={item.no+item.name}>
           <button aria-label={item.name+' · '+item.mark+(item.view?'':' · 选装未安装')} aria-current={shown===entry?'true':undefined}
             onClick={e=>{last.current=e.currentTarget;setPicked(entry)}}>
             {entry.spot?<Figure spot={entry.spot}/>:<span className="atlas-number">{item.no}</span>}
-            <span>{item.name}<small>{item.mark}</small>{!item.view && <small>选装 · 未安装</small>}
+            <span>{item.name}<small>{item.mark}{item.view && ' · '+entry.level}</small>{!item.view && <small>选装 · 未安装</small>}
               {query.trim() && entry.spot && <small className="atlas-hint">{entry.position}</small>}
             </span>
             <ChevronRight/>
@@ -70,12 +84,12 @@ export default function ControlAtlas({initialQuery=''}:{initialQuery?:string}) {
         <dt>位置</dt><dd>{shown.position}</dd>
         <dt>{device.view?'用途':'选装'}</dt><dd>{shown.purpose}</dd>
         {shown.feedback && <><dt>反馈</dt><dd>{shown.feedback}</dd></>}
-        <dt>三维课堂</dt><dd>{capability(device)}{device.scope && ' · '+device.scope}</dd>
+        <dt>三维课堂</dt><dd>{shown.level}{shown.groundOnlyRecognition && ' · 地面仅辨认，自动驾驶短题按情景开放。'}{device.scope && ' · '+device.scope}</dd>
       </dl>
       {device.view && <a className="atlas-locate" aria-label="在三维座舱定位" target="_blank" rel="noopener"
         href={'/#/cockpit/locate/'+encodeURIComponent(device.name)}><Box/>在三维座舱定位<small>电脑 · 新窗口</small></a>}
       {practice && <a className="atlas-locate" href={'/'+practice.href} target="_blank" rel="noopener">{practice.label}</a>}
-      <p className="atlas-caption">学院示例 · 仅供 MSFS 2024 模拟学习</p>
+      <p className="atlas-caption">学院示例 · {shown.game} · 仅供 MSFS 2024 模拟学习</p>
     </article>}
   </div>
 }

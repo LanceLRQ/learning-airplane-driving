@@ -1,8 +1,8 @@
-import { devices, details, findDevices, type Device } from '../devices'
+import { coverage, levels } from '../cockpitCoverage'
+import { details, findDevices, type Device } from '../devices'
 import type { DetailSpot } from './figures'
 
-export type AtlasEntry = {
-  device:Device
+export type AtlasEntry = typeof coverage[number] & {
   spot?:DetailSpot
   position:string
   purpose:string
@@ -94,14 +94,15 @@ const descriptions:Record<string,string> = {
   通信音量:'右上角的 VOL 旋钮调整青框所在台的接收音量。待用栏短暂显示百分比。'
 }
 
-const atlas=[...devices,...details].map((device):AtlasEntry=>{
+const atlas=coverage.map((entry):AtlasEntry=>{
+  const {device}=entry
   const info=startup[device.name]
   if (info) {
     const [spot,position,purpose,feedback]=info
-    return {device,spot,position,purpose,feedback}
+    return {...entry,spot,position,purpose,feedback}
   }
   const position=device.view ? areas[device.view]! : '本机未安装'
-  return {device,position,purpose:descriptions[device.name] ?? device.note,feedback:''}
+  return {...entry,position,purpose:descriptions[device.name] ?? device.note,feedback:''}
 })
 
 const candidates=new Map([
@@ -116,6 +117,8 @@ const candidates=new Map([
 export function searchAtlas(query:string):AtlasEntry[] {
   const term=query.trim().toUpperCase().replace(/^图\s*(\d{1,2})$/,(_,n:string)=>n.padStart(2,'0'))
   if (!term) return atlas
+  if (term==='待核' || term==='游戏待核') return atlas.filter(e=>e.game==='游戏待核')
+  if (levels.some(level=>level===term)) return atlas.filter(e=>e.level===term)
   const alias=/^红色?的?(那个|把手|手柄|杆|柄|钮|旋钮)?$/.test(term) ? '红钮' : term
   const priority=candidates.get(alias) ?? []
   const matches=findDevices(term)

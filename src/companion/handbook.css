@@ -125,3 +125,74 @@
   .atlas-search input { height:44px }
   .atlas-count { padding:6px 0 }
 }
+
+.atlas-locate:first-of-type { margin-right:16px }
+.atlas-scope { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; gap:4px; font-size:15px }
+.atlas-scope select {
+  border:1px solid var(--line); border-radius:8px; background:var(--surface); font:inherit; color:var(--text);
+  height:44px; padding:0 10px;
+}
+.atlas-scope a { color:var(--gold); padding:0; gap:2px }
+.atlas-scope svg { width:17px }
+
+.coverage {
+  display:grid; grid-template-columns:minmax(274px,29%) minmax(0,1fr); grid-template-rows:auto auto 1fr;
+  gap:20px clamp(32px,5vw,76px); align-items:start;
+}
+.coverage-heading h1 { font-size:clamp(25px,2.4vw,34px); margin:4px 0 }
+.coverage-topics { display:grid; gap:4px }
+.coverage-topics button {
+  min-height:50px; padding:0 14px; justify-content:start; font-size:17px; font-weight:560; gap:16px;
+}
+.coverage-topics button span { font-size:14px; letter-spacing:.1em; color:var(--muted) }
+.coverage-topics button svg { margin-left:auto; width:17px }
+.coverage-topics [aria-pressed=true] { background:#ffbf6314; color:var(--gold) }
+.coverage-topics [aria-pressed=true] span { color:inherit }
+.coverage-summary { font-size:15px; color:var(--muted); border-top:1px solid var(--line); padding-top:6px }
+.coverage-summary a,.coverage-mark a { color:var(--gold); padding:0 }
+.coverage-summary table { width:100%; border-collapse:collapse; text-align:right; margin:6px 0 12px }
+.coverage-summary th { font-weight:500 }
+.coverage-summary :is(th,td) { padding-block:4px }
+.coverage-summary tr>:first-child { text-align:left }
+.coverage-summary :is(thead,tfoot) { color:var(--text) }
+.coverage-summary thead { border-bottom:1px solid var(--line) }
+.coverage-summary tfoot { border-top:1px solid var(--line) }
+.coverage-summary p { font-size:14px }
+.coverage-case { grid-area:1/2/4; font-size:clamp(16px,1.4vw,19px); line-height:1.7; overflow-wrap:anywhere }
+.coverage-mark { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:6px }
+.coverage-mark h2 { font-size:clamp(24px,2.5vw,34px); font-weight:620; letter-spacing:.025em }
+.coverage-mark a { font-size:16px }
+.coverage-mark svg,.coverage-case a svg { width:18px }
+.coverage-pair { display:grid; grid-template-columns:1fr 1fr; gap:clamp(12px,1.4vw,20px); margin:22px 0 16px }
+.coverage-pair>div { display:grid; grid-template-rows:subgrid; grid-row:span 3; row-gap:0; background:var(--surface); border-radius:12px; padding:clamp(14px,1.6vw,24px) }
+.coverage-case h3 { font-size:.9em; letter-spacing:.05em; margin-bottom:6px; color:var(--gold) }
+.coverage-pair>div:last-child h3 { color:var(--mint) }
+.coverage-pair p { color:var(--muted) }
+.coverage-pair strong { display:block; text-wrap:balance; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); font-weight:550 }
+.coverage-practice { background:var(--gold); color:var(--bg); font-size:16px; font-weight:620; padding-inline:16px; margin-bottom:26px }
+.coverage-practice small { font-weight:500 }
+.coverage-practice:hover { color:var(--bg); filter:brightness(1.08) }
+.coverage-case details { margin:14px 0 8px; border-block:1px solid var(--line); font-size:16px }
+.coverage-case summary { cursor:pointer; padding-block:11px; color:var(--gold) }
+.coverage-case dl { display:grid; grid-template-columns:auto 1fr; gap:8px 18px; padding:6px 0 18px }
+.coverage-case :is(dt,.coverage-source) { color:var(--muted) }
+.coverage-source { padding:0; font-size:15px }
+@media(max-width:900px) {
+  .coverage { grid-template-columns:minmax(0,1fr); gap:14px }
+  .coverage-topics { grid-template-columns:repeat(2,1fr); gap:6px }
+  .coverage-topics button { border:1px solid var(--line); padding-inline:10px; font-size:16px; min-height:44px; gap:8px }
+  .coverage-case { grid-area:auto }
+}
+@media(max-width:520px) {
+  .atlas-scope { font-size:14px }
+  .atlas-scope select { padding-inline:5px }
+  .coverage-topics button { justify-content:center; font-size:15px; padding:0 }
+  .coverage-topics button svg,.coverage-topics button span { display:none }
+  .coverage-pair { grid-template-columns:1fr; margin-block:14px }
+  .coverage-pair strong { padding-top:6px; margin-top:6px }
+  .coverage-mark { display:block }
+  .coverage-practice { margin-bottom:16px }
+}
+@media(max-height:490px) and (min-width:560px) {
+  .atlas-scope { margin:0 }
+}

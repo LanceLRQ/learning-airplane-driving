@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useRef, type ReactNode } from 'react'
 import {
   ArrowRight, BookOpen, Box, ChevronRight, CircleCheck, CircleHelp, Gauge, History, LockKeyhole,
-  Maximize2, Plane, Play, RotateCcw, Scan, TabletSmartphone, Trophy, X
+  Maximize2, Plane, Play, RotateCcw, Scan, Search, TabletSmartphone, Trophy, X
 } from 'lucide-react'
 import { courseInfo, courseStatus, lessons, lessonTitles, recommended, type Course } from './courses'
 import { measure, type StudyBook } from './studyBook'
@@ -218,6 +218,7 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog}:Props) {
       {!integrated && turnaround}
       {!integrated && <a className="ac-more" href="#/courses/integrated"><CircleHelp/>哪里卡住了<ChevronRight/></a>}
       <a className="ac-more" href="#/courses/history"><History/>综合练习记录<ChevronRight/></a>
+      <a className="ac-more" href="/companion/#coverage"><Search/>控件与游戏对照<ChevronRight/></a>
       <h2>实用专题</h2>
       <nav className="ac-topics" aria-label="实用专题">
         {topics.map(topic=><a key={topic.hash} href={'/companion/'+topic.hash} aria-label={topic.title} title={topic.summary}>

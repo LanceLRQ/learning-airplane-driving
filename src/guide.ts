@@ -1,4 +1,5 @@
 import { Raycaster, type Camera, type Object3D, type Vector3 } from 'three'
+import { modeCells, modeCenter, modeY } from './autopilot'
 import { altitudeCell, pressureLabel } from './altimeter'
 import { eisWindows, screenKeys } from './eis'
 import { visibleRoute } from './mfdPages'
@@ -102,6 +103,10 @@ export function radioFeedback(input:RadioInput,p:Panel) {
 export function radioCell(point:Vector3,screen:'display'|'mfd',backup=false,p?:Panel) {
   const x=512+(point.x*1000-(screen==='mfd'?346:0))*1024/211
   const y=384-(point.y*1000+100)*768/158
+  if (p?.afcs?.fd && screen==='display' && Math.abs(y-modeY)<21) {
+    const cell=modeCells.find(cell=>Math.abs(x-modeCenter(backup)-cell.x)<cell.width/2)
+    if (cell) return cell.row
+  }
   // 两侧都能点到引导标识。右屏没有引导或窗口时，此处显示地速。
   if (p && !backup && Math.abs(x-440)<=70 && Math.abs(y-48)<=21 &&
       (screen==='display' || guidance(p).target || p.proc.mfd || p.direct.mfd || p.plan.mfd)) return 20

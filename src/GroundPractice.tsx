@@ -1,3 +1,5 @@
+import { isPilotScene } from './autopilot'
+import { pilotTask } from './autopilotGround'
 import { isProcScene } from './procedures'
 import { procTask } from './proceduresGround'
 import { isLegScene } from './activeLeg'
@@ -52,6 +54,30 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
   useLayoutEffect(()=>{
     if (history.current) history.current.scrollTop=history.current.scrollHeight
   },[round.picks,independent,!!step])
+  if (isPilotScene(scene)) return <div className="ground">
+    <div className="ground-pair"><span>固定巡航 · {scene==='pilot'?'A':'B'} 组</span>
+      <span>PFD · {pfd==='off'?'无电':pfd==='boot'?'自检中':backup?'备份':'就绪'}</span>
+    </div>
+    {!step?<p>正在回放本轮操作，暂停取证。</p>:quiet && !step.complete?<p>{pilotTask(scene)}</p>:<>
+      <div className="row">
+        <h2>{step.title}</h2>
+        {step.target && <button className="text" onClick={locate}><Crosshair/>找位置</button>}
+      </div>
+      <p>{step.help}</p>
+      {round.message && <p role="status">{round.message}</p>}
+    </>}
+    {children}
+    {step && [0,3].map(offset=>round.picks.length>offset && <div className="row sample" key={offset}>
+      <span>{offset?'切换后':'起始读回'}</span>
+      <b>{[30,31,32].map(row=>round.picks.slice(offset,offset+3).find(pick=>pick.row===row)?.value ?? '—').join(' · ')}</b>
+    </div>)}
+    {!quiet && <details>
+      <summary>谁在控制？</summary>
+      <p>FD 给出姿态建议。只有模式栏中央出现绿色 AP 才表示接通。按 AP 可断开，指引仍在。断开后按 FD 可以关闭指引。</p>
+      <p>两屏左框 HDG 旋钮下方是 AP 和 FD。也可用上方按键。聚焦视区，方向键转头，Shift 微调，Enter 读回。</p>
+      <p>仅演示固定仪表条件。屏框布局、按键分配和告警时序待游戏核对。</p>
+    </details>}
+  </div>
   const samples=round.picks.map((item,i)=><div key={i} className="row sample">
     <span>{item.row===17?'':item.screen==='mfd'?'右 · ':'左 · '}{lights?lightSamples[i]:engine?engineSample(round.scene,i,item.row):eis?item.label.split(' · ')[0]:item.label.split(' · ').at(-1)}</span><b>{item.value}</b>
   </div>)

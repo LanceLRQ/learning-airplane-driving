@@ -26,7 +26,7 @@ export function emptyProgress():Progress {
 
 function stable(p:Panel) {
   const c = p.controls
-  if (c.PttL || c.PttR || c.Key===4 || c.Standby===-1 || c.Roll || c.Pitch || c.Rudder || c.BrakeL || c.BrakeR ||
+  if (p.afcs || c.PttL || c.PttR || c.Key===4 || c.Standby===-1 || c.Roll || c.Pitch || c.Rudder || c.BrakeL || c.BrakeR ||
     p.crankTicks || p.flareTicks) return false
   const r = readings(p)
   if ((r.pfd==='off' && p.pfdTicks) || (r.mfd==='off' && p.mfdTicks)) return false
@@ -70,14 +70,15 @@ function validPanel(p:unknown):p is Panel {
   if (!('direct' in p)) Object.assign(p,{direct:{...emptyDirect}})
   if (!('plan' in p)) Object.assign(p,{plan:{...emptyPlan,points:[]}})
   if (!('proc' in p)) Object.assign(p,{proc:{...emptyProc}})
-  if (record(p,20) && !('com' in p)) p.com={...defaultCom}
-  if (record(p,21) && !('nav' in p)) {
+  if (!('afcs' in p)) Object.assign(p,{afcs:null})
+  if (record(p,21) && !('com' in p)) p.com={...defaultCom}
+  if (record(p,22) && !('nav' in p)) {
     p.nav={...defaultNav}
     if (record(p.controls,controls.length-Object.keys(audioKeys).length)) p.controls={...audioKeys,...p.controls}
     else if (record(p.controls,controls.length-Object.keys(navKeys).length)) p.controls={...navKeys,...p.controls}
     else return false
   }
-  if (!record(p,22) || !record(p.proc,2) || p.proc.display!==null || p.proc.mfd!==null || !count(p.navSource,2)) return false
+  if (!record(p,23) || p.afcs!==null || !record(p.proc,2) || p.proc.display!==null || p.proc.mfd!==null || !count(p.navSource,2)) return false
   const plan=p.plan
   if (!record(plan,4) || plan.display!==null || plan.mfd!==null || plan.leg!==null || !Array.isArray(plan.points) || plan.points.length) return false
   const direct=p.direct

@@ -47,7 +47,9 @@ test('图号、输入、仪表和选装件按课堂能力区分，COM 换频支�
   })) expect(capability(findDevices(term)[0]),term).toBe(level)
   expect(devices.filter(d=>capability(d)==='仅辨认')).toHaveLength(10)
   expect(details.filter(d=>capability(d)==='动态读数')).toHaveLength(12)
-  expect(details.filter(d=>d.no==='05' && capability(d)==='仅辨认')).toHaveLength(12)
+  expect(details.filter(d=>d.no==='05' && capability(d)==='仅辨认').map(d=>d.mark))
+    .toEqual(['HDG','ALT','NAV','VNV','APR','BC','VS','FLC','NOSE +','NOSE −'])
+  for (const key of ['AP','FD']) expect(capability(details.find(d=>d.mark===key)!)).toBe('部分可用')
 })
 
 test('无电和自检中不标记油压，单屏转双屏时定位随仪表移动',()=>{

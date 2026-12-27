@@ -44,6 +44,12 @@ export const panel = setup({
 }).createMachine({
   context: ({ input }) => initialPanel(input),
   on: {
+    AFCS: { actions: assign(({context,event}) => {
+      const {afcs}=context
+      if (!afcs || readings(context)[event.screen==='display'?'pfd':'mfd']!=='on') return {}
+      if (event.key==='FD') return afcs.ap?{}:{afcs:{...afcs,fd:!afcs.fd}}
+      return {afcs:{...afcs,fd:true,ap:!afcs.ap}}
+    }) },
     EIS: { actions: assign(({context,event}) => pressEis(context,event.screen,event.key)) },
     FMS: { actions: assign(({context,event}) => navigate(context,event)) },
     PFD: { actions: assign(({context,event}) => {
@@ -54,7 +60,7 @@ export const panel = setup({
       const {bearing}=cdiData(context)
       return bearing===null?{}:setControl(context,{type:'SET',id:'Course',value:bearing,screen:event.screen})
     }) },
-    HDG: { actions: assign(({context,event}) => setControl(context,{type:'SET',id:'Heading',value:actualHeading(context.altimeter),screen:event.screen})) },
+    HDG: { actions: assign(({context,event}) => setControl(context,{type:'SET',id:'Heading',value:actualHeading(context),screen:event.screen})) },
     XPDR: { actions: assign(({context,event}) => {
       if (context.proc.display || context.plan.display || context.direct.display || context.eis.display!=='home' || context.altimeter.menu || !readings(context).xpdr) return {}
       const xpdr=pressKey(context.xpdr,event.key)

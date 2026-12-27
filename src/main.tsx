@@ -1,3 +1,4 @@
+import { isPilotScene } from './autopilot'
 import { isProcScene } from './procedures'
 import { isLegScene } from './activeLeg'
 import { isPlanScene } from './flightPlan'
@@ -121,6 +122,7 @@ export default function Cockpit(props:Props) {
   const [immersive,setImmersive] = useState(false)
   const [scene,setScene] = useState<'loading'|'ready'|'lost'|'failed'>('loading')
   const ready = scene==='ready'
+  const holdView=paused && ready && !!p.afcs
   const opening = useRef(props.mode)
   const leave = props.leave
   const notice = review ? '离开后将无法再查看本轮复盘，已保存的成绩和进度会保留。确定离开座舱？'
@@ -173,11 +175,11 @@ export default function Cockpit(props:Props) {
 
   const operate = useCallback((event:Command) => {
     send(event)
-    if (event.type==='EIS' || event.type==='XPDR' || event.type==='FMS' || event.type==='PFD' || event.type==='CRS' || event.type==='HDG') {
+    if (event.type==='AFCS' || event.type==='EIS' || event.type==='XPDR' || event.type==='FMS' || event.type==='PFD' || event.type==='CRS' || event.type==='HDG') {
       setDevice(undefined)
       setHover(undefined)
       setActed(undefined)
-      setGroup(isProcScene(aircraft.start) || isLegScene(aircraft.start) || isPlanScene(aircraft.start) || isDirectScene(aircraft.start) || isWaypointScene(aircraft.start) || event.type==='EIS' || event.type==='PFD' || event.type==='CRS' || event.type==='HDG' || event.type==='FMS' && event.screen==='mfd'?7:8)
+      setGroup(event.type==='AFCS' || isProcScene(aircraft.start) || isLegScene(aircraft.start) || isPlanScene(aircraft.start) || isDirectScene(aircraft.start) || isWaypointScene(aircraft.start) || event.type==='EIS' || event.type==='PFD' || event.type==='CRS' || event.type==='HDG' || event.type==='FMS' && event.screen==='mfd'?7:8)
     }
     if (event.type === 'SET' || event.type==='COM' || event.type==='NAV') {
       const id=event.type==='SET'?event.id:event.type
@@ -231,8 +233,8 @@ export default function Cockpit(props:Props) {
     setInspecting(readOnly)
     setYoke(true)
     setDevice(undefined)
-    const radioStart=isAvionicsScene(start) || isRadioScene(start) || start==='powered' && !!checkpoint
-    setGroup(isProcScene(start) || isLegScene(start) || isPlanScene(start) || isDirectScene(start) || isWaypointScene(start) || isEisScene(start) || isMfdScene(start) || isAltimeterScene(start) || isCdiScene(start)?7:radioStart?8:start==='lights'?3:start==='configuration' || isEngineScene(start)?1:0)
+    const radioStart=isPilotScene(start) || isAvionicsScene(start) || isRadioScene(start) || start==='powered' && !!checkpoint
+    setGroup(isPilotScene(start) || isProcScene(start) || isLegScene(start) || isPlanScene(start) || isDirectScene(start) || isWaypointScene(start) || isEisScene(start) || isMfdScene(start) || isAltimeterScene(start) || isCdiScene(start)?7:radioStart?8:start==='lights'?3:start==='configuration' || isEngineScene(start)?1:0)
     setActed(undefined)
     setHover(undefined)
     seat.focus(isMfdScene(start) || start==='proc' || start==='fpl-alt' || start==='direct-alt' || start==='waypoint-alt'?'mfd':start==='monitor' || start==='transmit'?'center':radioStart?'display':start==='configuration'?'engine':start==='lights'?'power':start==='mfd-boot'?'mfd':start==='standby'?'display':'home')
@@ -348,7 +350,7 @@ export default function Cockpit(props:Props) {
         <button className="tool" title="沉浸视图" aria-label="沉浸视图" onClick={()=>{setInspecting(false);setImmersive(true)}}><Expand/></button>
       </div>
     </header>
-    <main inert={paused} className={study.pending==='avionics' || study.pending==='exam' || study.pending==='radio' || study.pending==='ground'?'awaiting-exam':undefined}>
+    <main inert={paused && !holdView} className={study.pending==='avionics' || study.pending==='exam' || study.pending==='radio' || study.pending==='ground'?'awaiting-exam':undefined}>
       <div className="viewport">
         <section aria-label="左座视区" {...seat.bind} onKeyDown={e=>{
           if (e.key==='Enter' && e.target===e.currentTarget && (assess || find || inspecting || ground)) center.current?.()
@@ -404,6 +406,8 @@ export default function Cockpit(props:Props) {
             <output className="notice">{device.mark} · {device.name} · 仅辨认　{device.note}</output>}
           {frame && <button className="replay" onClick={()=>study.setFrame(undefined)}>
             {timeLabel(frame.at)} · {avionics || run?.lesson==='exam' ? '返回交卷时刻' : '返回结课时刻'}</button>}
+          {holdView && <button className="replay" autoFocus aria-label="继续练习" onClick={aircraft.resume}>
+            暂停于 {timeLabel(aircraft.session.elapsed())} · 继续练习</button>}
           {playing && <button className="replay" onClick={aircraft.replay}>正在回放 · 停止</button>}
         </section>
         <footer>
@@ -443,7 +447,7 @@ export default function Cockpit(props:Props) {
         quiet={!ready || paused || records || !!study.pending || immersive}/>}
       {sidebar && round && <GroundExam study={study} round={round} aircraft={aircraft} ready={ready} locate={locatePractice}
         group={group} onGroup={setGroup} close={()=>setSidebar(false)}/>}
-      <div className="radio-dock">
+      <div className="radio-dock" inert={holdView}>
         {sidebar && avionics && <AvionicsExam study={study} round={avionics} aircraft={aircraft} ready={ready}
           group={group} onGroup={setGroup} close={()=>setSidebar(false)}/>}
         {sidebar && radio && <RadioExam study={study} round={radio} aircraft={aircraft} ready={ready}
@@ -464,7 +468,7 @@ export default function Cockpit(props:Props) {
     </main>
     {records && <Records study={study} ready={ready} close={()=>setRecords(false)}/>}
     {study.pending && <Confirm study={study} ready={ready && !paused}/>}
-    {paused && <div className="pause">
+    {paused && !holdView && <div className="pause">
       {back}
       {scene==='lost' ? <div role="alert">三维画面中断，已暂停。正在等待浏览器恢复图形设备。</div> :
         <button className="primary" autoFocus onClick={aircraft.resume}>继续练习</button>}

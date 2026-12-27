@@ -1,3 +1,4 @@
+import { modeCells } from './autopilot'
 import { firstPlanRow, guidance, planRowLabel, planRows, visiblePlanList } from './flightPlan'
 import { visibleRoute } from './mfdPages'
 import { eisWindows } from './eis'
@@ -53,6 +54,13 @@ export function captureCom(p:Panel,screen:Screen,row:number,at:number):Pick|unde
   const signal=row===12?d.signal1:row===13?d.signal2:''
   if (signal==='RX')
     return {screen,row,at,label:'COM'+(row-11)+' 接收',value:(row===12?d.comActive:d.com2Active)+' RX'}
+}
+
+export function captureMode(p:Panel,screen:Screen,row:number,at:number):Pick|undefined {
+  if (screen!=='display') return
+  const cell=modeCells.find(cell=>cell.row===row)
+  const {modes}=instrumentData(p)
+  if (cell && modes) return {screen,row,at,label:cell.label,value:modes[cell.field] || '空白'}
 }
 
 export function captureNavigation(p:Panel,screen:Screen,row:number,at:number):Pick|undefined {

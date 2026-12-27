@@ -253,7 +253,7 @@ footer .tools { white-space: nowrap; flex-shrink: 0 }
 .start .segments { flex: 1; flex-wrap: wrap; margin: 0 }
 .start .tool { border: 1px solid var(--line); height: 40px; width: 40px }
 .start .segments button { flex-basis: 50%; font-size: 13px }
-.start .segments .radio-entry { color: var(--accent); white-space: nowrap }
+.start .segments .radio-entry { flex-basis: auto; color: var(--accent); white-space: nowrap }
 .ground a { display:inline-block; margin-top:8px; color:var(--accent) }
 .ground-select { margin-top: 10px }
 .ground-select label { display: flex; flex: 1; align-items: center; gap: 12px; font-size: 13px; color: var(--grey) }
@@ -391,6 +391,7 @@ fieldset:disabled { opacity: .65 }
   .brand { font-size: 16px }
   header .text { margin-right: 3px; font-size: 0; gap: 0; width: 30px }
   aside { width: 298px }
+  .start .segments .radio-entry { font-size: 12px }
   nav { gap: 16px }
   .control-label { gap: 6px }
   .control-label small { letter-spacing: .015em }

@@ -403,3 +403,13 @@ test('直飞接入后可读旧检查点，继续冷舱课不带入活动目标�
   expect(next.starts[3]?.p.direct).toEqual({active:null,display:null,mfd:null})
   expect(writeProgress(next,data)).toBe('')
 })
+
+test('地面旧档补空 AFCS，拒绝把巡航样例当作上一课起点',()=>{
+  const data=finishLesson(emptyProgress(),1,cold())
+  stored.set(key,JSON.stringify(data,(name,value)=>name==='afcs'?undefined:value))
+  expect(readProgress()).toEqual({data,warning:''})
+  const pilot={...cold(),p:createActor(panel,{input:'pilot'}).getSnapshot().context}
+  expect(finishLesson(emptyProgress(),1,pilot).completed).toBe(0)
+  stored.set(key,JSON.stringify({...data,starts:{2:pilot}}))
+  expect(readProgress().warning).toContain('仅本次')
+})

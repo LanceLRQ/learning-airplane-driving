@@ -1,3 +1,4 @@
+import { cruise, isPilotScene, type AfcsInput, type Afcs, type PilotScene } from './autopilot'
 import { emptyProc, isProcScene, type ProcScene } from './procedures'
 import { isLegScene, legRoute, type LegScene } from './activeLeg'
 import { emptyPlan, isPlanScene, type FlightPlan, type PlanScene } from './flightPlan'
@@ -43,13 +44,14 @@ export function isAvionicsScene(input:Start):input is AvionicsScene {
   return isProcScene(input) || isLegScene(input) || isPlanScene(input) || isWaypointScene(input) || isDirectScene(input) || isEisScene(input) || isCdiScene(input) || isAltimeterScene(input) || isMfdScene(input) || input==='nearest' || input==='nearest-alt'
 }
 export type Ground = AvionicsScene | RadioScene | 'mfd-off' | 'mfd-boot' | 'standby' | 'lights' | 'configuration' | EngineScene
-export type Start = 'cold' | 'powered' | Ground
+export type Start = 'cold' | 'powered' | Ground | PilotScene
 export function isEngineScene(input:Start):input is EngineScene {
   return input==='dry-start' || input==='primed-start' || input==='fuel-cut' || input==='magnetos' || input==='shutdown'
 }
 export type ComInput = {type:'COM'; action:'push'|'swap'|'inner'|'outer'; steps:number; screen:'display'|'mfd'}
 export type RadioInput = ComInput | {type:'NAV'; action:ComInput['action']|'id'; steps:number; screen:'display'|'mfd'}
 export type Command =
+  | AfcsInput
   | FmsInput
   | { type:'EIS'; screen:'display'|'mfd'; key:number }
   | RadioInput
@@ -64,6 +66,7 @@ export type Command =
   | { type: 'RESTORE'; state: Panel }
 
 export type Panel = {
+  afcs:Afcs|null
   controls: typeof initial
   eis:typeof defaultEis
   proc:typeof emptyProc
@@ -122,6 +125,7 @@ export function initialPanel(input: Start): Panel {
     }
   }
   const p:Panel = {
+    afcs:isPilotScene(input)?cruise(input):null,
     proc:{...emptyProc},plan:input==='fpl'?{...emptyPlan,points:[airportPoints[0],airportPoints[2]],leg:1}:{...emptyPlan,points:[]},
     direct:{...emptyDirect},eis:{...defaultEis},navSource:1,altimeter:{...defaultAltimeter},
     mfdPage:input==='map-start'?{...defaultMfd,page:'startup',startup:true}:{...defaultMfd},
@@ -171,7 +175,14 @@ export function initialPanel(input: Start): Panel {
       p.com.standby2=121850
     }
   }
-  if (isEngineScene(input) || isEisScene(input)) {
+  if (p.afcs) {
+    controls.ParkBrake=0
+    controls.Heading=p.afcs.heading
+    controls.Altitude=p.afcs.pressureAltitude+1000
+    p.navSource=0
+    p.xpdr.mode='ALT'
+  }
+  if (p.afcs || isEngineScene(input) || isEisScene(input)) {
     controls.Standby = controls.Alt = controls.Beacon = 1
     controls.Key = 3
     if (input==='dry-start' || input==='primed-start') {
@@ -180,7 +191,7 @@ export function initialPanel(input: Start): Panel {
       if (input==='primed-start') p.prime = readyPrime
     } else {
       controls.Mixture = 1
-      controls.Throttle = input==='magnetos' ? runupThrottle : sampleThrottle
+      controls.Throttle = p.afcs ? .9 : input==='magnetos' ? runupThrottle : sampleThrottle
       p.engine = 'running'
       p.rpm = runningRpm(controls)
       p.oil = oilPressure(p.rpm)
@@ -316,6 +327,7 @@ export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Pane
   if (power.audio!==electrical(p.controls).audio || !power.com1) c.PttL=c.PttR=0
   return {
     ...p, controls:c,
+    afcs:!power.pfd && p.afcs?{...p.afcs,fd:false,ap:false}:p.afcs,
     eis:c.Backup!==p.controls.Backup || !power.pfd && p.eis.display!=='home' || !power.mfd && p.eis.mfd!=='home'
       ? {...defaultEis,sample:p.eis.sample} : p.eis,
     altimeter:!power.pfd && p.altimeter.menu?{...p.altimeter,menu:null}:

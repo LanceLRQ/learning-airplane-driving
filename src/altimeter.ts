@@ -17,7 +17,7 @@ export type Altimeter={
   standard:boolean
 }
 export const defaultAltimeter:Altimeter={sample:null,menu:null,unit:'IN',standard:false}
-export const actualHeading=(a:Altimeter)=>a.sample?altimeterCases[a.sample].heading:0
+export const actualHeading=({afcs,altimeter:a}:Panel)=>afcs?.heading ?? (a.sample?altimeterCases[a.sample].heading:0)
 export const bearing=(angle:number)=>String(angle || 360).padStart(3,'0')+'°'
 
 // 设定值以 0.01 inHg 计，转 hPa 时用定点数保留不足一格的差值，切换显示单位不改设定。
@@ -27,12 +27,13 @@ export function turnHpa(value:number,steps:number) {
   return (Math.round(value*1e6)+steps*Math.round(1e6/factor))/1e6
 }
 
-export function altimeterData({controls:c,altimeter:a}:Panel) {
+export function altimeterData(p:Panel) {
+  const {controls:c,altimeter:a}=p
   // 固定静压样例。近地用每 1 inHg 约 1000 ft，两表共用同一压力高度。
-  const base=a.sample?altimeterCases[a.sample].pressureAltitude:500
+  const base=p.afcs?.pressureAltitude ?? (a.sample?altimeterCases[a.sample].pressureAltitude:500)
   return {
     indicated:base+(Math.round(c.Baro)-2992)*10,standbyAltitude:base+(c.StandbyBaro-2992)*10,
-    actualHeading:actualHeading(a),unit:a.unit,standard:a.standard,
+    actualHeading:actualHeading(p),unit:a.unit,standard:a.standard,
     baro:a.unit==='IN'?(Math.round(c.Baro)/100).toFixed(2):String(hpa(c.Baro))
   }
 }

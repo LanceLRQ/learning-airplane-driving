@@ -11,6 +11,7 @@ import { eisAvailable, eisSample, screenKeys } from './eis'
 import { format } from './catalog'
 import { airports } from './pfdNearest'
 import { destinations, mfdMenu, mfdPageKeysAvailable } from './mfdPages'
+import { flightModes, modeCells, modeCenter, modeY } from './autopilot'
 import { drawMap } from './Mfd'
 import { mhz, navMHz, lowVoltage, oilBand, ranges, readings, type Panel } from './panel'
 
@@ -26,6 +27,7 @@ export function instrumentData(p: Panel, night = false) {
   const mfd: Page = r.mfd !== 'on' ? r.mfd : backup ? 'backup' : p.mfdPage.page==='startup'?'startup':'map'
   const { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps } = r
   return {
+    modes:pfd==='off' || pfd==='boot'?null:flightModes(p.afcs),ias:p.afcs?.ias ?? 0,tas:p.afcs?.tas ?? 0,
     pfd, mfd, proc:p.proc, plan:p.plan, gps:guidance(p), direct:p.direct, mfdPage:p.mfdPage, nearest:p.nearest, brightness:r.avionics, secondary:power.nav2 && power.com2 && r.mfd === 'on',
     xpdr:r.xpdr, mode:p.xpdr.mode, code:p.xpdr.code, keys:p.altimeter.menu ?? p.xpdr.page, draft:p.xpdr.draft, ident:p.xpdr.ident>0,
     alert:r.pfd!=='on' ? null : lowVoltage(mainVolts) ? 'LOW VOLTS' :
@@ -157,11 +159,11 @@ function frame(g: CanvasRenderingContext2D, page: Page, d: Data, main:boolean) {
   } else {
     label('SIM',384,37,19,yellow)
     label('GS',440,19,18,grey)
-    label('0 KT',440,48,22)
+    label(d.tas+' KT',440,48,22)
     label('DTK',537,19,18,grey)
     label('– – –°',537,48,22,magenta)
     label('TRK',640,19,18,grey)
-    label('– – –°',640,48,22,magenta)
+    label(d.tas?bearing(d.actualHeading):'– – –°',640,48,22,magenta)
   }
 
   const m=d.mfdPage
@@ -291,7 +293,7 @@ function engine(g: CanvasRenderingContext2D, e: EIS, system:boolean) {
 
 function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['controls']) {
   const { label, box, line, shape } = brushes(g)
-  const center = 484 + left/2
+  const center = modeCenter(!!left)
   // 姿态指引。以飞机符号中心为原点绘制滚转与俯仰刻度。
   const horizon = g.createLinearGradient(0, 72, 0, 719)
   horizon.addColorStop(0, '#1051aa')
@@ -303,6 +305,8 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   line(left, 300, 1024, 300, 4)
   g.save()
   g.translate(center, 300)
+  g.save()
+  if (d.modes) g.scale(.81,.81)
   for (const angle of [-60, -45, -30, -20, -10, 10, 20, 30, 45, 60]) {
     g.save()
     g.rotate(angle * degree)
@@ -312,6 +316,7 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   shape(white, [-12, -210, 12, -210, 0, -190])
   shape(white, [-11, -169, 11, -169, 0, -187])
   box(-14, -164, 28, 7, white)
+  g.restore()
   for (let i = -6; i <= 6; i++) {
     if (i === 0) continue
     const w = i % 2 ? 15 : i % 4 ? 34 : 70
@@ -324,11 +329,21 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   for (const side of [-1, 1]) {
     g.save()
     g.scale(side, 1)
+    if (d.modes) shape(magenta,[0,-10,92,25,92,13,0,-22],black)
     shape(yellow, [0, 0, 71, 27, 57, 8, 0, -8], black)
     shape(yellow, [94, -6, 186, -6, 186, 6, 115, 6], black)
     g.restore()
   }
   g.restore()
+
+  if (d.modes) {
+    box(center-210,74,420,42)
+    for (const cell of modeCells) {
+      const x=center+cell.x
+      if (cell.field==='ap' || cell.field==='vertical') line(x-cell.width/2,77,x-cell.width/2,113,2,grey)
+      label(d.modes[cell.field],x,modeY,29,cell.field==='armed'?white:green)
+    }
+  }
 
   // 左右读数带与垂直速度刻度。
   box(left+18, 135, 120, 312, '#14283fa8')
@@ -337,10 +352,11 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   box(828, 94, 130, 41)
   label('KIAS', left+78, 116, 26, cyan)
   label(d.altitude + ' FT', 893, 116, 24, cyan)
-  for (let i = 1; i <= 6; i++) {
+  for (let i = d.ias ? -6 : 1; i <= 6; i++) {
     const y = 300 - i * 24
-    line(left + (i % 2 ? 124 : 112), y, left+138, y)
-    if (i % 2 === 0) label(String(i * 5), left+70, y, 30)
+    const speed=d.ias+i*5
+    line(left + (speed%10 ? 124 : 112), y, left+138, y)
+    if (speed%10===0 && y<=432) label(String(speed),left+70,y,30)
   }
   for (let ft=Math.ceil((d.indicated-280)/20)*20; ft<=d.indicated+300; ft+=20) {
     const y=300+(d.indicated-ft)/2
@@ -349,7 +365,7 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   }
   shape(black, [left+13, 267, left+114, 267, left+138, 300, left+114, 333, left+13, 333], white)
   shape(black, [823, 300, 847, 267, 960, 267, 960, 333, 847, 333], white)
-  label('0', left+71, 303, 52)
+  label(String(d.ias),left+71,303,52)
   const feet=String(d.indicated)
   label(feet,902,303,Math.min(48,178/feet.length))
   const bug=Math.max(147,Math.min(435,300+(d.indicated-d.altitude)/2))
@@ -362,7 +378,7 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   shape(white, [961, 300, 983, 287, 983, 313])
   box(left+18, 447, 120, 38)
   box(828, 447, 130, 38)
-  label('TAS 0 KT', left+78, 467, 24)
+  label('TAS '+d.tas+' KT',left+78,467,d.tas?19:24)
   label(d.baro+' '+d.unit,893,467,25,cyan)
   if (d.standard) {
     box(757,447,71,38)
@@ -721,7 +737,7 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
   useLayoutEffect(() => {
     frame(display.g, page, d, main)
     display.map.needsUpdate = true
-  }, [display, page, main, menu, draft, d.plan.points, d.plan.leg, d.plan.approach, d.direct.active, d.engineKey.display, d.engineKey.mfd, d.mfdPageKeys, right?.page, right?.cursor, right?.detail, !!nearest?.list, d.keys, d.unit, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navSource, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
+  }, [display, page, main, d.tas, d.actualHeading, menu, draft, d.plan.points, d.plan.leg, d.plan.approach, d.direct.active, d.engineKey.display, d.engineKey.mfd, d.mfdPageKeys, right?.page, right?.cursor, right?.detail, !!nearest?.list, d.keys, d.unit, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navSource, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
   useLayoutEffect(() => {
     if (page !== 'map' && page!=='startup') return
     rightPage(display.g,d)
@@ -734,7 +750,7 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
     if (nearest && !draft) nearestWindow(display.g,nearest)
     if (main) navigationWindow(display.g,d,'display')
     display.map.needsUpdate = true
-  }, [display, page, draft, d.plan.points, d.plan.leg, d.plan.approach, d.direct.active, nearest, d.heading, d.actualHeading, d.course, d.navSource, d.cdi.feedback, d.cdi.deviation, d.altitude, d.indicated, d.baro, d.unit, d.standard, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
+  }, [display, page, draft, d.plan.points, d.plan.leg, d.plan.approach, d.direct.active, nearest, d.modes?.ap, d.ias, d.tas, d.heading, d.actualHeading, d.course, d.navSource, d.cdi.feedback, d.cdi.deviation, d.altitude, d.indicated, d.baro, d.unit, d.standard, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
   useLayoutEffect(() => {
     if (!e) return
     engine(display.g, e, menu==='system')

@@ -1,3 +1,5 @@
+import { isPilotScene, type PilotScene } from './autopilot'
+import { pilotRead, pilotStep, pilotTransition } from './autopilotGround'
 import { isProcScene } from './procedures'
 import { closeProc, procReadRow, procStep, procTransition } from './proceduresGround'
 import { isLegScene } from './activeLeg'
@@ -50,7 +52,8 @@ export const groundScenes:Record<Ground,string> = {
 }
 
 export type GroundRound = {
-  scene:Ground
+  scene:Ground | PilotScene
+  fdTrial?:'off'|'cycled'
   picks:Pick[]
   procPhase?:'departure'|'arrival'|'preview'|'loaded'|'active'
   procSide?:Screen
@@ -85,6 +88,7 @@ export type GroundStep = {
 
 export function groundStep(round:GroundRound,p:Panel):GroundStep {
   const {scene,picks,restored}=round
+  if (isPilotScene(scene)) return pilotStep(scene,round,p)
   if (!isProcScene(scene) && (p.proc.display || p.proc.mfd)) return closeProc(p.proc.display?'display':'mfd')
   if (!isProcScene(scene) && !isLegScene(scene) && !isPlanScene(scene) && (p.plan.display || p.plan.mfd)) return closePlan(p.plan.display?'display':'mfd')
   if (isProcScene(scene) || isLegScene(scene) || isDirectScene(scene) || isWaypointScene(scene) || isPlanScene(scene)) {
@@ -148,6 +152,7 @@ export function groundStep(round:GroundRound,p:Panel):GroundStep {
 }
 
 export function groundRead(round:GroundRound,p:Panel,screen:Screen,row:number,at:number):GroundRound {
+  if (isPilotScene(round.scene)) return pilotRead(round.scene,round,p,screen,row,at)
   if (isProcScene(round.scene)) return directRead(round,p,procReadRow(round.scene,round,p),screen,row,at)
   if (p.plan.approach && (isLegScene(round.scene) || isPlanScene(round.scene))) return round
   if (isLegScene(round.scene)) return directRead(round,p,legReadRow(round.scene,round,p),screen,row,at)
@@ -170,6 +175,7 @@ export function groundRead(round:GroundRound,p:Panel,screen:Screen,row:number,at
 // 只有在当前两份证据仍有效时，紧随其后的恢复动作才能完成比较。复电不能复用旧读数。
 export function groundTransition(round:GroundRound,before:Panel,after:Panel,input?:Command):GroundRound {
   const {scene,picks}=round
+  if (isPilotScene(scene)) return pilotTransition(round,before,after,input)
   if (isProcScene(scene)) return procTransition(scene,round,before,after,input)
   if (after.plan.approach && (isLegScene(scene) || isPlanScene(scene) || isDirectScene(scene) || isWaypointScene(scene))) return {scene,picks:[]}
   if (isLegScene(scene)) return legTransition(scene,round,before,after,input)

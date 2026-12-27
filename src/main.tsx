@@ -164,11 +164,18 @@ export default function Cockpit(props:Props) {
   const help = useRef<HTMLDialogElement>(null)
   const more = useRef<HTMLDivElement>(null)
   const seat = useSeat()
+  const beforeFrame=useRef<Pick<typeof seat,'pose'|'view'>>(undefined)
   useLayoutEffect(()=>{
-    if (!frame?.snapshot.afcs) return
+    if (!frame?.snapshot.afcs) {
+      if (beforeFrame.current && avionics?.result) seat.setPose(beforeFrame.current.pose,beforeFrame.current.view)
+      beforeFrame.current=undefined
+      return
+    }
+    beforeFrame.current ??= {pose:seat.pose,view:seat.view}
     const event=avionics?.moments.find(m=>m===frame)
     const input=event?.input
-    const right=event?.pick?.screen==='mfd' || input && 'screen' in input && input.screen==='mfd'
+    // 右框也能改变左屏模式和预选。仅右屏读数和页面操作需要看右屏。
+    const right=event?.pick?.screen==='mfd' || (input?.type==='FMS' || input?.type==='EIS') && input.screen==='mfd'
     seat.focus(right?'mfd':'display')
   },[frame])
   const loaded = useCallback((available:boolean) => {
@@ -409,7 +416,7 @@ export default function Cockpit(props:Props) {
             <button className="exit tool" onClick={()=>setImmersive(false)} aria-label="退出沉浸视图"><Shrink/></button>
           </>}
           {label && (acted || !immersive) && <output className="notice">{label}</output>}
-          {immersive && !active && !playing && device && !acted && capability(device,!!p.afcs)==='仅辨认' &&
+          {immersive && !active && !playing && device && !acted && capability(device,p.afcs)==='仅辨认' &&
             <output className="notice">{device.mark} · {device.name} · 仅辨认　{device.note}</output>}
           {frame && <button className="replay" onClick={()=>study.setFrame(undefined)}>
             {timeLabel(frame.at)} · {avionics || run?.lesson==='exam' ? '返回交卷时刻' : '返回结课时刻'}</button>}

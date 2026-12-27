@@ -1,4 +1,5 @@
 import { audioButtons, items } from './catalog'
+import type { Afcs, AfcsInput } from './autopilot'
 import type { Control } from './panel'
 import type { View } from './Seat'
 
@@ -266,12 +267,21 @@ export const operation:Record<Control,'基础可操作'|'部分可用'|'仅行�
   NavListen1:'基础可操作',NavListen2:'基础可操作',Mic1:'基础可操作',Mic2:'基础可操作',Listen1:'基础可操作',Listen2:'基础可操作',PttL:'部分可用',PttR:'部分可用'
 }
 
-export function capability(d:Device,pilot=true) {
+const basicKeys=['AP','FD','HDG','ALT'] as const
+const climbKeys=[...basicKeys,'VS','FLC','NOSE +','NOSE −'] as const
+const trackKeys=[...basicKeys,'NAV','APR'] as const
+
+export function pilotKeys(afcs:Afcs|null):readonly AfcsInput['key'][] {
+  return !afcs?[]:afcs.track?trackKeys:afcs.verticalSpeed!==null?climbKeys:basicKeys
+}
+
+// 静态图鉴汇总所有课。座舱传入当前情景，地面为空。
+export function capability(d:Device,pilot:Afcs|null|boolean=true) {
   if (d.mark==='AP DISC') return pilot?'部分可用':'仅辨认'
   if (!d.view) return '选装未装'
   if (d.readout || d.no==='03') return '动态读数'
-  if (!d.controls && ['HDG','ALT','NAV','APR','VS','FLC','NOSE +','NOSE −'].includes(d.mark)) return '部分可用'
-  if (d.mark==='AP' || d.mark==='FD' || d.mark==='PROC' || d.mark==='FPL' || d.mark==='D→ · DIRECT-TO' || d.mark==='MENU') return '部分可用'
+  if (!d.controls && pilot && (pilot===true?[...climbKeys,...trackKeys]:pilotKeys(pilot)).some(key=>key===d.mark)) return '部分可用'
+  if (d.mark==='PROC' || d.mark==='FPL' || d.mark==='D→ · DIRECT-TO' || d.mark==='MENU') return '部分可用'
   if (d.mark==='CDI') return '基础可操作'
   if (['Engine','System','Back'].includes(d.mark)) return '部分可用'
   if (['SOFTKEY','PFD Opt','NRST','FMS','ENT','CLR'].includes(d.mark) && d.view==='display') return '部分可用'

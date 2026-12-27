@@ -109,10 +109,10 @@ export function mapPoint(m:MfdPage,range:number,x:number,y:number,full=m.page===
 
 export function visibleRoute(p:Panel) {
   const {mfdPage:m}=p
-  const {leg,target:active}=guidance(p)
+  const {leg,from,target:active}=guidance(p)
   if (!active || leg!==null || p.proc.mfd || p.plan.mfd || p.direct.mfd || readings(p).backup || m.page!=='map' || m.pointer || m.menu!==null) return
-  const end=mapPoint(m,ranges[p.controls.Range],active.x,active.y)
-  const dx=end.x-608,dy=end.y-415
-  if (Math.abs(dx)>380 || Math.abs(dy)>268 || Math.hypot(dx,dy)<64) return
-  return {dx,dy}
+  const range=ranges[p.controls.Range]
+  const start=mapPoint(m,range,from?.x??0,from?.y??0),end=mapPoint(m,range,active.x,active.y)
+  if (Math.abs(end.x-608)>380 || Math.abs(end.y-415)>268 || Math.hypot(end.x-608,end.y-415)<64) return
+  return {start,dx:end.x-start.x,dy:end.y-start.y}
 }

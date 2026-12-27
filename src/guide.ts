@@ -122,9 +122,9 @@ export function radioCell(point:Vector3,screen:'display'|'mfd',backup=false,p?:P
   if (p && screen==='mfd') {
     const line=visibleRoute(p)
     if (line) {
-      const {dx,dy}=line
-      const along=((x-608)*dx+(y-415)*dy)/(dx*dx+dy*dy)
-      if (along>0 && along<=1 && Math.hypot(x-608-along*dx,y-415-along*dy)<19 && Math.hypot(x-608,y-415)>25) return 21
+      const {start,dx,dy}=line
+      const u=x-start.x,v=y-start.y,along=(u*dx+v*dy)/(dx*dx+dy*dy)
+      if (along>=0 && along<=1 && Math.hypot(u-along*dx,v-along*dy)<19 && Math.hypot(x-608,y-415)>25) return 21
     }
   }
   if ((screen==='display' || backup) && Math.abs(x-cdiX(backup))<=60) {

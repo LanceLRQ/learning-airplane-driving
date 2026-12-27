@@ -1,8 +1,9 @@
 import { Search, X } from 'lucide-react'
 import { useRef, useState } from 'react'
+import type { Afcs } from './autopilot'
 import { capability, findDevices, type Device } from './devices'
 
-export function DeviceIndex({select,pilot}:{pilot:boolean;select:(device:Device)=>void}) {
+export function DeviceIndex({select,afcs}:{afcs:Afcs|null;select:(device:Device)=>void}) {
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const [query,setQuery] = useState('')
@@ -30,7 +31,7 @@ export function DeviceIndex({select,pilot}:{pilot:boolean;select:(device:Device)
             select(d)
           }}>
             <span className="number">{d.no}</span><span>{d.name}<small>{d.mark}</small></span>
-            <small>{d.view ? capability(d,pilot) : '选装 · 未安装'}</small>
+            <small>{d.view ? capability(d,afcs) : '选装 · 未安装'}</small>
           </button>
         )}
       </div>

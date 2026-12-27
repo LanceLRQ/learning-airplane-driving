@@ -108,6 +108,11 @@ test.each(['pilot','pilot-alt'] as const)('%s 要有三栏读回、FD 独立开�
   read(20)
   expect(round.picks).toHaveLength(0)
   expect(round.message).toBeTruthy()
+  const hit=(x:number,y:number)=>radioCell(new Vector3((x-512)*.211/1024,(384-y)*.158/768-.1,-.62),'display',false,p())
+  const headings=[hit(240,544),hit(484,437)]
+  expect(headings).toEqual([34,35])
+  headings.forEach(read)
+  expect(round.picks).toHaveLength(0)
   read(31)
   expect(round.picks[0]?.value).toBe(scene==='pilot'?'空白':'AP')
   press('AP')
@@ -133,6 +138,9 @@ test.each(['pilot','pilot-alt'] as const)('%s 要有三栏读回、FD 独立开�
     press('DISC')
   }
   read(30)
+  read(35)
+  read(34)
+  expect(round.picks.map(pick=>pick.row)).toEqual([32,30,31,30])
   read(32)
   expect(groundStep(round,p()).complete).toBeFalsy()
   read(31)

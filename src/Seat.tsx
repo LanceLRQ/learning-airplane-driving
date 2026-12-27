@@ -119,10 +119,10 @@ export function useSeat() {
   const owner = useRef<{ id: number; x: number; y: number; view: HTMLElement } | null>(null)
   const frame = useRef(0)
 
-  function setPose(next: SetStateAction<Pose>) {
+  function setPose(next: SetStateAction<Pose>, name:typeof view='free') {
     cancelAnimationFrame(frame.current)
     frame.current = 0
-    setView('free')
+    setView(name)
     updatePose(next)
   }
 
@@ -237,5 +237,5 @@ export function useSeat() {
       lean(-e.deltaY * unit / 450)
     },
   }
-  return { pose, lean, look, bind, reset, focus, view }
+  return { pose, lean, look, bind, reset, focus, view, setPose }
 }

@@ -92,7 +92,7 @@ export function pilotRead(scene:PilotScene,round:GroundRound,p:Panel,screen:Scre
     return pick?{...round,message:undefined,picks:[...round.picks,pick]}:round
   }
   const pick=captureMode(p,screen,row,at)
-  if (!pick || row===33) return {...round,message:row===33?'白字是预位，请点绿色生效模式。':'请点左屏 GPS 下方的模式栏。'}
+  if (!pick || ![30,31,32].includes(row)) return {...round,message:row===33?'白字是预位，请点绿色生效模式。':'请点左屏 GPS 下方的模式栏。'}
   if (round.picks.slice(round.picks.length<3?0:3).some(item=>item.row===row))
     return {...round,message:'本次已读过这一栏，请核对其他栏。'}
   return {...round,message:undefined,picks:[...round.picks,pick]}
@@ -120,6 +120,7 @@ export function pilotTransition(round:GroundRound,before:Panel,after:Panel,input
       if (after.navSource) keep=1
       else if (!b.ap || !b.track?.mode || b.track.dots===null || b.lateral!=='HDG' && b.lateral!=='GPS') keep=2
       else if (b.lateral==='GPS' && (picks.length<4 || a.lateral!=='GPS' && a.track?.mode!=='NAV')) keep=2
+      else if (b.track.dots!==.5) keep=4
     } else if (before.plan.approach!==after.plan.approach) keep=after.plan.approach?.active?1:0
     else if (after.navSource) keep=2
     else if (!b.ap || b.track?.mode!=='APR' || b.lateral!=='GPS' || b.vertical!=='ALT' && b.vertical!=='GP') keep=3
@@ -266,8 +267,8 @@ function climbStep(scene:ClimbScene,round:GroundRound,p:Panel,backup:boolean):Gr
     if (powerDirection(limit,speed)!==direction) return {title:'动力不足以爬升',
       help:'当前空速 '+ias+' kt，样例中推满油门也无法爬升。点「重新开始」恢复 105 kt，再按 VS。'}
     const action=powerDirection(usual,speed)===direction?
-      '黑色油门当前 '+Math.round(c.Throttle*100)+'%。'+(up?'向上':'向下')+'拖至 '+usual*100+'%。':
-      up?'此时需要将黑色油门推到底（100%）。':'此时需要将黑色油门收到最小（0%）。'
+      '黑色油门当前 '+Math.round(c.Throttle*1000)/10+'%。'+(up?'向上':'向下')+'拖至 '+usual*100+'%。':
+      up?'可将黑色油门推到底（100%）。':'可将黑色油门收到最小（0%）。'
     return {title:up?'推入油门':'收小油门',target:explain('Throttle'),
       help:action+(vertical==='FLC'?'FLC 不会自动收油。':'')+'也可用「发动机」分区的油门滑块。'}
   }
@@ -314,7 +315,8 @@ function trackStep(round:GroundRound,p:Panel):GroundStep {
       if (n===2) return read(30,'点横向生效模式','点左区绿色 HDG。当前仍跟随所选航向。')
       return read(36,'点横向预位','点 HDG 左侧白色 GPS。等多久都不会改变本组给定的偏差。')
     }
-    if (lateral!=='GPS') return {title:'选偏差 0.5 格',help:'用课堂条件把偏差缩到一格内，看白色 GPS 转为绿色。'}
+    if (lateral!=='GPS' || dots!==.5) return {title:'选偏差 0.5 格',help:lateral==='GPS'?
+      'GPS 仍在跟随。恢复 0.5 格后，重新点读绿色 GPS。':'用课堂条件把偏差缩到一格内，看白色 GPS 转为绿色。'}
     if (n===4) return read(30,'点截获后的横向模式','点左区绿色 GPS，确认已由航向切换为航线跟随。')
     return {complete:true,title:'导航截获完成',help:'有航线时仍要核对 CDI 来源和生效模式。换组比较进近的两条轴。'}
   }

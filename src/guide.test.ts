@@ -52,6 +52,17 @@ test('图号、输入、仪表和选装件按课堂能力区分，COM 换频支�
   for (const key of ['AP','FD','HDG','ALT','NAV','APR','VS','FLC','NOSE +','NOSE −']) expect(capability(details.find(d=>!d.controls && d.mark===key)!)).toBe('部分可用')
 })
 
+test.each(['powered','pilot','hold-alt','disconnect','climb-alt','track'] as const)('%s 的屏框模式键仅在本课可用，图鉴可查全部铭牌',scene=>{
+  const {afcs}=initialPanel(scene)
+  const common=['AP','FD','HDG','ALT']
+  const climb=['VS','FLC','NOSE +','NOSE −'],track=['NAV','APR']
+  const enabled=scene==='powered'?[]:[...common,...scene==='climb-alt'?climb:scene==='track'?track:[]]
+  for (const key of [...common,...climb,...track]) {
+    const d=findDevices(key).find(d=>!d.controls && d.mark===key)!
+    expect.soft(capability(d,afcs),key).toBe(enabled.includes(key)?'部分可用':'仅辨认')
+  }
+})
+
 test('无电和自检中不标记油压，单屏转双屏时定位随仪表移动',()=>{
   const a = createActor(panel,{input:'cold'}).start()
   const d = findDevices('油压')[0]

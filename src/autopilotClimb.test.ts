@@ -386,6 +386,27 @@ test.each([['climb',2892],['climb-alt',3092]] as const)('%s BARO %i 恰好可达
   expect(step().complete).toBe(true)
 })
 
+test.each([[119,.945],[120,.95]])('FLC 转 VS，%i kt 临界油门显示仍需加力，未推满也可爬升',(speed,throttle)=>{
+  const {press,s,set,data,read,step}=flight('climb')
+  set('Throttle',.6)
+  set('Altitude',3000)
+  press('FLC')
+  press('NOSE −',speed-105)
+  s.step(45)
+  expect(data()).toMatchObject({ias:speed,verticalSpeed:-500})
+  set('Altitude',4000)
+  press('VS')
+  press('NOSE +',10)
+  read(32)
+  read(33)
+  set('Throttle',throttle)
+  expect(step().target?.node).toBe('Throttle')
+  expect(step().help).not.toMatch(/当前 95%。向上拖至 95%|需要.*推到底|必须.*推到底/)
+  set('Throttle',.96)
+  s.step(15)
+  expect(data().verticalSpeed).toBe(500)
+})
+
 test.each([119,120,129,130,150])('FLC 下降至 %i kt 后改 VS 爬升，只建议能达到的油门',speed=>{
   const {press,s,set,data,read,step,values}=flight('climb')
   set('Altitude',3000)

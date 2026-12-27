@@ -18,7 +18,7 @@ import { groundScenes, type GroundRound, type GroundStep } from './ground'
 import { LightWatch } from './LightWatch'
 import { ConfigurationWatch, SurfaceWatch } from './ConfigurationWatch'
 import { GroundPractice } from './GroundPractice'
-import { capability, type Device } from './devices'
+import { capability, pilotKeys, type Device } from './devices'
 import { controlValue, navStatus } from './guide'
 import { audioKeys, comVolume, comPair, navVolume, navPair, isMfdScene, isAvionicsScene, isRadioScene, readings, type Command, type FmsInput, type Control, type Panel, type Start, type Ground } from './panel'
 import { audioButtons, groups, items, format, momentary } from './catalog'
@@ -375,8 +375,7 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled,startP
 
 export function PilotControls({p,send,disabled,start}:Operate & {disabled:boolean;start:Start}) {
   const track=p.afcs?.track,climb=isClimbScene(start),alternate=start.endsWith('-alt')
-  const modeKeys=['AP','FD','HDG','ALT'] as const
-  const pilotKeys=track?[...modeKeys,'NAV','APR'] as const:climb?[...modeKeys,'VS','FLC','NOSE +','NOSE −'] as const:modeKeys
+  const keys=pilotKeys(p.afcs)
   return <>
     <fieldset className={track?'track-keys':climb?'climb-keys':undefined} disabled={disabled} aria-label="自动驾驶屏框">
       {(['display','mfd'] as const).map(screen=>{
@@ -384,7 +383,7 @@ export function PilotControls({p,send,disabled,start}:Operate & {disabled:boolea
         const off=readings(p)[screen==='display'?'pfd':'mfd']!=='on'
         return <div className="segments" key={screen}>
           {(track || climb) && <span>{side}</span>}
-          {pilotKeys.map(key=>
+          {keys.map(key=>
             <button key={key} disabled={off} aria-label={side+' '+key}
               onClick={()=>send({type:'AFCS',screen,key})}>{track || climb?key:side+' '+key}</button>)}
         </div>
@@ -456,7 +455,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
   return <aside aria-label="座舱控制">
     <div className="caption row">
       <h1>{inspecting ? '控件辨认' : '座舱练习'}</h1>
-      <DeviceIndex select={select} pilot={pilot}/>
+      <DeviceIndex select={select} afcs={p.afcs}/>
       <button className="tool" aria-label="收起侧栏" title="收起侧栏" onClick={onClose}><X/></button>
     </div>
     <div className="settings" ref={settings}>
@@ -557,7 +556,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
         </div>
         <div className="row">
           <button className="text" onClick={()=>focus(device.view!)}><Crosshair/>{pilot && device.mark==='AP DISC'?'定位 ':''}{device.mark}</button>
-          <small className="support">{capability(device,pilot)}</small>
+          <small className="support">{capability(device,p.afcs)}</small>
         </div>
         <p className="feedback">{device.note}</p>
         {device.scope && <p className="scope">{device.scope}</p>}

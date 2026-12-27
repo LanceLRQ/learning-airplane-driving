@@ -8,6 +8,7 @@ import { instrumentData } from './Instruments'
 import type { AfcsInput, TrackScene } from './autopilot'
 import { initialPanel, panel, type FmsInput, type Command } from './panel'
 import { guidance } from './flightPlan'
+import { ranges } from './panelState'
 import { expect, test } from 'vitest'
 test('导航与进近有独立样本',()=>{
   const a=initialPanel("track")
@@ -115,6 +116,26 @@ test('仅装入不能截获，PROC 激活和 APR 分开，活动点随 FAF 条�
   expect(p()).toEqual(before)
   s.step(100)
   expect(p()).toEqual(after)
+})
+
+test.each([10,20])('右屏 %i NM 可点 TULIP 到 FAF12 两侧，飞机、空白和延长线不算航段',range=>{
+  const {p,s,fms,sample,press}=flight('track-alt')
+  fms('proc')
+  fms('ent')
+  fms('fpl')
+  press('APR')
+  sample({path:'above'})
+  s.send({type:'SET',id:'Range',value:ranges.indexOf(range)})
+  expect(guidance(p()).label).toBe('TULIP → FAF12')
+  const hit=(x:number,y:number)=>radioCell(new Vector3(.346+(x-512)*.211/1024,(384-y)*.158/768-.1,-.619),'mfd',false,p())
+  expect(hit(608,415)).not.toBe(21)
+  // 两端相对飞机的坐标为 (−7, 4.5)、(7, −4.5) NM，地图半径 242 像素。
+  for (const fraction of [-.75,-.5,-.35,.35,.5,.75]) {
+    const x=608+7*242/range*fraction,y=415-4.5*242/range*fraction
+    expect.soft(hit(x,y),String(fraction)).toBe(21)
+    expect(hit(x,y+40)).not.toBe(21)
+  }
+  expect(hit(608+9*242/range,415-6*242/range)).not.toBe(21)
 })
 
 test('仅 NAV 无 GP，APR 跨轴预位；未截获横向、满偏、无信号和 SUSP 均不能截获 GP',()=>{
@@ -233,6 +254,30 @@ test('A 读错屏、遮挡和时间不能代取样，丢源后须重新核对预
   sample({dots:.5})
   read(30)
   expect(step().complete).toBe(true)
+})
+
+test.each([1.5,2] as const)('A 截获后改到 %s 格，不能补读或沿用最后一栏，恢复 0.5 格可重读',dots=>{
+  const {press,cdi,sample,read,step,values,data}=flight('track')
+  read(18)
+  cdi()
+  cdi()
+  read(18)
+  press('NAV')
+  read(30)
+  read(36)
+  sample({dots:.5})
+  for (let i=0;i<2;i++) {
+    sample({dots})
+    expect(data().modes?.lateral).toBe('GPS')
+    read(30)
+    expect(step().complete).toBeFalsy()
+    expect(step().title).toContain('0.5 格')
+    expect(values()).toEqual(['VOR1','GPS','HDG','GPS'])
+    sample({dots:.5})
+    expect(step().complete).toBeFalsy()
+    read(30)
+    expect(step().complete).toBe(true)
+  }
 })
 
 test('B 取证区分 LD、ACT、等待、FAF 与截获，早到路径不能跳过等待证据',()=>{

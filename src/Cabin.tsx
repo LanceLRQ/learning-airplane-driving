@@ -8,7 +8,7 @@ import {
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { radioCell, describeHit, softkey, location, screenNodes, type Device } from './guide'
-import { capability } from './devices'
+import { capability, pilotKeys } from './devices'
 import { audioButtons, items } from './catalog'
 import { screenKeys } from './eis'
 import { type controls, afcsKey, fmsDial, fmsKey, handles, identify, parts, pfdRightEdge, positionHandles, positionParts, yokeKey } from './parts'
@@ -265,6 +265,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
 
   const standbyFace=(point:Vector3)=>p.altimeter.sample &&
     Math.hypot(point.x-.261,point.y+.249)<.033 && Math.abs(point.z+.616)<.001
+  const modes=pilotKeys(p.afcs)
 
   // 指针与键盘准星都只能读取视线中第一件实物，不能穿过驾驶盘或屏框。
   function pick(object:Object3D,point:Vector3,pointer=false) {
@@ -294,7 +295,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
       return true
     }
     const mode=afcsKey(object,point)
-    if (p.afcs && mode) {
+    if (mode && modes.includes(mode)) {
       input.afcs(right?'mfd':'display',mode)
       return true
     }
@@ -317,7 +318,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     }
     if (!hit && recognize) {
       const device=describeHit(object,point,p)
-      if (device && (capability(device,!!p.afcs)==='仅辨认' || mode)) recognize(device)
+      if (device && capability(device,p.afcs)==='仅辨认') recognize(device)
     }
     return !hit
   }
@@ -355,14 +356,15 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
       hover()
       return
     }
-    if (!locked && (p.afcs && (afcsKey(e.object,e.point) || yokeKey(e.object,e.point)?.mark==='AP DISC') || softkey(e.object,e.point) || fmsKey(e.object,e.point))) {
+    const mode=afcsKey(e.object,e.point)
+    if (!locked && (mode && modes.includes(mode) || p.afcs && yokeKey(e.object,e.point)?.mark==='AP DISC' || softkey(e.object,e.point) || fmsKey(e.object,e.point))) {
       canvas.style.cursor='pointer'
       hover()
       return
     }
     if (!locked && !hit && recognize) {
       const device=describeHit(e.object,e.point,p)
-      canvas.style.cursor = device && (capability(device,!!p.afcs)==='仅辨认' || afcsKey(e.object,e.point)) ? 'help' : ''
+      canvas.style.cursor = device && capability(device,p.afcs)==='仅辨认' ? 'help' : ''
       hover()
       return
     }

@@ -25,8 +25,8 @@ const read=['efb','mcdu','pfd','nd','rmp','rmp-stby','xpdr']
 const rotary=['rmp-outer','rmp-inner','xpdr-switch1']
 type Help='lookup'|'tablet'|'guide'|'replay'
 
-export default function AvionicsDeck({night,header,play,back}:ComponentProps<typeof SystemsDeck>) {
-  const [snap,send]=useMachine(avionicsLesson,{input:{start:'A',topic:'init'}})
+export default function AvionicsDeck({night,header,play,back,subject}:ComponentProps<typeof SystemsDeck>&{subject?:string}) {
+  const [snap,send]=useMachine(avionicsLesson,{input:{start:'A',topic:subject==='plan'?'route':'init'}})
   const r=snap.context
   const item=exercises[r.topic],pending=nextAvionicsCheck(r)
   const [aim,focus]=useState<View>()

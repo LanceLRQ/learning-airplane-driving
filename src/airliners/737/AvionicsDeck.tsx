@@ -15,12 +15,12 @@ type Props={
   night:boolean;header:(active:boolean,toggle:()=>void)=>ReactNode;play:()=>void;back:()=>void
   radio?:AudioContext|null
 }
-const targets=avionicsNodes.map(avionicsView)
+export const targets=avionicsNodes.map(avionicsView)
 const directions={back:'左转',forward:'右转',read:'点读'}
 const label=(id:AvionicsAction)=>id==='gpu'?'地勤 GPU':id==='advance'?'推进模拟':pickPart(id).label||id
 type Frame=AvionicsRound['history'][number]
 
-function feedback({state:s,id,step}:Frame) {
+export function feedback({state:s,id,step}:Frame) {
   if(!id) return ''
   const name=label(id)+' · '
   const p=s.systems
@@ -46,6 +46,31 @@ function feedback({state:s,id,step}:Frame) {
   if(id.startsWith('xpdr-')) return name+avionicsReading(s,'xpdr')
   if(id==='rtp-coarse'||id==='rtp-fine') return name+'STANDBY '+avionicsReading(s,'rtp-standby')
   return name+'已按下'
+}
+
+export function avionicsEffect(play:()=>void,animate:(pulse?:Pulse)=>void,id:AvionicsAction,step?:AvionicsStep) {
+  const request=id==='grd-off'?'grd-pwr':id
+  const spring=/^(grd-pwr|cdu-.+|lsk-.+|exec|rtp-(swap|[01])|xpdr-([0-7]|clr|ident))$/.test(request)||id==='audio-1'&&!step
+  animate(spring&&step!=='read'?{node:request,sign:step==='back'||id==='grd-off'?-1:1}:undefined)
+  if(step!=='read'&&(spring||/^(bat|rtp-(coarse|fine)|audio-1|xpdr-(select|mode))/.test(id))) play()
+}
+
+export function useRadioSample(radio:Props['radio'],signal:ReturnType<typeof radioReception>) {
+  useEffect(()=>{
+    if(!signal||!radio) return
+    // 本地编制的短促试音。换频、关闭接收或静音即时切断。
+    const buffer=radio.createBuffer(1,Math.round(radio.sampleRate*.68),radio.sampleRate)
+    const samples=buffer.getChannelData(0)
+    for(let i=0;i<samples.length;i++) {
+      const t=i/radio.sampleRate
+      samples[i]=signal.volume*.036*(Math.random()-.5)*(.18+Math.sin(t*16)**2)
+    }
+    const source=radio.createBufferSource()
+    source.buffer=buffer
+    source.connect(radio.destination)
+    source.start()
+    return ()=>source.stop()
+  },[radio,signal?.caption,signal?.volume])
 }
 
 export default function AvionicsDeck({night,header,play,back,radio}:Props) {
@@ -77,21 +102,7 @@ export default function AvionicsDeck({night,header,play,back,radio}:Props) {
   const key='learning-airplane-driving:737:avionics:'+r.start+':'+(guide?'guided':'solo')
   const atc=r.start.startsWith('atc')
   const signal=!record&&!paused&&!lookup?radioReception(s):undefined
-  useEffect(()=>{
-    if(!signal||!radio) return
-    // 本地编制的短促试音。换频、关闭接收或静音即时切断。
-    const buffer=radio.createBuffer(1,Math.round(radio.sampleRate*.68),radio.sampleRate)
-    const samples=buffer.getChannelData(0)
-    for(let i=0;i<samples.length;i++) {
-      const t=i/radio.sampleRate
-      samples[i]=signal.volume*.036*(Math.random()-.5)*(.18+Math.sin(t*16)**2)
-    }
-    const source=radio.createBufferSource()
-    source.buffer=buffer
-    source.connect(radio.destination)
-    source.start()
-    return ()=>source.stop()
-  },[radio,signal?.caption,signal?.volume])
+  useRadioSample(radio,signal)
   useEffect(()=>{
     if(complete&&recorded.current!==r) {
       recorded.current=r
@@ -127,10 +138,7 @@ export default function AvionicsDeck({night,header,play,back,radio}:Props) {
   }
   function touch(id:AvionicsAction,step?:AvionicsStep) {
     if(paused||record||lookup||turn.current?.open) return
-    const request=id==='grd-off'?'grd-pwr':id
-    const spring=/^(grd-pwr|cdu-.+|lsk-.+|exec|rtp-(swap|[01])|xpdr-([0-7]|clr|ident))$/.test(request)||id==='audio-1'&&!step
-    animate(spring&&step!=='read'?{node:request,sign:step==='back'||id==='grd-off'?-1:1}:undefined)
-    if(step!=='read'&&(spring||/^(bat|rtp-(coarse|fine)|audio-1|xpdr-(select|mode))/.test(id))) play()
+    avionicsEffect(play,animate,id,step)
     say('')
     setHint(0)
     send({type:'touch',id,step})

@@ -10,6 +10,7 @@ import Workshop from './Workshop'
 import Flights from './flight/Flights'
 
 const AirManual=lazy(()=>import('./AirManual'))
+const CompareManual=lazy(()=>import('./CompareManual'))
 const MaxManual=lazy(()=>import('./MaxManual'))
 const root=createRoot(document.getElementById('root')!)
 let inStartup=false
@@ -39,6 +40,14 @@ class ManualBoundary extends Component<{aircraft:string;children:ReactNode}> {
 }
 
 function openPage() {
+  const compare=/^#compare(?:\/(power|plan|nav|disconnect))?$/.exec(location.hash)
+  if(compare) {
+    inStartup=false
+    root.render(<ManualBoundary key="compare" aircraft="空客与波音对照">
+      <CompareManual topic={compare[1]??'power'}/>
+    </ManualBoundary>)
+    return
+  }
   const manual=/^#(a320|737)(?:\/(.*))?$/.exec(location.hash)
   if (manual) {
     inStartup=false

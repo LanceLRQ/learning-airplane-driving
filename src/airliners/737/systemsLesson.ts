@@ -106,36 +106,37 @@ export const systemLesson=setup({
   }
 })
 
-type Need={target:SystemAction;region:string;hint:string}
+type Need={target:SystemAction;region:string;hint:string;met:(r:SystemRound)=>boolean}
 export function nextSystemCheck({state:s,start,seen,usedExternal}:SystemRound):Need|undefined {
   const i=systemIndications(s)
   const cold=start==='cold',single=start==='battery',packs=start==='packs',pumps=start==='pumps'
   const ext=packs||pumps||cold&&!usedExternal
-  const need=(target:SystemAction,region:string,hint:string)=>({target,region,hint})
+  const need=(target:SystemAction,region:string,hint:string,met:Need['met']=r=>
+    !!r.seen[target]&&systemReading(r.state,target)===systemReading(s,target,i))=>({target,region,hint,met})
   const power='顶板 · 配电区',air='顶板右侧 · 气源区'
-  if(!s.battery||s.guardOpen) return need('bat-guard','顶板 · 电表下方','合上 BAT 护盖，将电瓶置于 ON。')
-  if((ext||cold)&&!s.externalAvailable) return need('gpu','机外条件','请求地勤接入 GPU。')
+  if(!s.battery||s.guardOpen) return need('bat-guard','顶板 · 电表下方','合上 BAT 护盖，将电瓶置于 ON。',r=>r.state.battery&&!r.state.guardOpen)
+  if((ext||cold)&&!s.externalAvailable) return need('gpu','机外条件','请求地勤接入 GPU。',r=>r.state.externalAvailable)
   if(cold&&!seen['ground-available']) return need('ground-available',power,'点读 GRD PWR 上方的可用灯。')
-  if(ext&&!s.externalInUse) return need('grd-pwr',power,'向 ON 拨动 GRD PWR，松手回中后看受电结果。')
-  if(s.selfTest||s.apu==='starting'||s.apu==='cooling') return need('advance','固定情景','推进模拟，观察启动、停机或显示自检后的画面。')
-  if(cold&&!usedExternal) return need('pfd','机长外屏','先点读由外电供电的机长 PFD。')
+  if(ext&&!s.externalInUse) return need('grd-pwr',power,'向 ON 拨动 GRD PWR，松手回中后看受电结果。',r=>r.state.externalInUse)
+  if(s.selfTest||s.apu==='starting'||s.apu==='cooling') return need('advance','固定情景','推进模拟，观察启动、停机或显示自检后的画面。',r=>!r.state.selfTest&&r.state.apu!=='starting'&&r.state.apu!=='cooling')
+  if(cold&&!usedExternal) return need('pfd','机长外屏','先点读由外电供电的机长 PFD。',r=>r.usedExternal)
   if(!pumps) {
-    if(!i.apuOnline) return need('apu','顶板前缘 · 左启动选择器旁','向 START 拨 APU，释放后回到 ON。留意 LOW OIL PRESSURE 和发电机离线灯。')
+    if(!i.apuOnline) return need('apu','顶板前缘 · 左启动选择器旁','向 START 拨 APU，释放后回到 ON。留意 LOW OIL PRESSURE 和发电机离线灯。',r=>r.state.apu==='running')
     if(!packs) {
-      if(!s.apuGen[0]) return need('apu-gen-1',power,'向 ON 瞬拨左侧内杆 APU GEN。')
-      if(s.apuGen[1]===single) return need('apu-gen-2',power,'向 '+(single?'OFF':'ON')+' 瞬拨右侧内杆 APU GEN。')
+      if(!s.apuGen[0]) return need('apu-gen-1',power,'向 ON 瞬拨左侧内杆 APU GEN。',r=>r.state.apuGen[0])
+      if(s.apuGen[1]===single) return need('apu-gen-2',power,'向 '+(single?'OFF':'ON')+' 瞬拨右侧内杆 APU GEN。',r=>r.state.apuGen[1]!==single)
     }
-    if(single&&s.switches['apu-bleed']) return need('apu-bleed',air,'将中间 APU BLEED 置于 OFF。')
+    if(single&&s.switches['apu-bleed']) return need('apu-bleed',air,'将中间 APU BLEED 置于 OFF。',r=>!r.state.switches['apu-bleed'])
     if(start==='bleed'||start==='generator'||packs) {
-      if(!i.air) return need('apu-bleed',air,'向 ON 拨动两只发动机 BLEED 之间的 APU BLEED。')
+      if(!i.air) return need('apu-bleed',air,'向 ON 拨动两只发动机 BLEED 之间的 APU BLEED。',r=>systemIndications(r.state).air)
       if(packs) {
-        for(const id of ['bleed-1','bleed-2'] as const) if(!s.switches[id]) return need(id,air,'恢复 '+systemLabels[id]+' 至 ON。')
-        for(const id of ['pack-1','pack-2'] as const) if(s.air[id]!==1) return need(id,air,'将 '+systemLabels[id]+' 拨至中位 AUTO。')
+        for(const id of ['bleed-1','bleed-2'] as const) if(!s.switches[id]) return need(id,air,'恢复 '+systemLabels[id]+' 至 ON。',r=>r.state.switches[id])
+        for(const id of ['pack-1','pack-2'] as const) if(s.air[id]!==1) return need(id,air,'将 '+systemLabels[id]+' 拨至中位 AUTO。',r=>r.state.air[id]===1)
       }
-      if(i.isolated) return need('isolation',air,'向 OPEN 拨 ISOLATION VALVE，让气源到达右侧。')
+      if(i.isolated) return need('isolation',air,'向 OPEN 拨 ISOLATION VALVE，让气源到达右侧。',r=>!systemIndications(r.state).isolated)
       if(!seen['duct-press']) return need('duct-press',air,'点读 DUCT PRESS 表面，分清 L 和 R 两针。')
       if(packs) {
-        if(!s.air['temp-source']) return need('temp-source','顶板右上 · AIR TEMP','选择右侧 R PACK 温度取样。')
+        if(!s.air['temp-source']) return need('temp-source','顶板右上 · AIR TEMP','选择右侧 R PACK 温度取样。',r=>!!r.state.air['temp-source'])
         if(!seen['air-temp']) return need('air-temp','顶板右上 · AIR TEMP','点读温度表，确认当前采样来自右组件。')
         return
       }
@@ -144,20 +145,20 @@ export function nextSystemCheck({state:s,start,seen,usedExternal}:SystemRound):N
     if(cold) lamps.push('transfer-1','transfer-2')
     lamps.push('apu-off-bus')
     const lamp=lamps.find(id=>!seen[id])
-    if(lamp) return need(lamp,power,'点读 '+systemLabels[lamp]+' 灯窗，已受电的暗窗也要核对。')
-    if(start!=='bleed'&&!seen.pfd) return need('pfd','机长外屏','点读机长 PFD 的姿态与高度带。')
+    if(lamp) return need(lamp,power,'点读 '+systemLabels[lamp]+' 灯窗，已受电的暗窗也要核对。',r=>!!r.seen[lamp]&&systemIndications(r.state).source===i.source)
+    if(start!=='bleed'&&!seen.pfd) return need('pfd','机长外屏','点读机长 PFD 的姿态与高度带。',r=>!!r.seen.pfd&&systemIndications(r.state).source===i.source)
     return
   }
   const fuel='顶板左侧 · FUEL PUMPS',hyd='顶板右侧 · HYD PUMPS'
-  for(const id of ['fuel-ctr-1','fuel-ctr-2'] as const) if(s.switches[id]) return need(id,fuel,'中央箱空，关闭 '+systemLabels[id]+'。')
-  for(const id of mainPumps) if(!s.switches[id]) return need(id,fuel,'打开 '+systemLabels[id]+'，核对该泵 LOW PRESSURE。')
+  for(const id of ['fuel-ctr-1','fuel-ctr-2'] as const) if(s.switches[id]) return need(id,fuel,'中央箱空，关闭 '+systemLabels[id]+'。',r=>!r.state.switches[id])
+  for(const id of mainPumps) if(!s.switches[id]) return need(id,fuel,'打开 '+systemLabels[id]+'，核对该泵 LOW PRESSURE。',r=>r.state.switches[id])
   if(!seen['fuel-fwd-2Low']) return need('fuel-fwd-2Low',fuel,'点读 2 号主油箱 FWD 低压灯。')
   if(!seen.nd) return need('nd','机长内屏','点读发动机指示下方 FUEL QTY，中央箱居中。')
   for(const id of ['hyd-0','hyd-3','hyd-1','hyd-2'] as const) {
-    if(s.switches[id]===(id==='hyd-2')) return need(id,hyd,'将 '+systemLabels[id]+' 拨至 '+(id==='hyd-2'?'OFF':'ON')+'。')
+    if(s.switches[id]===(id==='hyd-2')) return need(id,hyd,'将 '+systemLabels[id]+' 拨至 '+(id==='hyd-2'?'OFF':'ON')+'。',r=>r.state.switches[id]!==(id==='hyd-2'))
   }
   for(const id of ['hyd-low-0','hyd-low-1'] as const) if(!seen[id]) return need(id,hyd,'点读 '+systemLabels[id]+' 灯窗。')
-  if(!s.sys) return need('mfd-sys','中央台 · 两台 CDU 之间','按 MFD 面板的 SYS，呼出系统页。')
+  if(!s.sys) return need('mfd-sys','中央台 · 两台 CDU 之间','按 MFD 面板的 SYS，呼出系统页。',r=>r.state.sys)
   if(!seen['right-nd']) return need('right-nd','副驾驶内屏','点读 SYS 的 HYD PRESS，对比 A / B，别把 QTY 当压力。')
 }
 

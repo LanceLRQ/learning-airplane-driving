@@ -62,7 +62,7 @@ export function ControlReading({item}:{item:Control}) {
   </>
 }
 
-type Tablet={item?:Control;choose:(item?:Control)=>void;onRead:(item?:Control)=>void}
+type Tablet={item?:Control;related?:string[];choose:(item?:Control)=>void;onRead:(item?:Control)=>void}
 
 export default function Reference({tablet}:{tablet?:Tablet}) {
   const [query,setQuery]=useState('')
@@ -73,7 +73,9 @@ export default function Reference({tablet}:{tablet?:Tablet}) {
   const last=useRef<HTMLButtonElement>(null)
   const picked=tablet?tablet.item:local
   const choose=tablet?tablet.choose:setLocal
-  const results=findControls(query,zone)
+  const [segment,scope]=useState(false)
+  const related=tablet?.related
+  const results=findControls(query,zone).filter(c=>!related||!segment||related.includes(c.id))
   const active=picked ?? results[0]
   const onRead=tablet?.onRead
 
@@ -113,13 +115,17 @@ export default function Reference({tablet}:{tablet?:Tablet}) {
         <label><Search/><input ref={search} type="search" aria-label="搜索控件" autoComplete="off"
           value={query} onChange={e=>filter(e.target.value,zone)} placeholder="搜铭牌或中文，如外电"/></label>
         <div className="ac-ref-zones" role="group" aria-label="按区域筛选">
-          <button aria-pressed={!zone} onClick={()=>filter(query)}>全部</button>
+          {related&&<button aria-pressed={segment} onClick={()=>{
+            if(!segment && picked && !related.includes(picked.id)) filter(query,zone)
+            scope(!segment)
+          }}>本段</button>}
+          <button aria-pressed={!zone&&!segment} onClick={()=>{scope(false);filter(query)}}>全部</button>
           {(Object.keys(zones) as Zone[]).map(key=><button key={key} aria-pressed={zone===key}
             onClick={()=>filter(query,key)}>{zones[key].name}</button>)}
         </div>
         <div className="row">
           <span role="status">{results.length} 项</span>
-          <button onClick={()=>{filter('');search.current?.focus()}}><RotateCcw/>重置筛选</button>
+          <button onClick={()=>{scope(false);filter('');search.current?.focus()}}><RotateCcw/>重置筛选</button>
         </div>
         <ul key={JSON.stringify([zone,query])} aria-label="面板条目">
           {results.map(item=><li key={item.id}>

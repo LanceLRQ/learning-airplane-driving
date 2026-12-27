@@ -28,8 +28,8 @@ const targets=Object.values(modeViews)
 const actions=['left','right','push','pull'] as const
 type Help='lookup'|'tablet'|'guide'|'replay'
 
-export default function ModesDeck({night,header,play,back}:ComponentProps<typeof SystemsDeck>) {
-  const [snap,send]=useMachine(modeLesson,{input:{topic:'track',variant:'A'}})
+export default function ModesDeck({night,header,play,back,subject}:ComponentProps<typeof SystemsDeck>&{subject?:string}) {
+  const [snap,send]=useMachine(modeLesson,{input:{topic:subject==='disconnect'?'manual':'track',variant:'A'}})
   const r=snap.context,item=modeTopics[r.topic],task=modeTask(r),pending=nextModeCheck(r)
   const [aim,focus]=useState<View>()
   const [press,animate]=useState<{id:string;action:Action}>()

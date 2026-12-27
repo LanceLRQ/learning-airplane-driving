@@ -36,7 +36,7 @@ function click(ctx:AudioContext) {
   sound.start()
 }
 
-export default function Deck({exam=false}:{exam?:boolean}) {
+export default function Deck({subject}:{subject?:string}) {
   const [snap,send]=useMachine(powerLesson,{input:'available'})
   const r=snap.context
   const [walk,explore]=useState(false)
@@ -188,8 +188,13 @@ export default function Deck({exam=false}:{exam?:boolean}) {
       </div>
     </header>
   }
-  if(exam) return <ExamDeck night={night} header={header} play={()=>{if(sound && audio.current) click(audio.current)}}
+  if(subject==='exam') return <ExamDeck night={night} header={header} play={()=>{if(sound && audio.current) click(audio.current)}}
     back={()=>{location.hash='/cockpit/a320'}}/>
+  if(subject) {
+    const Lesson=subject==='plan'?AvionicsDeck:ModesDeck
+    return <Lesson key={subject} night={night} header={header} subject={subject} back={()=>{location.hash='/cockpit/a320'}}
+      play={()=>{if(sound && audio.current) click(audio.current)}}/>
+  }
   if(systems) {
     const Lesson=systems==='modes'?ModesDeck:systems==='avionics'?AvionicsDeck:systems==='ground'?SystemsDeck:EnginesDeck
     return <Lesson night={night} header={header}

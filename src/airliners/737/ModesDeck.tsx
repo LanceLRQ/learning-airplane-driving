@@ -15,12 +15,12 @@ type Props={
   night:boolean;header:(active:boolean,toggle:()=>void)=>ReactNode;play:()=>void;back:()=>void
   radio?:AudioContext|null
 }
-const targets=modeNodes.map(modeView)
+export const targets=modeNodes.map(modeView)
 const directions={back:'左转 / DN',forward:'右转 / UP',read:'点读'}
 const label=(id:ModeAction)=>id==='pause'?'暂停 / 继续':id==='advance'?'推进模拟':pickPart(id).label||id
 type Frame=ModeRound['history'][number]
 
-function feedback({state:s,id,step}:Frame) {
+export function feedback({state:s,id,step}:Frame) {
   if(!id) return ''
   if(id==='advance') return '已推进一个样本，请核对机上仪表。'
   if(id==='pause') return s.paused?'已暂停':'已继续'
@@ -33,8 +33,33 @@ function feedback({state:s,id,step}:Frame) {
   return name+'已按下，核对灯与主屏。'
 }
 
-export default function ModesDeck({night,header,play,back,radio}:Props) {
-  const [snapshot,send]=useMachine(modeLesson,{input:'manual'})
+export function modeEffect(play:()=>void,animate:(pulse?:Pulse)=>void,id:ModeAction,step?:ModeStep) {
+  const spring=/^(cmd-[ab]|co|hdg-sel|alt-hld|lnav|vs-mode|speed-mode|(?:right-)?(?:ap-disc|reset-[01])|at-disc-[12])$/.test(id)
+  animate(spring&&step!=='read'?{node:id,sign:1}:undefined)
+  if(step!=='read'&&id!=='pfd'&&id!=='nd'&&id!=='advance'&&id!=='pause') play()
+}
+
+export function useAlert(radio:Props['radio'],alert:boolean) {
+  useEffect(()=>{
+    if(!alert||!radio) return
+    // 本地合成的短促非音乐提示，红色 A/P 指示在静音时仍可读。
+    const buffer=radio.createBuffer(1,Math.round(radio.sampleRate*.68),radio.sampleRate)
+    const samples=buffer.getChannelData(0)
+    for(let i=0;i<samples.length;i++) {
+      const t=i/radio.sampleRate
+      samples[i]=.033*Math.sin(t*5215)*Math.max(0,Math.sin(15*t))**2
+    }
+    const source=radio.createBufferSource()
+    source.buffer=buffer
+    source.loop=true
+    source.connect(radio.destination)
+    source.start()
+    return ()=>source.stop()
+  },[radio,alert])
+}
+
+export default function ModesDeck({night,header,play,back,radio,subject}:Props&{subject?:string}) {
+  const [snapshot,send]=useMachine(modeLesson,{input:subject==='disconnect'?'ap':subject==='nav'?'nav':'manual'})
   const r=snapshot.context
   const item=modeCases[r.start]
   const [aim,focus]=useState<View>()
@@ -62,22 +87,7 @@ export default function ModesDeck({night,header,play,back,radio}:Props) {
   const last=r.history.at(-1)
   const key='learning-airplane-driving:737:modes:'+r.start+':'+(guide?'guided':'solo')
   const alert=display.apAlert&&!display.paused
-  useEffect(()=>{
-    if(!alert||!radio) return
-    // 本地合成的短促非音乐提示，红色 A/P 指示在静音时仍可读。
-    const buffer=radio.createBuffer(1,Math.round(radio.sampleRate*.68),radio.sampleRate)
-    const samples=buffer.getChannelData(0)
-    for(let i=0;i<samples.length;i++) {
-      const t=i/radio.sampleRate
-      samples[i]=.033*Math.sin(t*5215)*Math.max(0,Math.sin(15*t))**2
-    }
-    const source=radio.createBufferSource()
-    source.buffer=buffer
-    source.loop=true
-    source.connect(radio.destination)
-    source.start()
-    return ()=>source.stop()
-  },[radio,alert])
+  useAlert(radio,alert)
   useEffect(()=>{
     if(complete&&recorded.current!==r) {
       recorded.current=r
@@ -111,9 +121,7 @@ export default function ModesDeck({night,header,play,back,radio}:Props) {
   }
   function touch(id:ModeAction,step?:ModeStep) {
     if(paused&&id!=='pause'||record||lookup||turn.current?.open) return
-    const spring=/^(cmd-[ab]|co|hdg-sel|alt-hld|lnav|vs-mode|speed-mode|(?:right-)?(?:ap-disc|reset-[01])|at-disc-[12])$/.test(id)
-    animate(spring&&step!=='read'?{node:id,sign:1}:undefined)
-    if(step!=='read'&&id!=='pfd'&&id!=='nd'&&id!=='advance'&&id!=='pause') play()
+    modeEffect(play,animate,id,step)
     say('')
     setHint(0)
     send({type:'touch',id,step})

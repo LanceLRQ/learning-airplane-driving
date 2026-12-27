@@ -52,6 +52,8 @@ test('仅缓存伴学，关闭原页后可断网重开并查看未读段落图',
   await page.getByRole('link',{name:'返回伴学'}).click()
   await page.getByRole('link',{name:'737 MAX 8 速查'}).click()
   await expect(page.getByRole('heading',{name:'737 MAX 8 速查'})).toBeVisible()
+  await page.getByRole('link',{name:'空客与波音对照'}).click()
+  await expect(page.getByRole('heading',{name:'空客与波音对照'})).toBeVisible()
   const {cached,assets}=await page.evaluate(async()=>{
     const cached:string[]=[]
     for (const name of await caches.keys()) {

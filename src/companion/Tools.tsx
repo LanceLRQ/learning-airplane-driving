@@ -37,8 +37,10 @@ export default function Tools({index,text}:{index:ShareTarget;text:string}):Reac
   const [copy,setCopy]=useState('')
   const link=shareLink(new URL(location.href),index)
   const destination=typeof index==='number'?'第 '+(index+1)+' 段':
+    index.startsWith('compare/')?'空客与波音对照':
     index.startsWith('a320/guide/')?'A320neo 伴学步骤':
     index.startsWith('a320')?'A320neo 速查':
+    index.startsWith('737/guide/')?'737 MAX 8 伴学步骤':
     index.startsWith('737')?'737 MAX 8 速查':
     index.startsWith('workshop')?'综合伴学':'飞行任务'
   const [speech,setSpeech]=useState<NarrationState>('idle')

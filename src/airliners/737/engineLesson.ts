@@ -48,7 +48,7 @@ export function engineBrief({start,stage}:EngineRound) {
   return {...engineCases[start],task,principle}
 }
 
-function round(start:EngineStart):EngineRound {
+export function round(start:EngineStart):EngineRound {
   return {start,stage:start==='running'?'post':start==='turn'||start==='secure'?start:'start',
     state:initialEngines(start),history:[],seen:{},parked:false,answer:undefined}
 }
@@ -69,100 +69,104 @@ export function engineReading(s:Engines,id:EngineAction):string|undefined {
   if(id in systemLabels) return systemReading(s,id as SystemAction)
 }
 
-type Need={target:EngineAction;region:string;hint:string}
+type Need={target:EngineAction;region:string;hint:string;met:(r:EngineRound)=>boolean}
 export function nextEngineCheck({start,stage,state:s,seen,parked}:EngineRound):Need|undefined {
   const i=systemIndications(s)
-  const need=(target:EngineAction,region:string,hint:string)=>({target,region,hint})
+  const need=(target:EngineAction,region:string,hint:string,met:Need['met'])=>({target,region,hint,met})
   const power='顶板 · 配电',air='顶板右侧 · 气源',fuel='顶板左侧 · 燃油',stand='中央台 · 推力座后方'
-  const advance=need('advance','固定情景','推进模拟，再核对受电后的实际仪表。')
+  const secondary=(r:EngineRound)=>!!r.seen['right-nd']&&sides.every(side=>r.state[side].phase==='running')&&
+    engineReading(r.state,'right-nd')===engineReading(s,'right-nd')
+  const advance=(met:Need['met'])=>need('advance','固定情景','推进模拟，再核对受电后的实际仪表。',met)
   const stopping=stage==='turn'||stage==='secure'
   const securing=stage==='secure'&&parked
-  if(!securing&&(!s.battery||s.guardOpen)) return need('bat-guard',power,'合上 BAT 护盖，接通电瓶。')
-  if(s.selfTest||s.apu==='starting'||s.apu==='cooling'||sides.some(side=>s[side].phase==='stopping')) return advance
+  if(!securing&&(!s.battery||s.guardOpen)) return need('bat-guard',power,'合上 BAT 护盖，接通电瓶。',r=>r.state.battery&&!r.state.guardOpen)
+  if(s.selfTest||s.apu==='starting'||s.apu==='cooling'||sides.some(side=>s[side].phase==='stopping'))
+    return advance(r=>!r.state.selfTest&&r.state.apu!=='starting'&&r.state.apu!=='cooling'&&sides.every(side=>r.state[side].phase!=='stopping'))
   if(stopping) {
-    if(!s.brake) return need('parking-brake',stand,'拉起 PARKING BRAKE。')
+    if(!s.brake) return need('parking-brake',stand,'拉起 PARKING BRAKE。',r=>r.state.brake)
     if(!securing) {
-      if(!seen['park-light']) return need('park-light',stand,'点读手柄右下方的红色驻车灯。')
-      if(!s.externalAvailable) return need('gpu','机外条件','向地勤请求 GPU，留意可用灯。')
-      if(!s.externalInUse) return need('grd-pwr',power,'向 ON 瞬拨 GRD PWR 请求外电接入。')
+      if(!seen['park-light']) return need('park-light',stand,'点读手柄右下方的红色驻车灯。',r=>!!r.seen['park-light']&&r.state.brake)
+      if(!s.externalAvailable) return need('gpu','机外条件','向地勤请求 GPU，留意可用灯。',r=>r.state.externalAvailable)
+      if(!s.externalInUse) return need('grd-pwr',power,'向 ON 瞬拨 GRD PWR 请求外电接入。',r=>r.state.externalInUse)
     }
     for(const [j,side] of sides.entries()) {
-      if(s[side].idle) return need(j?'start-2':'start-1',stand,'把 '+(j+1)+' 号手柄拨回 CUTOFF，观察同侧 FF 和 N2。')
-      if(s[side].grd) return need(j?'eng-start-2':'eng-start-1','前顶板 · 启动选择器','把 '+(j+1)+' 号选择器转回 OFF。')
+      if(s[side].idle) return need(j?'start-2':'start-1',stand,'把 '+(j+1)+' 号手柄拨回 CUTOFF，观察同侧 FF 和 N2。',r=>!r.state[side].idle)
+      if(s[side].grd) return need(j?'eng-start-2':'eng-start-1','前顶板 · 启动选择器','把 '+(j+1)+' 号选择器转回 OFF。',r=>!r.state[side].grd)
     }
   }
-  if(s.beacon===stopping) return need('beacon','前顶板 · 风挡边缘','将 ANTI COLL 置于 '+(stopping?'OFF':'ON')+'。')
+  if(s.beacon===stopping) return need('beacon','前顶板 · 风挡边缘','将 ANTI COLL 置于 '+(stopping?'OFF':'ON')+'。',r=>r.state.beacon!==stopping)
   if(!stopping||securing) {
-    for(const id of ['fuel-ctr-1','fuel-ctr-2'] as const) if(s.switches[id]) return need(id,fuel,'空中央箱，关闭 '+engineLabels[id]+'。')
-    for(const id of mainPumps) if(s.switches[id]===securing) return need(id,fuel,(securing?'关闭 ':'打开 ')+engineLabels[id]+'。')
+    for(const id of ['fuel-ctr-1','fuel-ctr-2'] as const) if(s.switches[id]) return need(id,fuel,'空中央箱，关闭 '+engineLabels[id]+'。',r=>!r.state.switches[id])
+    for(const id of mainPumps) if(s.switches[id]===securing) return need(id,fuel,(securing?'关闭 ':'打开 ')+engineLabels[id]+'。',r=>r.state.switches[id]!==securing)
   }
   const starting=!stopping&&sides.some(side=>s[side].phase!=='running')
   if(starting) {
-    if(s.apu!=='running') return need('apu','顶板 · 启动','在自动方式点 APU，发出 START 请求。')
-    if(!i.readable) return need('apu-gen-1',power,'向 ON 瞬拨左 APU GEN，检查仪表受电。')
-    if(!i.air) return need('apu-bleed',air,'打开 APU BLEED，核实左右管压。')
-    if(i.isolated&&s.right.phase!=='running') return need('isolation',air,'向 OPEN 拨 ISOLATION VALVE，连通右管。')
+    if(s.apu!=='running') return need('apu','顶板 · 启动','在自动方式点 APU，发出 START 请求。',r=>r.state.apu==='running')
+    if(!i.readable) return need('apu-gen-1',power,'向 ON 瞬拨左 APU GEN，检查仪表受电。',r=>r.state.apuGen[0])
+    if(!i.air) return need('apu-bleed',air,'打开 APU BLEED，核实左右管压。',r=>systemIndications(r.state).air)
+    if(i.isolated&&s.right.phase!=='running') return need('isolation',air,'向 OPEN 拨 ISOLATION VALVE，连通右管。',r=>!systemIndications(r.state).isolated)
   }
   // 冷舱题要求在启动段核对两侧 OFF，漏选可原地纠正，不改变发动机启动条件。
   if(starting||start==='cold'&&stage==='start') {
-    for(const id of ['pack-1','pack-2'] as const) if(s.air[id]!==0) return need(id,air,'向上拨 '+engineLabels[id]+' 至 OFF。')
+    for(const id of ['pack-1','pack-2'] as const) if(s.air[id]!==0) return need(id,air,'向上拨 '+engineLabels[id]+' 至 OFF。',r=>r.state.air[id]===0)
   }
   if(starting) {
     for(const [j,side] of sides.entries()) {
       const m=s[side],name=(j+1)+' 号'
       if(m.phase==='running') continue
-      if(m.phase==='motoring'||m.phase==='igniting') return advance
-      if(m.idle) return need(j?'start-2':'start-1',stand,name+'未建立流量，把手柄退回 CUTOFF 后重试。')
-      if(!m.grd) return need(j?'eng-start-2':'eng-start-1','顶板 · 启动选择器','左转 '+name+'至 GRD，读同侧启动活门和 N2。')
-      return need(j?'start-2':'start-1',stand,'本题预转已完成。把 '+name+'手柄置 IDLE，再查 FF、EGT 和 N2。')
+      if(m.phase==='motoring'||m.phase==='igniting') return advance(r=>r.state[side].phase===(m.phase==='igniting'?'running':'ready'))
+      if(m.idle) return need(j?'start-2':'start-1',stand,name+'未建立流量，把手柄退回 CUTOFF 后重试。',r=>!r.state[side].idle)
+      if(!m.grd) return need(j?'eng-start-2':'eng-start-1','顶板 · 启动选择器','左转 '+name+'至 GRD，读同侧启动活门和 N2。',r=>r.state[side].grd)
+      return need(j?'start-2':'start-1',stand,'本题预转已完成。把 '+name+'手柄置 IDLE，再查 FF、EGT 和 N2。',r=>r.state[side].phase==='igniting')
     }
   }
   if(stage==='start') {
-    if(!i.readable) return need('gen-1',power,'1 号已稳定。向 ON 瞬拨 GEN 1，恢复显示供电。')
+    if(!i.readable) return need('gen-1',power,'1 号已稳定。向 ON 瞬拨 GEN 1，恢复显示供电。',r=>r.state.left.gen)
     if((start==='left'||start==='right')&&(!seen['duct-press']||!i.duct?.every(Boolean))) {
-      if(!s.switches['bleed-1']) return need('bleed-1',air,'检查 1 BLEED 引气开关。')
-      if(!s.switches['bleed-2']) return need('bleed-2',air,'检查 2 BLEED 引气开关。')
-      if(i.isolated&&!i.duct?.[1]) return need('isolation',air,'连通右侧管路。')
-      return need('duct-press',air,'点读恢复后的 L、R 两针。')
+      if(!s.switches['bleed-1']) return need('bleed-1',air,'检查 1 BLEED 引气开关。',r=>r.state.switches['bleed-1'])
+      if(!s.switches['bleed-2']) return need('bleed-2',air,'检查 2 BLEED 引气开关。',r=>r.state.switches['bleed-2'])
+      if(i.isolated&&!i.duct?.[1]) return need('isolation',air,'连通右侧管路。',r=>!systemIndications(r.state).isolated)
+      return need('duct-press',air,'点读恢复后的 L、R 两针。',r=>!!r.seen['duct-press']&&!!systemIndications(r.state).duct?.every(Boolean))
     }
-    if(!seen.nd) return need('nd','机长内屏','点读双发，核对 FF、EGT、N1 和 N2。')
-    if(!s.eng) return need('mfd-eng','中央台 · MFD','按 ENG，呼出次级发动机指示。')
-    if(!seen['right-nd']) return need('right-nd','副驾驶内屏','点读 ENG 的 OIL PRESS 两列。')
+    if(!seen.nd) return need('nd','机长内屏','点读双发，核对 FF、EGT、N1 和 N2。',r=>!!r.seen.nd&&sides.every(side=>r.state[side].phase==='running'))
+    if(!s.eng) return need('mfd-eng','中央台 · MFD','按 ENG，呼出次级发动机指示。',r=>r.state.eng)
+    if(!seen['right-nd']) return need('right-nd','副驾驶内屏','点读 ENG 的 OIL PRESS 两列。',secondary)
     return
   }
   if(stage==='post') {
-    for(const [j,side] of sides.entries()) if(!s[side].gen) return need(j?'gen-2':'gen-1',power,'瞬拨外侧 GEN '+(j+1)+' 至 ON。')
-    for(const id of ['bleed-1','bleed-2'] as const) if(!s.switches[id]) return need(id,air,'恢复 '+engineLabels[id]+' 至 ON。')
-    if(s.air.isolation!==1) return need('isolation',air,'将 ISOLATION VALVE 拨至中位 AUTO。')
+    for(const [j,side] of sides.entries()) if(!s[side].gen) return need(j?'gen-2':'gen-1',power,'瞬拨外侧 GEN '+(j+1)+' 至 ON。',r=>r.state[side].gen)
+    for(const id of ['bleed-1','bleed-2'] as const) if(!s.switches[id]) return need(id,air,'恢复 '+engineLabels[id]+' 至 ON。',r=>r.state.switches[id])
+    if(s.air.isolation!==1) return need('isolation',air,'将 ISOLATION VALVE 拨至中位 AUTO。',r=>r.state.air.isolation===1)
   }
-  if(s.switches['apu-bleed']) return need('apu-bleed',air,'关闭 APU BLEED。')
-  if(s.apu!=='off') return need('apu','顶板 · 启动','向上拨 APU 至 OFF。')
+  if(s.switches['apu-bleed']) return need('apu-bleed',air,'关闭 APU BLEED。',r=>!r.state.switches['apu-bleed'])
+  if(s.apu!=='off') return need('apu','顶板 · 启动','向上拨 APU 至 OFF。',r=>r.state.apu==='off')
   if(stage==='post'||securing) {
-    for(const id of ['pack-1','pack-2'] as const) if(s.air[id]!==Number(!securing)) return need(id,air,'将 '+engineLabels[id]+' 置 '+(securing?'OFF':'AUTO')+'。')
+    for(const id of ['pack-1','pack-2'] as const) if(s.air[id]!==Number(!securing)) return need(id,air,'将 '+engineLabels[id]+' 置 '+(securing?'OFF':'AUTO')+'。',r=>r.state.air[id]===Number(!securing))
     for(const id of ['hyd-0','hyd-3','hyd-1','hyd-2'] as const) {
       const on=!securing||id==='hyd-0'||id==='hyd-3'
-      if(s.switches[id]!==on) return need(id,'顶板 · 液压','将 '+engineLabels[id]+' 置 '+(on?'ON':'OFF')+'。')
+      if(s.switches[id]!==on) return need(id,'顶板 · 液压','将 '+engineLabels[id]+' 置 '+(on?'ON':'OFF')+'。',r=>r.state.switches[id]===on)
     }
   }
   if(securing) {
-    if(s.externalInUse) return need('grd-off',power,'向 OFF 瞬拨 GRD PWR。')
-    if(s.externalAvailable) return need('gpu','机外条件','请地勤撤去 GPU。')
-    if(!s.guardOpen) return need('bat-guard',power,'翻开 BAT 护盖。')
-    if(s.battery) return need('bat',power,'点 BAT 置 OFF。')
+    if(s.externalInUse) return need('grd-off',power,'向 OFF 瞬拨 GRD PWR。',r=>!r.state.externalInUse)
+    if(s.externalAvailable) return need('gpu','机外条件','请地勤撤去 GPU。',r=>!r.state.externalAvailable)
+    if(!s.guardOpen) return need('bat-guard',power,'翻开 BAT 护盖。',r=>r.state.guardOpen)
+    if(s.battery) return need('bat',power,'点 BAT 置 OFF。',r=>!r.state.battery)
     return
   }
-  if(!seen.nd) return need('nd','机长内屏','点读两侧 FF 和转速，核对实际结果。')
+  if(!seen.nd) return need('nd','机长内屏','点读两侧 FF 和转速，核对实际结果。',r=>!!r.seen.nd&&sides.every(side=>r.state[side].phase===(stopping?'stopped':'running')))
   if(stopping) {
-    if(!seen.pfd) return need('pfd','机长外屏','点读停转后仍有显示的 PFD。')
+    if(!seen.pfd) return need('pfd','机长外屏','点读停转后仍有显示的 PFD。',r=>!!r.seen.pfd&&r.state.externalInUse&&sides.every(side=>r.state[side].phase==='stopped'))
     return
   }
-  for(const id of ['gen-off-1','gen-off-2'] as const) if(!seen[id]) return need(id,power,'点读 '+engineLabels[id]+' 机上灯窗。')
-  if(!seen['duct-press']) return need('duct-press',air,'点读 DUCT PRESS 两针，核对双侧管压。')
-  if(!s.sys) return need('mfd-sys','中央台 · MFD','按 SYS，切到系统页。')
-  if(!seen['right-nd']) return need('right-nd','副驾驶内屏','点读 SYS 页液压 A / B 两列。')
+  for(const id of ['gen-off-1','gen-off-2'] as const) if(!seen[id]) return need(id,power,'点读 '+engineLabels[id]+' 机上灯窗。',r=>!!r.seen[id]&&r.state[id==='gen-off-1'?'left':'right'].gen)
+  if(!seen['duct-press']) return need('duct-press',air,'点读 DUCT PRESS 两针，核对双侧管压。',
+    r=>!!r.seen['duct-press']&&engineReading(r.state,'duct-press')===engineReading(s,'duct-press'))
+  if(!s.sys) return need('mfd-sys','中央台 · MFD','按 SYS，切到系统页。',r=>r.state.sys)
+  if(!seen['right-nd']) return need('right-nd','副驾驶内屏','点读 SYS 页液压 A / B 两列。',secondary)
 }
 
-function observe(r:EngineRound,id:EngineAction,step?:Step):EngineRound {
+export function observe(r:EngineRound,id:EngineAction,step?:Step):EngineRound {
   const state=operateEngines(r.state,id,step)
   const seen={...r.seen}
   for(const key of Object.keys(seen) as EngineAction[]) {

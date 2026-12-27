@@ -1,0 +1,26 @@
+.compare-air { width:min(92%,1120px); margin:clamp(20px,4vw,54px) auto; line-height:1.65; overflow-wrap:anywhere }
+.compare-air h1 { font-size:clamp(24px,2vw,34px); font-weight:600 }
+.compare-air h2 { font-size:1.3em; font-weight:500; margin-block:1.5em .8em }
+.compare-tabs { display:flex; flex-wrap:wrap; gap:4px 1.5em; border-bottom:1px solid var(--rule); margin-top:1em }
+.compare-tabs button { min-height:46px; border-bottom:2px solid transparent; border-radius:0; color:var(--muted); padding:0 }
+.compare-tabs button[aria-pressed=true] { color:var(--accent); border-color:currentColor }
+.compare-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(14px,3vw,36px) }
+.compare-pair article { background:var(--panel); padding:clamp(16px,2vw,30px); border:1px solid var(--rule); border-radius:10px; display:flex; flex-direction:column }
+.compare-pair h3 { color:var(--muted); font-weight:500; margin:0 }
+.compare-pair strong { font-size:1.45em; font-weight:600; letter-spacing:.04em }
+.compare-pair [lang=en] { color:var(--muted); font-size:.94em; min-height:3.2em }
+.compare-pair dl { display:grid; grid-template-columns:2.5em minmax(0,1fr); gap:.78em; margin-block:1.2em; flex:1 }
+.compare-pair dt { color:var(--muted) }
+.compare-pair dd { text-align:left }
+.compare-pair article div { display:flex; flex-wrap:wrap; gap:0 16px }
+.compare-pair a { display:inline-flex; align-items:center; gap:4px; min-height:44px; padding:0; text-align:left }
+.compare-pair a:hover,.compare-pair a.compare-go { color:var(--accent) }
+.compare-pair .compare-source { color:var(--muted); font-size:.86em }
+.compare-pair a.compare-go { border-top:1px solid var(--rule); border-radius:0; margin-top:.7em; padding-top:.7em; justify-content:space-between }
+.compare-air>p { color:var(--muted); font-size:.88em; margin-top:1.5em }
+@media(max-width:750px) {
+  .compare-pair { grid-template-columns:minmax(0,1fr) }
+  .compare-tabs { gap:0; justify-content:space-between }
+  .compare-pair [lang=en] { min-height:0 }
+}
+.max-manual.large .compare-air { font-size:20px }

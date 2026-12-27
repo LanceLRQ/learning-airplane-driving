@@ -35,12 +35,13 @@ class CockpitBoundary extends Component<{children:ReactNode}> {
 }
 
 function pageFor(hash:string) {
-  if (hash==='#/cockpit/737') return 'max'
-  if (hash==='#/cockpit/a320'||hash==='#/cockpit/a320/exam') return 'a320'
+  if (/^#\/cockpit\/737(?:\/(exam|plan|nav|disconnect))?$/.test(hash)) return 'max'
+  if (/^#\/cockpit\/a320(?:\/(exam|plan|nav|disconnect))?$/.test(hash)) return 'a320'
   if (hash==='#/path' || routePractice(hash)) return 'path'
   if (hash==='#/basics' || chapters.some(topic=>hash==='#/basics/'+topic)) return 'basics'
   if (hash==='#/cockpit' || /^#\/cockpit\/locate\/[^/]+$/.test(hash)) return 'cockpit'
   if (courseSection(hash) || /^#\/courses(?:\/(?:[1-5]|exam|history))?$/.test(hash)) return 'courses'
+  if (/^#\/hangar\/compare(?:\/(power|plan|nav|disconnect))?$/.test(hash)) return 'hangar'
   if (/^#\/hangar(?:\/(?:c172(?:\/3d)?|(?:737|a320)(?:\/reference)?))?$/.test(hash)) return 'hangar'
   return 'home'
 }
@@ -76,9 +77,14 @@ function Entry() {
     return ()=>window.removeEventListener('hashchange',change)
   },[index,page])
   const reference=hash==='#/hangar/737/reference'?'737 MAX 8':hash==='#/hangar/a320/reference'?'A320neo':''
-  const topic=reference || page==='a320' || hash==='#/courses/history' || page==='basics' || page==='path'?hash:''
+  const compare=hash.startsWith('#/hangar/compare')
+  const subject=hash.split('/')[3]
+  const airliner=page==='max'||page==='a320'
+  const subjectTitle=subject==='exam'?'独立重做':subject==='plan'?'航电输入':subject==='nav'?'模式确认':'断开'
+  const topic=reference || compare || airliner || hash==='#/courses/history' || page==='basics' || page==='path'?hash:''
   useLayoutEffect(()=>{
-    document.title=hash==='#/cockpit/a320/exam'?'A320neo 独立重做 · 左座课堂':reference?reference+' 座舱面板索引 · 左座课堂':routePractice(hash)?'知识练习 · 左座课堂':titles[page]
+    document.title=compare?'空客与波音对照 · 左座课堂':airliner&&subject?
+      (page==='max'?'737 MAX 8':'A320neo')+' '+subjectTitle+' · 左座课堂':reference?reference+' 座舱面板索引 · 左座课堂':routePractice(hash)?'知识练习 · 左座课堂':titles[page]
     window.scrollTo(0,topic?0:scroll.current[page] ?? 0)
   },[page,topic])
 
@@ -96,12 +102,12 @@ function Entry() {
 
   if (page==='max') return <CockpitBoundary key="737">
     <Suspense fallback={<div className="placeholder" role="status">正在加载 737 MAX 8 座舱</div>}>
-      <MaxDeck/>
+      <MaxDeck subject={subject}/>
     </Suspense>
   </CockpitBoundary>
   if (page==='a320') return <CockpitBoundary>
     <Suspense fallback={<div className="placeholder" role="status">正在加载 A320neo 座舱</div>}>
-      <A320Deck exam={hash==='#/cockpit/a320/exam'}/>
+      <A320Deck subject={subject}/>
     </Suspense>
   </CockpitBoundary>
   if (page!=='cockpit') return <Academy avionicsLog={avionicsLog} log={log} radioLog={radioLog} page={page} hash={hash} {...storage} book={book} setBook={setBook} launch={launch}/>

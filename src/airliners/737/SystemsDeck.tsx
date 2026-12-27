@@ -20,8 +20,8 @@ const views={
   燃油:aimAt('fuel-fwd-2Low'),液压:aimAt('hyd-1'),MFD:aimAt('mfd-sys'),
   机长内屏:aimAt('nd'),副驾驶内屏:aimAt('right-nd'),PFD:closeViews.PFD
 }
-const engineViews={...views,启动选择器:closeViews.启动选择器,启动手柄:closeViews.启动手柄,防撞灯:aimAt('beacon')}
-const targets=systemNodes.map(aimAt),engineTargets=engineNodes.map(aimAt)
+export const engineViews={...views,启动选择器:closeViews.启动选择器,启动手柄:closeViews.启动手柄,防撞灯:aimAt('beacon')}
+export const targets=systemNodes.map(aimAt),engineTargets=engineNodes.map(aimAt)
 const steps={back:'上拨 / 左转',forward:'下拨 / 右转'}
 type RecordItem=(SystemRound|EngineRound)['history'][number]
 
@@ -29,7 +29,7 @@ function hasEngines(state:RecordItem['state']):state is EngineRound['state'] {
   return 'eng' in state
 }
 
-function feedback({id,step,state:s}:RecordItem) {
+export function feedback({id,step,state:s}:RecordItem) {
   if(!id) return ''
   const label=engineLabels[id]+' · '
   if('eng' in s) {
@@ -59,6 +59,14 @@ function feedback({id,step,state:s}:RecordItem) {
       return label+(s.selfTest?'自检中':id==='right-nd'&&!s.sys?'无 SYS 读数':'无显示')
     default:return label+'无有效读数'
   }
+}
+
+export function groundEffect(play:()=>void,animate:(pulse?:Pulse)=>void,id:EngineAction,state:EngineRound['state']|SystemRound['state'],step?:Step) {
+  const request=id==='grd-off'?'grd-pwr':id
+  const spring=/^(grd-pwr|apu-gen-[12]|gen-[12]|mfd-sys|mfd-eng)$/.test(request)
+  const start=id==='apu'&&step!=='back'&&(state.apu==='on'||state.apu==='off'&&!step)
+  animate(spring||start?{node:request,sign:step==='back'||id==='grd-off'?-1:1}:undefined)
+  if(spring||/^(eng-start-|start-|parking-brake|beacon)/.test(id)||id==='apu'||id==='bat'||id==='bat-guard'||id in state.switches||id in airSettings) play()
 }
 
 export default function SystemsDeck(props:Props) {
@@ -149,11 +157,7 @@ function GroundDeck({night,header,play,back,r,change,operate,answer}:Lesson) {
   }
   function touch(id:EngineAction,step=direction) {
     if(paused||record||lookup) return
-    const request=id==='grd-off'?'grd-pwr':id
-    const spring=/^(grd-pwr|apu-gen-[12]|gen-[12]|mfd-sys|mfd-eng)$/.test(request)
-    const start=id==='apu'&&step!=='back'&&(state.apu==='on'||state.apu==='off'&&!step)
-    animate(spring||start?{node:request,sign:step==='back'||id==='grd-off'?-1:1}:undefined)
-    if(spring||/^(eng-start-|start-|parking-brake|beacon)/.test(id)||id==='apu'||id==='bat'||id==='bat-guard'||id in state.switches||id in airSettings) play()
+    groundEffect(play,animate,id,state,step)
     say('')
     setHint(0)
     operate(id,step)

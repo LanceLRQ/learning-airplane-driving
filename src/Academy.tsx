@@ -69,6 +69,7 @@ function Home({data,launch,log,radioLog,avionicsLog}:Props) {
           <a className="ac-outline" href="/companion/"><TabletSmartphone/>游戏伴学</a>
         </div>
         <a className="ac-airliner" href="#/cockpit/a320">A320neo 座舱<ChevronRight/></a>
+        <a className="ac-airliner" href="#/cockpit/737">737 MAX 8 座舱<ChevronRight/></a>
         {recent && <div className="ac-recent">最近考核<PaperPractice paper={recent.paper} mistakes={recent.mistakes}/></div>}
       </div>
     </div>
@@ -230,6 +231,8 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog}:Props) {
       <a className="ac-more" href="#/cockpit/a320"><Gauge/>A320neo 上电<ChevronRight/></a>
       <a className="ac-more" href="#/cockpit/a320/exam"><Trophy/>A320neo 独立重做<ChevronRight/></a>
       <a className="ac-more" href="#/cockpit/737"><Gauge/>737 MAX 8 地面供电<ChevronRight/></a>
+      <a className="ac-more" href="#/cockpit/737/exam"><Trophy/>737 MAX 8 独立重做<ChevronRight/></a>
+      <a className="ac-more" href="#/hangar/compare"><BookOpen/>空客与波音对照<ChevronRight/></a>
     </div>
     </div>
   </div>
@@ -241,6 +244,7 @@ const fleet = [
   {id:'a320',name:'Airbus A320neo',model:'',type:'双发喷气客机',length:'37.57',span:'35.80',height:'11.76'}
 ]
 
+const Compare=lazy(()=>import('./airliners/Compare'))
 const MaxReference=lazy(()=>import('./airliners/737/Reference'))
 const A320Reference=lazy(()=>import('./airliners/a320/Reference'))
 const Showroom=lazy(()=>import('./Showroom'))
@@ -263,6 +267,11 @@ class AcademyBoundary extends Component<{children:ReactNode;section?:string;hang
 }
 
 function Hangar({hash,launch}:Props) {
+  if(hash.startsWith('#/hangar/compare')) return <AcademyBoundary key="compare" section="空客与波音对照">
+    <Suspense fallback={<div className="placeholder" role="status">正在打开对照</div>}>
+      <Compare topic={hash.split('/')[3]}/>
+    </Suspense>
+  </AcademyBoundary>
   if (hash==='#/hangar/737/reference') return <AcademyBoundary key={hash} section="面板索引" hangar="#/hangar/737">
     <Suspense fallback={<div className="placeholder" role="status">正在打开面板索引</div>}>
       <MaxReference/>
@@ -305,7 +314,8 @@ function Hangar({hash,launch}:Props) {
       </div>
     </div>
     <div className="ac-wrap ac-fleet">
-      <div className="ac-heading"><h2>飞机机库</h2><span>3 架可进入座舱</span></div>
+      <div className="ac-heading"><h2>飞机机库</h2><span>3 架可进入座舱</span>
+        {!available&&<a className="ac-more" href="#/hangar/compare">空客与波音对照<ChevronRight/></a>}</div>
       <div className="ac-planes">
         {fleet.map(plane=><a key={plane.id} href={'#/hangar/'+plane.id} aria-current={selected.id===plane.id ? 'true' : undefined}>
           <img src={'/academy/'+plane.id+'.webp'} alt=""/>

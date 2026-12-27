@@ -42,6 +42,9 @@ npm run dev
 | [737 MAX 8 双发与关车](docs/ACADEMY.md#737-max-8-双发与关车) `/#/cockpit/737` | 从「地面供电」进「双发与关车」。冷舱起步或分段复练，排查一侧未转，核对两侧参数、启动后换源和短停留电，再结束使用。仅网页固定情景 |
 | [737 MAX 8 航电输入](docs/ACADEMY.md#737-max-8-航电输入) `/#/cockpit/737` | 选「航电输入」。在机长 CDU 改航点，比较撤回与执行，到 ND 核对。再用 RTP 换频、ACP 监听、ATC 输入四位码。固定停机位、本地样例，游戏待核 |
 | [737 MAX 8 MCP 与模式](docs/ACADEMY.md#737-max-8-mcp-与模式) `/#/cockpit/737` | 从机长位调航向、高度、速度和升降率。点读 PFD，对照 LNAV 等待与截获，分别断开自动驾驶或自动油门。双发供电后的七个独立仪表样本，游戏待核 |
+| [737 MAX 8 独立重做](docs/ACADEMY.md#737-max-8-独立重做) `/#/cockpit/737/exam` | 地面整套、航电修改、模式纠错各两组。交卷后定位开关、读数和修正时刻，从原地补练或回起点重考 |
+| [737 MAX 8 分段伴学](docs/ACADEMY.md#737-max-8-分段伴学) `/companion/#737/guide/seat` | 对照游戏按 20 段自查。展开每一步看位置、操作、原理、反馈与排错。可离线查本机型中英文条目 |
+| [空客与波音对照](docs/ACADEMY.md#空客与波音对照) `/#/hangar/compare` | 同一道任务对照两架飞机各自的外电、航线修改、模式确认和断开证据。可直达对应机型实操，平板入口为 `/companion/#compare/power` |
 | [737 MAX 8 座舱面板索引](docs/ACADEMY.md#737-max-8-座舱面板索引) `/#/hangar/737/reference` | 从机库选 Boeing 737 MAX 8，搜「地面电源」，对照 [GRD PWR 与可用灯](https://www.aviationhunt.com/b737-ground-power-and-bus-switching-panel/)。平板用 `/companion/#737` 离线查自编释义。只读不计分，默认机交互待核 |
 
 首页、课程列表和选机画面不会加载三维模型。可收藏 `/#/cockpit` 直达通电的自由练习。点座舱左上角的返回箭头回到学习首页。

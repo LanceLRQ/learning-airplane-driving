@@ -2,7 +2,7 @@ import { pilotSubjects } from './autopilotExam'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronRight, LockKeyhole, X } from 'lucide-react'
 import { exams, type Paper } from './groundProgress'
-import { GroundHistory } from './GroundHistory'
+import { ColdPractice, GroundHistory } from './GroundHistory'
 import { avionicsGoal, cards as avionicsCards, subjects as avionicsSubjects, type AvionicsPaper } from './avionicsExam'
 import { cards, subjects, radioGoal, type RadioPaper } from './radioExam'
 import { tasks } from './groundExam'
@@ -163,6 +163,7 @@ export function Records({study,ready,close}:{study:Study;ready:boolean;close:()=
         <time>{new Date(item.date).toLocaleString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})} · {timeLabel(item.duration)}</time>
       </div>
       {item.mistakes.length>0 && <small>重练 · {item.mistakes.join('、')}</small>}
+      <ColdPractice mistakes={item.mistakes}/>
     </div>)}
     <GroundHistory log={study.log}/>
     {(study.log.data.total>0 || study.log.warning) && <button className="text" onClick={study.clearGround}>清除地面考核记录</button>}

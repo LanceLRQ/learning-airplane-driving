@@ -1,3 +1,4 @@
+import { practiceGroups } from './courseRoutes'
 import { isPilotScene, type PilotScene } from './autopilot'
 import { pilotRead, pilotStep, pilotTransition } from './autopilotGround'
 import { isProcScene } from './procedures'
@@ -26,30 +27,10 @@ import { configurationStep, configurationTransition, type ConfigurationPhase } f
 import { lightStep, lightTransition } from './lightGround'
 import { engineStep, engineTransition, type EngineStop } from './engineGround'
 
-export const groundScenes:Record<Ground,string> = {
-  proc:'程序辨认','proc-alt':'程序辨认 · B 组',
-  leg:'恢复航段','leg-alt':'恢复航段 · B 组',
-  fpl:'飞行计划','fpl-alt':'飞行计划 · B 组',
-  waypoint:'输入航点','waypoint-alt':'输入航点 · B 组',
-  direct:'列表直飞','direct-alt':'列表直飞 · B 组',
-  eis:'发动机与油量','eis-alt':'发动机与油量 · B 组',
-  cdi:'导航源','cdi-alt':'导航源 · B 组',
-  altimeter:'气压与高度','altimeter-alt':'气压与高度 · B 组',
-  nearest:'左屏查频','nearest-alt':'左屏查频 · B 组',
-  map:'右屏与地图','map-alt':'右屏与地图 · B 组','map-start':'右屏启动',
-  xpdr:'XPDR 应答机',nav:'NAV 识别',monitor:'监听与发话',transmit:'改用 COM2',
-  com1:'COM1 单台',com2:'COM2 双台','com1-alt':'COM1 单台 · B 组','com2-alt':'COM2 双台 · B 组',
-  'mfd-off':'右屏黑了',
-  'mfd-boot':'右屏正在自检',
-  standby:'单屏备份',
-  'dry-start':'只带转，没点着',
-  'primed-start':'预注后启动',
-  'fuel-cut':'运转中断油',
-  magnetos:'单磁电机对照',
-  shutdown:'正常关车',
-  lights:'灯光与空速管加温',
-  configuration:'地面构型检查'
-}
+export const groundScenes=Object.fromEntries(
+  [...practiceGroups.ground,...practiceGroups.radio,...practiceGroups.avionics].flatMap(({scene,title,alternate})=>
+    alternate ? [[scene,title],[alternate,title+' · B 组']] : [[scene,title]])
+) as Record<Ground,string>
 
 export type GroundRound = {
   scene:Ground | PilotScene

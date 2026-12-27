@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, Box, ChevronRight, Search, X } from 'lucide-react'
+import { devicePractice } from '../courseRoutes'
 import { searchAtlas, type AtlasEntry } from './atlas'
 import { capability, details, devices } from '../devices'
 import Figure, { Inspection } from './Figure'
@@ -13,6 +14,7 @@ export default function ControlAtlas({initialQuery=''}:{initialQuery?:string}) {
   const matches=searchAtlas(query)
   const shown=picked ?? matches[0]
   const device=shown?.device
+  const practice=device && devicePractice(device.name)
 
   function filter(term:string) {
     last.current=null
@@ -72,6 +74,7 @@ export default function ControlAtlas({initialQuery=''}:{initialQuery?:string}) {
       </dl>
       {device.view && <a className="atlas-locate" aria-label="在三维座舱定位" target="_blank" rel="noopener"
         href={'/#/cockpit/locate/'+encodeURIComponent(device.name)}><Box/>在三维座舱定位<small>电脑 · 新窗口</small></a>}
+      {practice && <a className="atlas-locate" href={'/'+practice.href} target="_blank" rel="noopener">{practice.label}</a>}
       <p className="atlas-caption">学院示例 · 仅供 MSFS 2024 模拟学习</p>
     </article>}
   </div>

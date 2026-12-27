@@ -171,11 +171,16 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     }))
   }
 
+  function repeatLesson(lesson:Lesson) {
+    start(lesson,data.starts[lesson] ?? {checks:emptyChecks})
+  }
+
   function practice(lesson:Lesson) {
     if (!run?.result || aircraft.playing) return
     // 只错在判读时，重用本人交卷时的机况。单课补练不能越级写入完整课程的记录。
     const onlyReading = run.result.findings.every(f=>f.ok || f.topic)
-    start(lesson,onlyReading && lesson===5 ? {p,checks:run.checks} : data.starts[lesson] ?? {checks:emptyChecks})
+    if (onlyReading && lesson===5) start(lesson,{p,checks:run.checks})
+    else repeatLesson(lesson)
   }
 
   function finish() {
@@ -257,6 +262,6 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   }
   return {avionics,avionicsLog,startAvionics,takeAvionics,clearAvionics,
     radio,setRadio,radioLog,startRadio,takeRadio,clearRadio,round,log,startGround,readGround,chooseGround,clearGround,run,data,warning,save,exam,goal,topic,answer,read,choose,discard,setQuestion,frame,setFrame,
-    mark,find,picked,finish,pending,request,practice,confirm,cancel}
+    mark,find,picked,finish,pending,request,practice,repeatLesson,confirm,cancel}
 }
 export type Study = ReturnType<typeof useTraining>

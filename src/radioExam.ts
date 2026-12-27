@@ -1,3 +1,4 @@
+import { radioTargets as targets } from './groundProgress'
 import type { Pick, Screen } from './assessment'
 import { comPair, comVolume, initialPanel, mhz, navMHz, navPair, navVolume, readings, type Command, type Panel } from './panel'
 
@@ -8,7 +9,7 @@ export const cards={
 } as const
 export type RadioPaper=keyof typeof cards
 export const subjects={com:'通信',nav:'导航',xpdr:'应答机'}
-export const targets={com:'通信换频',ptt:'监听与发话',nav:'导航换频',station:'台标识别',code:'应答机代码',mode:'应答机模式',read:'主屏读回'}
+export { targets }
 type Target=keyof typeof targets
 type Finding={target:Target;at:number;detail:string}
 export type RadioRound={

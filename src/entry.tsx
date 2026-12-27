@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useLayoutEffect, useRef, useState, type Reac
 import { createRoot } from 'react-dom/client'
 import { chapters } from './basics'
 import { readBook, routePractice } from './studyBook'
+import { courseSection, drillRoute, practiceRoute } from './courseRoutes'
 import { courseStatus, type Course } from './courses'
 import { readAvionicsLog, readGroundLog, readRadioLog } from './groundProgress'
 import { readProgress } from './progress'
@@ -21,7 +22,7 @@ class CockpitBoundary extends Component<{children:ReactNode}> {
     if (!this.state.failed) return this.props.children
     return <div className="placeholder" role="alert">
       <h2>座舱加载失败</h2>
-      <p>重新加载后将进入通电自由练习。</p>
+      <p>请检查网络后重新加载。</p>
       <div className="inline">
         <button className="text" onClick={()=>{location.hash='/'}}>返回学习首页</button>
         <button className="primary" onClick={()=>location.reload()}>重新加载</button>
@@ -34,7 +35,7 @@ function pageFor(hash:string) {
   if (hash==='#/path' || routePractice(hash)) return 'path'
   if (hash==='#/basics' || chapters.some(topic=>hash==='#/basics/'+topic)) return 'basics'
   if (hash==='#/cockpit' || /^#\/cockpit\/locate\/[^/]+$/.test(hash)) return 'cockpit'
-  if (/^#\/courses(?:\/(?:[1-5]|exam))?$/.test(hash)) return 'courses'
+  if (courseSection(hash) || /^#\/courses(?:\/(?:[1-5]|exam))?$/.test(hash)) return 'courses'
   if (/^#\/hangar(?:\/(?:c172(?:\/3d)?|737|a320))?$/.test(hash)) return 'hangar'
   return 'home'
 }
@@ -49,7 +50,8 @@ function Entry() {
   const [mode,setMode] = useState<Course|'free'|'ground'|'radio'|'avionics'>('free')
   const leave = useRef('')
   const scroll = useRef<Partial<Record<keyof typeof titles,number>>>({})
-  const page = pageFor(hash)
+  const practice=practiceRoute(hash),drill=drillRoute(hash)
+  const page = practice || drill ? 'cockpit' : pageFor(hash)
 
   useLayoutEffect(()=>{
     history.scrollRestoration = 'manual'
@@ -78,10 +80,18 @@ function Entry() {
     location.hash = '/cockpit'
   }
 
+  function bookmark(next:string) {
+    if (next===hash) return
+    history.replaceState({index},'',next)
+    setRoute({hash:next,index})
+  }
+
   if (page!=='cockpit') return <Academy avionicsLog={avionicsLog} log={log} radioLog={radioLog} page={page} hash={hash} {...storage} book={book} setBook={setBook} launch={launch}/>
   return <CockpitBoundary>
     <Suspense fallback={<div className="placeholder" role="status">正在加载座舱</div>}>
-      <Cockpit avionicsLog={avionicsLog} setAvionicsLog={setAvionicsLog} radioLog={radioLog} setRadioLog={setRadioLog} log={log} setLog={setLog} key={hash} locate={hash.split('/')[3]} storage={storage} setStorage={setStorage} mode={mode} leave={leave}/>
+      <Cockpit avionicsLog={avionicsLog} setAvionicsLog={setAvionicsLog} radioLog={radioLog} setRadioLog={setRadioLog} log={log} setLog={setLog} key={index}
+        practice={practice} drill={drill} bookmark={bookmark}
+        locate={hash.startsWith('#/cockpit/locate/')?hash.split('/')[3]:undefined} storage={storage} setStorage={setStorage} mode={mode} leave={leave}/>
     </Suspense>
   </CockpitBoundary>
 }

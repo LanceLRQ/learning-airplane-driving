@@ -25,7 +25,8 @@ import { controls } from './parts'
 import { readings, isMfdScene, isAvionicsScene, isRadioScene, isEngineScene, type RadioInput, type Command, type Control, type Panel, type Start } from './panel'
 import { Cabin } from './Cabin'
 import { Lighting } from './Lighting'
-import { eye, Seat, useSeat, viewNames, type View } from './Seat'
+import { practiceHash, type drillRoute } from './courseRoutes'
+import { eye, Seat, useSeat, viewNames, views, type View } from './Seat'
 import { Controls } from './Controls'
 import { groundRead, groundStep, groundTransition, type GroundRound } from './ground'
 import { Probe, type Measurement } from './Probe'
@@ -91,7 +92,8 @@ function Locator({ seat }: { seat: ReturnType<typeof useSeat> }) {
   </button>
 }
 
-type Props = ProgressState & {mode:Course|'free'|'ground'|'radio'|'avionics';leave:RefObject<string>;locate?:string}
+type Props = ProgressState & {mode:Course|'free'|'ground'|'radio'|'avionics';leave:RefObject<string>;locate?:string
+  practice?:GroundRound['scene'];drill?:ReturnType<typeof drillRoute>;bookmark:(hash:string)=>void}
 
 export default function Cockpit(props:Props) {
   const aircraft = useAircraft()
@@ -123,7 +125,7 @@ export default function Cockpit(props:Props) {
   const [scene,setScene] = useState<'loading'|'ready'|'lost'|'failed'>('loading')
   const ready = scene==='ready'
   const holdView=paused && ready && !!p.afcs
-  const opening = useRef(props.mode)
+  const [opened,setOpened] = useState(false)
   const leave = props.leave
   const notice = review ? '离开后将无法再查看本轮复盘，已保存的成绩和进度会保留。确定离开座舱？'
     : avionics?.drill ? '离开将结束本轮补练，航电考核成绩会保留。确定离开座舱？'
@@ -137,11 +139,21 @@ export default function Cockpit(props:Props) {
     return ()=>{leave.current=''}
   },[leave,notice])
   useLayoutEffect(()=>{
-    if (!ready || paused || opening.current==='free') return
-    const choice = opening.current
-    opening.current = 'free'
-    request(choice,()=>history.back())
-  },[ready,paused,request])
+    if (!ready || paused || opened) return
+    setOpened(true)
+    const {mode,practice,drill}=props
+    if (practice) reset(practice)
+    else if (drill?.kind==='cold') study.repeatLesson(drill.target)
+    else if (drill?.kind==='ground') study.startGround(drill.paper,drill.target)
+    else if (drill?.kind==='radio') study.startRadio(drill.paper,drill.target)
+    else if (mode!=='free') request(mode,()=>history.back())
+  },[ready,paused,opened])
+  const drilling=!!(run?.exercise || round?.drill || radio?.drill)
+  // 原地换组只替换书签，不重建三维座舱。离开带练后不再保留过期起点。
+  useLayoutEffect(()=>{
+    if (!opened || drilling || !props.practice && !props.drill) return
+    props.bookmark(ground?practiceHash(ground.scene):'#/cockpit')
+  },[opened,ground?.scene,drilling])
   const [measuring,setMeasuring] = useState(false)
   const [report,setReport] = useState<Measurement | string | null>(null)
   const [group,setGroup] = useState(0)
@@ -167,7 +179,10 @@ export default function Cockpit(props:Props) {
   const beforeFrame=useRef<Pick<typeof seat,'pose'|'view'>>(undefined)
   useLayoutEffect(()=>{
     if (!frame?.snapshot.afcs) {
-      if (beforeFrame.current && avionics?.result) seat.setPose(beforeFrame.current.pose,beforeFrame.current.view)
+      if (beforeFrame.current && avionics?.result) {
+        const {view,pose}=beforeFrame.current
+        seat.setPose(view==='free'?pose:views[view],view)
+      }
       beforeFrame.current=undefined
       return
     }

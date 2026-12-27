@@ -4,6 +4,7 @@ export const exams = {
   dual:'双屏准备', reserve:'备用供电', stop:'关车核对', charge:'恢复发电'
 }
 export type Paper = keyof typeof exams
+export const radioTargets={com:'通信换频',ptt:'监听与发话',nav:'导航换频',station:'台标识别',code:'应答机代码',mode:'应答机模式',read:'主屏读回'}
 export const radioExams={
   comA:'通信 · A',comB:'通信 · B',navA:'导航 · A',navB:'导航 · B',xpdrA:'应答机 · A',xpdrB:'应答机 · B'
 }

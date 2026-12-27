@@ -68,6 +68,7 @@
 .ac-outline { background: #0c131c80; border: 1px solid #ffffff70 }
 .ac-outline:hover { border-color: #ffffffae; background: #263340aa }
 .ac-courses .ac-heading { flex-wrap: wrap }
+.ac-courses .ac-heading .ac-ground { display: none }
 .ac-courses .ac-heading .basics-access { min-height: 44px }
 .ac-outline .lucide, .ac-action .lucide-gauge { height: 1.25em; width: 1.25em }
 .ac-inspect {
@@ -137,22 +138,78 @@
 
 /* 课程目录 */
 .ac-courses { padding-block: clamp(30px, 3.4vw, 72px) }
-.academy .ac-topics {
-  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(230px,100%),1fr)); gap: var(--gap);
-  height: auto; border-block: 1px solid var(--rule); margin-bottom: clamp(18px, 2vw, 32px); padding-block: .55em;
+.ac-recent { display: flex; align-items: center; gap: 14px; margin-top: 14px; color: var(--muted); font-size: 14px }
+.academy .ac-sections {
+  display: flex; height: auto; border-bottom: 1px solid var(--rule); margin-bottom: var(--gap);
+  gap: clamp(24px,3.2vw,58px); justify-content: flex-start;
 }
-.ac-topics a { display: flex; align-items: center; gap: 14px; font-size: 1.04em; padding: 6px 0; min-height: 48px }
-.ac-topics .lucide { width: 22px; height: 22px }
-.ac-topics small { display: block; font-size: .85em; font-weight: 400; margin-top: 4px; color: var(--muted) }
-.ac-topics a:hover,.ac-topics .lucide:first-child { color: var(--accent) }
-.ac-topics .lucide:last-child { margin-left: auto; color: var(--muted); width: 18px }
+.ac-sections a { padding: 12px 3px; border-bottom: 2px solid transparent; color: var(--muted) }
+.ac-sections a[aria-current] { color: var(--accent); border-color: currentColor }
+.ac-sections a:hover, .ac-topics a:hover { color: white }
+.ac-directory { display: grid; grid-template-columns: minmax(0,1fr) minmax(166px,18%); gap: 2vw }
+.ac-resources { border-left: 1px solid var(--rule); padding-left: 1.8vw }
+.ac-resources h2 { font-size: .88em; color: var(--muted); font-weight: 500; margin: .8em 0 }
+.ac-resources .ac-exams { padding-bottom: 1em; border-bottom: 1px solid var(--rule); margin-bottom: 1.3em }
+.academy .ac-topics { display: grid; height: auto; gap: 0; overflow: visible; justify-content: stretch }
+.ac-topics a, .ac-exams button, .ac-combined a.ac-more {
+  display: flex; align-items: center; gap: .75em; min-height: 46px; width: 100%; font-size: 1em;
+}
+.ac-topics .lucide, .ac-exams .lucide { width: 1.1em; height: 1.1em }
+.ac-directory .lucide-chevron-right { width: 1em; margin-left: auto; color: var(--muted) }
+.ac-feature {
+  position: relative; isolation: isolate; background: var(--panel); border-radius: 10px; overflow: hidden;
+  display: grid; align-content: center; gap: .35em; height: clamp(124px,11vw,200px); margin-bottom: .9em; padding-inline: 3.5%;
+}
+.ac-feature img {
+  position: absolute; inset: 0 0 0 auto; z-index: -1; width: 72%; height: 100%; object-fit: cover;
+  mask-image: linear-gradient(90deg,transparent,#000 36%);
+}
+.ac-feature[data-section=radio] img { object-position: 50% 0 }
+.ac-feature[data-section=autopilot] img { object-position: 50% 39% }
+.ac-feature .ac-kicker { font-size: .86em }
+.ac-feature h2 { margin: 0; font-size: 1.55em; letter-spacing: .02em }
+.ac-combined p { color: var(--muted); font-size: .93em; margin-bottom: .5em }
+.ac-combined a.ac-more { color: var(--accent) }
+.ac-combined .ac-exams > div { border-top: 1px solid var(--rule); padding: .6em 0 }
+.ac-practice-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 2.5vw }
+.ac-practice-list.ac-modes { grid-template-columns: 1fr }
+.ac-practice-list > div { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; align-items: center; min-height: clamp(60px,4.5vw,84px); border-bottom: 1px solid var(--rule) }
+.ac-practice-list strong { font-weight: 550 }
+.ac-practice-list a { display: flex; align-items: center; gap: .6em; min-height: 42px; padding-inline: .6em; color: #d0d7e2; font-size: .92em; border-radius: 6px }
+.ac-practice-list b { color: var(--accent); font-size: .9em; font-weight: 600; padding-right: .6em; border-right: 1px solid #3e454e }
+.ac-practice-list a:only-child { grid-column: 1 / -1; padding-left: 0; font-size: inherit; color: inherit }
+.ac-practice-list a:hover, .ac-practice-list a:hover .lucide { color: var(--accent); background: #242b36 }
+.ac-aircraft { display: none }
+.ac-popup .practice-link { min-height: 36px }
 @media(max-width:1199px) {
-  .academy .ac-topics { grid-template-columns: repeat(4,1fr); padding: 4px 0; gap: 0 12px }
-  .ac-topics a { gap: 8px }
-  .ac-topics small,.ac-topics .lucide:last-child { display: none }
+  .ac-directory .ac-lessons img { width: 23% }
+  .ac-directory .ac-lessons a { gap: .7em; padding-inline: .55em }
+  .ac-practice-list a { gap: .4em; padding-inline: .35em }
+  .ac-practice-list b { padding-right: .45em }
 }
-@media(max-width:660px) {
-  .academy .ac-topics { grid-template-columns: repeat(2,1fr) }
+@media(max-width:979px) {
+  .ac-directory { grid-template-columns: 1fr; gap: 24px }
+  .ac-resources { border: none; padding: 0 }
+  .ac-resources .ac-exams, .academy .ac-topics { display: grid; gap: 1.5em; grid-template-columns: repeat(3,1fr) }
+  .academy .ac-topics { grid-template-columns: repeat(4,1fr) }
+}
+@media(max-width:859px) {
+  .ac-practice-list:has(strong) { grid-template-columns: 1fr }
+}
+@media(max-width:399px) {
+  .ac-practice-list a:not(:only-child) { flex-direction: column; justify-content: center; font-size: 12px; gap: 0; padding: 3px 0 }
+  .ac-practice-list b { border: 0; padding: 0; font-size: 13px }
+}
+@media(max-width:740px) {
+  .academy .ac-sections { display: grid; grid-template-columns: repeat(3,1fr); gap: 0; overflow: visible; text-align: center }
+  .ac-feature { height: 88px; margin-bottom: 4px }
+  .ac-feature img { width: 58% }
+  .ac-feature h2 { font-size: 1.22em }
+  .ac-feature .ac-kicker { font-size: 12px }
+  .ac-practice-list { grid-template-columns: 1fr }
+  .ac-resources .ac-exam-shortcuts { display: none }
+  .academy .ac-topics { grid-template-columns: repeat(2,1fr); gap: 0 1.3em }
+  .ac-recent { flex-wrap: wrap; gap: 0 10px }
 }
 .ac-heading h1 { font-size: clamp(28px, 2.22vw, 42px); font-weight: 600; line-height: 1.25 }
 .ac-syllabus { display: grid; grid-template-columns: 35% 1fr; gap: clamp(26px, 2.8vw, 52px) }
@@ -234,8 +291,7 @@
   .ac-info ul { margin-block: 1em 1.25em }
 }
 @media(min-width: 980px) and (max-height: 850px) {
-  .academy .ac-topics { margin-bottom: 18px; padding-block: 3px }
-  .ac-topics small { display: none }
+  .ac-courses .ac-heading { margin-bottom: 6px }
 }
 @media(min-width: 980px) and (max-width: 1320px) {
   .ac-courses .ac-heading { gap: 4px 1.3vw }
@@ -320,7 +376,15 @@
   .ac-stage .ac-actions > * { flex: 1; font-size: 16px; min-height: 46px; padding-inline: 4px; gap: .5em }
   .ac-home .ac-actions { gap: 8px }
   .ac-home .ac-actions > * { font-size: 14px; gap: 5px }
-  .ac-path .ac-heading, .ac-courses .ac-heading { display: grid; grid-template-columns: 1fr 1fr; row-gap: 4px }
+  .ac-courses .ac-heading { display: grid; grid-template-columns: repeat(3,auto); gap: 2px 6px; justify-content: space-between; margin-bottom: 6px }
+  .ac-courses .ac-heading:has(.ac-ground) { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 0 }
+  .ac-courses .ac-heading .ac-ground { display: flex; gap: 5px; font-size: .96em }
+  .ac-courses .ac-heading .lucide-chevron-right { display: none }
+  .ac-courses h1 { grid-column: 1 / -2 }
+  .ac-courses .ac-progress, .ac-courses .ac-aircraft { grid-column: -2; grid-row: 1; justify-self: end }
+  .ac-courses .ac-aircraft { display: block }
+  .ac-courses .ac-heading .basics-access { gap: 5px }
+  .ac-path .ac-heading { display: grid; grid-template-columns: 1fr 1fr; row-gap: 4px }
   .ac-path .ac-ground { margin-left: 0 }
   .ac-path .ac-more, .ac-path .ac-progress { justify-self: end }
   .ac-hangar h1 { font-size: 30px }
@@ -341,7 +405,7 @@
   .ac-courses { padding-block: 24px 36px }
   .ac-courses h1 { font-size: 24px }
   .ac-courses .ac-heading .ac-more { display: none }
-  .ac-courses .ac-progress { margin-left: auto }
+  .ac-courses .ac-progress { margin-left: auto; white-space: nowrap }
   .ac-lessons { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
   .ac-lessons a { padding: 8px 10px; gap: 3px }
   .ac-lessons div { gap: 2px }

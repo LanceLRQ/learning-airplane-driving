@@ -5,7 +5,8 @@ import {
 } from 'lucide-react'
 import { courseInfo, courseStatus, lessons, lessonTitles, recommended, type Course } from './courses'
 import { measure, type StudyBook } from './studyBook'
-import { GroundHistory } from './GroundHistory'
+import { courseSection, practiceGroups, practiceHash, sections } from './courseRoutes'
+import { ColdPractice, GroundHistory, PaperPractice } from './GroundHistory'
 import type { AvionicsLog, GroundLog, RadioLog } from './groundProgress'
 import type { Progress } from './progress'
 import { timeLabel } from './timeLabel'
@@ -49,7 +50,8 @@ function Launch({data,course,launch}:{data:Progress;course:Course;launch:Props['
   </button>
 }
 
-function Home({data,launch}:Props) {
+function Home({data,launch,log,radioLog,avionicsLog}:Props) {
+  const recent=[...log.data.attempts,...radioLog.data.attempts,...avionicsLog.data.attempts].sort((a,b)=>b.date-a.date)[0]
   const next = recommended(data)
   return <>
     <div className="ac-stage ac-home">
@@ -65,6 +67,7 @@ function Home({data,launch}:Props) {
           <button className="ac-outline" onClick={()=>launch('free')}><Scan/>自由练习</button>
           <a className="ac-outline" href="/companion/"><TabletSmartphone/>游戏伴学</a>
         </div>
+        {recent && <div className="ac-recent">最近考核<PaperPractice paper={recent.paper} mistakes={recent.mistakes}/></div>}
       </div>
     </div>
     <div className="ac-wrap ac-path">
@@ -93,7 +96,38 @@ function Home({data,launch}:Props) {
   </>
 }
 
-function CourseCenter({hash,data,launch}:Props) {
+const practiceCovers={
+  ground:['/academy/switches.webp','固定停机位'],
+  radio:['/companion/display-detail.webp','双屏就绪'],
+  avionics:['/companion/running.webp','G1000 双屏'],
+  autopilot:['/academy/pfd.webp','固定巡航与进近'],
+  integrated:['/academy/night-close.webp','独立考核']
+}
+
+function CourseCenter({hash,data,launch,log,radioLog,avionicsLog}:Props) {
+  const section=courseSection(hash) ?? 'cold'
+  const integrated=section==='integrated'
+  const feature=section!=='cold' && <div className="ac-feature" data-section={section}>
+    <img src={practiceCovers[section][0]} alt=""/>
+    <div className="ac-kicker">{practiceCovers[section][1]}</div>
+    <h2>{sections[section]}{!integrated && '带练'}</h2>
+  </div>
+  const assessments=[
+    {id:'ground',label:'地面考核',log,summary:'双屏、备用供电、关车与发电'},
+    {id:'radio',label:'无线电考核',log:radioLog,summary:'通信、导航与应答机'},
+    {id:'avionics',label:'航电考核',log:avionicsLog,summary:'双屏、导航与自动驾驶'}
+  ] as const
+  const examButtons=assessments.map(({id,label,summary})=>
+    <button key={id} className="ac-ground" title={summary} onClick={()=>launch(id)}><Trophy/>{label}<ChevronRight/></button>)
+  const exams=<div className="ac-exams">
+    {assessments.map(({id,log,summary},i)=><div key={id}>
+      {examButtons[i]}
+      {integrated && <>
+        <p>{summary}</p>
+        {log.data.attempts[0] && <PaperPractice {...log.data.attempts[0]}/>}
+      </>}
+    </div>)}
+  </div>
   const current = courseList.find(id=>hash==='#/courses/'+id) ?? recommended(data)
   const locked = courseStatus(data,current)==='locked'
   const detail = courseInfo[current]
@@ -101,20 +135,34 @@ function CourseCenter({hash,data,launch}:Props) {
   return <div className="ac-wrap ac-courses">
     <div className="ac-heading">
       <h1>课程中心</h1>
-      <CourseProgress completed={data.completed}/>
-      <button className="ac-ground" onClick={()=>launch('ground')}><Trophy/>地面考核</button>
-      <button className="ac-ground" onClick={()=>launch('radio')}><Trophy/>无线电考核</button>
-      <button className="ac-ground" title="双屏、导航与自动驾驶考核" onClick={()=>launch('avionics')}><Trophy/>航电考核</button>
+      {section==='cold'?<CourseProgress completed={data.completed}/>:<span className="ac-aircraft">C172 · G1000</span>}
+      {!integrated && examButtons}
       <a className="basics-access" href="#/basics"><BookOpen/>航空基础课</a>
       <a className="basics-access" href="/companion/"><TabletSmartphone/>游戏伴学</a>
       <a className="basics-access" href="/companion/#flight"><Plane/>飞行任务</a>
       <a className="ac-more" href="#/hangar/c172"><Plane/>Cessna 172 · G1000<ChevronRight/></a>
     </div>
-    <nav className="ac-topics" aria-label="实用专题">
-      {topics.map(topic=><a key={topic.hash} href={'/companion/'+topic.hash} aria-label={topic.title}>
-        <topic.icon/><span>{topic.title}<small>{topic.summary}</small></span><ChevronRight/>
-      </a>)}
+    <nav className="ac-sections" aria-label="座舱课程">
+      {Object.entries(sections).map(([id,name])=><a key={id} href={id==='cold'?'#/courses':'#/courses/'+id}
+        aria-current={section===id?'page':undefined}>{name}</a>)}
     </nav>
+    <div className="ac-directory">
+    {integrated ? <div className="ac-combined">
+      {feature}
+      <a className="ac-more" href="#/courses/exam"><Trophy/>冷舱启动<ChevronRight/></a>
+      {exams}
+    </div> : section!=='cold' ? <div role="region" className="ac-practice" aria-label={sections[section]+'带练'}>
+      {feature}
+      <div className={'ac-practice-list'+(section==='autopilot'?' ac-modes':'')}>
+        {practiceGroups[section].map(({scene,title,alternate,choices})=><div key={scene}>
+          {alternate ? <>
+            <strong>{title}</strong>
+            <a aria-label={title+' · A 组'} aria-description={choices[0]} href={practiceHash(scene)}><b>A</b>{choices[0]}</a>
+            <a aria-label={title+' · B 组'} aria-description={choices[1]} href={practiceHash(alternate)}><b>B</b>{choices[1]}</a>
+          </> : <a href={practiceHash(scene)}>{title}<ChevronRight/></a>}
+        </div>)}
+      </div>
+    </div> :
     <div className="ac-syllabus">
       <div className="ac-lessons" role="navigation" aria-label="小课和考核">
         {courseList.map(id=>{
@@ -151,6 +199,16 @@ function CourseCenter({hash,data,launch}:Props) {
           <button onClick={()=>photo.current?.close()} aria-label="关闭画面"><X/></button>
         </dialog>
       </article>
+    </div>}
+    <div role="complementary" className="ac-resources" aria-label="考核与伴学">
+      {!integrated && <div className="ac-exam-shortcuts"><h2>独立练习</h2>{exams}</div>}
+      <h2>实用专题</h2>
+      <nav className="ac-topics" aria-label="实用专题">
+        {topics.map(topic=><a key={topic.hash} href={'/companion/'+topic.hash} aria-label={topic.title} title={topic.summary}>
+          <topic.icon/>{topic.title}<ChevronRight/>
+        </a>)}
+      </nav>
+    </div>
     </div>
   </div>
 }
@@ -259,6 +317,7 @@ function Logbook({data,warning,book,log,radioLog,avionicsLog}:Props) {
       <time>{new Date(item.date).toLocaleString('zh-CN',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</time>
       <span>用时 {timeLabel(item.duration)}</span>
       {item.mistakes.length>0 && <p>待复习 · {item.mistakes.join('、')}</p>}
+      <ColdPractice mistakes={item.mistakes}/>
     </div>)}
     <GroundHistory log={log}/>
     <GroundHistory log={radioLog} name="无线电"/>

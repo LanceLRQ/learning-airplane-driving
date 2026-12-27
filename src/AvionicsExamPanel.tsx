@@ -4,6 +4,7 @@ import { PanelControls, PilotControls } from './Controls'
 import { Timeline } from './Training'
 import { navigationTopics } from './companion/topics'
 import { assessAvionics, avionicsGoal, cards, isNavigationCard, targets, type AvionicsRound } from './avionicsExam'
+import { PaperPractice } from './GroundHistory'
 import { avionicsExams } from './groundProgress'
 import type { useAircraft } from './session'
 import { timeLabel } from './timeLabel'
@@ -92,6 +93,7 @@ export function AvionicsExam(props:Props) {
         {kind==='direct' && <a href="/companion/#g1000/waypoint" target="_blank" rel="noopener">输入航点</a>}
         <a href={'/companion/#atlas/'+kind} target="_blank" rel="noopener">控件图鉴</a>
       </div>}
+      {result && <PaperPractice paper={paper}/>}
       {result?<Review {...props}/>:<>
         {drill && <>
           <h3>只练{targets[drill]} · 不计成绩</h3>

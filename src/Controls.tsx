@@ -15,6 +15,7 @@ import { pfdKey, softkeys } from './transponder'
 import { KnowledgeCard } from './Briefing'
 import { DeviceIndex } from './DeviceIndex'
 import { groundScenes, type GroundRound, type GroundStep } from './ground'
+import { devicePractice } from './courseRoutes'
 import { LightWatch } from './LightWatch'
 import { ConfigurationWatch, SurfaceWatch } from './ConfigurationWatch'
 import { GroundPractice } from './GroundPractice'
@@ -416,6 +417,7 @@ export function PilotControls({p,send,disabled,start}:Operate & {disabled:boolea
 
 export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
   const { p,start,playing,recorded,replay,send } = aircraft
+  const related=device && devicePractice(device.name)
   const pilot=isPilotScene(start)
   const track=p.afcs?.track
   const pilotTopic=isDisconnectScene(start)?'disconnect':isTrackScene(start)?'track':isClimbScene(start)?'climb':isHoldScene(start)?'hold':'pilot'
@@ -560,6 +562,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
         </div>
         <p className="feedback">{device.note}</p>
         {device.scope && <p className="scope">{device.scope}</p>}
+        {related && related.href!==location.hash && <a className="practice-link" href={related.href}>{related.label}</a>}
         <KnowledgeCard described key={device.no+device.mark} device={device} panel={p}/>
       </div>}
       {inspecting && !device && <p className="feedback">在座舱里点选控件查看说明。按 Esc 返回操作。</p>}

@@ -444,6 +444,9 @@ fieldset:disabled { opacity: .65 }
 .device-list button { width: 100%; padding: 12px 8px; text-align: left; justify-content: flex-start; gap: 16px; border-radius: 6px }
 .device-list button:enabled:hover { background: var(--raised) }
 .device-list button> :last-child { margin-left: auto; white-space: nowrap }
+.practice-link { display: flex; align-items: center; min-height: 38px; width: fit-content; font-size: 14px; text-underline-offset: 3px }
+.app .practice-link, .academy .practice-link { color: var(--accent) }
+.practice-link:hover { text-decoration: underline }
 .selected .support, .selected .scope { color: var(--sub); font-size: 12px; line-height: 1.6 }
 .selected .support { white-space: nowrap }
 .selected .scope { margin: 5px 0 0 }

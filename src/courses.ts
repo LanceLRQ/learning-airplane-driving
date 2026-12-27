@@ -43,3 +43,11 @@ export function courseStatus(data:Progress,course:Course):'done'|'ready'|'locked
   if (course<=data.completed) return 'done'
   return course===data.completed+1 ? 'ready' : 'locked'
 }
+
+// 成绩只保存检查项标题。用正式考核逐项核对映射，旧版本中不认识的标题不推断。
+export const lessonByFinding=new Map<string,Lesson>([
+  ['停车与油路',2],['备用电源',3],['主开关与信标',3],
+  ['冷车预注',4],['点火准备',4],['供油与点火',4],
+  ['持续运转',5],['滑油压力范围',5],['发电状态',5],['航电与显示',5],
+  ['发动机',5],['滑油压力',5],['供电',5]
+])

@@ -1,3 +1,5 @@
 @media (min-width:581px) and (max-width:900px) {
   .max-deck .air-view footer .tools { width:auto; flex:1; margin-right:18px }
 }
+.max-deck .air-rail .max-courses { display:grid; grid-template-columns:1fr 1fr; gap:0 12px }
+.max-courses button { justify-content:space-between }

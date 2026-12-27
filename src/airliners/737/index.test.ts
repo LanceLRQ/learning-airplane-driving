@@ -77,6 +77,7 @@ test('六区卡片都有唯一定位、读回、操作边界和可手查的原�
       if (source.url.includes('.pdf')) {
         expect(source.title).toContain('PDF '+source.url.split('#page=')[1]+' · 印刷 ')
         if (source.url.includes('MMEL')) expect(source.title).toMatch(/印刷 2\.\d+-\d+-\d+\.\d+$/)
+        else if (source.url.includes('nsrr.faa.gov')) expect(source.title).toContain('SFDPS 2.1.4 · beaconCode_04a · PDF 26 · 印刷 26')
         else expect(source.title).toContain('AD 2020-24-02 · PDF 25 · 印刷 25')
       }
     }

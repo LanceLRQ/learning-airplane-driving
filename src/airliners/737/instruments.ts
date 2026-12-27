@@ -1,4 +1,6 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
+import { cduDisplay, type Avionics } from './avionics'
+import { avionicsWindows } from './avionicsPanel'
 import { targetValue, type Motion } from './motion'
 import type { engineDisplay } from './engines'
 import type { systemIndications } from './systems'
@@ -7,7 +9,7 @@ import type { powerIndications } from './power'
 type Indications=ReturnType<typeof powerIndications>
 
 // 停机位的固定受电样本，显示面贴在各自玻璃下方。主显示按 MAX 宽屏分区。
-export function instrument(name:string,s:Indications,motion?:Motion,systems?:Pick<ReturnType<typeof systemIndications>,'readable'|'hyd'|'fuel'> & {engines?:ReturnType<typeof engineDisplay>}) {
+export function instrument(name:string,s:Indications,motion?:Motion,systems?:Pick<ReturnType<typeof systemIndications>,'readable'|'hyd'|'fuel'> & {engines?:ReturnType<typeof engineDisplay>},avionics?:Avionics) {
   const meter=name==='meters'
   const standby=name==='isfd'
   if(meter||standby?!s.standby:!s.pfd) return
@@ -20,12 +22,13 @@ export function instrument(name:string,s:Indications,motion?:Motion,systems?:Pic
     vsWindow:targetValue('vs',motion?.vs),
     'rtp-active':right?'124.250':'118.100','rtp-standby':right?'118.100':'124.250',
     'aux-rtp-active':'121.900','aux-rtp-standby':'118.500',
-    'nav-act':'110.50','nav-stby':'114.30',xpdr:'2000'
+    'nav-act':'110.50','nav-stby':'114.30',xpdr:'2000',...avionics&&avionicsWindows(avionics,right)
   }
   if(!['pfd','nd','isfd','meters','cdu'].includes(id) && !values[id]) return
+  if(avionics&&id==='cdu'&&systems&&!systems.readable) return
   const canvas=document.createElement('canvas')
   canvas.width=values[id]?(values[id].length>5?338:256):standby?512:1024
-  canvas.height=values[id]?86:standby||meter?512:768
+  canvas.height=values[id]?86:standby||meter?512:id==='cdu'&&avionics?960:768
   const c=canvas.getContext('2d')!
   const white='#e6ecf0',amber='#ffb736',green='#6ae893',aqua='#62def9',yellow='#ffdb24'
   c.fillStyle='#05070a'
@@ -58,7 +61,9 @@ export function instrument(name:string,s:Indications,motion?:Motion,systems?:Pic
       c.fillRect(326+62*j,403,57,22)
     }
   } else if(values[id]) {
-    text(values[id],canvas.width/2,68,70)
+    text(values[id],canvas.width/2,68,70,avionics?amber:white)
+  } else if(id==='cdu'&&avionics) {
+    drawCdu(c,avionics)
   } else if(id==='cdu') {
     text('IDENT',512,49,46)
     const field=(label:string,value:string,x:number,y:number)=>{
@@ -177,6 +182,35 @@ export function instrument(name:string,s:Indications,motion?:Motion,systems?:Pic
     }
     text('△',cx,649,46)
     line(cx,608,cx,160,'#9fa6b0',1)
+    if(avionics) {
+      const lateral:Record<string,number>={LUMAB:-58,NEROT:71,VESIK:29,RINAX:-96,VOTEL:126,NEK12:88,LUQ34:-122}
+      let x=cx,y=601
+      const magenta='#ff59f6'
+      for(const [j,fix] of avionics.active.entries()) {
+        const px=cx+lateral[fix],py=493-123*j
+        line(x,y,px,py,magenta,4)
+        x=px
+        y=py
+      }
+      for(const [j,fix] of avionics.active.entries()) {
+        const x=cx+lateral[fix],y=493-123*j
+        const color=j===0?magenta:white
+        c.save()
+        c.translate(x,y)
+        c.rotate(Math.PI/4)
+        c.fillStyle='#05070a'
+        c.fillRect(-8,-8,16,16)
+        c.strokeStyle=color
+        c.lineWidth=3
+        c.strokeRect(-8,-8,16,16)
+        c.restore()
+        // 标签放在折线外侧，避免航线穿过字形。
+        const label=x+(x<cx?-1:1)*71
+        c.fillStyle='#05070a'
+        c.fillRect(label-49,y-19,98,36)
+        text(fix,label,y+10,30,color)
+      }
+    }
     line(7,696,width-9,696)
     text('RANGE  20',cx,741,23,aqua)
     c.restore()
@@ -271,4 +305,56 @@ export function instrument(name:string,s:Indications,motion?:Motion,systems?:Pic
   map.flipY=false
   map.colorSpace=SRGBColorSpace
   return map
+}
+
+// 以 101 × 95 mm 的屏面与六对实体 LSK 对齐。标题、标签、数据和暂存行分层。
+function drawCdu(c:CanvasRenderingContext2D,s:Avionics) {
+  const d=cduDisplay(s)
+  const white='#ecf3fa',cyan='#86d8ff',magenta='#ff68f5'
+  function write(value:string,y:number,side:'left'|'center'|'right'='left',size=62,color=white) {
+    c.fillStyle=color
+    c.textAlign=side
+    c.font='600 '+size+'px Menlo, Consolas, monospace'
+    c.letterSpacing='3px'
+    c.fillText(value,side==='left'?22:side==='right'?1002:512,y)
+  }
+  function field(row:number,label:string,value:string,side:'left'|'right'='left',color=white) {
+    const y=168+row*134
+    if(label) write(label,y-63,side,38,cyan)
+    write(value,y,side,62,color)
+  }
+  write(d.title,58,'center',55)
+  write(d.page,54,'right',43)
+  if(s.page==='IDENT') {
+    field(0,'MODEL','737-8')
+    field(0,'ENGINES','LEAP-1B','right')
+    field(1,'NAV DATA','LOCAL')
+    field(1,'ACTIVE','SAMPLE','right')
+    field(2,'OP PROGRAM','CLASSROOM')
+    field(2,'CDU','L','right')
+  } else if(s.page==='RTE') {
+    field(0,'ORIGIN','LABA')
+    field(0,'DEST','LABB','right')
+    field(1,'RUNWAY','---')
+    field(1,'FLT NO',s.flight,'right')
+    field(2,'CO ROUTE','LOCAL')
+  } else {
+    for(const [row,fix] of d.route.entries()) {
+      if(s.page==='VIA') {
+        field(row,row===0?'VIA':'','DIRECT')
+        field(row,row===0?'TO':'',fix,'right')
+      } else {
+        field(row,'DIRECT',fix,'left',!row&&!s.pendingChange?magenta:white)
+        field(row,row===0?'SPD / ALT':'','---/-----','right')
+      }
+    }
+  }
+  write('-----------------------',764,'center',55)
+  if(d.erase) field(5,'','<ERASE')
+  write('[',936,'left',55,cyan)
+  write(']',936,'right',55,cyan)
+  c.save()
+  c.translate(45,0)
+  write(d.entry,936,'left',61,s.message?'#ffbe51':white)
+  c.restore()
 }

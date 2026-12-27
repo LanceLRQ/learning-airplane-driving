@@ -331,6 +331,8 @@ def rotary(name,x,y,labels,selected=0,z=0,r=11,mark_positions=False):
         a=angle*pi/180
         dx,dy=-sin(a),cos(a)
         line(x+dx*(r+2),y+dy*(r+2),x+dx*(r+6),y+dy*(r+6),z+.05,.64)
+        if not label:
+            continue
         xx,yy=x+dx*(r+13),y+dy*(r+11)
         if mark_positions:
             mark(name+'-'+label.lower(),label,xx,yy,z,3.85,16)

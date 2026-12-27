@@ -71,3 +71,9 @@
 - 沿用原创 GLB 的启动选择器、手柄、驻车机构、灯窗、MFD 与内屏，运行时采样和表针由网页绘制。查 FAA 737 MAX MMEL 7a [PDF 516 至 518](https://www.boeing.com/content/dam/boeing/boeingdotcom/commercial/mmel/737_MAX_FAA_MMEL_R7a_20261112.pdf#page=516)，印刷 2.80-11-01.1 至 2.80-11-03.1，仅核启动活门指示、选择器保持与脱开、启动活门设备名。
 - 通用 737 资料用于核对 [ENGINE START Switches](https://www.aviationhunt.com/b737-engine-start-panel/)、[Engine Start Levers 与 Parking Brake Warning Light](https://www.aviationhunt.com/boeing-737-control-stand/)、[MFD Engine (ENG) Switch](https://www.aviationhunt.com/b737-mfd-panel/)、[Generator Switches](https://www.aviationhunt.com/b737-ground-power-and-bus-switching-panel/)、[DRIVE](https://www.aviationhunt.com/b737-generator-drive-and-standby-power-panel/)和[两组燃油阀灯](https://www.aviationhunt.com/b737-fuel-control-panel/)。不把通用资料当作默认机游戏证据。
 - 本课用固定机位演示空转、预转结束、供油升温、稳定和停转过渡。只处理 GRD 与 OFF，手柄按同侧 IDLE 和 CUTOFF 切换。发动机启动只取本侧主泵供油样例，APU 的供油条件已备。未模拟燃油消耗、气源负荷、点火器选择、机外闪光、阀门过渡和其他故障。电源转换、压力、显示布局、先后和数值均为课堂设定，不规定真实操作和阈值。同构建 MSFS 2024 待核，网页成绩只反映本题。
+
+## 航电输入
+
+保留原有前后电子台和键帽轴心。ATC 的 1、2 标字放在选机拨杆下方，ALT 与 OFF 两行避开代码窗和旋钮刻线，四处独立印字可点查。执行键与灯条、调频旋钮内外圈、发话灯和接收钮均使用原有分件。屏幕字形由浏览器本地字体绘制，试音为程序生成的短促噪声，不引入外部素材。
+
+用 [CDU 通用页面说明](https://simtuts.com/guides/boeing-737-cdu-fmc-explained#legs---the-running-flight-plan)、[调谐板](https://www.aviationhunt.com/b737-radio-tuning-panel/)与[音频板](https://www.aviationhunt.com/b737-audio-control-panel/)核对术语。[微软 SU2 的 Boeing 737 MAX 8 条目](https://www.flightsimulator.com/msfs2024-sim-update-2/)与[玩家关于应答机数字键的记录](https://forums.flightsimulator.com/t/asobo-boeing-737-8-max-unable-to-set-transponder-numbers/674897?page=2)用于区分版本和交互形式。固定课堂的三点计划、色彩、灯态、音量、25 kHz 步进与四位码登记方式不能推断同构建游戏表现。详见[航电输入练习](../../docs/ACADEMY.md#737-max-8-航电输入)。

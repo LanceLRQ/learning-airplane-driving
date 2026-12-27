@@ -2,16 +2,18 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import { type BufferGeometry, type CanvasTexture, Mesh, type MeshStandardMaterial, Vector3 } from 'three'
+import type { Avionics } from './avionics'
+import { avionicsLamps } from './avionicsPanel'
 import { engineDisplay, type Engines } from './engines'
 import { instrument } from './instruments'
 import { powerIndications, type PowerState } from './power'
 import type { Motion, Pulse } from './motion'
 import { systemIndications, type Systems } from './systems'
 
-type Props={state:PowerState; night:boolean; stroke?:{on:boolean}; motion?:Motion; pulse?:Pulse; systems?:Systems|Engines}
+type Props={state:PowerState; night:boolean; stroke?:{on:boolean}; motion?:Motion; pulse?:Pulse; systems?:Systems|Engines; avionics?:Avionics}
 type Part=Mesh<BufferGeometry,MeshStandardMaterial>
 
-export function Model({state,night,stroke,motion,pulse,systems}:Props) {
+export function Model({state,night,stroke,motion,pulse,systems,avionics}:Props) {
   const {scene}=useGLTF('/737/cockpit.glb')
   const {gl,invalidate}=useThree()
   const {root,meshes,rest}=useMemo(()=>{
@@ -81,6 +83,17 @@ export function Model({state,night,stroke,motion,pulse,systems}:Props) {
     invalidate()
   },[s,i,gl,meshes,invalidate,night,panel])
 
+  useLayoutEffect(()=>{
+    if(!avionics) return
+    for(const [name,on] of Object.entries(avionicsLamps(avionics))) {
+      const m=meshes[name].material
+      const color=name==='exec-light'?0xffad18:name.startsWith('audio-')||name.startsWith('right-audio-')?0xf5fff9:0x65f777
+      m.emissive.setHex(on?color:0)
+      m.emissiveIntensity=night?1.45:3.9
+    }
+    invalidate()
+  },[avionics,night,meshes,invalidate])
+
   // 独立机构演示只改变本模型的杆位。退出时所有节点都回到课程快照。
   useLayoutEffect(()=>{
     const at=(key:string)=>motion?.[key]??0
@@ -137,6 +150,7 @@ export function Model({state,night,stroke,motion,pulse,systems}:Props) {
     x('vs',.23*at('vs'))
     for(const k of ['heading','speed','altitude','bank']) z(k,-.29*at(k))
     z('xpdr-mode',-.815*at('xpdr-mode'))
+    meshes['xpdr-select'].rotation.y=.33*at('xpdr-select')
     z('autobrake',-Math.PI/5*at('autobrake'))
     z('panel-light',-2.16*(panel+1))
     z('flood-light',-2.16*flood)
@@ -149,13 +163,16 @@ export function Model({state,night,stroke,motion,pulse,systems}:Props) {
   const engines=systems&&'eng' in systems?systems:undefined
   const display=useMemo(()=>i&&{readable:i.readable,hyd:i.hyd,fuel:i.fuel,engines:engines&&engineDisplay(engines)},
     [i?.readable,i?.hyd?.[0],i?.hyd?.[1],i?.fuel,engines?.left.phase,engines?.right.phase,engines?.eng])
-  const lightDisplays=useCallback((group:'fixed'|'pfd'|'target',targets?:Motion)=>{
+  const dynamic=!!avionics
+  const lightDisplays=useCallback((group:'fixed'|'pfd'|'target'|'cdu'|'map'|'radio',targets?:Motion,unit?:Avionics)=>{
     const maps:CanvasTexture[]=[]
     for(const [name,{material:m}] of Object.entries(meshes)) {
       if(m.name!=='Display') continue
-      const kind=name.endsWith('Window')?'target':name.endsWith('pfd')?'pfd':'fixed'
+      const kind=dynamic&&name==='cdu'?'cdu':dynamic&&name.endsWith('nd')?'map':
+        dynamic&&/^(?:xpdr|(?:right-)?rtp-(active|standby))$/.test(name)?'radio':name.endsWith('Window')?'target':name.endsWith('pfd')?'pfd':'fixed'
       if(kind!==group) continue
-      const map=instrument(name,s,targets,display)
+      if(unit&&(name==='cdu'||name==='xpdr')) m.roughness=.36
+      const map=instrument(name,s,targets,display,unit)
       if(map) {map.anisotropy=8;maps.push(map)}
       m.emissiveMap=map??null
       m.emissive.setHex(0xffffff)
@@ -164,7 +181,13 @@ export function Model({state,night,stroke,motion,pulse,systems}:Props) {
     }
     invalidate()
     return ()=>{for(const map of maps) map.dispose()}
-  },[night,s,display,meshes,invalidate])
+  },[night,s,display,meshes,invalidate,dynamic])
+  // 输入字符只刷新机长终端，地图只跟随有效计划。
+  useLayoutEffect(()=>avionics&&lightDisplays('cdu',undefined,avionics),
+    [lightDisplays,avionics?.page,avionics?.scratchpad,avionics?.message,avionics?.pendingChange,avionics?.active])
+  useLayoutEffect(()=>avionics&&lightDisplays('map',undefined,avionics),[lightDisplays,avionics?.active])
+  useLayoutEffect(()=>avionics&&lightDisplays('radio',undefined,avionics),
+    [lightDisplays,avionics?.radios,avionics?.vhf,avionics?.entry,avionics?.code])
   useLayoutEffect(()=>lightDisplays('fixed'),[lightDisplays])
   useLayoutEffect(()=>lightDisplays('pfd',{speed,altitude}),[lightDisplays,speed,altitude])
   useLayoutEffect(()=>lightDisplays('target',{heading,speed,altitude,vs,course,'right-course':right}),

@@ -55,10 +55,10 @@ for(const p of ['', 'right-']) {
   mesh(p+'mask','Sides')
   mesh(p+'maskGrip',p+'mask')
   assert(bounds(p+'maskGrip').max[2]<.018,'面罩握片不能挂到风挡')
-  for(const id of ['cdu','exec','exec-light','cdu-legs','cdu-rte','cdu-clr','cdu-init']) mesh(p+id,'Forward')
+  for(const id of ['cdu','exec','exec-light','cdu-legs','cdu-rte','cdu-clr','cdu-init','cdu-del','cdu-prev','cdu-next','cdu-dot','cdu-slash','cdu-sign','cdu-sp']) mesh(p+id,'Forward')
   for(const s of ['l','r']) for(let i=1;i<=6;i++) mesh(p+'lsk-'+i+s,'Forward')
   for(const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789') mesh(p+'cdu-'+c+'Legend',p+'cdu-'+c)
-  for(const id of ['rtp-active','rtp-standby','rtp-coarse','rtp-fine','rtp-swap','mic-0','audio-0','nav-act']) mesh(p+id,'Aft')
+  for(const id of ['rtp-active','rtp-standby','rtp-coarse','rtp-fine','rtp-swap','rtp-0','rtp-1','rtp-on-0','rtp-on-1','audio-1','mic-0','audio-0','nav-act']) mesh(p+id,'Aft')
   for(let i=0;i<8;i++) {
     mesh(p+'mic-'+i,'Aft')
     mesh(p+'mic-on-'+i,'Aft')
@@ -112,7 +112,9 @@ for(const id of ['thrust-','start-','irs-mode-','eng-start-']) {
   assert(mesh(id+'1').translation[0]<mesh(id+'2').translation[0],id+' 左一右二')
 }
 for(const id of ['speed-brake','flaps','parking-brake','park-light']) mesh(id,'Stand')
-for(const id of ['xpdr','xpdr-mode','xpdr-clr','xpdr-ident','panel-light','flood-light']) mesh(id,'Aft')
+for(const id of ['xpdr','xpdr-mode','xpdr-clr','xpdr-ident','xpdr-select','panel-light','flood-light']) mesh(id,'Aft')
+mesh('xpdr-selectCap','xpdr-select')
+mesh('xpdr-modeLine','xpdr-mode')
 for(let i=0;i<=7;i++) mesh('xpdr-'+i,'Aft')
 assert(!index.has('xpdr-8')&&!index.has('xpdr-9'))
 assert(mesh('exec').translation[0]<0 && mesh('right-exec').translation[0]>0)
@@ -121,6 +123,7 @@ assert(mesh('speed-brake').translation[0]<0 && mesh('flaps').translation[0]>0)
 for(const [mount,labels] of Object.entries({
   Overhead:['engine-start','eng-start-1','eng-start-2','eng-start-1-grd','eng-start-2-cont','ign-l','ign-r','apu','hyd','fuel','air-temp'],
   Visor:['course','right-course','speed','heading','altitude','vs','spd-intv','alt-intv','baro','right-baro','range','right-range'],
+  Aft:['xpdr-select-1','xpdr-select-2','xpdr-mode-alt','xpdr-mode-off'],
   Stand:['idle','cutoff','start-1','start-2','park','cutout']
 })) {
   for(const label of labels) {
@@ -130,4 +133,8 @@ for(const [mount,labels] of Object.entries({
     assert.equal(accessors[primitives(name).attributes.TEXCOORD_0].count,4,name+' 应为独立印字')
   }
 }
+// ATC 选机文字必须避开杆帽左右扫过的范围，ALT / OFF 印字不能伸入代码窗下沿。
+for(const n of [1,2]) assert(mesh('xpdr-select-'+n+'Label').translation[1]<mesh('xpdr-select').translation[1]-.008)
+const altLabel=mesh('xpdr-mode-altLabel')
+assert(altLabel.translation[1]+bounds('xpdr-mode-altLabel').max[1]<mesh('xpdr').translation[1]+bounds('xpdr').min[1]-.001)
 console.log('737 MAX 8 · 整舱',nodes.length,'节点',info.totalTriangleCount,'三角面',images.length,'张内嵌图')

@@ -89,10 +89,13 @@ for i in range(8):
     key(-59+15*(i%4),31-i//4*16,0,10.7,10.5,str(i),'xpdr-'+str(i),True)
 key(-39,-3,0,17,10,'CLR','xpdr-clr')
 key(-17,-3,0,19,10,'IDENT','xpdr-ident')
-rotary('xpdr-mode',49,12,[(94,'STBY'),(45,'ALT|OFF'),(0,'XPNDR'),(-42,'TA|ONLY'),(-93,'TA/RA')],94,r=8)
+rotary('xpdr-mode',49,12,[(94,'STBY'),(45,None),(0,'XPNDR'),(-42,'TA|ONLY'),(-93,'TA/RA')],94,r=8)
 lever('xpdr-select',12,9,short=True)
-ink('1',2,9)
-ink('2',23,9)
+# 选机数字放在左右拨杆行程外，ALT OFF 位于代码窗下沿与指针刻线之间。
+mark('xpdr-select-1','1',4,-3)
+mark('xpdr-select-2','2',20,-3)
+mark('xpdr-mode-alt','ALT',32.8,23.5,h=3.85)
+mark('xpdr-mode-off','OFF',32.8,19.55,h=3.85)
 fascia(0,-64,151,96)
 box('Gap',0,-37,1,111,16,3,2,.55)
 for j in range(-15,16):

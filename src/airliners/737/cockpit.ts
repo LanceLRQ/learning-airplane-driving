@@ -78,6 +78,7 @@ const placards:Record<string,string>={
   'rtp-coarse':'RTP · 外圈','rtp-fine':'RTP · 内圈','nav-act':'NAV · ACT','nav-stby':'NAV · STBY',
   'xpdr-mode':'ATC / TCAS · 方式','xpdr-ident':'ATC · IDENT','xpdr-clr':'ATC · CLR','xpdr':'ATC · 代码窗',
   'cdu-init':'INIT REF','cdu-dot':'.','cdu-sign':'+/-','cdu-slash':'/','cdu-n1':'N1 LIMIT',
+  'xpdr-select-1':'ATC · 1','xpdr-select-2':'ATC · 2','xpdr-mode-alt':'ALT OFF','xpdr-mode-off':'ALT OFF',
   'xpdr-select':'ATC · 1 / 2','cdu-rte':'RTE','cdu-legs':'LEGS','exec-light':'EXEC · 指示灯',
   'mfd-eng':'MFD · ENG','mfd-sys':'MFD · SYS','mfd-tfr':'MFD · ENG TFR',
   'bus-switch':'BUS TRANSFER · 拨杆','standby-switch':'STANDBY POWER · 选择器',

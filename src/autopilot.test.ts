@@ -156,7 +156,7 @@ test('键帽左右同组，缝隙、第二排和面板不触发 AP 或 FD',()=>{
   expect(afcsKey(obj,new Vector3(-.134,-.104,-.61))).toBe('AP')
   expect(afcsKey(obj,new Vector3(.227,-.104,-.61))).toBe('FD')
   expect(afcsKey(obj,new Vector3(-.126,-.104,-.61))).toBeUndefined()
-  expect(afcsKey(obj,new Vector3(-.134,-.115,-.61))).toBeUndefined()
+  expect(afcsKey(obj,new Vector3(-.134,-.115,-.61))).toBe('HDG')
   obj.name='Plate'
   expect(afcsKey(obj,new Vector3(-.134,-.104,-.61))).toBeUndefined()
 })

@@ -1,4 +1,4 @@
-import { cruise, isPilotScene, type AfcsInput, type Afcs, type PilotScene } from './autopilot'
+import { advanceHeading, cruise, directorOff, isHoldScene, isPilotScene, type AfcsInput, type Afcs, type PilotScene } from './autopilot'
 import { emptyProc, isProcScene, type ProcScene } from './procedures'
 import { isLegScene, legRoute, type LegScene } from './activeLeg'
 import { emptyPlan, isPlanScene, type FlightPlan, type PlanScene } from './flightPlan'
@@ -177,8 +177,8 @@ export function initialPanel(input: Start): Panel {
   }
   if (p.afcs) {
     controls.ParkBrake=0
-    controls.Heading=p.afcs.heading
-    controls.Altitude=p.afcs.pressureAltitude+1000
+    controls.Heading=isHoldScene(input)?0:p.afcs.heading
+    controls.Altitude=isHoldScene(input)?constrain('Altitude',p.afcs.pressureAltitude):p.afcs.pressureAltitude+1000
     p.navSource=0
     p.xpdr.mode='ALT'
   }
@@ -327,7 +327,7 @@ export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Pane
   if (power.audio!==electrical(p.controls).audio || !power.com1) c.PttL=c.PttR=0
   return {
     ...p, controls:c,
-    afcs:!power.pfd && p.afcs?{...p.afcs,fd:false,ap:false}:p.afcs,
+    afcs:!power.pfd && p.afcs?directorOff(p.afcs):p.afcs,
     eis:c.Backup!==p.controls.Backup || !power.pfd && p.eis.display!=='home' || !power.mfd && p.eis.mfd!=='home'
       ? {...defaultEis,sample:p.eis.sample} : p.eis,
     altimeter:!power.pfd && p.altimeter.menu?{...p.altimeter,menu:null}:
@@ -359,6 +359,7 @@ export function advance(state: Panel, ticks: number) {
     if (vol1Ticks || vol2Ticks) Object.assign(p,{[key]:{...state[key],vol1Ticks:Math.max(0,vol1Ticks-ticks),vol2Ticks:Math.max(0,vol2Ticks-ticks)}})
   }
   for (let n = 0; n < ticks; n++) {
+    if (p.afcs) p.afcs=advanceHeading(p.afcs,c.Heading)
     if (power.pfd) p.pfdTicks = Math.min(boot, p.pfdTicks + 1)
     if (power.mfd) p.mfdTicks = Math.min(boot, p.mfdTicks + 1)
     if (c.Bat) p.flapAngle += clamp(c.Flaps * 10 - p.flapAngle, -.5, .5)

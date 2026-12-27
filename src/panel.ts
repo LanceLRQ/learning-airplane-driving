@@ -2,7 +2,8 @@ import { operateProcedure } from './procedures'
 import { operatePlan } from './flightPlan'
 import { canOpenDirect, operateDirect } from './directTo'
 import { assign, setup } from 'xstate'
-import { actualHeading, pressOption } from './altimeter'
+import { pressMode } from './autopilot'
+import { actualHeading, altimeterData, pressOption } from './altimeter'
 import { cdiData, cycleSource } from './cdi'
 import { pressEis } from './eis'
 import { operateMfd } from './mfdPages'
@@ -47,8 +48,7 @@ export const panel = setup({
     AFCS: { actions: assign(({context,event}) => {
       const {afcs}=context
       if (!afcs || readings(context)[event.screen==='display'?'pfd':'mfd']!=='on') return {}
-      if (event.key==='FD') return afcs.ap?{}:{afcs:{...afcs,fd:!afcs.fd}}
-      return {afcs:{...afcs,fd:true,ap:!afcs.ap}}
+      return {afcs:pressMode(afcs,event.key,altimeterData(context).indicated)}
     }) },
     EIS: { actions: assign(({context,event}) => pressEis(context,event.screen,event.key)) },
     FMS: { actions: assign(({context,event}) => navigate(context,event)) },

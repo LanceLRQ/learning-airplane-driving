@@ -27,7 +27,7 @@ const entries: Entry[] = [
     note:'MASTER 右侧的白色双联开关。断开 BUS 2，观察发动机仪表移到哪块屏幕。',scope:'BUS 1 给主屏另一路电源并带动前部风扇。仅演示供电，不模拟风扇声音。' },
   { name:'主飞行显示器',mark:'PFD',aliases:'G1000 主屏 主飞显',view:'display',point:[0,-100,-620],
     controls:['Heading','Course','Baro','Altitude','NAV','COM','NAVVolume','COMVolume'],
-    note:'左侧大屏右边的高度带，中间白字随 BARO 变化。顶部青字是预选高度。转 HDG 看青色航向标记。副屏不可用时，左边缘显示发动机数据。',scope:'两屏共用电台与飞行仪表设置。左屏可按 NRST 查机场，用 FMS 选频、输入航点或选标识直飞。按 FPL 编辑计划或用 MENU 激活航段。PROC 可预览、装入和激活课堂进近。AP、FD 仅在自动驾驶带练中可用。游戏中键组分布待核对。' },
+    note:'左侧大屏右边的高度带，中间白字随 BARO 变化。顶部青字是预选高度。转 HDG 看青色航向标记。副屏不可用时，左边缘显示发动机数据。',scope:'两屏共用电台与飞行仪表设置。左屏可按 NRST 查机场，用 FMS 选频、输入航点或选标识直飞。按 FPL 编辑计划或用 MENU 激活航段。PROC 可预览、装入和激活课堂进近。AP、FD、HDG 和 ALT 模式键仅在自动驾驶带练中可用。游戏中键组分布待核对。' },
   { name:'备用空速表',mark:'AIRSPEED · KNOTS',view:'engine',point:[89,-249,-616],
     note:'三个圆表中最左边的一个。刻度单位是节，表示飞机相对空气的速度。',scope:'停机时空速指针固定，背光可调。游戏仪表配置待核对。' },
   { name:'音频面板',mark:'AUDIO · DISPLAY BACKUP',view:'center',point:[173,-181,-608],controls:['Backup','Mic1','Listen1','Mic2','Listen2','NavListen1','NavListen2'],
@@ -38,7 +38,7 @@ const entries: Entry[] = [
     note:'右侧圆表独立设压。转左下旋钮，读右侧气压窗。短针指千英尺，长针指百英尺，每小格 20 英尺。',scope:'停电时仍可看指针。课堂用 NEG 提示负值，游戏仪表配置待核对。' },
   { name:'多功能显示器',mark:'MFD · EIS',aliases:'G1000 副屏 转速 RPM 燃油流量 机油 滑油压力 油压 OIL 电压 电流 发动机',
     view:'mfd',point:[346,-100,-620],controls:['Range'],
-    note:'右屏左侧显示转速、流量、油压和电气读数。转 RANGE 调整虚构航图量程。在「发动机与油量」对照两箱指示和 Engine → System 的计算余量。',scope:'两屏共用电台与飞行仪表设置。右屏 FMS 可选 NRST 页查频，在直飞窗口输入航点，用 FPL 编辑计划或用 ACT Leg 激活航段。PROC 可预览、装入和激活课堂进近。AP、FD 仅在自动驾驶带练中可用，游戏布局待核对。' },
+    note:'右屏左侧显示转速、流量、油压和电气读数。转 RANGE 调整虚构航图量程。在「发动机与油量」对照两箱指示和 Engine → System 的计算余量。',scope:'两屏共用电台与飞行仪表设置。右屏 FMS 可选 NRST 页查频，在直飞窗口输入航点，用 FPL 编辑计划或用 ACT Leg 激活航段。PROC 可预览、装入和激活课堂进近。AP、FD、HDG 和 ALT 模式键仅在自动驾驶带练中可用，游戏布局待核对。' },
   { name:'应急定位发射机',mark:'ELT',view:'copilot',point:[519,-45,-612],
     note:'副屏右上侧的红色遥控件，用于应急定位设备。这里仅供辨认。' },
   { name:'小时计',mark:'HOURS · HOBBS',aliases:'计时器',view:'copilot',point:[561,-52,-619],
@@ -139,7 +139,7 @@ export const details:Device[] = [
   part('01','Alt','power',[0,0,6],'MASTER 左半片。接通后仍要等发动机运转，再看电压和电流变化。'),
   part('04','Bus1','power',[0,0,6],'白色联排开关左半片。给前部和主屏风扇供电。主屏、ADC / AHRS、NAV 1 和发动机数据还可走必要母线。'),
   part('04','Bus2','power',[0,0,6],'白色开关右半片。主电池接通时，观察右屏自检及左屏发动机读数的转移。还管副屏风扇、NAV 2、COM 2、应答机和音频板。'),
-  part('05','Heading','display',[0,0,8],'屏框左边的单层旋钮。转动后看罗盘外侧青色游标，机头朝向不变。按下旋钮，游标同步到当前航向。'),
+  part('05','Heading','display',[0,0,8],'屏框左边的单层旋钮。转动后看罗盘外侧青色游标。只有接通 AP 且 HDG 生效，样例才会跟随。按下旋钮，游标同步到当前航向。'),
   part('05','Course','display',[0,0,7],'CRS / BARO 的内圈。转动选择 VOR 航道，观察罗盘内的偏差杆与向背台标记。接收到有效台时按下，向台归中。','CourseInner'),
   part('05','Baro','display',[-7,0,7],'CRS / BARO 靠近面板的大外圈。向上调高气压，主屏高度带中间的指示也升高。备用表单独调整。','Course','校表 主表指示 航电考核'),
   part('05','Altitude','display',[0,0,7],'左下角同轴旋钮，外圈按千英尺调整，内圈按百英尺调整。预选值显示在高度带上方。','AltitudeInner'),
@@ -176,8 +176,8 @@ export const details:Device[] = [
     controls:['COM']},
   key('AP','自动驾驶',-134,-104,'自动驾驶带练中按一次接通，再按一次断开。看左屏模式栏中央的绿色 AP。地面只辨认。'),
   key('FD','飞行指引',-119,-104,'自动驾驶带练中开关飞行指引。品红指引杆给出姿态参考。AP 接通时不能关闭指引。地面只辨认。'),
-  key('HDG','航向模式',-134,-115,'选择航向模式。上方的旋钮设置目标航向。'),
-  key('ALT','高度保持',-119,-115,'选择高度保持模式。与下方预选高度旋钮区分。'),
+  key('HDG','航向模式',-134,-115,'自动驾驶带练中按键选择 HDG，再按返回 ROL。上方旋钮设置或同步目标。地面只辨认。'),
+  key('ALT','高度保持',-119,-115,'自动驾驶带练中按键保持当前高度，再按返回 PIT。下方旋钮只改预选。地面只辨认。'),
   key('NAV','导航模式',-134,-126,'自动驾驶的导航跟踪模式键。课堂仅辨认，不会接通模式或切换导航源。'),
   key('VNV','垂直导航',-119,-126,'选择垂直导航模式。'),
   key('APR','进近模式',-134,-137,'选择进近模式。'),
@@ -269,6 +269,7 @@ export const operation:Record<Control,'基础可操作'|'部分可用'|'仅行�
 export function capability(d:Device) {
   if (!d.view) return '选装未装'
   if (d.readout || d.no==='03') return '动态读数'
+  if (!d.controls && (d.mark==='HDG' || d.mark==='ALT')) return '部分可用'
   if (d.mark==='AP' || d.mark==='FD' || d.mark==='PROC' || d.mark==='FPL' || d.mark==='D→ · DIRECT-TO' || d.mark==='MENU') return '部分可用'
   if (d.mark==='CDI') return '基础可操作'
   if (['Engine','System','Back'].includes(d.mark)) return '部分可用'

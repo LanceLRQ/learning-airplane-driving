@@ -1,6 +1,6 @@
 import { Raycaster, type Camera, type Object3D, type Vector3 } from 'three'
-import { modeCells, modeCenter, modeY } from './autopilot'
-import { altitudeCell, pressureLabel } from './altimeter'
+import { visibleModes, modeCenter, modeY } from './autopilot'
+import { altitudeCell, headingWindows, pressureLabel } from './altimeter'
 import { eisWindows, screenKeys } from './eis'
 import { visibleRoute } from './mfdPages'
 import { guidance, planY } from './flightPlan'
@@ -104,8 +104,13 @@ export function radioCell(point:Vector3,screen:'display'|'mfd',backup=false,p?:P
   const x=512+(point.x*1000-(screen==='mfd'?346:0))*1024/211
   const y=384-(point.y*1000+100)*768/158
   if (p?.afcs?.fd && screen==='display' && Math.abs(y-modeY)<21) {
-    const cell=modeCells.find(cell=>Math.abs(x-modeCenter(backup)-cell.x)<cell.width/2)
+    const cell=visibleModes(p.afcs.altitudeRef).find(cell=>Math.abs(x-modeCenter(backup)-cell.x)<cell.width/2)
     if (cell) return cell.row
+  }
+  if (p?.afcs && screen==='display' && !p.direct.display && !p.plan.display && !p.proc.display && readings(p).pfd==='on') {
+    const cell=headingWindows.find(w=>Math.abs(x-modeCenter(backup)-w.x)<w.width/2 && Math.abs(y-w.y)<w.height/2)
+    // 备份布局下，最近机场窗口会盖住白色航向窗右缘。
+    if (cell && (!p.nearest.list || x<613)) return cell.row
   }
   // 两侧都能点到引导标识。右屏没有引导或窗口时，此处显示地速。
   if (p && !backup && Math.abs(x-440)<=70 && Math.abs(y-48)<=21 &&

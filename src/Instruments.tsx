@@ -4,14 +4,14 @@ import { firstPlanRow, guidance, planRowLabel, planRows, planY } from './flightP
 import { fields, fieldLabels, matchLabel, waypoints } from './waypoint'
 import { useLayoutEffect, useMemo } from 'react'
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Mesh } from 'three'
-import { altimeterData, bearing } from './altimeter'
+import { altimeterData, bearing, headingWindows } from './altimeter'
 import { cancelLabel, canDirect, directBearing } from './directTo'
 import { cdiData, cdiWindows, cdiX } from './cdi'
 import { eisAvailable, eisSample, screenKeys } from './eis'
 import { format } from './catalog'
 import { airports } from './pfdNearest'
 import { destinations, mfdMenu, mfdPageKeysAvailable } from './mfdPages'
-import { flightModes, modeCells, modeCenter, modeY } from './autopilot'
+import { flightModes, headingError, modeText, visibleModes, modeCenter, modeY } from './autopilot'
 import { drawMap } from './Mfd'
 import { mhz, navMHz, lowVoltage, oilBand, ranges, readings, type Panel } from './panel'
 
@@ -27,6 +27,7 @@ export function instrumentData(p: Panel, night = false) {
   const mfd: Page = r.mfd !== 'on' ? r.mfd : backup ? 'backup' : p.mfdPage.page==='startup'?'startup':'map'
   const { rpm, flow, oil, mainVolts, essentialVolts, amps, standbyAmps } = r
   return {
+    commandBank:Math.max(-20,Math.min(20,headingError(p.afcs,c.Heading))),
     modes:pfd==='off' || pfd==='boot'?null:flightModes(p.afcs),ias:p.afcs?.ias ?? 0,tas:p.afcs?.tas ?? 0,
     pfd, mfd, proc:p.proc, plan:p.plan, gps:guidance(p), direct:p.direct, mfdPage:p.mfdPage, nearest:p.nearest, brightness:r.avionics, secondary:power.nav2 && power.com2 && r.mfd === 'on',
     xpdr:r.xpdr, mode:p.xpdr.mode, code:p.xpdr.code, keys:p.altimeter.menu ?? p.xpdr.page, draft:p.xpdr.draft, ident:p.xpdr.ident>0,
@@ -329,7 +330,12 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   for (const side of [-1, 1]) {
     g.save()
     g.scale(side, 1)
-    if (d.modes) shape(magenta,[0,-10,92,25,92,13,0,-22],black)
+    if (d.modes) {
+      g.save()
+      g.rotate(side*d.commandBank*degree)
+      shape(magenta,[0,-10,92,25,92,13,0,-22],black)
+      g.restore()
+    }
     shape(yellow, [0, 0, 71, 27, 57, 8, 0, -8], black)
     shape(yellow, [94, -6, 186, -6, 186, 6, 115, 6], black)
     g.restore()
@@ -338,10 +344,11 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
 
   if (d.modes) {
     box(center-210,74,420,42)
-    for (const cell of modeCells) {
+    for (const cell of visibleModes(d.modes.reference)) {
       const x=center+cell.x
       if (cell.field==='ap' || cell.field==='vertical') line(x-cell.width/2,77,x-cell.width/2,113,2,grey)
-      label(d.modes[cell.field],x,modeY,29,cell.field==='armed'?white:green)
+      const text=modeText(d.modes,cell.field)
+      label(text,x,modeY,text.length>4?24:29,cell.field==='armed'?white:green)
     }
   }
 
@@ -439,11 +446,12 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   line(-34, -4, 34, -4, 5)
   line(-15, 27, 15, 27, 5)
   g.restore()
-  box(center-57, 415, 114, 41)
-  label(bearing(d.actualHeading), center, 437, 34)
-  box(center-327, 523, 167, 38)
+  const [selected,current]=headingWindows
+  box(center-current.width/2, 415, current.width, current.height)
+  label(bearing(d.actualHeading), center, current.y, 34)
+  box(center+selected.x-83, 523, selected.width, selected.height)
+  label('HDG  ' + d.heading, center+selected.x, selected.y, 26, cyan)
   box(center+160, 523, 173, 38)
-  label('HDG  ' + d.heading, center-244, 544, 26, cyan)
   const color=d.navSource?green:magenta
   label('CRS  ' + (d.navSource?d.course:d.gps.course!==null?bearing(d.gps.course):'---°'),center+246,544,26,color)
   const x=cdiX(!!left)
@@ -750,7 +758,7 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
     if (nearest && !draft) nearestWindow(display.g,nearest)
     if (main) navigationWindow(display.g,d,'display')
     display.map.needsUpdate = true
-  }, [display, page, draft, d.plan.points, d.plan.leg, d.plan.approach, d.direct.active, nearest, d.modes?.ap, d.ias, d.tas, d.heading, d.actualHeading, d.course, d.navSource, d.cdi.feedback, d.cdi.deviation, d.altitude, d.indicated, d.baro, d.unit, d.standard, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
+  }, [display, page, draft, d.plan.points, d.plan.leg, d.plan.approach, d.direct.active, nearest, d.commandBank, d.modes?.ap, d.modes?.lateral, d.modes?.reference, d.ias, d.tas, d.heading, d.actualHeading, d.course, d.navSource, d.cdi.feedback, d.cdi.deviation, d.altitude, d.indicated, d.baro, d.unit, d.standard, d.xpdr, d.mode, d.code, d.keys, d.draft, d.ident, d.alert])
   useLayoutEffect(() => {
     if (!e) return
     engine(display.g, e, menu==='system')

@@ -1,4 +1,5 @@
 import { Mesh, type Object3D, type Vector3 } from 'three'
+import type { AfcsInput } from './autopilot'
 import { turnHpa } from './altimeter'
 import { pfdKey, type softkeys } from './transponder'
 import { audioButtons, items, momentary } from './catalog'
@@ -160,10 +161,16 @@ export function identify(object: Object3D,point?:Vector3) {
   }
 }
 export function afcsKey(object:Object3D,point:Vector3) {
-  if (object.name!=='Button' || Math.abs(point.z+.61)>.006 || Math.abs(point.y+.104)>.0035) return
+  if (object.name!=='Button' || Math.abs(point.z+.61)>.006) return
   const x=point.x-(point.x>.2 ? .346 : 0)
-  if (Math.abs(x+.134)<.006) return 'AP'
-  if (Math.abs(x+.119)<.006) return 'FD'
+  if (Math.abs(point.y+.104)<.0035) {
+    if (Math.abs(x+.134)<.006) return 'AP'
+    if (Math.abs(x+.119)<.006) return 'FD'
+  }
+  if (Math.abs(point.y+.115)<.0035) {
+    if (Math.abs(x+.134)<.006) return 'HDG'
+    if (Math.abs(x+.119)<.006) return 'ALT'
+  }
 }
 
 // 两屏共用实体网格，限定在实际键帽。只有右屏 CLR 区分长按。
@@ -211,7 +218,7 @@ export function controls(send: (command: Command) => void) {
     cancel,
     dragging:()=>!!drag || !!fms,
     fms:turn,
-    afcs:(screen:FmsInput['screen'],key:'AP'|'FD')=>send({type:'AFCS',screen,key}),
+    afcs:(screen:FmsInput['screen'],key:AfcsInput['key'])=>send({type:'AFCS',screen,key}),
     eis:(screen:FmsInput['screen'],key:number)=>send({type:'EIS',screen,key}),
     softkey:(page:keyof typeof softkeys,key:number)=>send(pfdKey(page,key)),
     down(e: Hit, c: Panel['controls'], volume=c.COMVolume,navVol=c.NAVVolume,pan=false,hpa=false) {

@@ -65,3 +65,9 @@ export const altitudeWindows=[
 export function altitudeCell(x:number,y:number) {
   if (Math.abs(x-896)<=62) return altitudeWindows.find(w=>Math.abs(y-w.y)<=w.height)?.row
 }
+
+// 横坐标相对罗盘中心。窗口随备份布局一起移动。
+export const headingWindows=[
+  {row:34,label:'预选航向',x:-244,y:544,width:167,height:38},
+  {row:35,label:'当前航向',x:0,y:437,width:114,height:41}
+] as const

@@ -1,4 +1,4 @@
-import { isPilotScene } from './autopilot'
+import { isHoldScene, isPilotScene } from './autopilot'
 import { isProcScene, procStatus } from './procedures'
 import { canActivate, isLegScene } from './activeLeg'
 import { isPlanScene } from './flightPlan'
@@ -376,6 +376,7 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled,startP
 export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
   const { p,start,playing,recorded,replay,send } = aircraft
   const pilot=isPilotScene(start)
+  const pilotTopic=isHoldScene(start)?'hold':'pilot'
   const [pilotMenu,setPilotMenu]=useState(false)
   const radio=isRadioScene(start)
   const avionics=isAvionicsScene(start)
@@ -443,10 +444,11 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
           onClick={aircraft.pause}><Pause/></button>
       </div>
       {(pilot || pilotMenu) && <div className="segments" role="group" aria-label="固定巡航样例">
-        <button aria-pressed={pilot} disabled={measuring} onClick={()=>reset(pilot?start:'pilot')}>指引与接通</button>
+        <button aria-pressed={pilot && pilotTopic==='pilot'} disabled={measuring} onClick={()=>reset(pilot && pilotTopic==='pilot'?start:'pilot')}>指引与接通</button>
+        <button aria-pressed={pilotTopic==='hold'} disabled={measuring} onClick={()=>reset(pilotTopic==='hold'?start:'hold')}>航向与高度保持</button>
       </div>}
       {pilot && <div className="row">
-        <button className="text" onClick={()=>reset(alternate?'pilot':'pilot-alt')}>换组初值</button>
+        <button className="text" onClick={()=>reset(alternate?pilotTopic:`${pilotTopic}-alt`)}>换组初值</button>
         <button className="text" onClick={()=>{select();onQuiet(!quiet)}}>{quiet?'显示提示':'关闭提示'}</button>
       </div>}
       {avionics && <div role="group" aria-label="航电带练">
@@ -483,10 +485,12 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
         </div>
       </>}
       {ground ? <GroundPractice round={ground} p={p} step={hint} locate={locate} quiet={quiet}>
-        {pilot && <fieldset disabled={disabled} className="segments" aria-label="自动驾驶屏框">
-          {(['display','mfd'] as const).map(screen=>(['AP','FD'] as const).map(key=>
-            <button key={screen+key} disabled={readings(p)[screen==='display'?'pfd':'mfd']!=='on'}
-              onClick={()=>send({type:'AFCS',screen,key})}>{screen==='display'?'左':'右'}框 {key}</button>))}
+        {pilot && <fieldset disabled={disabled} aria-label="自动驾驶屏框">
+          {(['display','mfd'] as const).map(screen=><div className="segments" key={screen}>
+            {(['AP','FD','HDG','ALT'] as const).map(key=>
+              <button key={key} disabled={readings(p)[screen==='display'?'pfd':'mfd']!=='on'}
+                onClick={()=>send({type:'AFCS',screen,key})}>{screen==='display'?'左':'右'}框 {key}</button>)}
+          </div>)}
         </fieldset>}
         {radio && !nav && !xpdr && !audio && !first && hint?.complete &&
           <button className="primary" onClick={()=>reset('monitor',p)}>接着练监听</button>}

@@ -229,3 +229,5 @@ export default function ModesDeck({night,header,play,back}:ComponentProps<typeof
     </dialog>
   </div>
 }
+
+export { views as flightViews, modeViews, targets as flightTargets }

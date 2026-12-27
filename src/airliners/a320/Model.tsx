@@ -64,10 +64,10 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
     const pages:Record<string,ReturnType<typeof display>>={}
     for(const [id,{material:mat}] of Object.entries(meshes)) {
       if(mat.name!=='Display') continue
-      const screen=displayPage(id,walk || !!ground?.readable)
+      const screen=displayPage(id,walk || !!ground?.readable,!!flight)
       const off=avionics && (screen==='efb' && !avionics.tablet || (screen==='rmp'||screen==='rmp-stby') && !avionics.radioOn)
       const page=off?undefined:systems?.selfTest && screen==='sd'?'test':screen
-      const cache=flight && page && !['pfd','nd','fcu','isis','ewd'].includes(page)?fixedPages:pages
+      const cache=flight && page && !['pfd','right-pfd','nd','fcu','isis','ewd'].includes(page)?fixedPages:pages
       mat.emissiveMap=source && page?(cache[page]??=display(page,state,systems)):null
       mat.emissive.setHex(0xffffff)
       mat.emissiveIntensity=source && page?(night?.92:1.9):0
@@ -89,8 +89,8 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
       ['ext-pwrAvail',external==='AVAIL',0x39ff57],['ext-pwrOn',external==='ON',0x23acff],
       ['gen-1Fault',lit && !systems?.left?.running,0xffa615],['gen-2Fault',lit && !systems?.right?.running,0xffa615],
       ['Voltage1',true,0xffac19],['Voltage2',true,0xffac19],
-      ['apu-masterOn',!!systems?.master,0x23acff],['apu-startOn',ground?.start==='ON',0x23acff],
-      ['apu-startAvail',ground?.start==='AVAIL',0x39ff57],['apu-genOff',!!ground?.dc && !systems?.generator,0xffffff],
+      ['apu-masterOn',systems?.master??state.apu,0x23acff],['apu-startOn',ground?.start==='ON',0x23acff],
+      ['apu-startAvail',ground?ground.start==='AVAIL':state.apu,0x39ff57],['apu-genOff',!!ground?.dc && !systems?.generator,0xffffff],
       ['apu-bleedOn',!!ground?.bleedOn,0x23acff],['elec-pump-yellowOn',!!ground?.ac && !!systems?.yellowPump,0x23acff]
     ]
     for(const side of ['','right-']) {

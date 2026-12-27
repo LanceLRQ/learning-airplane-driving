@@ -210,3 +210,5 @@ export default function AvionicsDeck({night,header,play,back}:ComponentProps<typ
     </dialog>
   </div>
 }
+
+export { views as avionicsViews, targets as avionicsTargets }

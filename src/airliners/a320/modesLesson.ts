@@ -25,7 +25,7 @@ export type ModeRound=Input & {
   complete:boolean
 }
 
-function initial({topic,variant}:Input):ModeRound {
+export function initialModeRound({topic,variant}:Input):ModeRound {
   return {topic,variant,state:initialModes(topic==='level'?'profile':topic,variant),history:[],seen:{},complete:false,answer:undefined}
 }
 
@@ -51,36 +51,36 @@ export function modeTask({state:{sample:b},topic,variant}:ModeRound) {
 type Target=ModeRead|ModeControl|'play'|'reset'
 export function nextModeCheck({topic,variant,seen,state:s}:ModeRound) {
   const b=s.sample,r=modeReadings(s)!
-  function need(target:Target,hint:string) {
+  function need(target:Target,hint:string,met?:(round:ModeRound)=>boolean) {
     const region=target==='play'||target==='reset'?'固定情景':target==='fd'?'遮光板 · 机长 EFIS':target==='ap-disc'?'左侧台 · 侧杆':
       target.startsWith('disc-')||target.startsWith('thrust-')?'中央台 · 双推力杆':target==='speed-band'?'机长 PFD · 左侧':
       target in readLabels?'机长 PFD · 顶端模式栏':'遮光板 · FCU'
-    return {target,region,hint}
+    return {target,region,hint,met}
   }
   if(topic==='manual') {
     const ap=variant==='A'?1:2
     if(!seen.manual) {
-      if(s.autopilot) return need('ap-disc','按侧杆头部红钮退出 AP。')
-      if(s.autoThrust) return need('disc-1','按推力杆外侧红钮退出自动推力。')
-      if(!s.fd) return need('fd','接通机长侧 FD。')
-      return need('status','点右列，确认只有 1 FD 2。')
+      if(s.autopilot) return need('ap-disc','按侧杆头部红钮退出 AP。',r=>!r.state.autopilot)
+      if(s.autoThrust) return need('disc-1','按推力杆外侧红钮退出自动推力。',r=>!r.state.autoThrust)
+      if(!s.fd) return need('fd','接通机长侧 FD。',r=>r.state.fd)
+      return need('status','点右列，确认只有 1 FD 2。',r=>!!r.seen.manual)
     }
     if(!seen.disconnect) {
-      if(!s.fd) return need('fd','打开机长 FD。')
-      if(s.lever!=='CL') return need('thrust-1','把双杆收至 CL。')
-      if(!s.autoThrust) return need('athr','按 A/THR，回主屏核对右下角。')
+      if(!s.fd) return need('fd','打开机长 FD。',r=>r.state.fd)
+      if(s.lever!=='CL') return need('thrust-1','把双杆收至 CL。',r=>r.state.lever==='CL')
+      if(!s.autoThrust) return need('athr','按 A/THR，回主屏核对右下角。',r=>r.state.autoThrust)
       if(!seen.side) {
-        if(s.autopilot!==ap) return need(ap===1?'ap-1':'ap-2','按 AP'+ap+'。')
-        if(!seen.active) return need('status','点右列核对 AP、两侧 FD 与 A/THR。')
-        return need('ap-disc','按侧杆顶部红钮。')
+        if(s.autopilot!==ap) return need(ap===1?'ap-1':'ap-2','按 AP'+ap+'。',r=>r.state.autopilot===ap)
+        if(!seen.active) return need('status','点右列核对 AP、两侧 FD 与 A/THR。',r=>!!r.seen.active)
+        return need('ap-disc','按侧杆顶部红钮。',r=>!!r.seen.side)
       }
-      return need('status','再点右列，检查退出 AP 后其余两项。')
+      return need('status','再点右列，检查退出 AP 后其余两项。',r=>!!r.seen.disconnect)
     }
-    if(s.autopilot) return need('ap-disc','按侧杆头部红钮退出 AP。')
-    if(s.autoThrust) return need('disc-1','按推力杆外侧红钮，退出自动推力。')
-    if(!seen.red) return need('athr','恢复自动推力，改用推力杆红钮断开。')
-    if(s.fd) return need('fd','按左 EFIS 的 FD。')
-    if(!seen.final) return need('status','点右列逐项核对最后的状态。')
+    if(s.autopilot) return need('ap-disc','按侧杆头部红钮退出 AP。',r=>!r.state.autopilot)
+    if(s.autoThrust) return need('disc-1','按推力杆外侧红钮，退出自动推力。',r=>!r.state.autoThrust && !!r.seen.red)
+    if(!seen.red) return need('athr','恢复自动推力，改用推力杆红钮断开。',r=>r.state.autoThrust)
+    if(s.fd) return need('fd','按左 EFIS 的 FD。',r=>!r.state.fd)
+    if(!seen.final) return need('status','点右列逐项核对最后的状态。',r=>!!r.seen.final)
     return
   }
   if(topic==='thrust') {
@@ -101,7 +101,7 @@ export function nextModeCheck({topic,variant,seen,state:s}:ModeRound) {
     if(!seen.power||!seen.active) return need(!seen.power?'thrust':'status','点读左列 SPEED 和右列白色 A/THR。')
     return
   }
-  if(s.track) return need('reference','按 FCU 中央切换键，回到 HDG 和 V/S。')
+  if(s.track) return need('reference','按 FCU 中央切换键，回到 HDG 和 V/S。',r=>!r.state.track)
   if(topic==='level') {
     if(!seen.rate) {
       if(s.selected.vs!==b.rate || s.vertical!=='V/S' && !s.preview.vs) return need('vs','转动最右旋钮，把 V/S 调到 '+b.rate+'。')
@@ -112,45 +112,47 @@ export function nextModeCheck({topic,variant,seen,state:s}:ModeRound) {
     if(!seen.level) return need('vertical','点第二列核对 V/S 目标为零。')
     return
   }
-  if(!s.autopilot) return need('ap-1','此片段由 AP 跟随指引，按 AP1。')
+  if(!s.autopilot) return need('ap-1','此片段由 AP 跟随指引，按 AP1。',r=>!!r.state.autopilot)
   if(topic==='track') {
     if(!seen.armed) {
-      if(!s.navActive && !s.navArmed && !s.remaining && s.selected.hdg===b.intercept) return need('hdg','推入回到 NAV，再拉出飞离航线重新练习。')
-      if(r.headingWindow!==String(b.intercept)) return need('hdg','转动 HDG 预选 '+b.intercept+'°。')
-      if(s.navActive) return need('hdg','拉出 HDG 选择航向。')
-      if(!s.navArmed) return need('hdg','推入 HDG 请求 NAV。')
-      return need('lateral','点第三列，留意上下两行。')
+      if(!s.navActive && !s.navArmed && !s.remaining && s.selected.hdg===b.intercept) return need('hdg','推入回到 NAV，再拉出飞离航线重新练习。',r=>r.state.navActive)
+      if(r.headingWindow!==String(b.intercept)) return need('hdg','转动 HDG 预选 '+b.intercept+'°。',r=>!r.state.track && modeReadings(r.state)?.headingWindow===String(b.intercept))
+      if(s.navActive) return need('hdg','拉出 HDG 选择航向。',r=>!r.state.navActive && r.state.selected.hdg===b.intercept)
+      if(!s.navArmed) return need('hdg','推入 HDG 请求 NAV。',r=>r.state.navArmed && r.state.selected.hdg===b.intercept)
+      return need('lateral','点第三列，留意上下两行。',r=>!!r.seen.armed)
     }
-    if(!s.navActive) return need('play','播放仪表，保持交汇航向，等到航段靠近。')
-    if(!seen.captured) return need('lateral','点第三列确认 NAV 转为生效。')
+    if(!s.navActive) return need('play','播放仪表，保持交汇航向，等到航段靠近。',r=>r.state.navActive && !!r.seen.armed)
+    if(!seen.captured) return need('lateral','点第三列确认 NAV 转为生效。',r=>!!r.seen.captured)
     return
   }
-  if(!s.autoThrust) return need('athr','按 A/THR 接通自动推力。')
-  if(s.lever!=='CL') return need('thrust-1','收回到 CL，让自动推力工作。')
-  if(!s.navActive) return need('hdg','先恢复 NAV。选 '+b.intercept+'°、推入 HDG 后播放仪表。')
+  if(!s.autoThrust) return need('athr','按 A/THR 接通自动推力。',r=>r.state.autoThrust)
+  if(s.lever!=='CL') return need('thrust-1','收回到 CL，让自动推力工作。',r=>r.state.lever==='CL')
+  if(!s.navActive) return need('hdg','先恢复 NAV。选 '+b.intercept+'°、推入 HDG 后播放仪表。',r=>r.state.navActive)
   if((s.altitude===b.target && !seen.star) || (s.altitude-b.target)*b.rate>0)
     return need('reset','已越过要读的阶段。重置本题，在截获时停下点读。')
   if(s.selected.alt!==b.target) {
-    if(s.step!==100) return need('alt-step','将步进选择环左转到 100。')
-    return need('alt','旋转 ALT 设 '+b.target+' ft，先看保持模式。')
+    if(s.step!==100) return need('alt-step','将步进选择环左转到 100。',r=>r.state.step===100)
+    return need('alt','旋转 ALT 设 '+b.target+' ft，先看保持模式。',r=>r.state.selected.alt===b.target)
   }
   if(s.vertical==='ALT*') {
     if(!seen.managed||!seen.power) return need('reset','尚未核对管理模式与推力，重置后先点读再播放。')
-    if(!seen.star) return need('vertical','点第二列的 ALT*，星号表示正在截获。')
-    return need('play','继续播放仪表，观察星号消失。')
+    if(!seen.star) return need('vertical','点第二列的 ALT*，星号表示正在截获。',r=>!!r.seen.star)
+    return need('play','继续播放仪表，观察星号消失。',r=>r.state.vertical==='ALT' && r.state.altitude===b.target && !!r.seen.star)
   }
   if(s.altitude===b.target && s.vertical==='ALT') {
-    if(!seen.hold) return need('vertical','点第二列核对 ALT 保持。')
+    if(!seen.hold) return need('vertical','点第二列核对 ALT 保持。',r=>!!r.seen.hold)
     return
   }
-  if(!seen.open) return s.vertical==='OP '+b.phase?need('vertical','点读第二列开放模式与蓝色 ALT。'):need('alt','拉出 ALT 请求开放爬降。')
-  if(s.vertical!==b.phase) return need('alt','推入 ALT 请求按剖面管理。')
-  if(!seen.managed||!seen.power) return need(!seen.managed?'vertical':'thrust','分别点读第二列的管理模式与第一列推力。')
-  return need('play','播放仪表，等高度接近目标再读第二列。')
+  if(!seen.open) return s.vertical==='OP '+b.phase?
+    need('vertical','点读第二列开放模式与蓝色 ALT。',r=>!!r.seen.open):
+    need('alt','拉出 ALT 请求开放爬降。',r=>r.state.vertical==='OP '+b.phase && r.state.selected.alt===b.target)
+  if(s.vertical!==b.phase) return need('alt','推入 ALT 请求按剖面管理。',r=>r.state.vertical===b.phase && r.state.selected.alt===b.target)
+  if(!seen.managed||!seen.power) return need(!seen.managed?'vertical':'thrust','分别点读第二列的管理模式与第一列推力。',r=>!!r.seen[!seen.managed?'managed':'power'])
+  return need('play','播放仪表，等高度接近目标再读第二列。',r=>r.state.vertical==='ALT*' && !!r.seen.managed && !!r.seen.power)
 }
 
 // 中间证据来自当时点中的那一列。终态改变后必须重读，不能用之前的读数交卷。
-function observe(r:ModeRound,event:Exclude<Frame,{type:'answer'}>) {
+export function observeMode(r:ModeRound,event:Exclude<Frame,{type:'answer'}>) {
   const old=r.state
   const state=event.type==='read'?old:operateModes(old,event.type==='tick'?'tick':event.id,event.type==='control'?event.action:undefined)
   const id=event.type==='read'?event.id:undefined
@@ -219,12 +221,12 @@ function observe(r:ModeRound,event:Exclude<Frame,{type:'answer'}>) {
 export const modeLesson=setup({
   types:{input:{} as Input,context:{} as ModeRound,events:{} as ModeEvent}
 }).createMachine({
-  context:({input})=>initial(input),
+  context:({input})=>initialModeRound(input),
   on:{
-    reset:{actions:assign(({event})=>initial(event))},
-    control:{actions:assign(({context,event})=>observe(context,event))},
-    read:{actions:assign(({context,event})=>observe(context,event))},
-    tick:{actions:assign(({context,event})=>observe(context,event))},
+    reset:{actions:assign(({event})=>initialModeRound(event))},
+    control:{actions:assign(({context,event})=>observeMode(context,event))},
+    read:{actions:assign(({context,event})=>observeMode(context,event))},
+    tick:{actions:assign(({context,event})=>observeMode(context,event))},
     answer:{actions:assign(({context,event})=>({
       answer:event.choice,complete:event.choice===modeTask(context).correct && !nextModeCheck(context),
       history:[...context.history,{event,state:context.state}]

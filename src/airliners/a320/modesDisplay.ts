@@ -26,7 +26,9 @@ export function drawFcu(c:CanvasRenderingContext2D,s:Modes,label:Label) {
 }
 
 // 姿态球复用原 PFD。左右带上的数字来自空中片段，不引用地面零速与停机高度。
-export function drawModePfd(c:CanvasRenderingContext2D,s:Modes,label:Label,line:Line,standby:boolean) {
+export function drawModePfd(c:CanvasRenderingContext2D,s:Modes,label:Label,line:Line,screen:'pfd'|'right-pfd'|'isis') {
+  const standby=screen==='isis'
+  const director=screen==='right-pfd'||s.fd
   const r=modeReadings(s)!
   if(!standby) {
     for(const x of fmaEdges) line(x,10,0,fmaHeight-15,white)
@@ -55,13 +57,13 @@ export function drawModePfd(c:CanvasRenderingContext2D,s:Modes,label:Label,line:
       line(350,398,0,11)
       for(const d of [-1,1]) {
         line(350+d*12,421,d*52,0)
-        if(s.fd) {
+        if(director) {
           line(350+d*64,409,d*32,12)
           line(350+d*64,433,d*32,-12)
           line(350+d*64,409,0,24)
         }
       }
-    } else if(s.fd) {
+    } else if(director) {
       line(350,298,0,200)
       line(251,398,198,0)
     }

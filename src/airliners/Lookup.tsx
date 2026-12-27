@@ -4,37 +4,39 @@ import { controls, findControls, manualPage, panelName, zones, type Zone } from 
 import { ControlReading } from './a320/Reference'
 import './lookup.css'
 
-type Props={picked?:string;choose:(id?:string,query?:string)=>void;tablet?:boolean}
+type Props={picked?:string;choose:(id?:string,query?:string)=>void;tablet?:boolean;related?:string[]}
 
-export default function Lookup({picked,choose,tablet}:Props) {
+export default function Lookup({picked,choose,tablet,related}:Props) {
   const [query,setQuery]=useState('')
   const [zone,setZone]=useState<Zone>()
-  const results=findControls(query,zone)
+  const [local,filter]=useState(false)
+  const results=findControls(query,zone).filter(item=>!local||!related||related.includes(item.id))
   const active=controls.find(item=>item.id===picked)
   const card=useRef<HTMLElement>(null)
   const search=useRef<HTMLInputElement>(null)
   useLayoutEffect(()=>{
     if(active) card.current?.focus()
-    else search.current?.focus({preventScroll:true})
+    else if(!related) search.current?.focus({preventScroll:true})
   },[active])
   return <div className="air-lookup">
     {active?<article tabIndex={-1} ref={card} aria-label={active.name} onKeyDown={e=>{
       if(e.key==='Escape'){e.stopPropagation();choose()}
     }}>
-      <button onClick={()=>choose()}><ArrowLeft/>返回结果</button>
+      <button onClick={()=>choose()}><ArrowLeft/>{related?'回到本步':'返回结果'}</button>
       <ControlReading item={active}/>
       <p className="air-reference-note">课堂自编 · 原文需联网。V2 手册早于 MSFS 2024，游戏待核，不计分。</p>
       {!tablet && <a target="_blank" rel="noopener" href={'/companion/#a320/'+active.id}>在平板页打开同一条目</a>}
     </article>:<>
       <label><Search/><input type="search" ref={search} value={query} onChange={e=>setQuery(e.target.value)}
         autoComplete="off" placeholder="中文、缩写或英文铭牌" aria-label="搜索控件"/></label>
+      {related && <button aria-pressed={local} onClick={()=>filter(!local)}>{local?'显示全部控件':'只看本段控件'}</button>}
       <div className="air-filters">
         <select value={zone??''} aria-label="面板区域" onChange={e=>setZone(e.target.value as Zone||undefined)}>
           <option value="">全部区域</option>
           {(Object.keys(zones) as Zone[]).map(key=><option key={key} value={key}>{zones[key].name}</option>)}
         </select>
         <span role="status">{results.length} 项</span>
-        <button onClick={()=>{setQuery('');setZone(undefined);search.current?.focus()}}>重置筛选</button>
+        <button onClick={()=>{setQuery('');setZone(undefined);filter(false);search.current?.focus()}}>重置筛选</button>
       </div>
       {!results.length && <p>没有匹配的控件。试试分区浏览，或查
         <a href={manualPage(3).url} target="_blank" rel="noreferrer">手册目录 · PDF 3 · 印刷 2</a>。</p>}

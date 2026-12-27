@@ -68,6 +68,7 @@ function Home({data,launch,log,radioLog,avionicsLog}:Props) {
           <button className="ac-outline" onClick={()=>launch('free')}><Scan/>自由练习</button>
           <a className="ac-outline" href="/companion/"><TabletSmartphone/>游戏伴学</a>
         </div>
+        <a className="ac-airliner" href="#/cockpit/a320">A320neo 座舱<ChevronRight/></a>
         {recent && <div className="ac-recent">最近考核<PaperPractice paper={recent.paper} mistakes={recent.mistakes}/></div>}
       </div>
     </div>
@@ -227,6 +228,7 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog}:Props) {
       </nav>
       <h2>客机座舱</h2>
       <a className="ac-more" href="#/cockpit/a320"><Gauge/>A320neo 上电<ChevronRight/></a>
+      <a className="ac-more" href="#/cockpit/a320/exam"><Trophy/>A320neo 独立重做<ChevronRight/></a>
     </div>
     </div>
   </div>

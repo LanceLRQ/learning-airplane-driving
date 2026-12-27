@@ -1,0 +1,25 @@
+.air-handbook .guide-heading,.guide-count { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:5px }
+.guide-heading>a,.guide-step>a { color:var(--gold); padding:0; text-align:left }
+.guide-count,.guide-boundary { font-size:.88em; color:var(--muted) }
+.a320-guide { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; margin-bottom:1em }
+.a320-guide select { width:100%; min-height:48px; font:inherit; font-size:1.12em; font-weight:600; color:inherit;
+  border-radius:8px; padding:0 10px; background:var(--surface); border:1px solid var(--line); text-overflow:ellipsis }
+.a320-guide h2 { font-size:1.15em; margin-top:1em }
+.guide-step { padding:0 14px; border:1px solid var(--line); border-radius:9px; background:var(--surface); overflow-wrap:anywhere }
+.guide-step summary { display:flex; align-items:center; gap:.6em; min-height:54px; padding-block:8px; cursor:pointer }
+.guide-step summary span { color:var(--muted); font-variant-numeric:tabular-nums }
+.guide-step summary svg { margin-left:auto }
+.guide-step[open] summary svg { transform:rotate(90deg) }
+.guide-step[open] summary { color:var(--mint); border-bottom:1px solid var(--line) }
+.guide-step dl { display:grid; grid-template-columns:3.4em minmax(0,1fr); gap:.7em .3em; margin-top:.9em }
+.guide-step dt { color:var(--muted) }
+.guide-step a { margin-left:3.7em; margin-block:6px }
+.guide-confirm { background:var(--gold); font-weight:600; color:var(--bg); padding-inline:1em }
+.guide-confirm:hover,.guide-confirm[aria-pressed=true] { background:var(--mint); color:var(--bg) }
+.air-handbook [role=alert] { color:var(--gold); margin-bottom:1em }
+@media(max-width:480px) {
+  .guide-heading h1 { font-size:1.1em }
+  .guide-step summary { flex-wrap:wrap; font-size:.94em }
+  .guide-step summary strong { flex-basis:calc(100% - 2em) }
+  .a320-guide .guide-heading { display:grid; grid-template-columns:minmax(0,1fr) }
+}

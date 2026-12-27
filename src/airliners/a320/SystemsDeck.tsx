@@ -279,3 +279,5 @@ function Classroom<S extends string,A extends EngineAction>({night,header,play,b
     </dialog>
   </div>
 }
+
+export { engineViews, engineTargets, feedback as engineFeedback }

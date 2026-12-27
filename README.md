@@ -32,6 +32,8 @@ npm run dev
 | [A320neo 双发与关车](docs/ACADEMY.md#a320neo-双发与关车) `/#/cockpit/a320` | 在上电带练页选「双发与关车」。从冷舱连练至短停与离机，或直接练缺引气、单发交接、启动后检查、短停和断电。通过中央双屏分别核对左右发 |
 | [A320neo 航电输入](docs/ACADEMY.md#a320neo-航电输入) `/#/cockpit/a320` | 在上电带练页选「航电输入」。从机载平板核对虚构任务单，在左 MCDU 手输航班号、撤销与确认离场，点读有效页和 ND。另练 RMP 换频与应答机四位码，每题可换起点无提示重做 |
 | [A320neo FCU 与模式](docs/ACADEMY.md#a320neo-fcu-与模式) `/#/cockpit/a320` | 在上电带练页选「FCU 与模式」。在遮光板转动、推拉旋钮，从机长 PFD 分列点读预位、截获和退出。五题可换起点，无提示重做或回放 |
+| [A320neo 独立重做](docs/ACADEMY.md#a320neo-独立重做) `/#/cockpit/a320/exam` | 从课程中心或上电页进入。地面整套、航电修改、模式纠错各两题。交卷后回到当时的开关和显示，从偏差处补练或换回原起点 |
+| [A320neo 分段伴学](docs/ACADEMY.md#a320neo-分段伴学) `/companion/#a320/guide/seat` | 对照游戏，从左座定位到离机分 18 段自查。展开一步看操作、原理、仪表反馈和排错，按段确认。网页固定情景与游戏版本分开核对 |
 | A320neo 速查 `/companion/#a320` | 与座舱「辨认控件」共用英文铭牌、中文讲解和原文页码。试搜「地面电源」。伴学工具确认离线就绪后可断网重开，原文需要联网 |
 | [A320neo 座舱面板索引](docs/ACADEMY.md#a320neo-座舱面板索引) `/#/hangar/a320/reference` | 从机库选 Airbus A320neo，按六个区域查英文铭牌与中文释义。试搜「APU 引气」，对照 [V2 手册 PDF 70（印刷 69）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=70) 分清可用和选用。索引只供查阅，游戏版本待核，不记成绩 |
 

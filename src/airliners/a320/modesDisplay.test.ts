@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { display } from './instruments'
+import { display, displayPage } from './instruments'
 import { systemPower } from './systems'
 import { initialModes, operateModes, type Modes } from './modes'
 import { locatePart } from './cockpit'
@@ -7,13 +7,14 @@ import { readModeArea, modeDescription } from './modesInput'
 
 test('机长主屏、导航屏与 FCU 同步。预位、截获、退出有独立可见证据，指引和 AP 分开',({onTestFinished})=>{
   const labels:string[]=[]
+  const paths:string[]=[]
   const draw=()=>{}
-  const context={canvas:{},beginPath:draw,stroke:draw,save:draw,restore:draw,clip:draw,moveTo:draw,lineTo:draw,fillRect:draw,
+  const context={canvas:{},beginPath:draw,stroke:draw,save:draw,restore:draw,clip:draw,moveTo:(x:number,y:number)=>paths.push(x+','+y),lineTo:draw,fillRect:draw,
     fill:draw,closePath:draw,scale:draw,strokeRect:draw,setLineDash:draw,arc:draw,fillText:(value:string)=>labels.push(value)}
   vi.stubGlobal('document',{createElement:()=>({getContext:()=>context})})
   onTestFinished(()=>{vi.unstubAllGlobals()})
   function read(name:string,state:Modes) {
-    labels.length=0
+    labels.length=paths.length=0
     display(name,systemPower(state),state).dispose()
     return [...labels]
   }
@@ -24,6 +25,15 @@ test('机长主屏、导航屏与 FCU 同步。预位、截获、退出有独立
   const off=operateModes(operateModes(initial,'ap-disc'),'fd')
   expect(read('pfd',off)).not.toContain('AP1')
   expect(read('pfd',off)).toContain('- FD 2')
+  expect(paths).not.toContain('350,298')
+  const right=displayPage('right-pfd',true,true)!
+  expect(read(right,off)).toContain('- FD 2')
+  expect(paths).toContain('350,298')
+  const fpv=operateModes(off,'reference')
+  read('pfd',fpv)
+  expect(paths).not.toContain('414,409')
+  expect(read(right,fpv)).toContain('- FD 2')
+  expect(paths).toContain('414,409')
   const alt=operateModes(operateModes(initialModes('profile','B'),'alt','left'),'alt','push')
   expect(read('pfd',alt)).toEqual(expect.arrayContaining(['THR IDLE','DES','NAV','ALT']))
   expect(read('fcu',alt)).toContain('08900')

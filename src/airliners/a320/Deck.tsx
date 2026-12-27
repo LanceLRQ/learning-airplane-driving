@@ -5,6 +5,7 @@ import Cockpit, { type View } from '../Cockpit'
 import Lookup from '../Lookup'
 import { Model, target } from './Model'
 import Walk from './Walk'
+import ExamDeck from './ExamDeck'
 import ModesDeck from './ModesDeck'
 import AvionicsDeck from './AvionicsDeck'
 import SystemsDeck, { EnginesDeck } from './SystemsDeck'
@@ -35,7 +36,7 @@ function click(ctx:AudioContext) {
   sound.start()
 }
 
-export default function Deck() {
+export default function Deck({exam=false}:{exam?:boolean}) {
   const [snap,send]=useMachine(powerLesson,{input:'available'})
   const r=snap.context
   const [walk,explore]=useState(false)
@@ -187,6 +188,8 @@ export default function Deck() {
       </div>
     </header>
   }
+  if(exam) return <ExamDeck night={night} header={header} play={()=>{if(sound && audio.current) click(audio.current)}}
+    back={()=>{location.hash='/cockpit/a320'}}/>
   if(systems) {
     const Lesson=systems==='modes'?ModesDeck:systems==='avionics'?AvionicsDeck:systems==='ground'?SystemsDeck:EnginesDeck
     return <Lesson night={night} header={header}
@@ -216,6 +219,7 @@ export default function Deck() {
             <button className="text" onClick={()=>studySystems('engines')}>双发与关车</button>
             <button className="text" onClick={()=>studySystems('avionics')}>航电输入</button>
             <button className="text" onClick={()=>studySystems('modes')}>FCU 与模式</button>
+            <button className="text" onClick={()=>{location.hash='/cockpit/a320/exam'}}>独立重做</button>
           </div>}
           <div className="row">
             <select aria-label="起始条件" value={r.start} onChange={e=>reset(e.target.value as PowerStart)}>

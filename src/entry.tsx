@@ -33,7 +33,7 @@ class CockpitBoundary extends Component<{children:ReactNode}> {
 }
 
 function pageFor(hash:string) {
-  if (hash==='#/cockpit/a320') return 'a320'
+  if (hash==='#/cockpit/a320'||hash==='#/cockpit/a320/exam') return 'a320'
   if (hash==='#/path' || routePractice(hash)) return 'path'
   if (hash==='#/basics' || chapters.some(topic=>hash==='#/basics/'+topic)) return 'basics'
   if (hash==='#/cockpit' || /^#\/cockpit\/locate\/[^/]+$/.test(hash)) return 'cockpit'
@@ -73,9 +73,9 @@ function Entry() {
     return ()=>window.removeEventListener('hashchange',change)
   },[index,page])
   const reference=hash==='#/hangar/a320/reference'
-  const topic=reference || hash==='#/courses/history' || page==='basics' || page==='path'?hash:''
+  const topic=reference || page==='a320' || hash==='#/courses/history' || page==='basics' || page==='path'?hash:''
   useLayoutEffect(()=>{
-    document.title=reference?'A320neo 座舱面板索引 · 左座课堂':routePractice(hash)?'知识练习 · 左座课堂':titles[page]
+    document.title=hash==='#/cockpit/a320/exam'?'A320neo 独立重做 · 左座课堂':reference?'A320neo 座舱面板索引 · 左座课堂':routePractice(hash)?'知识练习 · 左座课堂':titles[page]
     window.scrollTo(0,topic?0:scroll.current[page] ?? 0)
   },[page,topic])
 
@@ -93,7 +93,7 @@ function Entry() {
 
   if (page==='a320') return <CockpitBoundary>
     <Suspense fallback={<div className="placeholder" role="status">正在加载 A320neo 座舱</div>}>
-      <A320Deck/>
+      <A320Deck exam={hash==='#/cockpit/a320/exam'}/>
     </Suspense>
   </CockpitBoundary>
   if (page!=='cockpit') return <Academy avionicsLog={avionicsLog} log={log} radioLog={radioLog} page={page} hash={hash} {...storage} book={book} setBook={setBook} launch={launch}/>

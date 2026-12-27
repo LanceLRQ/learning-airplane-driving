@@ -1,0 +1,12 @@
+.air-exam { gap:12px; width:100% }
+.air-exam select { width:100%; min-width:0; text-overflow:ellipsis }
+.air-exam .primary { flex:none; margin:0 }
+.air-exam .primary:hover { color:var(--side); background:var(--accent) }
+.air-exam .row { flex-wrap:wrap; row-gap:0 }
+.air-exam .air-motion button { flex:1; padding-inline:5px; white-space:nowrap }
+.air-exam .air-question button { text-align:left }
+.air-exam .air-question button:hover,.air-exam .exam-event:hover { background:var(--line) }
+.air-exam [role=alert] { color:var(--accent) }
+.exam-report { display:grid; gap:10px; grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere }
+.exam-report [role=status] { font-weight:600; font-size:18px }
+.exam-report .exam-event { min-height:42px; border-top:1px solid var(--line); justify-content:space-between; text-align:left }

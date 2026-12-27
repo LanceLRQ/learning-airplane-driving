@@ -67,95 +67,100 @@ export type EngineRound={
   complete:boolean
   answer?:string
 }
-function initial(start:EngineStart):EngineRound {
+export function initialEngineRound(start:EngineStart):EngineRound {
   return {start,state:initialEngines(start),stage:engineCases[start].route[0],seen:{},shortStop:false,history:[],complete:false,answer:undefined}
 }
 
 const pages={...ecamKeys,...enginePages}
-type Need={target:EngineAction;region:string;hint:string}
+type Need={target:EngineAction;region:string;hint:string;met:(round:EngineRound)=>boolean}
 export function nextEngineCheck({stage,state:s,seen,shortStop}:EngineRound):Need|undefined {
   const i=systemIndications(s)
-  function need(target:EngineAction,hint:string):Need {
+  function need(target:EngineAction,hint:string,met:Need['met']):Need {
     const region=target==='gpu'||target==='advance'?'固定情景':target==='efb'?'侧窗 · 机上平板':
       target==='sd'||target==='ewd'?'中央仪表':target.startsWith('ecam-')?'中央台 · ECAM':
       /^(eng-|trim-|rud-|flaps|thrust-|speed-brake|park-brk)/.test(target)?'中央台 · 推力杆及后方':'顶板'
-    return {target,region,hint:engineLabels[target]+' · '+hint}
+    return {target,region,hint:engineLabels[target]+' · '+hint,met}
   }
   function read(...list:Read[]) {
     for(const k of list) if(!seen[k]) {
-      if(k==='ewd'||k==='efb'||k==='rud-trim-read'||k==='thrust-1'||k==='thrust-2') return need(k,'在实物上点读并核对。')
-      if(k===s.page) return need('sd','点读下屏的 '+k+' 页。')
-      return need((Object.keys(pages) as (keyof typeof pages)[]).find(id=>pages[id]===k)!,'按页键，再看下屏。')
+      if(k==='ewd'||k==='efb'||k==='rud-trim-read'||k==='thrust-1'||k==='thrust-2') return need(k,'在实物上点读并核对。',r=>!!r.seen[k])
+      if(k===s.page) return need('sd','点读下屏的 '+k+' 页。',r=>!!r.seen[k])
+      return need((Object.keys(pages) as (keyof typeof pages)[]).find(id=>pages[id]===k)!,'按页键，再看下屏。',r=>r.state.page===k)
     }
   }
   const leaving=stage==='secure' && shortStop
   const park=stage==='parking'||stage==='secure'
-  if(!s.brake) return need('park-brk','本机位保持 ON，核对上屏 PARK BRK。')
-  if(!leaving && (!s.bat1 || !s.bat2)) return need(!s.bat1?'bat-1':'bat-2','选择 AUTO。')
-  if(canAdvance(s)) return need('advance','查看下一幅固定画面，再核对仪表。')
+  if(!s.brake) return need('park-brk','本机位保持 ON，核对上屏 PARK BRK。',r=>r.state.brake)
+  if(!leaving && (!s.bat1 || !s.bat2)) return need(!s.bat1?'bat-1':'bat-2','选择 AUTO。',r=>!s.bat1?r.state.bat1:r.state.bat2)
+  if(canAdvance(s)) {
+    const changing=(['left','right'] as const).filter(k=>!['off','blocked','idle'].includes(s[k].phase))
+    return need('advance','查看下一幅固定画面，再核对仪表。',r=>
+      (!s.selfTest || systemIndications(r.state).readable) && (!s.starting || r.state.apuOnline) &&
+      changing.every(k=>r.state[k].phase===(s[k].master?'idle':'off')))
+  }
   const off=s.left.phase==='off' && s.right.phase==='off'
   const dual=s.left.phase==='idle' && s.right.phase==='idle'
   const apuOff=leaving || (stage==='after' && dual)
   const needApu=!apuOff && !(stage==='dual' && dual)
   if(needApu) {
-    if(!s.master) return need('apu-master','先选择辅助动力主控。')
-    if(!s.apuOnline) return need('apu-start','请求启动，留意上半窗 AVAIL。')
-    if(!s.generator) return need('apu-gen','恢复发电机选择。')
+    if(!s.master) return need('apu-master','先选择辅助动力主控。',r=>r.state.master)
+    if(!s.apuOnline) return need('apu-start','请求启动，留意上半窗 AVAIL。',r=>r.state.starting)
+    if(!s.generator) return need('apu-gen','恢复发电机选择。',r=>r.state.generator)
   }
-  if(s.externalInUse) return need('ext-pwr','退出外接供电。')
-  if(s.externalAvailable) return need('gpu','撤去机外连接。')
+  if(s.externalInUse) return need('ext-pwr','退出外接供电。',r=>!r.state.externalInUse)
+  if(s.externalAvailable) return need('gpu','撤去机外连接。',r=>!r.state.externalAvailable)
   if(stage==='fault') {
-    if(s.bleed) return need('apu-bleed','先恢复起始缺气画面。')
-    if(!s.ignition) return need('eng-mode','选 IGN/START 复核起始状态。')
-    if(s.left.master) return need('eng-1','本题从左发关闭开始。')
-    if(s.right.phase!=='blocked') return need('eng-2',s.right.master?'先关回，再还原未成请求。':'还原未成请求。')
+    if(s.bleed) return need('apu-bleed','先恢复起始缺气画面。',r=>!r.state.bleed)
+    if(!s.ignition) return need('eng-mode','选 IGN/START 复核起始状态。',r=>r.state.ignition)
+    if(s.left.master) return need('eng-1','本题从左发关闭开始。',r=>!r.state.left.master)
+    if(s.right.phase!=='blocked') return need('eng-2',s.right.master?'先关回，再还原未成请求。':'还原未成请求。',r=>r.state.right.phase==='blocked')
     return read('ewd','BLEED')
   }
-  if(needApu && !s.bleed) return need('apu-bleed','选择引气，确认气路有压力。')
-  if(apuOff && s.bleed) return need('apu-bleed','退出辅助引气。')
-  if(apuOff && s.master) return need('apu-master','关闭辅助动力。')
+  if(needApu && !s.bleed) return need('apu-bleed','选择引气，确认气路有压力。',r=>r.state.bleed)
+  if(apuOff && s.bleed) return need('apu-bleed','退出辅助引气。',r=>!r.state.bleed)
+  if(apuOff && s.master) return need('apu-master','关闭辅助动力。',r=>!r.state.master)
   const selector=inertial.find(k=>s.ir[k]===leaving)
-  if(selector) return need(selector,leaving?'旋回 OFF。':'选择 NAV。')
-  if(s.nav===leaving) return need('nav-logo',leaving?'关闭航行灯。':'保留航行灯。')
+  if(selector) return need(selector,leaving?'旋回 OFF。':'选择 NAV。',r=>r.state.ir[selector]!==leaving)
+  if(s.nav===leaving) return need('nav-logo',leaving?'关闭航行灯。':'保留航行灯。',r=>r.state.nav!==leaving)
   if(stage==='prep'||park) {
-    if(s.ignition) return need('eng-mode','回到 NORM。')
-    if(s.flap1) return need('flaps','收回至 0。')
-    if(s.armed) return need('speed-brake','压回手柄，解除预位。')
-    if(!off) return need(s.left.master?'eng-1':'eng-2','关回主开关，再看参数回落。')
+    if(s.ignition) return need('eng-mode','回到 NORM。',r=>!r.state.ignition)
+    if(s.flap1) return need('flaps','收回至 0。',r=>!r.state.flap1)
+    if(s.armed) return need('speed-brake','压回手柄，解除预位。',r=>!r.state.armed)
+    if(!off) return need(s.left.master?'eng-1':'eng-2','关回主开关，再看参数回落。',r=>!r.state[s.left.master?'left':'right'].master)
   }
-  if(s.beacon===park) return need('beacon',park?'双发已停，关闭防撞灯。':'打开防撞灯。')
-  if(s.belts===park) return need('seat-belts',park?'解除安全带标志。':'打开安全带标志。')
+  if(s.beacon===park) return need('beacon',park?'双发已停，关闭防撞灯。':'打开防撞灯。',r=>r.state.beacon!==park)
+  if(s.belts===park) return need('seat-belts',park?'解除安全带标志。':'打开安全带标志。',r=>r.state.belts!==park)
   const pump=wingPumps.find(k=>s.pumps[k]===park)
-  if(pump) return need(pump,park?'关闭该翼泵。':'选择该翼泵。')
-  if(s.yellowPump) return need('elec-pump-yellow','退出黄电泵。')
+  if(pump) return need(pump,park?'关闭该翼泵。':'选择该翼泵。',r=>r.state.pumps[pump]!==park)
+  if(s.yellowPump) return need('elec-pump-yellow','退出黄电泵。',r=>!r.state.yellowPump)
   if(stage==='prep') return read('thrust-1','thrust-2','efb','DOOR/OXY','ELEC','BLEED','FUEL')
   if(stage==='secure') {
     if(!shortStop) return read('ELEC','ewd')
-    if(s.dome) return need('dome','关闭顶灯。')
-    if(s.bat1 || s.bat2) return need(s.bat1?'bat-1':'bat-2','核对 OFF 窗。')
+    if(s.dome) return need('dome','关闭顶灯。',r=>!r.state.dome)
+    if(s.bat1 || s.bat2) return need(s.bat1?'bat-1':'bat-2','核对 OFF 窗。',r=>s.bat1?!r.state.bat1:!r.state.bat2)
     return
   }
   if(stage==='parking') return read('ELEC','BLEED','ewd')
   if(stage==='single') {
-    if(s.right.master) return need('eng-2','还原右发关闭。')
+    if(s.right.master) return need('eng-2','还原右发关闭。',r=>!r.state.right.master)
     if(s.left.phase==='idle') return read('ewd','ENG')
   }
   if(!dual) {
-    if(!s.ignition) return need('eng-mode','旋到 IGN/START。')
+    if(!s.ignition) return need('eng-mode','旋到 IGN/START。',r=>r.state.ignition)
     const id=s.right.running || stage==='single'?'eng-1':'eng-2'
     const side=id==='eng-1'?s.left:s.right
-    return need(id,side.master?'未带转，关回后重新请求。':'将这一侧选到 ON，核对上屏对应列。')
+    return need(id,side.master?'未带转，关回后重新请求。':'将这一侧选到 ON，核对上屏对应列。',r=>r.state[id==='eng-1'?'left':'right'].phase==='motoring')
   }
   if(stage==='dual') return read('ewd','ENG')
-  if(s.ignition) return need('eng-mode','旋回 NORM。')
-  if(!s.armed) return need('speed-brake','提起预位，核对上屏。')
-  if(!s.flap1) return need('flaps','选 1，核对上屏。')
-  if(!s.trimUp) return need('trim-l','转至 UP 1，核对轮旁指针。')
-  if(s.rudder) return need('rud-trim-reset','按 RESET，再核对方向舵数字窗。')
+  if(s.ignition) return need('eng-mode','旋回 NORM。',r=>!r.state.ignition)
+  if(!s.armed) return need('speed-brake','提起预位，核对上屏。',r=>r.state.armed)
+  if(!s.flap1) return need('flaps','选 1，核对上屏。',r=>r.state.flap1)
+  if(!s.trimUp) return need('trim-l','转至 UP 1，核对轮旁指针。',r=>r.state.trimUp)
+  if(s.rudder) return need('rud-trim-reset','按 RESET，再核对方向舵数字窗。',r=>!r.state.rudder)
   return read('rud-trim-read','ELEC','BLEED','HYD','STATUS','ewd')
 }
 
-function observe(r:EngineRound,id:EngineAction) {
+export function observeEngine(r:EngineRound,id:EngineAction) {
   const previous=r.state,state=operateEngines(previous,id)
   const was=systemIndications(previous),now=systemIndications(state)
   const seen:EngineRound['seen']=now.readable?{...r.seen}:{}
@@ -191,10 +196,10 @@ function observe(r:EngineRound,id:EngineAction) {
 export const engineLesson=setup({
   types:{input:{} as EngineStart,context:{} as EngineRound,events:{} as Event}
 }).createMachine({
-  context:({input})=>initial(input),
+  context:({input})=>initialEngineRound(input),
   on:{
-    reset:{actions:assign(({event})=>initial(event.start))},
-    touch:{actions:assign(({context,event})=>observe(context,event.id))},
+    reset:{actions:assign(({event})=>initialEngineRound(event.start))},
+    touch:{actions:assign(({context,event})=>observeEngine(context,event.id))},
     answer:{actions:assign(({context:r,event:{choice}})=>{
       const item=engineTasks[r.stage]
       const accepted=choice===item.choices[item.correct] && !nextEngineCheck(r)

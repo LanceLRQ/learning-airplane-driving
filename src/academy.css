@@ -54,6 +54,8 @@
 .ac-stage .ac-wrap { padding-block: 36px 58px }
 .ac-kicker { display: flex; align-items: center; gap: .62em; color: var(--accent); font-weight: 600; letter-spacing: .045em }
 .ac-kicker::before { content: ""; width: 2em; height: 2px; background: currentColor; margin-right: 3px }
+.ac-airliner { display:inline-flex; align-items:center; color:var(--ink); margin-top:10px; min-height:36px; gap:3px }
+.ac-airliner:hover { color:var(--accent) }
 .ac-home h1 { font-weight: 650; font-size: clamp(46px, 4.5vw, 90px); letter-spacing: .018em; line-height: 1.2; margin: .32em 0 .3em }
 .ac-stage p { font-size: clamp(16px, 1.22vw, 22px); color: #d6dde7; letter-spacing: .02em; line-height: 1.7; text-wrap: balance }
 .ac-actions { display: flex; gap: 16px; margin-top: clamp(28px, 2.5vw, 48px) }

@@ -9,7 +9,8 @@ import { CanvasTexture, SRGBColorSpace } from 'three'
 import { powerBuses, powerIndications, type PowerState } from './power'
 
 // 认识座舱采用通电后的固定示意。上电练习只显示自检和指定证据页。
-export function displayPage(name:string,walk:boolean) {
+export function displayPage(name:string,walk:boolean,flight=false) {
+  if(flight && walk && name==='right-pfd') return name
   const id=name.replace(/^right-/,'')
   if(id==='sd') return id
   if(!walk) return ['nd','pfd','ewd'].includes(id)?'test':undefined
@@ -72,7 +73,7 @@ export function display(name:string,state:PowerState,systems?:Systems) {
     label('TAT +14 °C',164,740,26)
     label('13 H 42',384,740,26,green)
     label('GW -- KG',608,740,26)
-  } else if(source && (name==='pfd'||name==='isis')) {
+  } else if(source && (name==='pfd'||name==='right-pfd'||name==='isis')) {
     // 地面固定示意。留空 FMA，不暗示 AP 或 A/THR 已接通。
     const yellow='#ffde45'
     if(!flight && name==='pfd') {
@@ -106,7 +107,7 @@ export function display(name:string,state:PowerState,systems?:Systems) {
     c.fillStyle=yellow
     c.fillRect(342,390,16,16)
     c.restore()
-    if(flight) drawModePfd(c,flight,label,line,name==='isis')
+    if(flight) drawModePfd(c,flight,label,line,name)
     else {
       c.fillStyle='#404850'
       for(const x of [24,569]) c.fillRect(x,208,105,382)

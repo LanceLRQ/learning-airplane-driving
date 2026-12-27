@@ -12,7 +12,19 @@
 
 拖动转头，滚轮和触控板双指滚动变焦。用 Tab 聚焦三维视区，用方向键瞄准，Shift 微调，Enter 操作，左右方括号键依次对准实物，加减键缩放，Home 回正。顶部可切日夜和开关合成触点声。「辨认控件」允许点键帽、铭牌或屏幕查阅，离开时回到原视角。无提示重做时先确认转为带练。展开操作记录可回放每一步。本机浏览器按起点保存核对标记，本轮操作记录只留在当前页面。
 
-平板打开 `/companion/#a320/ext-pwr` 可读同一张速查卡。伴学工具提示离线就绪后可以离线重开。原文需联网。对照 [灯态，PDF 18（印刷 17）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=18)、[自检，45（44）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=45)、[电压与外电，101（100）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=101)和[电气核对，104（103）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=104)。样件只开放三枚顶板按键及受电读回。屏幕亮度预设正常，PFD 自检与 SD 简化电气图冻结在两个观察点。数值、灯态、切源、操作手势和时序未在同构建游戏核实，不计游戏成绩。
+平板打开 `/companion/#a320/ext-pwr` 可读同一张速查卡。伴学工具提示离线就绪后可以离线重开。原文需联网。对照 [灯态，PDF 18（印刷 17）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=18)、[自检，45（44）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=45)、[电压与外电，101（100）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=101)和[电气核对，104（103）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=104)。本题只开放三枚顶板按键及受电读回。屏幕亮度预设正常，PFD 自检与 SD 简化电气图冻结在两个观察点。数值、灯态、切源、操作手势和时序未在同构建游戏核实，不计游戏成绩。
+
+## A320neo 认识座舱
+
+从 `/#/cockpit/a320` 的上电带练页进入「认识座舱」。先看机长正前方的 PFD 和 ND，再抬头找顶板，低头观察中央台。底栏可以回正、看脚舱和副驾驶侧，右栏「俯身近看」可选 MCDU、启动面板或侧杆等近景。「辨认控件」中点实物或搜关键字，再选「定位实物」。关掉查询会恢复原来的视角。游戏 EFB 属于游戏界面，在座舱内没有定位键。
+
+1. 选 FCU，依次选「左转」「右转」「推入」「拉出」，每次都在画布上点 HDG 旋钮。看旋钮指针和轴向位置。动作选择本身不拨动实物。对照[遮光板，PDF 33（印刷 32）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=33)。
+2. 选「电源近看」，点左侧 IDG 1 红盖，再点露出的按钮，观察相邻的 GEN 1。盖板、盖下按钮和发电机选择是三个独立部件。对照[电气区，PDF 18（印刷 17）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=18)。平板可离线查 `/companion/#a320/idg`。
+3. 看[中央台，PDF 20（印刷 19）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=20)。区分 MCDU 屏面与行选键，找 ECAM 页键、配平轮、推力手柄、两个 ENG 主开关和点火选择器。回到[左侧窗，PDF 22（印刷 21）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=22)，对照机上平板、手轮、侧杆握把和红钮。
+
+在画布上拖动转头，滚轮或双指滚动变焦。键盘用 Tab 选择点击方式并聚焦画布，左右方括号在常用件之间瞄准，方向键配合 Shift 微调，Enter 执行动作，Home 回正。护盖可再次点击合上。「还原机构」回到演示起点。「上电对照」回到原题，保留练习进度。
+
+本区在固定外电情景中演示单件机械动作。切换机构时上一件回中，护盖可保持打开。仪表、机上平板与电台显示自编静态样例，按键不提交航电资料，转动旋钮不会触发飞行模式。动作行程、设备联动和游戏按键绑定待核，不计成绩。
 
 ## A320neo 座舱面板索引
 

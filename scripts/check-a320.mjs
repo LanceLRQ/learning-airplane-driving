@@ -43,6 +43,47 @@ for(const name of ['ElecPlate','Seal','GlarePad','Lining']) {
   assert(materials[material].normalTexture,name+' 缺少微法线')
 }
 for (const name of ['ElecLegend','Voltage1','Voltage2','Glass','Fastener']) mesh(name)
+// 常用机构不能与底座合批，防止按错邻件、开盖穿透以及活动件原位留下铭牌。
+assert(index.has('Pedestal'),'缺少中央台实体')
+position('Pedestal',0,-620,-665)
+for (const name of [
+  'right-pfd','nd','right-nd','ewd','isis','clock','gear','brakes','fcu','baro','fd','athr','ap-1','ap-2','speed','hdg','alt','vs','reference',
+  'apu-gen','gen-1','gen-2','apu-master','apu-start','apu-bleed','pack-1','pack-2','eng-bleed-1','eng-bleed-2','x-bleed',
+  'adirs-1','adirs-3','adirs-2','beacon','nav-logo','seat-belts','fuel-l1','fuel-r2','xfr-l','xfr-r',
+  'mcdu','right-mcdu','mcdu-l1','mcdu-r6','mcdu-init','mcdu-f-pln','mcdu-clr','mcdu-a','mcdu-9','mcdu-dir',
+  'ecam-apu','ecam-elec','ecam-bleed','ecam-fuel','ecam-hyd','rmp','rmp-stby','rmp-swap','rmp-inner','rmp-outer','acp-vhf1',
+  'xpdr','xpdr-7','xpdr-clr','eng-mode','eng-1','eng-2','trim-l','trim-r','speed-brake','flaps','park-brk',
+  'pedals','right-pedals','efb','right-efb','tiller','right-tiller','right-sidestick','seat','right-seat','Bulkhead'
+]) mesh(name)
+for(const [base,part] of [['thrust-1','disc-1'],['thrust-2','disc-2'],['sidestick','ap-disc'],['right-sidestick','right-ap-disc'],
+  ['gen-1','gen-1Fault'],['gen-2','gen-2Fault'],['thrust-1','thrust-1Reverser'],['thrust-2','thrust-2Reverser'],
+  ['mcdu-init','mcdu-initLegend'],['eng-mode','eng-modeLine'],['speed','speedLine']]){
+  mesh(part)
+  assert(mesh(base).children.includes(index.get(part)),part+' 必须跟随 '+base)
+}
+// 固定地面情景中双侧 EFIS 的指针须与 ND 的 ARC 和 40 NM 量程相符。
+for(const side of ['','right-']) for(const [name,angle] of [['efis',-Math.PI/4],['range',Math.PI/10]]){
+  const {attributes}=meshes[mesh(side+name+'Line').mesh].primitives[0]
+  const {min,max}=accessors[attributes.POSITION]
+  const pointing=Math.atan2(-min[0]-max[0],min[1]+max[1])
+  assert(Math.abs(pointing-angle)<.01,side+name+' 与 ND 初始模式和量程不符')
+}
+for(const [guard,button] of [['idg-1Guard','idg-1'],['idg-2Guard','idg-2'],['ram-airGuard','ram-air']]){
+  const cover=mesh(guard),key=mesh(button)
+  assert(cover.translation[1]>key.translation[1] && cover.translation[2]>key.translation[2],guard+' 铰链在按键上沿')
+  assert(!cover.children?.includes(index.get(button)),button+' 不能随护盖运动')
+}
+for(const name of ['mcdu','right-mcdu','rmp','efb','fcu','xpdr']){
+  const attrs=meshes[mesh(name).mesh].primitives[0].attributes
+  assert.equal(accessors[attrs.TEXCOORD_0].count,4,name+' 显示必须保留独立 UV')
+}
+assert(images.some(image=>image.name==='Cabin AO'),'缺少座舱接触阴影贴图')
+for (const name of ['VisorPanelFace','PedestalPanel','TopPanel','seat','ShelfLeather']) {
+  const {material,attributes}=meshes[mesh(name).mesh].primitives[0]
+  const surface=materials[material]
+  assert.notEqual(attributes.TEXCOORD_1,undefined,name+' AO 与微法线需分别采样')
+  assert(surface.pbrMetallicRoughness.baseColorTexture && surface.normalTexture,name+' 面板层次')
+}
 console.log('A320neo 独立网格、内嵌贴图、灯窗、顶板机构和屏幕通过',{
   nodes:nodes.length,images:images.length,triangles:info.totalTriangleCount,draws:info.drawCallCount
 })

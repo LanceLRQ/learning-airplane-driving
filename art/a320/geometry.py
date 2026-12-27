@@ -91,6 +91,7 @@ def plane(node,x,y,z,w,h,uv=((0,0),(1,0),(1,1),(0,1)),angle=0):
               for a,b in ((-.5,-.5),(.5,-.5),(.5,.5),(-.5,.5))],[(0,1,2,3)],uv)
 
 def screw(x,y,z,r=2.7):
+    plane('Contact',x+.28,y-.3,z+.05,r*4,r*4)
     disk('Seal',x,y,z+.29,r*1.26,.55,18)
     lathe('Fastener',x,y,[(z+.1,r),(z+.42,r),(z+.86,r*.82),(z+1,r*.66)],20)
     a = sin(x*14+y)
@@ -114,9 +115,9 @@ alphabet = {
     '8':'105061635414030110 1405071858676554','9':'0718586761501001031464',
     '-':'1464','+':'0464 3137','/':'0860','.':'3738',':':'3233 3637',
     '>':'116417','<':'510457','=':'0262 0666',' ':'','*':'0464 3038 1167 1761',
-    '~':'0464 210427 416447','!':'3035 3738'
+    '^':'3830 133053','_':'3038 153855','~':'0464 210427 416447','!':'3035 3738'
 }
-SIZE = 2048
+SIZE = 3072
 mask = np.zeros((SIZE,SIZE),np.float32)
 mask[:28,:28] = 1
 glyphs = {}
@@ -198,6 +199,7 @@ def ink(text,x,y,z=0,h=4,w=60,node='Legend'):
     plane(node,x,y,z+.11,min(w,len(text)*h*.67),h,glyph(text))
 
 def stud(x,y,z=0):
+    plane('Contact',x+.32,y-.35,z+.05,15,15)
     disk('Gap',x,y,z+.1,4.4,.45)
     disk('Fastener',x,y,z+.7,3.8,.9)
     disk('Oxide',x,y,z+1.15,3.36,.47)
@@ -205,22 +207,22 @@ def stud(x,y,z=0):
 
 def fascia(x,y,w,h,z=0,mat='Panel'):
     box(mat,x,y,z,w-1.1,h-1.1,8,2.7,.82)
-    for xx in (x-w/2+8,x+w/2-8):
+    for xx in (x-w/2+6 if w<50 else x-w/2+8,x+w/2-6 if w<50 else x+w/2-8):
         for yy in (y-h/2+8,y+h/2-8):
             stud(xx,yy,z)
 
-def knob(x,y,z,r,name=None):
+def knob(x,y,z,r,name=None,angle=0):
     plane('Contact',x+1,y-2,z+.05,r*4,r*4)
     disk('Gap',x,y,z+.7,r*1.23,2)
     disk('Fastener',x,y,z+1.6,r*1.08,1.2)
     lathe('Seal',x,y,[(z+1.5,r),(z+3,r),(z+4,r*.88)])
     cap=moving(name,'Knob',x,y,z) if name else 'Knob'
     lathe(cap,x,y,[(z+3,r*.95),(z+5,r),(z+r*1.6,r*.9),(z+r*1.69,r*.8)],52,r*.057)
-    box(cap,x,y,z+r*1.86,r*.65,r*1.76,4,r*.3,.54)
+    box(cap,x,y,z+r*1.86,r*.65,r*1.76,4,r*.3,.54,angle)
     bar=moving(name+'Line','Pointer',x,y,z) if name else 'Pointer'
     if name:
         parents[bar]=cap
-    box(bar,x,y+r*.4,z+r*1.87,r*.14,r*.74,.45,.35)
+    box(bar,x-r*.4*sin(angle),y+r*.4*cos(angle),z+r*1.87,r*.14,r*.74,.45,.35,angle=angle)
 
 def push(x,y,z=0,name=None,side=20):
     plane('Contact',x+1,y-1,z+.05,side*1.98,side*1.98)
@@ -231,7 +233,7 @@ def push(x,y,z=0,name=None,side=20):
     box(cap,x,y,z+4,side-.4,side-.4,4,1.16,.54)
     for dy in (-.219,.219):
         box(cap,x,y+side*dy,z+4.24,side*.87,side*.41,.39,.53,.19)
-    if name:
+    if name in ('bat-1','bat-2','ext-pwr'):
         ink_name=moving(name+'Legend','Legend',x,y,z)
         ink({'bat-1':'BAT 1','bat-2':'BAT 2','ext-pwr':'EXT PWR'}[name],x,y+14.85,z,4.7,26,ink_name)
         for suffix,text,dy in ([('Avail','AVAIL',4),('On','ON',-4)] if name=='ext-pwr' else [('Off','OFF',-4)]):
@@ -239,13 +241,17 @@ def push(x,y,z=0,name=None,side=20):
             parents[lamp]=cap
             ink(text,x,y+dy,z+4.27,4.7,16,lamp)
 
-def guard(x,y,z=0):
-    push(x,y,z)
-    box('Red',x,y,z+7,17,20,2,1,.5)
+def guard(x,y,z=0,name=None):
+    push(x,y,z,name)
+    lid=moving(name+'Guard','Red',x,y+10,z+7) if name else 'Red'
+    box(lid,x,y,z+7,19,20,2,1,.5)
     for dy in (-5,4):
-        box('Oxide',x,y+dy,z+7.5,20,1.8,2)
+        box(lid,x,y+dy,z+8,19,1.8,2)
     for dx in (-10,10):
-        box('Red',x+dx,y,z+8,1.9,21,8)
+        box(lid,x+dx,y,z+8,1.9,21,5)
+    axle('Oxide',x,y+10,z+7,[(-12,1.1),(12,1.1)],12)
+    for dx in (-11,11):
+        box('Oxide',x+dx,y+10,z+8.2,1.9,3,8.2)
 
 def route(x1,y1,x2,y2):
     box('Bus',(x1+x2)/2,(y1+y2)/2,.13,hypot(x2-x1,y2-y1),1.1,.2,.24,.03,atan2(y2-y1,x2-x1))
@@ -256,3 +262,54 @@ def group_label(x,y,text,w=34):
     for dx in (-w/2,w/2):
         line(x+dx,y-3,x+dx,y+3,.13,.34)
     ink(text,x,y,.13,4.1,w-4)
+
+# 旋转轴和随动细节都在所在面板的局部坐标系内定义。
+def child(parent,suffix,material):
+    name=moving(parent+suffix,material,*origins[parent])
+    parents[name]=parent
+    return name
+
+def axle(node,x,y,z,profile,n=24):
+    loft(node,[[(x+dx,y+r*cos(i*2*pi/n),z+r*sin(i*2*pi/n)) for i in range(n)] for dx,r in profile])
+
+def bar(node,start,end,r,n=12):
+    axis=Vector(end)-Vector(start)
+    side=axis.cross((0,1,0))
+    if side.length<.01:
+        side=axis.cross((1,0,0))
+    side.normalize()
+    up=axis.normalized().cross(side)
+    loft(node,[[tuple(Vector(center)+r*(side*cos(i*2*pi/n)+up*sin(i*2*pi/n))) for i in range(n)]
+               for center in [start,end]])
+
+def window(name,x,y,z,w,h):
+    box('Seal',x,y,z+.32,w+3,h+3,1.3,2,.44)
+    box('Lens',x,y,z+.72,w+1,h+1,.7,1.2,.25)
+    plane(moving(name,'Display',x,y,z+.8),x,y,z+.8,w,h)
+
+def key(x,y,z,w,h,text,name=None,round_key=False,mat='Cap'):
+    plane('Contact',x+.45,y-.65,z+.05,w*2,h*2)
+    cap=moving(name,mat,x,y,z+3) if name else mat
+    if round_key:
+        disk('Gap',x,y,z+.53,w/2+.6,1.3,16)
+        disk(cap,x,y,z+3,w/2,3.4,20,.59)
+    else:
+        box('Gap',x,y,z+.57,w+1.4,h+1.4,1.3,1.55,.41)
+        box(cap,x,y,z+3,w,h,3.6,1.16,.64)
+    if text:
+        legend=child(name,'Legend','Legend') if name else 'Legend'
+        rows=text.split('|')
+        size=min(5.1,h/(len(rows)+.15))
+        for i,row in enumerate(rows):
+            ink(row,x,y+(.5*(len(rows)-1)-i)*size*.93,z+3,size,w-1.7,legend)
+
+def toggle(x,y,z,name,tilt=.42):
+    plane('Contact',x+.55,y-1,z+.05,28,28)
+    disk('Gap',x,y,z+.64,7.6,1.2,20)
+    disk('Oxide',x,y,z+1.7,6.6,1.4,16)
+    disk('Seal',x,y,z+2.3,5.8,1.6,18)
+    lathe(moving(name,'Fastener',x,y,z+2.4),x,y,
+          [(z+2,4),(z+5,3.6),(z+14,2.1),(z+18,2.6),(z+19,2.15)],16,tilt=tilt)
+
+def mark(name,text,x,y,z=0,h=4,w=60):
+    ink(text,x,y,z,h,w,moving(name+'Label','Legend',x,y,z))

@@ -7,64 +7,73 @@ import { Probe, type Measurement } from '../Probe'
 import './cockpit.css'
 
 type Point=[number,number,number]
-export type View={eye:Point;target:Point;up?:Point;fov:number}
+export type View={eye:Point;target:Point;up?:Point;fov:number;node?:string;offset?:Point}
 type Props={
   label:string
   views:Record<string,View>
   night:boolean
-  targets:string[]
+  targets:(string|View)[]
   hit:(name:string)=>void
   lookup:boolean
+  aim?:View
   children:ReactNode
 }
-type SeatProps=Pick<Props,'label'|'targets'|'hit'|'lookup'> & {
-  view:View
+type SeatProps=Pick<Props,'label'|'lookup'> & {
+  shot:{current:Pick<Props,'targets'|'hit'> & {view:View;sync?:()=>void;index:number}}
   zoom:{current:((delta:number)=>void)|null}
   home:()=>void
 }
 
+function settle(camera:PerspectiveCamera,target:PerspectiveCamera) {
+  camera.position.copy(target.position)
+  camera.quaternion.copy(target.quaternion)
+  camera.fov=target.fov
+  camera.updateProjectionMatrix()
+}
+
 // 所有输入最终经过同一条视线。只接受最近实体，保护盖、边框和其它物件能挡住后方按钮。
-function Seat({label,view,targets,hit,home,zoom,lookup}:SeatProps) {
+function Seat({label,shot,home,zoom,lookup}:SeatProps) {
   const {gl,scene,invalidate,size}=useThree()
   const camera=useThree(s=>s.camera) as PerspectiveCamera
-  const onHit=useRef(hit)
   const reset=useRef(home)
-  useLayoutEffect(()=>{onHit.current=hit;reset.current=home})
+  useLayoutEffect(()=>{reset.current=home})
   const destination=useRef(new PerspectiveCamera())
   const moving=useRef(false)
   const loaded=useRef(false)
   useLayoutEffect(()=>{
-    const c=destination.current
-    c.position.fromArray(view.eye)
-    c.up.fromArray(view.up ?? [0,1,0])
-    c.lookAt(...view.target)
-    c.fov=Math.min(92,2*Math.atan(Math.tan(view.fov*Math.PI/360)*Math.max(1,1.35*size.height/size.width))*180/Math.PI)
-    camera.up.copy(c.up)
-    moving.current=loaded.current && !matchMedia('(prefers-reduced-motion: reduce)').matches
-    if(!moving.current) {
-      camera.position.copy(c.position)
-      camera.quaternion.copy(c.quaternion)
-      camera.fov=c.fov
-      camera.updateProjectionMatrix()
+    const request=shot.current
+    function sync() {
+      const view=request.view
+      const c=destination.current
+      c.position.fromArray(view.eye)
+      c.up.fromArray(view.up ?? [0,1,0])
+      const part=view.node && scene.getObjectByName(view.node)
+      if(part) c.lookAt(part.localToWorld(new Vector3(...(view.offset??[0,0,0]))))
+      else c.lookAt(...view.target)
+      c.fov=Math.min(92,2*Math.atan(Math.tan(view.fov*Math.PI/360)*Math.max(1,1.35*size.height/size.width))*180/Math.PI)
+      camera.up.copy(c.up)
+      moving.current=loaded.current && !matchMedia('(prefers-reduced-motion: reduce)').matches
+      if(!moving.current) settle(camera,c)
+      loaded.current=true
+      invalidate()
     }
-    loaded.current=true
-    invalidate()
-  },[camera,view,invalidate,size.width,size.height])
+    request.sync=sync
+    sync()
+    return ()=>{request.sync=undefined}
+  },[camera,scene,shot,invalidate,size.width,size.height])
 
   // 点查可以临时转头和靠近。退出时恢复进入点查那一刻的眼点、朝向和变焦。
   useLayoutEffect(()=>{
     if(!lookup) return
-    const saved=camera.clone()
+    const saved=camera.clone(),view=shot.current.view
     return ()=>{
       moving.current=false
-      camera.position.copy(saved.position)
-      camera.quaternion.copy(saved.quaternion)
+      shot.current.view=view
       camera.up.copy(saved.up)
-      camera.fov=saved.fov
-      camera.updateProjectionMatrix()
+      settle(camera,saved)
       invalidate()
     }
-  },[lookup,camera,invalidate])
+  },[lookup,camera,invalidate,shot])
 
   useFrame((_,dt)=>{
     if(!moving.current) return
@@ -75,11 +84,8 @@ function Seat({label,view,targets,hit,home,zoom,lookup}:SeatProps) {
     camera.fov+=(c.fov-camera.fov)*blend
     if(camera.position.distanceTo(c.position)<.0005 && camera.quaternion.angleTo(c.quaternion)<.001 && Math.abs(camera.fov-c.fov)<.05) {
       moving.current=false
-      camera.position.copy(c.position)
-      camera.quaternion.copy(c.quaternion)
-      camera.fov=c.fov
-    }
-    camera.updateProjectionMatrix()
+      settle(camera,c)
+    } else camera.updateProjectionMatrix()
     invalidate()
   })
 
@@ -93,7 +99,7 @@ function Seat({label,view,targets,hit,home,zoom,lookup}:SeatProps) {
       camera.updateMatrixWorld()
       ray.setFromCamera(new Vector2(x,y),camera)
       const first=ray.intersectObjects(scene.children,true).find(i=>i.object.visible)
-      if(first) onHit.current(first.object.name)
+      shot.current.hit(first?.object.name??'')
     }
     function turn(dx:number,dy:number) {
       moving.current=false
@@ -137,7 +143,6 @@ function Seat({label,view,targets,hit,home,zoom,lookup}:SeatProps) {
       }
       cancel()
     }
-    let aim=-1
     function key(e:KeyboardEvent) {
       if(e.altKey||e.metaKey||e.ctrlKey) return
       const step=e.shiftKey?.003:.035
@@ -148,11 +153,28 @@ function Seat({label,view,targets,hit,home,zoom,lookup}:SeatProps) {
         case 'ArrowLeft':turn(step,0);break
         case '+':case '=':magnify(-.14);break
         case '-':magnify(.14);break
-        case 'Home':reset.current();break
-        case 'Enter':if(!e.repeat) pick();break
+        case 'Home':shot.current.index=-1;reset.current();break
+        case 'Enter':
+          if(e.repeat) break
+          // 快速确认时先完成转场，再从终点沿准星拾取。鼠标仍需点在静止的实物上。
+          if(moving.current) {
+            moving.current=false
+            settle(camera,destination.current)
+            invalidate()
+          }
+          pick()
+          break
         case ']':case '[':{
-          aim=(aim+(e.key===']'?1:-1)+targets.length)%targets.length
-          const obj=scene.getObjectByName(targets[aim])
+          const {targets,index}=shot.current
+          const next=e.key===']'?index+1:Math.max(index,0)-1
+          shot.current.index=(next+targets.length)%targets.length
+          const target=targets[shot.current.index]
+          if(typeof target!=='string') {
+            shot.current.view=target
+            shot.current.sync?.()
+            break
+          }
+          const obj=scene.getObjectByName(target)
           if(obj) {
             moving.current=false
             camera.lookAt(obj.getWorldPosition(new Vector3()))
@@ -187,12 +209,28 @@ function Seat({label,view,targets,hit,home,zoom,lookup}:SeatProps) {
       canvas.removeEventListener('wheel',wheel)
       canvas.removeEventListener('contextmenu',menu)
     }
-  },[gl,label,camera,invalidate,targets,scene,zoom])
+  },[gl,label,camera,invalidate,scene,zoom,shot])
   return null
 }
 
-export default function Cockpit({label,views,night,targets,hit,children,lookup}:Props) {
-  const [view,setView]=useState(views['回正'])
+export default function Cockpit({label,views,night,targets,hit,children,lookup,aim}:Props) {
+  // R3F 独立提交。按键的目标序列与动作必须和外层已经显示的模式同时切换。
+  const shot=useRef<SeatProps['shot']['current']>({view:views.回正,hit,targets,index:-1})
+  useLayoutEffect(()=>{
+    const current=shot.current
+    current.hit=hit
+    if(current.targets!==targets) {
+      current.targets=targets
+      current.index=-1
+    }
+  },[hit,targets])
+  const focus=useCallback((view:View)=>{
+    shot.current.view=view
+    shot.current.sync?.()
+  },[])
+  useLayoutEffect(()=>{
+    if(aim) focus(aim)
+  },[aim,focus])
   const zoom=useRef<((delta:number)=>void)|null>(null)
   const [measuring,measure]=useState(false)
   const [report,setReport]=useState<Measurement|string>()
@@ -201,7 +239,6 @@ export default function Cockpit({label,views,night,targets,hit,children,lookup}:
     measure(false)
     setReport(r)
   },[])
-  function focus(name:string) {setView({...views[name]})}
   return <div className="viewport air-view">
     <section aria-label="机长视区">
       <Suspense fallback={<div className="placeholder" role="status">正在加载三维座舱</div>}>
@@ -215,7 +252,7 @@ export default function Cockpit({label,views,night,targets,hit,children,lookup}:
           }} fallback={<div className="placeholder">需要启用 WebGL 2。</div>}>
           <Environment files="/scenery/airfield.hdr" background backgroundIntensity={night?.018:.79}
             environmentIntensity={night?.085:.48} backgroundRotation={[0,2.45,0]} environmentRotation={[0,2.45,0]}/>
-          <Seat lookup={lookup} label={label} view={view} zoom={zoom} hit={hit} targets={targets} home={()=>focus('回正')}/>
+          <Seat lookup={lookup} label={label} shot={shot} zoom={zoom} home={()=>focus(views.回正)}/>
           {children}
           {measuring && <Probe night={night} done={done}/>}
         </Canvas>
@@ -224,7 +261,7 @@ export default function Cockpit({label,views,night,targets,hit,children,lookup}:
     </section>
     <footer>
       <div className="tools">{Object.keys(views).map(name=>
-        <button key={name} className="text" onClick={()=>focus(name)}>{name}</button>)}</div>
+        <button key={name} className="text" onClick={()=>focus(views[name])}>{name}</button>)}</div>
       <div className="inline">
         <button className="tool" aria-label="拉远" onClick={()=>zoom.current?.(.15)}><Minus/></button>
         <button className="tool" aria-label="放大" onClick={()=>zoom.current?.(-.15)}><Plus/></button>

@@ -25,8 +25,9 @@ npm run dev
 | [滑行识图](docs/ACADEMY.md#滑行识图) `/companion/#taxi` | 在停机位读标牌，游戏内观察，停稳后换一张机场图找依据 |
 | 航空基础 `/#/basics` | 从整机结构、受力与舵面开始，通过十个交互实验理解飞行和仪表 |
 | 学习路线 `/#/path` | 串起十节基础课、五节座舱带练和独立考核。查看知识熟练度、答题记录与[复习建议](docs/ACADEMY.md#复习建议) |
-| 飞机机库 `/#/hangar` | 对照三架飞机的尺寸，旋转观察 C172 整机、进入座舱或查看课程。空客 A320neo 可练顶板上电和查面板，波音 737 MAX 8 尚在规划中 |
+| 飞机机库 `/#/hangar` | 对照三架飞机的尺寸，旋转观察 C172 整机、进入座舱或查看课程。空客 A320neo 可进入三维座舱、练顶板上电和查面板，波音 737 MAX 8 尚在规划中 |
 | [A320neo 顶板上电](docs/ACADEMY.md#a320neo-上电对照) `/#/cockpit/a320` | 从机库或课程中心进入机长位。抬头看 BAT 1、BAT 2 和 EXT PWR，低头点读 PFD 自检与 SD 电气图。可换无外电和已有交流供电的起点，无提示重做 |
+| [A320neo 认识座舱](docs/ACADEMY.md#a320neo-认识座舱) `/#/cockpit/a320` | 在上电带练页选「认识座舱」，从机长眼点转头或俯身找件。在 FCU 旋转、推拉航向旋钮，打开 IDG 护盖再按键。固定外电示例不计分 |
 | A320neo 速查 `/companion/#a320` | 与座舱「辨认控件」共用英文铭牌、中文讲解和原文页码。试搜「地面电源」。伴学工具确认离线就绪后可断网重开，原文需要联网 |
 | [A320neo 座舱面板索引](docs/ACADEMY.md#a320neo-座舱面板索引) `/#/hangar/a320/reference` | 从机库选 Airbus A320neo，按六个区域查英文铭牌与中文释义。试搜「APU 引气」，对照 [V2 手册 PDF 70（印刷 69）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=70) 分清可用和选用。索引只供查阅，游戏版本待核，不记成绩 |
 
@@ -257,7 +258,7 @@ npm run e2e
 
 如需自动复测，构建后执行 `npm run preview -- --host 127.0.0.1 --port 15862 --strictPort`，另开终端运行 `node e2e/measure.mjs`。脚本分别测试 1920 × 1080 窗口和 1920 × 1080 绘制缓冲区下的日间与夜间，约需四分钟。比较结果时请核对 GPU、分辨率与帧间隔 P95。
 
-空客座舱同样使用上述预览地址，执行 `node e2e/measure-airliner.mjs a320`。也可以用视区下沿的计时器手动测量。机位、贴图和生成方法见[空客样件说明](art/a320/SOURCES.md#三维电源样件)。
+空客座舱同样使用上述预览地址，执行 `node e2e/measure-airliner.mjs a320`。也可以用视区下沿的计时器手动测量。机位、贴图和生成方法见[空客座舱说明](art/a320/SOURCES.md#三维座舱)。
 
 ## 许可
 

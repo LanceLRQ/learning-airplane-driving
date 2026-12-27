@@ -50,8 +50,12 @@
 
 **几何参考**　[VIER IM POTT 的模拟硬件图](https://vier-im-pott.com/en/component/sppagebuilder/page/31)仅用于比较比例。分别对照[眼点](https://de2y7ybiap967.cloudfront.net/images/downloads/VIERIMPOTT_eye_position_shell_CS_and_FO.pdf#page=1)、[正板](https://vier-im-pott.com/images/downloads/VIERIMPOTT_dimensions_mip.pdf#page=1)、[顶板外廓](https://de2y7ybiap967.cloudfront.net/images/downloads/VIERIMPOTT_dimensions_outer_overhead.pdf#page=1)、[中央台](https://de2y7ybiap967.cloudfront.net/images/downloads/VIERIMPOTT_dimensions_pedestal.pdf#page=1)和[面板开口](https://de2y7ybiap967.cloudfront.net/images/downloads/VIERIMPOTT_dimensions_pedestal_panels.pdf#page=1)。不复用图纸、字形或纹理，不将家用硬件尺寸当作真机或游戏精确测量。
 
-## 三维电源样件
+## 三维座舱
 
 项目按 GPL-3.0-only 自建 [Blender 源文件](cockpit.blend)和[独立 GLB](../../public/a320/cockpit.glb)。在项目根目录运行 `blender --background --factory-startup --python-exit-code 1 --python art/a320/build.py` 重新生成两者。脚本沿用本项目 C172 的几何和自绘工业字笔画。贴图由脚本生成并打包，网页使用项目已有的 Poly Haven [Derelict Airfield 01](https://polyhaven.com/a/derelict_airfield_01) 环境贴图（Alexander Scholten，[CC0](https://polyhaven.com/license)）。按钮触点声由浏览器合成，不使用游戏录音。
 
-脚本以毫米建模，导出为米。横向原点在机身中线，机长眼点为 (−600, 0, 0)，向右为 +X，向上为 +Y，向前为 −Z。顶板以电气区中心为原点，沿 X 轴上仰 63°。电瓶、外电按键使用独立轴心，灯窗随键帽运动。点读屏面和操纵按钮均按三维遮挡取最近实体。中央台现阶段只做支撑，电气区外的控件用作位置参照。色彩、角度、灯光、声音和分件深度为原创近似，仅供模拟学习。
+脚本以毫米建模，导出为米。横向原点在机身中线，机长眼点为 (−600, 0, 0)，向右为 +X，向上为 +Y，向前为 −Z。顶板以电气区中心为原点，沿 X 轴上仰 63°。电瓶、外电按键使用独立轴心，灯窗随键帽运动。点读屏面和操纵按钮均按三维遮挡取最近实体。中央台前段宽 542 mm，中央列约 218 mm，前段使用斜面，后段收窄并转平。色彩、角度、灯光、声音和分件深度为原创近似，仅供模拟学习。
+
+- [几何与铭牌](geometry.py)自绘字形、接触阴影和面板细纹。[舱内遮挡](occlusion.py)沿用本项目 C172 烘焙方式，按安装姿态合并静件，保留独立法线和阴影贴图。显示面和机械轴各用独立节点，网页只在对应屏面绘制固定样例。
+- [顶板](overhead.py)、[主板](front.py)、[遮光罩](glareshield.py)、[中央台](pedestal.py)、[推力与配平](quadrant.py)、[后段](aft.py)、[侧台](sides.py)、[机载平板](tablet.py)、[内饰](cabin.py)和[座椅](seats.py)按上表布局与公开模拟硬件比例自建。舱门、后隔框、滑轨、座椅和副驾驶侧台按驾驶位可见范围近似，未核实的操作只供辨认。
+- 对照手册 [MCDU，PDF 30（印刷 29）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=30)、[推力手柄，37（36）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=37)、[无线电，39（38）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=39)、[应答机，41（40）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=41)与[发动机面板，70（69）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=70)。只核对位置、相邻件和示例用途，不把静态仪表示例当作系统逻辑、实机数据或同构建游戏证据。

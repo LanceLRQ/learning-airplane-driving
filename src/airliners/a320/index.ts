@@ -17,6 +17,7 @@ export const zones={
 export type Zone=keyof typeof zones
 export type Control={
   id:string
+  mirrorOf?:string
   zone:Zone
   label:string
   name:string
@@ -30,7 +31,7 @@ export type Control={
 }
 
 // 分级只描述资料能支持的用途。开关动作、供电逻辑与评分均不从索引推断。
-export const controls:Control[]=[
+const primary:Control[]=[
   {id:'pfd',zone:'captain',label:'PFD',name:'主飞行显示器',aliases:'主屏|左屏|Primary Flight Display',scope:'可读',pages:[19,66,45],
     position:'图 7 左屏，亮度组右侧。',english:'Read the attitude, speed and altitude.',
     note:'屏幕受电并完成自检后，中央看姿态，左边读速度，右边读高度。只有自检文字时还没有可用的飞行读数。'},
@@ -43,12 +44,18 @@ export const controls:Control[]=[
   {id:'warning',zone:'captain',label:'MASTER WARN / MASTER CAUT',name:'主警告与主注意灯',aliases:'主警戒',scope:'仅辨认',pages:[19,18],
     position:'图 1，机长 EFIS 左侧两枚方键。',english:'Find the alert, then read the message.',
     note:'先辨认警告或注意指示，再读中央上屏的具体消息。告警确认方式及声音待核。'},
-  {id:'brightness',zone:'captain',label:'PFD / ND BRT',name:'机长侧屏幕亮度',aliases:'调光|LIGHTING',scope:'仅辨认',pages:[19,45],
+  {id:'priority',zone:'glareshield',label:'SIDE STICK PRIORITY',name:'侧杆优先权指示灯',aliases:'PRIORITY|侧杆优先权|侧杆优先灯',scope:'仅辨认',pages:[19],
+    position:'左侧 CHRONO 下方，在左 EFIS 与主警告键之间。',english:'Locate the side stick priority indicator below CHRONO.',
+    note:'按 SIDE STICK PRIORITY 辨认侧杆优先权指示窗。相邻的两个方键是 MASTER WARN 和 MASTER CAUT。手册仅作布局参考，灯态和提示音待核。'},
+  {id:'speaker',zone:'captain',label:'LOUD SPKR',name:'扬声器音量',aliases:'扬声器|喇叭|Loudspeaker|Speaker volume',scope:'仅辨认',pages:[19],
+    position:'左侧 PFD 外侧，与 PFD、ND 调光旋钮并排，标有 LOUD SPKR。',english:'Find the loudspeaker volume knob beside the brightness controls.',
+    note:'读 LOUD SPKR 铭牌辨认扬声器音量旋钮。同排另两只旋钮调节屏幕亮度。手册仅作布局参考，游戏音量联动待核。'},
+  {id:'brightness',zone:'captain',label:'PFD / ND BRT',name:'机长侧屏幕亮度',aliases:'调光|LIGHTING|照明|亮度|屏幕亮度',scope:'仅辨认',pages:[19,45],
     position:'图 6，主屏左侧旋钮组。',english:'Check brightness as well as power.',
     note:'遇到屏幕发暗，分别看亮度、供电和自检进度。机长侧与副驾侧调光组位于两端。'},
-  {id:'pedals',zone:'captain',label:'RUDDER PEDALS',name:'方向舵踏板',aliases:'脚舱|搁脚板|桌板|脚托|Footrest|Tray table',scope:'仅辨认',pages:[19,74],
+  {id:'pedals',zone:'captain',label:'RUDDER PEDALS',name:'方向舵踏板',aliases:'脚舱|PEDALS|踏板|搁脚板|桌板|脚托|Footrest|Tray table',scope:'仅辨认',pages:[19,74],
     position:'图 16 桌板与图 18 搁脚板下方，脚舱内成对布置。',english:'Look below the footrests for the pedals.',
-    note:'用同侧搁脚板找踏板。左窗下还有独立转弯手轮，游戏中的联动和输入轴需要另核。'},
+    note:'用同侧搁脚板找踏板。同侧窗下还有独立转弯手轮，游戏中的联动和输入轴需要另核。'},
 
   {id:'ext-pwr',zone:'overhead',label:'EXT PWR',name:'外接电源',aliases:'地面电源|外电|外接电|外部电源|Ground power|External power|AVAIL|ON',scope:'可操作',pages:[18,101,52,45],
     position:'ELEC 底行，BUS TIE 与 GEN 2 之间，图 15。',english:'Check availability, selection and a powered display.',
@@ -60,10 +67,14 @@ export const controls:Control[]=[
   {id:'bat-2',zone:'overhead',label:'BAT 2',name:'二号电瓶',aliases:'蓄电池|电池2|Battery 2|右电瓶|2号电瓶',scope:'可操作',pages:[18,101,104],
     position:'ELEC 电瓶键右侧，右边是二号电压窗，图 13。',english:'Verify the second battery separately.',
     note:'按右键改变二号电瓶选择，分别核对两侧电压窗和 ELEC 页。充电检查中的关开示例不能当成每次接外电的前提。'},
-  {id:'elec',zone:'overhead',label:'ELEC',name:'电气面板',aliases:'AC|DC|交流母线|直流母线|汇流条|BUS TIE|IDG 1|IDG 2|供电|电源|上电',scope:'可读',pages:[18,55,104],
+  {id:'elec',zone:'overhead',label:'ELEC',name:'电气面板',aliases:'AC|DC|交流母线|直流母线|汇流条|BUS TIE|供电|电源|上电',scope:'可读',pages:[18,55,104],
     position:'图 13，FUEL 下方，电瓶在上、发电机选择在下。',english:'Separate AC sources from DC battery readings.',
     note:'区分交流 AC 和直流 DC。先读电瓶电压，再查发电机或外电与交流母线的关系。APU 页的发电频率和电压不能代替两只电瓶读数。',
     difference:'母线连接、BUS TIE 自动切换和 IDG 护盖内动作尚未证实。'},
+  {id:'idg',zone:'overhead',label:'IDG 1 / IDG 2',name:'整体驱动发电机保护盖',aliases:'IDG 1|IDG 2|护盖|保护盖|Integrated Drive Generator',scope:'仅辨认',pages:[18,21],
+    position:'ELEC 最下排左右两端，分别在 GEN 1 和 GEN 2 外侧。',english:'Identify the guard before the pushbutton.',
+    note:'红盖挡住下方按钮，翻盖与按键分两步。课堂只演示机械动作。发电机选择在相邻的 GEN 键，切勿用这里判断发电机是否供电。',
+    difference:'保护盖行程、盖下机构联锁和游戏功能待核。'},
   {id:'apu-master',zone:'overhead',label:'APU MASTER SW',name:'辅助动力装置主开关',aliases:'APU|APU主控|辅助动力主控|APU主电门|Auxiliary power unit',scope:'可操作',pages:[70,101,125],
     position:'图 21，顶板下缘正中窄列的上键。',english:'Master selected. Has the APU started?',
     note:'选主开关让 APU 进入准备状态。另看下方 START 的启动与可用指示。离机收尾还要区分引气、主开关和电瓶。'},
@@ -83,6 +94,9 @@ export const controls:Control[]=[
   {id:'air-cond',zone:'overhead',label:'AIR COND',name:'空调与引气分配',aliases:'X BLEED|ENG 1 BLEED|ENG 2 BLEED|PACK 1|PACK 2|PACK FLOW|RAM AIR|交输引气|发动机引气',scope:'仅辨认',pages:[70,102],
     position:'图 16，电气区下方，两边是 PACK 1 和 PACK 2。',english:'Trace the source before reading the air panel.',
     note:'看中间的交输选择和两侧发动机引气键。空调组件、引气来源和启动供气需要分别核对，自动联锁待核。'},
+  {id:'ram-air',zone:'overhead',label:'RAM AIR',name:'冲压空气保护盖',aliases:'冲压空气|冲压护盖',scope:'仅辨认',pages:[70,21],
+    position:'AIR COND 下排，APU BLEED 左邻的有盖按钮。',english:'Find the guarded pushbutton to the left of APU BLEED.',
+    note:'辨认冲压空气入口的控制位置。翻盖不会选用 APU 引气，盖下按钮也不是辅助动力启动键。此处仅演示保护盖与按键的动作。'},
   {id:'fuel-pumps',zone:'overhead',label:'L TK PUMPS / R TK PUMPS',name:'左右翼油箱泵',aliases:'翼泵|燃油泵|油泵|FUEL|左油箱|右油箱',scope:'可操作',pages:[54,67,79],
     position:'图 12，FUEL 下排最左和最右各两键。',english:'Identify both pairs of wing tank pumps.',
     note:'分别核对左右泵键及 OFF 窗，读下屏 FUEL。两翼各一对，中央 XFR 为转输。上屏 FOB 是总油量，不能证明每只泵在工作。'},
@@ -164,8 +178,8 @@ export const controls:Control[]=[
   {id:'brakes',zone:'center',label:'ACCU PRESS',name:'制动压力表',aliases:'刹车压力|BRAKES PRESS|储压|蓄压器',scope:'可读',pages:[55,124],
     position:'图 13，起落架手柄右边圆表。',english:'Check accumulator and brake pressures separately.',
     note:'停稳后对照储压、左右制动压力和停车制动手柄。手柄位置不能代替压力读数。'},
-  {id:'fo',zone:'center',label:'FO ND / PFD',name:'副驾驶仪表组',aliases:'副驾|FO EFIS|FO照明|FO脚托',scope:'仅辨认',pages:[19,65],
-    position:'中央仪表右边，图 14、15，靠中间是 ND，靠窗是 PFD。',english:'Find the first officer’s displays on the right.',
+  {id:'fo',zone:'center',label:'FO ND / PFD',name:'副驾驶仪表组',aliases:'副驾|FO PFD|FO ND',scope:'仅辨认',pages:[19,65],
+    position:'副驾驶侧，中央仪表右边，图 14、15，靠中间是 ND，靠窗是 PFD。',english:'Find the first officer’s displays on the right.',
     note:'与机长侧左右位置相反。外侧是另一组告警和亮度控制。两侧显示或输入是否同步需在同一版本复核。'},
 
   {id:'fcu',zone:'glareshield',label:'FCU',name:'飞行控制组件',aliases:'自动驾驶面板|Flight Control Unit|管理|选择|推入|拉出|旋转',scope:'可操作',pages:[33,34,35,36],
@@ -239,9 +253,9 @@ export const controls:Control[]=[
   {id:'switching',zone:'pedestal',label:'SWITCHING',name:'仪表源与显示切换',aliases:'ATT HDG|AIR DATA|EIS DMC|ECAM/ND XFR|UPPER|LOWER',scope:'仅辨认',pages:[67,20],
     position:'图 2，中央台最前端，ECAM 页键上方。',english:'Identify the source selectors above the page keys.',
     note:'分清上排信号和显示切换、下方页键及左侧上下屏亮度旋钮。转换逻辑待核。'},
-  {id:'thrust',zone:'pedestal',label:'THRUST LEVERS',name:'双推力手柄',aliases:'推力杆|油门|IDLE|CL|FLX|TOGA|自动推力断开|A/THR DISC',scope:'可操作',pages:[37,68,78,81],
+  {id:'thrust',zone:'pedestal',label:'THRUST LEVERS',name:'双推力手柄',aliases:'推力杆|反推片|油门|IDLE|CL|FLX|TOGA|自动推力断开|A/THR DISC',scope:'可操作',pages:[37,68,78,81],
     position:'图 6，两台 MCDU 后方正中，配平轮之间。',english:'Read both lever positions and thrust indications.',
-    note:'对照左右档位、发动机读数和 FMA 推力列。手柄上的自动推力断开按钮与侧杆上的 AP 断开按钮各管一项。'},
+    note:'对照左右档位、发动机读数和 FMA 推力列。主手柄前方的小反推片在课堂中只供辨认。手柄上的自动推力断开按钮与侧杆上的 AP 断开按钮各管一项。'},
   {id:'trim',zone:'pedestal',label:'PITCH TRIM',name:'俯仰配平轮',aliases:'THS|俯仰配平|TRIM WHEEL|配平盘',scope:'可操作',pages:[72,108],
     position:'图 6，双推力手柄两侧的竖轮。',english:'Check pitch trim on the wheels.',
     note:'对照题设的配平要求和轮侧刻度。前后方向的配平与后面单独的方向舵配平需要分开读。'},
@@ -291,7 +305,7 @@ export const controls:Control[]=[
     position:'图 18 的驾驶舱门锁在停车制动左侧，图 20 的红色手柄在后端。',english:'Find the red handle behind the parking brake.',
     note:'辨认两个独立部件。停车制动位于它们旁边，手柄颜色不能代替铭牌，护盖与应急操作待核。'},
 
-  {id:'efb',zone:'side',label:'EFB',name:'机上电子飞行包',aliases:'机上平板|机载平板|机载EFB|飞机EFB|电子飞行包|DASHBOARD|PANEL STATE',scope:'可操作',pages:[22,23,28,44],
+  {id:'efb',zone:'side',label:'EFB',name:'机上电子飞行包',aliases:'平板|机上平板|机载平板|机载EFB|飞机EFB|电子飞行包|DASHBOARD|PANEL STATE',scope:'可操作',pages:[22,23,28,44],
     position:'图 1，机长侧窗边，平板电源与亮度在左侧。',english:'Check the aircraft tablet and its power first.',
     note:'在 DASHBOARD 查资料，在 GROUND 查地勤。PANEL STATE 可以载入预设。机载平板、游戏 EFB 与本项目的伴学网页相互独立。'},
   {id:'gpu',zone:'side',label:'GROUND / GPU',name:'机外供电设备',aliases:'地勤|地面电源车|舱门|Toggle GPU|供电车|Ground power unit',scope:'可操作',pages:[24,52,67],
@@ -308,14 +322,47 @@ export const controls:Control[]=[
     position:'与窗边平板对照。入口属于游戏界面，座舱没有对应实体键。',english:'Open Aircraft in the simulator EFB.',
     note:'MSFS 2024 的检查单在游戏 EFB 的 Aircraft 应用。机载 EFB 用于本机资料，中央台 MCDU 用于航电输入。',
     difference:'PDF 9 是旧版工具栏。新版入口见微软 SDK，目标机型包的条目、详细级别和辅助设置仍待核。'},
-  {id:'sidestick',zone:'side',label:'SIDESTICK',name:'侧杆与自动驾驶断开钮',aliases:'侧杆红钮|红色按钮|AP DISC|AP断开|断开自动驾驶|侧操纵杆',scope:'可操作',pages:[22,100],
+  {id:'sidestick',zone:'side',label:'SIDESTICK',name:'侧杆与自动驾驶断开钮',aliases:'侧杆|侧杆红钮|红色按钮|AP DISC|AP断开|断开自动驾驶|侧操纵杆',scope:'可操作',pages:[22,100],
     position:'图 3，机长左手旁，红钮在侧杆头部。',english:'After disconnect, read AP, FD and autothrust again.',
     note:'自动驾驶接通时，侧杆红钮可用于退出 AP。再看 FMA 右列，分别读指引和自动推力。按钮与操纵侧杆是不同动作。'},
-  {id:'tiller',zone:'side',label:'TILLER / NWS',name:'前轮转弯手轮',aliases:'转向手轮|转弯手柄|前轮转向',scope:'仅辨认',pages:[22,74],
+  {id:'tiller',zone:'side',label:'TILLER / NWS',name:'前轮转弯手轮',aliases:'手轮|转向手轮|转弯手柄|前轮转向',scope:'仅辨认',pages:[22,74],
     position:'图 2，机载平板下方，侧杆前面。',english:'Locate the steering handwheel below the tablet.',
     note:'用来辨认地面转向位置。不要和红钮侧杆或脚舱踏板混淆。',
     difference:'PDF 74 描述旧版踏板联动，当前游戏中的轴绑定和联动方式待核。'}
 ]
+
+// 两侧共用手册依据。MCDU 内部按键沿用相对位置，另一侧的地址、侧别和机位独立。
+const rightPositions:Record<string,string>={
+  warning:'遮光罩外翼，右 EFIS 右侧的两枚告警键。',
+  priority:'右侧 CHRONO 下方，在右 EFIS 与主警告键之间。',
+  speaker:'右侧 PFD 外侧，与 PFD、ND 调光旋钮并排，标有 LOUD SPKR。',
+  brightness:'右侧 PFD 外侧的调光旋钮组。',
+  pedals:'右座桌板和搁脚板下方的脚舱，成对布置。',
+  efis:'图 4，中央 FCU 与右侧告警键之间。',
+  baro:'右 EFIS 外端，气压数值窗下方。',
+  fd:'右 EFIS 气压旋钮下方，LS 左侧。',
+  approach:'右 EFIS 的 LS 键在 FD 右侧。LOC 和 APPR 在中央 FCU 下缘。',
+  sidestick:'右手旁的侧台，红钮在侧杆头部。',
+  tiller:'右侧窗边，机载平板下方，侧杆前面。',
+  efb:'右侧窗边，平板电源与亮度键在右侧。',
+  rmp:'右 MCDU 后方，左窗 ACTIVE，右窗 STBY/CRS。',
+  acp:'右侧 RMP 后方，左侧另有一组。',
+  flood:'右侧音频面板后方，靠近中央台右缘。',
+  mcdu:'中央台右前方，系统页控制板右侧。',
+  'mcdu-status':'','mcdu-clr':'',lsk:'',init:'','f-pln':'',dir:'','rad-nav':''
+}
+const mirrors=primary.filter(item=>item.id in rightPositions).map((item):Control=>({
+  ...item,id:'right-'+item.id,mirrorOf:item.id,
+  label:item.id==='fd'?'FO FD':item.id==='approach'?'LS':item.label,
+  name:'副驾驶'+item.name.replace(/^机长侧/,''),
+  zone:item.zone==='captain'?'center':item.zone,
+  position:'副驾驶侧，'+(rightPositions[item.id]||item.position)
+}))
+export const controls=[...primary,...mirrors]
+
+export function panelName(item:Control) {
+  return item.zone==='center' && (item.mirrorOf || item.id==='fo')?'副驾驶侧':zones[item.zone].name
+}
 
 function normalize(text:string) {
   return text.normalize('NFKC').toUpperCase().replace(/[\s/·&.-]/g,'')
@@ -324,10 +371,19 @@ function normalize(text:string) {
 export function findControls(query:string,zone?:Zone) {
   const term=normalize(query)
   const short=/^[A-Z]{2}$/.test(term)
+  const area=Object.values(zones).some(z=>z.name===term)
   const exact:Control[]=[], partial:Control[]=[]
   for (const item of controls) {
     if (zone && item.zone!==zone) continue
     const keys=[item.label,item.name,zones[item.zone].name,...(item.aliases?.split('|') ?? [])].map(normalize)
+    if(!area && (item.mirrorOf || item.id in rightPositions)) {
+      const prefixes=item.mirrorOf?['FO','副驾','副驾驶','副驾驶侧','右座','右侧']:['CAPT','机长','机长侧','左座','左侧']
+      const names=[item.name.replace(/^(副驾驶|机长侧)/,''),item.label.replace(/^FO /,''),...keys]
+      for(const prefix of prefixes) {
+        if(term===prefix) keys.push(prefix)
+        else if(term.startsWith(prefix)) keys.push(...names.map(name=>prefix+name))
+      }
+    }
     if (keys.includes(term)) exact.push(item)
     else if (!short && keys.some(key=>key.includes(term))) partial.push(item)
   }

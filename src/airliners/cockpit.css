@@ -49,3 +49,8 @@
   .air-view .text { font-size:13px }
   .air-deck .model { display:none }
 }
+.air-motion { display:flex; flex-wrap:wrap; gap:6px }
+.air-motion button { min-height:38px; padding:6px 12px; border:1px solid var(--line); border-radius:6px }
+.air-motion button[aria-pressed=true] { border-color:var(--accent); color:var(--accent) }
+.air-view footer .tools { min-width:0; overflow-x:auto; scrollbar-width:thin }
+.air-view footer .text { flex:none }

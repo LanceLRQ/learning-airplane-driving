@@ -1,6 +1,14 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { powerIndications, type PowerState } from './power'
 
+// 认识座舱采用通电后的固定示意。上电练习只显示自检和指定证据页。
+export function displayPage(name:string,walk:boolean) {
+  const id=name.replace(/^right-/,'')
+  if(id==='sd') return id
+  if(!walk) return ['nd','pfd','ewd'].includes(id)?'test':undefined
+  return ['nd','pfd','ewd','isis','clock','fcu','qnh','mcdu','efb','rmp','rmp-stby','xpdr','rud-trim-read'].includes(id)?id:undefined
+}
+
 // 课堂冻结画面。PFD 自检不能证明供电来源，SD 单独标出当前交流来源。
 export function display(name:string,state:PowerState) {
   const canvas=document.createElement('canvas')
@@ -46,6 +54,153 @@ export function display(name:string,state:PowerState) {
     label('TAT +14 °C',164,740,26)
     label('13 H 42',384,740,26,green)
     label('GW -- KG',608,740,26)
+  } else if(source && (name==='pfd'||name==='isis')) {
+    // 地面固定示意。留空 FMA，不暗示 AP 或 A/THR 已接通。
+    const yellow='#ffde45'
+    if(name==='pfd') {
+      for(const x of [158,345,503,624]) line(x,15,0,99,white)
+      line(12,116,744,0,white)
+      label('00100',606,174,29,blue)
+    }
+    c.save()
+    c.beginPath()
+    c.arc(350,398,206,0,Math.PI*2)
+    c.clip()
+    c.fillStyle='#217bc0'
+    c.fillRect(142,190,416,209)
+    c.fillStyle='#864525'
+    c.fillRect(142,399,416,208)
+    line(143,398,414,0,white)
+    for(let i=-9;i<=9;i++) {
+      if(i===0) continue
+      const w=i%4===0?108:i%2===0?64:29
+      line(350-w/2,398-19*i,w,0,white)
+      if(i%4===0) for(const x of [271,429]) label(String(Math.abs(i)*2.5),x,406-19*i,23)
+    }
+    for(const d of [-60,-45,-30,-20,-10,0,10,20,30,45,60]) {
+      const a=d*Math.PI/180
+      line(350+195*Math.sin(a),398-195*Math.cos(a),14*Math.sin(a),-14*Math.cos(a),white)
+    }
+    for(const x of [237,463]) {
+      line(x-53,398,106,0,yellow)
+      line(x+(x>350?-53:53),398,0,21,yellow)
+    }
+    c.fillStyle=yellow
+    c.fillRect(342,390,16,16)
+    c.restore()
+    c.fillStyle='#404850'
+    for(const x of [24,569]) c.fillRect(x,208,105,382)
+    for(let i=-6;i<=6;i++) {
+      const y=398+i*31
+      line(570,y,17,0,white)
+      if(i%2===0) label(String(100-i*50),627,y+8,25)
+      if(i<0) {
+        line(105,y,24,0,white)
+        if(i%2===0) label(String(20-i*5),66,y+8,25)
+      }
+      line(703,y,16,0,white)
+    }
+    c.fillStyle='#030912'
+    c.fillRect(571,371,114,54)
+    label('00100',630,407,32,green)
+    line(688,397,58,0)
+    // 停机示例无可读空速。最低标注刻度在指针上方，地速另看 ND。
+    label('---',66,406,29,white)
+    line(100,396,42,0,yellow)
+    label('QNH 1013',605,637,28,blue)
+    line(145,652,410,0,white)
+    for(let i=-8;i<=8;i++) {
+      line(350+25*i,652,0,i%2===0?22:11,white)
+      if(i%2===0) label(String((36+i/2)%36).padStart(2,'0'),350+25*i,702,27)
+    }
+    line(350,631,0,51,yellow)
+  } else if(source && name==='nd') {
+    label('GS  0    TAS ---',158,54,28,green)
+    label('--- / ---',102,90,25)
+    label('ARC',685,51,31,blue)
+    for(const r of [131,262,393,524]) {
+      c.beginPath()
+      c.strokeStyle=r===524?white:'#7c899f'
+      c.lineWidth=2
+      c.arc(384,652,r,Math.PI,Math.PI*2)
+      c.stroke()
+      label(String(r/131*10),405+r*.43,653-r*.9,24,blue)
+    }
+    for(let i=-9;i<=9;i++) {
+      const a=i*Math.PI/18
+      const x=Math.sin(a),y=-Math.cos(a)
+      line(384+x*519,652+y*519,x*20,y*20,white)
+      if(i%3===0) label(String((36+i)%36).padStart(2,'0'),384+x*559,663+y*559,29)
+    }
+    line(384,620,0,75,'#ffdf51')
+    line(342,654,84,0,'#ffdf51')
+    line(368,689,32,0,'#ffdf51')
+    label('VOR1',83,721,25,white)
+    label('VOR2',689,721,25,white)
+  } else if(source && name==='ewd') {
+    for(const x of [194,570]) {
+      for(const y of [144,323]) {
+        c.beginPath()
+        c.strokeStyle=amber
+        c.lineWidth=4
+        c.arc(x,y,101,Math.PI,Math.PI*1.99)
+        c.stroke()
+        label('XX',x+29,y-5,38,amber)
+      }
+      label('XX',x,388,32,amber)
+      label('XX',x,440,32,amber)
+    }
+    for(const [t,y] of [['N1',118],['EGT',295],['N2',388],['FF',440]] as const) label(t,384,y,32)
+    label('KG/H',384,471,22,blue)
+    label('FOB :  ----  KG',170,524,30)
+    line(14,547,740,0,white)
+    line(467,547,0,202,white)
+    label('PARK BRK',596,604,32,green)
+  } else if(source && name==='mcdu') {
+    label('A/C STATUS',384,51,43)
+    c.textAlign='left'
+    for(const [i,[t,v]] of [['AIRCRAFT','A320NEO'],['ENG','LEAP-1A26'],['ACTIVE DATA BASE','----  /  ----'],['SECOND DATA BASE','----  /  ----'],['CHG CODE','[    ]']].entries()) {
+      label(t,50,112+i*107,27)
+      label(v,24,157+i*107,44,i===4?blue:green)
+    }
+    label('PERF FACTOR',489,533,26)
+    label('+0.0',609,578,41,green)
+    label('SOFTWARE>',506,651,37)
+    line(18,681,734,0,'#374354')
+  } else if(source && name==='efb') {
+    c.fillStyle='#192232'
+    c.fillRect(0,0,164,768)
+    c.fillRect(194,129,545,238)
+    c.fillRect(194,409,545,275)
+    c.textAlign='left'
+    label('A320neo',216,76,37)
+    for(const [j,s] of ['DASHBOARD','GROUND','PAYLOAD','TAKEOFF','LANDING','OPTIONS'].entries())
+      label(s,15,84+j*109,22,j===0?amber:white)
+    for(const [s,y] of [['FLIGHT DETAILS',173],['FROM     ----     TO    ----',249],['FLT NBR  ----',311],['WEATHER',466],['METAR       ----',555],['TAF         ----',616]] as const)
+      label(s,225,y,27,y===173||y===466?amber:white)
+  } else if(source && name==='fcu') {
+    canvas.width=1620
+    canvas.height=144
+    c.textAlign='center'
+    c.fillStyle='#100f0b'
+    c.fillRect(0,0,1620,144)
+    for(const [x,title,value] of [[166,'SPD','--- •'],[495,'HDG','--- •'],[1103,'ALT','00100'],[1431,'V/S','-----']] as const) {
+      label(title,x,44,37,amber)
+      label(value,x,119,79,amber)
+    }
+    label('LAT',374,44,35,amber)
+    label('HDG    V/S',778,109,32,amber)
+    label('LVL/CH',1260,44,31,amber)
+  } else if(source && name==='clock') {
+    label('UTC',384,299,80,blue)
+    label('13:42:00',384,433,116)
+  } else if(source && name==='qnh') {
+    label('QNH',513,225,160,amber)
+    label('1013',384,656,298,amber)
+  } else if(source && ['xpdr','rmp','rmp-stby','rud-trim-read'].includes(name)) {
+    const value=name==='xpdr'?'7000':name==='rmp'?'122.800':name==='rmp-stby'?'124.000':'0.0'
+    c.scale(1,2.8)
+    label(value,384,206,value.length>4?160:208,amber)
   } else if(source) {
     label('SELF TEST IN PROGRESS',384,393,29,green)
   }

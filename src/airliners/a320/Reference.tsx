@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, ChevronRight, RotateCcw, Search } from 'lucide-react'
-import { checklists, findControls, manualPage, qrc, zones, type Control, type Zone } from './index'
+import { checklists, findControls, manualPage, panelName, qrc, zones, type Control, type Zone } from './index'
 
-function Locator({zone}:{zone:Zone}) {
-  return <svg className="ac-locator" viewBox="0 0 300 162" aria-label={'座舱示意 · '+zones[zone].name} role="img"
+function Locator({zone,right}:{zone:Zone;right?:boolean}) {
+  return <svg className="ac-locator" viewBox="0 0 300 162" style={right?{transform:'scaleX(-1)'}:undefined}
+    aria-label={'座舱示意 · '+(right?'副驾驶侧':zones[zone].name)} role="img"
     fill="none" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.6" strokeLinecap="round">
     <path d="M4 104 14 58 57 21 115 12M185 12 243 21 286 58 296 104M30 64 59 27 84 62M270 64 241 27 216 62M63 26 105 21 116 58 89 61M237 26 195 21 184 58 211 61"/>
     <g className={zone==='overhead'?'active':''}>
@@ -38,16 +39,17 @@ function Locator({zone}:{zone:Zone}) {
 }
 
 export function ControlReading({item}:{item:Control}) {
+  const right=!!item.mirrorOf || item.id==='fo'
   const area=zones[item.zone]
   const pages=[...new Set([...item.pages,area.page])].map(manualPage)
   return <>
     <div className="ac-reading-head">
-      <div><span>{area.name}</span><h2>{item.label}</h2><strong>{item.name}</strong></div>
-      <Locator zone={item.zone}/>
+      <div><span>{right?'副驾驶侧':area.name}</span><h2>{item.label}</h2><strong>{item.name}</strong></div>
+      <Locator zone={right&&item.zone==='center'?'captain':item.zone} right={right}/>
     </div>
     <p className="ac-readback" lang="en">{item.english}</p>
     <dl>
-      <dt>从左座找</dt><dd>{area.view}。{item.position}</dd>
+      <dt>从左座找</dt><dd>{right?'':area.view+'。'}{item.position}</dd>
       <dt>手册 · {item.scope}</dt><dd>{item.note}</dd>
       {item.difference && <><dt>复核提示</dt><dd>{item.difference}</dd></>}
     </dl>
@@ -109,7 +111,7 @@ export default function Reference() {
         <ul key={JSON.stringify([zone,query])} aria-label="面板条目">
           {results.map(item=><li key={item.id}>
             <button aria-current={active===item?'true':undefined} onClick={e=>{last.current=e.currentTarget;setPicked(item)}}>
-              <span><strong>{item.label}</strong>{item.name}</span><small>{zones[item.zone].name}</small><ChevronRight/>
+              <span><strong>{item.label}</strong>{item.name}</span><small>{panelName(item)}</small><ChevronRight/>
             </button>
           </li>)}
         </ul>

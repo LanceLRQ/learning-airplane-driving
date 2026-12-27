@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ChevronRight, Search } from 'lucide-react'
-import { controls, findControls, manualPage, zones, type Zone } from './a320'
+import { controls, findControls, manualPage, panelName, zones, type Zone } from './a320'
 import { ControlReading } from './a320/Reference'
 import './lookup.css'
 
@@ -39,7 +39,7 @@ export default function Lookup({picked,choose,tablet}:Props) {
       {!results.length && <p>没有匹配的控件。试试分区浏览，或查
         <a href={manualPage(3).url} target="_blank" rel="noreferrer">手册目录 · PDF 3 · 印刷 2</a>。</p>}
       {results.map(item=><button className="air-item" key={item.id} aria-label={item.label+' · '+item.name} onClick={()=>choose(item.id)}>
-        <span><strong>{item.label}</strong>{item.name}</span><small>{zones[item.zone].name}</small><ChevronRight/>
+        <span><strong>{item.label}</strong>{item.name}</span><small>{panelName(item)}</small><ChevronRight/>
       </button>)}
     </>}
   </div>

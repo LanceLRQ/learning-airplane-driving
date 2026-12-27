@@ -4,17 +4,13 @@ import { ArrowLeft, ChevronRight, CircleCheck, Moon, RotateCcw, Search, Sun, Vol
 import Cockpit, { type View } from '../Cockpit'
 import Lookup from '../Lookup'
 import { Model, target } from './Model'
+import Walk from './Walk'
+import { actionName, locatePart, movement, operations, panelViews, resolvePart, rest, walkViews, type Action, type Motion } from './cockpit'
 import { answers, powerComplete, powerIndications, powerLesson, type PowerStart, type Touch } from './power'
 
-const up:[number,number,number]=[0,.454,.891]
-const seat:[number,number,number]=[-.6,0,0]
-const views:Record<string,View>={
-  回正:{eye:seat,target:[-.286,-.245,-.76],fov:59},
-  抬头看顶板:{eye:seat,target:[0,.47,-.315],up,fov:52},
-  电源近看:{eye:[-.084,.09,-.117],target:[0,.47,-.315],up,fov:28},
-  PFD:{eye:[-.57,-.18,-.207],target:[-.6,-.283,-.707],fov:34},
-  SD:{eye:[-.259,-.263,-.284],target:[0,-.493,-.707],fov:36}
-}
+const walkTargets=['hdg','ap-1','speed','alt','vs','idg-1','idg-2','ram-air','apu-bleed','pfd','nd','ewd','sd',
+  'mcdu','mcdu-init','ecam-elec','rmp','xpdr','eng-1','eng-mode','eng-2','park-brk','efb','ap-disc'].map(name=>resolvePart(name)!.view)
+const powered={bat1:true,bat2:true,externalAvailable:true,externalInUse:true,apu:false}
 const targets=['bat-1','bat-2','ext-pwr','ElecPlate','pfd','sd']
 const cases={available:'A　外电可用',absent:'B　无外电',apu:'C　已有交流供电'}
 const names:Record<Touch,string>={'bat-1':'BAT 1','bat-2':'BAT 2','ext-pwr':'EXT PWR',gpu:'地勤 GPU',pfd:'PFD',sd:'SD',elec:'ELEC'}
@@ -39,13 +35,20 @@ function click(ctx:AudioContext) {
 export default function Deck() {
   const [snap,send]=useMachine(powerLesson,{input:'available'})
   const r=snap.context
+  const [walk,explore]=useState(false)
+  const [aim,focus]=useState<View>()
+  const [motion,move]=useState<Motion>(rest)
+  const [action,setAction]=useState<Action>()
+  const [part,select]=useState('')
+  const [demo,describeMotion]=useState('')
   const [night,setNight]=useState(false)
   const [sound,setSound]=useState(false)
   const audio=useRef<AudioContext|null>(null)
   const [guide,setGuide]=useState(true)
   const [hint,setHint]=useState(false)
   const [lookup,inspect]=useState(false)
-  const [picked,choose]=useState<string>()
+  const [reading,setReading]=useState<{id:string;view?:View}>()
+  const picked=reading?.id,located=reading?.view
   const [press,animate]=useState<{id:Touch}>()
   const [replay,review]=useState<number>()
   const [note,setNote]=useState('')
@@ -79,6 +82,9 @@ export default function Deck() {
     choose(undefined)
     inspect(false)
   }
+  function choose(id?:string,view?:View) {
+    setReading(id?{id,view:view??locatePart(id)?.view}:undefined)
+  }
   function search(tablet=false) {
     if(!guide) {
       openTablet.current=tablet
@@ -96,12 +102,39 @@ export default function Deck() {
     feedback('')
     send({type:'touch',id})
   }
+  function resetWalk() {
+    select('')
+    move(rest)
+    describeMotion('')
+    setAction(undefined)
+    focus({...walkViews.回正})
+  }
+  function demoHit(name:string) {
+    const hit=resolvePart(name)
+    select(name)
+    if(!hit) return describeMotion('此处没有可演示的机构。')
+    const {node,item}=hit
+    const choices=operations(name,motion)
+    const label=node.endsWith('Guard')?node.slice(0,-5):node
+    const title=hit.right?'副驾驶侧 '+item.label:node.endsWith('Reverser')?(node==='thrust-1Reverser'?'左反推片':'右反推片'):
+      label==='ap-disc'?'AP DISC':label.startsWith('mcdu-')?'MCDU '+label.slice(5).toUpperCase():
+      /^(idg|eng|ap|gen|thrust)-[12]$/.test(label)?label.toUpperCase().replace('-',' '):item.label
+    if(!choices.length) return describeMotion(title+' · 仅辨认')
+    const chosen=choices.length===1?choices[0]:action??choices[0]
+    const result=movement(motion,name,chosen)
+    if(result===motion) return describeMotion(title+' · 请改选'+choices.map(key=>actionName[key]).join('、'))
+    move(result)
+    describeMotion(title+' · '+actionName[chosen])
+    if(sound && audio.current) click(audio.current)
+  }
   function hit(name:string) {
     const id=target(name,lookup)
     if(lookup) {
-      choose(id)
+      const part=!walk && (id==='right-pfd'||id==='right-nd')?undefined:resolvePart(name)
+      choose(part?.id??id,part?.view)
       return
     }
+    if(walk) return demoHit(name)
     if(replay!==undefined) return
     if(id==='bat-1'||id==='bat-2'||id==='ext-pwr'||id==='elec'||id==='pfd'||id==='sd') touch(id)
     else feedback('该处仅作位置参照。')
@@ -152,18 +185,20 @@ export default function Deck() {
       </div>
     </header>
     <main>
-      <Cockpit lookup={lookup} label="A320neo 三维座舱" views={views} night={night} targets={targets} hit={hit}>
-        <Model state={state} night={night} press={press}/>
+      <Cockpit lookup={lookup} label="A320neo 三维座舱" views={walk?walkViews:panelViews} aim={aim} night={night} targets={walk?walkTargets:targets} hit={hit}>
+        <Model state={walk?powered:state} night={night} press={walk?undefined:press} motion={walk?motion:undefined}/>
       </Cockpit>
       <aside>
         {lookup?<div className="air-rail">
           <div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>回到练习</button><span>只读 · 已暂停</span></div>
-          <p>{picked==='right-pfd' || picked==='right-nd'?
-            '副驾驶侧 '+(picked==='right-pfd'?'PFD':'ND')+'，仅作位置参照。':
-            '点电源键、铭牌或显示器查词，或搜索本机型。'}</p>
+          {(picked==='right-pfd'||picked==='right-nd') &&
+            <p>副驾驶侧 {picked==='right-pfd'?'PFD':'ND'}，仅作位置参照。</p>}
+          {located && <button className="text" onClick={()=>focus({...located})}>定位实物</button>}
           <Lookup picked={picked} choose={choose}/>
-        </div>:<div className="air-rail">
+        </div>:walk?<Walk hit={part} message={demo} action={action} setAction={setAction} focus={focus} reset={resetWalk}
+          inspect={(id,view)=>{choose(id,view);inspect(true)}} back={()=>{explore(false);resetWalk()}}/>:<div className="air-rail">
           <div className="row"><h1>上电对照</h1><button aria-label="重置本题" onClick={()=>reset(r.start)}><RotateCcw/>重置</button></div>
+          {guide && replay===undefined && <button className="text" onClick={()=>{resetWalk();explore(true)}}>认识座舱</button>}
           <div className="row">
             <select aria-label="起始条件" value={r.start} onChange={e=>reset(e.target.value as PowerStart)}>
               {(Object.keys(cases) as PowerStart[]).map(k=><option key={k} value={k}>{cases[k]}</option>)}

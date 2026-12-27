@@ -11,12 +11,38 @@ for args in [
     ('Trim','a5aaa8',.47,.29), ('Lens','141b21',.25,.04), ('Cap','242729',.39,.07),
     ('Red','b0352a',.4,.11), ('Burgundy','80221d',.35,.03), ('Knob','a4a49b',.57),
     ('Pointer','eeeade',.62), ('Bus','58be71',.62), ('Legend','ffffff',.54),
-    ('GlarePad','272d35',.77), ('Glass','769bb2',.17,.28,.06), ('Display','161c26',.155,.18),
-    ('Contact','000000',.93), ('PanelFace','485869',.67,.09), ('Fabric','3c4955',.88), ('ScreenCase','333e48',.66,.08)
+    ('GlarePad','272d35',.77), ('Glass','769bb2',.17,.28,.06), ('Display','161c26',.155,.18), ('Contact','000000',.93),
+    ('Leather','637889',.69), ('SeatCover','223553',.89), ('Seam','94abc4',.81),
+    ('Harness','1f2732',.71), ('Roof','888f98',.8), ('Gaiter','475467',.73),
+    ('Flute','bcb9ad',.47,.1), ('Chrome','adbbca',.27,.83), ('Table','505e71',.58),
+    ('PanelFace','485869',.67,.09), ('Fabric','3c4955',.88), ('ScreenCase','333e48',.66,.08)
 ]:
     finish(*args)
-for part in ['overhead','front']:
-    run_path(str(HERE/(part+'.py')),init_globals=globals())
+# 按安装面合批固定件。中央台前段有坡度，后段水平，保持各枢轴与命名独立。
+mounts={
+    'Visor':((0,38,0),0,0),
+    'Overhead':((0,470,-315),63,0),
+    'Pedestal':((0,-620,-665),-82,0),
+    'Aft':((0,-694,-138),-90,0),
+    'Shelf':((0,-424,0),-90,0),
+    'Tablet':((-1034,-12,-197),-12,64),
+    'RightTablet':((1034,-12,-197),-12,-64)
+}
+for mount,parts in [('Overhead',['overhead']), ('Pedestal',['pedestal','quadrant']),
+                    ('Aft',['aft']), ('Shelf',['sides']), ('Tablet',['tablet']),
+                    ('RightTablet',['tablet']), ('Visor',['glareshield']), (None,['front','cabin','seats'])]:
+    before=set(geometry)
+    for part in parts:
+        run_path(str(HERE/(part+'.py')),init_globals=globals())
+    if mount:
+        for node in list(geometry):
+            if node in before:
+                continue
+            if node not in coating and node!='ElecPlate':
+                new=('Top' if mount=='Overhead' else mount)+node
+                rename(node,new)
+                node=new
+            parents.setdefault(node,mount)
 
 # 自建的细纹法线和面板接触阴影。独立的字形透明图集供按钮灯窗与夜光铭牌使用。
 a,b=np.mgrid[-1:1:128j,-1:1:128j]
@@ -30,9 +56,9 @@ noise=rng.normal(size=(size,size))
 normal_maps={}
 for name,mats,height,depth in [
     ('Powder coat',['Panel','PanelFace','ScreenCase','Lining'],noise,.097),
-    ('Cast rubber',['Seal','Knob','Cap'],noise,.11),
-    ('Vinyl',['GlarePad'],(noise+np.roll(noise,1,0)+np.roll(noise,1,1))*.45,.24),
-    ('Woven',['Fabric'],np.cos(u*64)*.72+np.cos(v*32+np.sin(u*32))*.55,.32)
+    ('Cast rubber',['Seal','Knob','Cap','Gaiter'],noise,.19),
+    ('Vinyl',['GlarePad','Leather'],(noise+np.roll(noise,1,0)+np.roll(noise,1,1))*.45,.24),
+    ('Woven',['Fabric','SeatCover','Harness'],np.cos(u*64)*.72+np.cos(v*32+np.sin(u*32))*.55,.32)
 ]:
     img=relief(name,height,depth)
     for mat in mats:
@@ -52,10 +78,11 @@ def xyz(v):
     return Vector((v[0]/1000,-v[2]/1000,v[1]/1000))
 
 nodes={}
-top=nodes['Overhead']=bpy.data.objects.new('Overhead',None)
-scene.collection.objects.link(top)
-top.location=xyz((0,470,-315))
-top.rotation_euler.x=63*pi/180
+for name,(origin,rx,ry) in mounts.items():
+    item=nodes[name]=bpy.data.objects.new(name,None)
+    scene.collection.objects.link(item)
+    item.location=xyz(origin)
+    item.rotation_euler=(rx*pi/180,0,ry*pi/180)
 
 for node,(verts,faces,uv) in geometry.items():
     origin=Vector(origins.get(node,(0,0,0)))
@@ -85,6 +112,8 @@ for node,(verts,faces,uv) in geometry.items():
 for child,parent in parents.items():
     nodes[child].parent=nodes[parent]
     nodes[child].location-=xyz(origins.get(parent,(0,0,0)))
+
+run_path(str(HERE/'occlusion.py'),init_globals=globals())
 
 # 预览使用左座眼点，模型导出时不含预览相机和灯。
 scene.world=bpy.data.worlds.new('Daylight')

@@ -46,14 +46,30 @@ export function Turnaround({run,submit,review,recordWarning,aircraft,start,group
     start(snapshot)
     panel.current?.scrollTo(0,0)
   }
-  // 只更新本轮已存现场的帮助记录，不把当前操作写回较早的保存点。
-  function markGuided() {
-    if (!saved || saved.flow.guided || guided) return
-    const prefix=run.snapshot().events.slice(0,saved.events.length)
-    if (JSON.stringify(prefix)!==JSON.stringify(saved.events)) return
+  // 只追加带练记录，不把本页当前机况写回保存点。
+  function tagGuided(base:typeof storage) {
+    const {saved}=base
+    if (!saved || saved.flow.guided) return base
     const tagged:Snapshot={...saved,flow:{...saved.flow,guided:true},
       events:[...saved.events,{at:saved.at,input:{type:'guide'}}]}
-    setStorage({...saveTurnaround(storage,tagged),saved:tagged})
+    return {...saveTurnaround(base,tagged),saved:tagged}
+  }
+  function markGuided() {
+    if (!saved || saved.flow.guided || guided) return
+    const continues=(snapshot:Snapshot)=>JSON.stringify(snapshot.events.slice(0,saved.events.length))===JSON.stringify(saved.events)
+    if (!continues(run.snapshot())) return
+    const latest=loadTurnaround()
+    if (latest.raw===storage.raw || !latest.saved) return setStorage(tagGuided(latest))
+    // 空记录不能辨认同一轮。另一页从同一保存点继续时保留其进度，恢复前禁止旧现场覆盖。
+    const next=saved.events.length && continues(latest.saved)?tagGuided(latest):latest
+    setStorage({...next,warning:next.warning || '其他页面已更新现场，请先恢复。'})
+  }
+  function restore() {
+    const latest=loadTurnaround()
+    const next=guided?tagGuided(latest):latest
+    setStorage(next)
+    if (next.saved) open(next.saved)
+    else setNotice('本机保存的现场已移除。')
   }
   function save() {
     const next=saveTurnaround(storage,run.snapshot())
@@ -107,7 +123,7 @@ export function Turnaround({run,submit,review,recordWarning,aircraft,start,group
             locate()
           }}>{help?'关闭提示':guided?'显示提示':'打开带练'}</button>
           <button disabled={disabled || !!warning} onClick={save}>保存现场</button>
-          {saved && <button disabled={disabled} onClick={()=>open(saved)}>恢复现场</button>}
+          {saved && <button disabled={disabled} onClick={restore}>恢复现场</button>}
         </div>
         {saved && <p className="quiet">本机现场 · {groundFlow[saved.flow.stage].title} · {saved.flow.drill?'补练':saved.flow.guided?'带练':'独立'}</p>}
         {help && !playing && <div className="coach-hint">

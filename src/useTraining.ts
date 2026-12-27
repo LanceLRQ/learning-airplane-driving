@@ -36,7 +36,7 @@ export type ProgressState = {
 }
 
 export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start:Start,p?:Panel,inspect?:boolean)=>void,
-  {storage,setStorage,log,setLog,radioLog,setRadioLog,avionicsLog,setAvionicsLog}:ProgressState) {
+  {storage,setStorage,log,setLog,radioLog,setRadioLog,avionicsLog,setAvionicsLog}:ProgressState,switchWarning:string) {
   const {p,session} = aircraft
   const {data,warning} = storage
   const [avionics,setAvionics]=useState<AvionicsRound>()
@@ -210,7 +210,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
 
   function request(action:Action,onCancel?:()=>void) {
     const active=run ?? round ?? radio ?? avionics
-    if (action==='avionics' || action==='radio' || action==='ground' || action==='clear' || action==='submit' || action==='retry' ||
+    if (switchWarning || action==='avionics' || action==='radio' || action==='ground' || action==='clear' || action==='submit' || action==='retry' ||
         action==='exam' && !run?.result || !active?.result && (active || aircraft.recorded)) {
       session.release()
       setDecision({action,onCancel})
@@ -262,6 +262,6 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   }
   return {avionics,avionicsLog,startAvionics,takeAvionics,clearAvionics,
     radio,setRadio,radioLog,startRadio,takeRadio,clearRadio,round,log,startGround,readGround,chooseGround,clearGround,run,data,warning,save,exam,goal,topic,answer,read,choose,discard,setQuestion,frame,setFrame,
-    mark,find,picked,finish,pending,request,practice,repeatLesson,confirm,cancel}
+    mark,find,picked,finish,pending,switchWarning,request,practice,repeatLesson,confirm,cancel}
 }
 export type Study = ReturnType<typeof useTraining>

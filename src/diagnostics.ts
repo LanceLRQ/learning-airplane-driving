@@ -51,6 +51,7 @@ function evidence(p:Panel,target:Target,screen:Screen,at:number):Evidence|undefi
   if (target===0 && screen==='mfd' && mfd==='off') return {...item('MFD','黑屏'),screen}
   if (target===37 && screen==='mfd' && mfd==='boot') return {...item('MFD','SYSTEM SELF TEST'),screen}
   if ((screen==='mfd'?mfd:pfd)!=='on') return
+  if (target===20 && screen==='mfd') return {...item('GPS',guidance(p).status),screen}
   if (target===3) {
     const value=instrumentData(p).com2Active
     if (value) return {...item('COM2 现用',value),screen}

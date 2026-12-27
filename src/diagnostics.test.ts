@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { Vector3 } from 'three'
+import { captureNavigation } from './assessment'
 import { radioCell } from './guide'
 import { createActor } from 'xstate'
 import { panel, diagnosticPanel, readings } from './panel'
@@ -230,4 +231,14 @@ test.each(['com2-a','com2-b'] as const)('%s 切换调谐台不改 MIC 1，COM1 �
   expect(phase()).toBe('done')
   send({type:'SET',id:'COMVolume',value:0})
   expect(phase()).toBe('correct')
+})
+
+test.each(['route-a','route-b'] as const)('%s 右屏顶栏实绘航段可取证，原航电考核仍限左屏',id=>{
+  const p=diagnosticPanel(id).state
+  expect(captureNavigation(p,'mfd',20,0)).toBeUndefined()
+  const read=()=>diagnosticRead(newDiagnostic(id),p,20,'mfd',0).before
+  expect(read()).toMatchObject([{target:20,screen:'mfd',value:expect.stringContaining('SIMA → SIMC')}])
+  p.controls.Bus2=0
+  expect(readings(p).mfd).toBe('off')
+  expect(read()).toEqual([])
 })

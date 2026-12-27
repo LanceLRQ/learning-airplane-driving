@@ -218,3 +218,40 @@ test('COM1 静音时仍见 COM2 字幕，恢复非零音量后须重新复读',a
   await read(763,52)
   await passed()
 })
+
+test('独立排查隐藏含解法的操作说明，切换带练后可查',async({page})=>{
+  const {start,button,press}=student(page)
+  await start('com2-a')
+  await expect(button('操作说明')).toHaveCount(0)
+  await press('打开带练')
+  await press('操作说明')
+  await expect(page.getByRole('dialog',{name:'操作说明'})).toContainText('短按 ↔ 换频')
+})
+
+test('航线 B 从右屏顶栏取证，再读左屏来源与模式',async({page})=>{
+  const {start,lesson,read,more,press}=student(page)
+  await start('route-b')
+  await more('多功能显示器')
+  await read(436,48,true)
+  await expect(lesson.locator('.sample')).toContainText('SIMA → SIMC')
+  await press('G1000')
+  await read(704,582);await read(362,95)
+  await expect(lesson).toContainText('已取证')
+})
+
+test('只读 COM2 证据后切换学习模式可取消并保留两项证据',async({page})=>{
+  const {start,lesson,read,more,identify,press,button}=student(page)
+  await start('com2-b')
+  await read(763,52)
+  await more('音频面板');await identify('Listen2')
+  await expect(lesson).toContainText('已取证')
+  await expect(button('操作回放')).toBeDisabled()
+  for (const mode of ['认识座舱','跟随教练']) {
+    await press(mode)
+    await expect(page.getByRole('dialog')).toContainText('排查读数')
+    await press('取消')
+    await expect(lesson).toContainText('已取证')
+  }
+  await press('跟随教练');await press('开始练习')
+  await expect(page.getByRole('heading',{name:'点选主飞行显示器'})).toBeVisible()
+})

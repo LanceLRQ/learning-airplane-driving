@@ -100,8 +100,8 @@ export function Confirm({study,ready}:{study:Study;ready:boolean}) {
       <button className="primary" disabled={!ready} onClick={()=>study.startGround(paper)}>开始地面考核<ArrowRight/></button>
     </div>
   </dialog>
-  const leave = avionics?.drill || radio?.drill || round?.drill ? '退出后会清空本轮补练，已交卷的成绩保留。' :
-    avionics && !avionics.result || radio && !radio.result || round && !round.result || run?.lesson==='exam' ? '本轮尚未提交，退出后不记成绩。' : '当前操作将清空，已完成的小课和成绩会保留。'
+  const leave = study.switchWarning || (avionics?.drill || radio?.drill || round?.drill ? '退出后会清空本轮补练，已交卷的成绩保留。' :
+    avionics && !avionics.result || radio && !radio.result || round && !round.result || run?.lesson==='exam' ? '本轮尚未提交，退出后不记成绩。' : '当前操作将清空，已完成的小课和成绩会保留。')
   const [title,note,action] = pending==='submit'
     ? ['提交本次考核？','交卷后将按当前机况和已选证据判定，未作答的项目会列入复盘。','确认交卷']
     : pending==='clear'

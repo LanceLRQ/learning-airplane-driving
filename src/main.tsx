@@ -103,19 +103,24 @@ type Props = ProgressState & {mode:Course|'free'|'ground'|'radio'|'avionics';lea
 export default function Cockpit(props:Props) {
   const aircraft = useAircraft()
   const { p,send,pause,paused,playing } = aircraft
-  const study = useTraining(aircraft,reset,props)
-  const {run,round,radio,avionics,goal,data,frame,request} = study
   const [turn,setTurn]=useState<ReturnType<typeof beginTurnaround>>()
   const [short,setShort]=useState<ReturnType<typeof beginDiagnostic>>()
   const diagnostic=short?.round
   const [submitted,setSubmitted]=useState<ReturnType<typeof submitAttempt>>()
   const [historyView,setHistoryView]=useState<{review?:Review;index:number}>()
+  const switchWarning = submitted?.warning ? '本轮记录未保存，离开后将无法再查看本轮复盘。'
+    : historyView || submitted ? ''
+    : turn && aircraft.recorded ? '离开后将丢失本轮未保存的现场。'
+    : diagnostic && (aircraft.recorded || diagnostic.before.length) ? '离开后将丢失本轮排查读数和回放。' : ''
+  const study = useTraining(aircraft,reset,props,switchWarning)
+  const {run,round,radio,avionics,goal,data,frame,request} = study
   const moment=historyView?.review?.frames[historyView.index]
   const [,redraw]=useState(0)
   const exam = study.exam || !!avionics && !avionics.result || !!radio && !radio.result || !!round && !round.result
   const active = run || round || radio || avionics
   const night = data.night
   const review = !!active?.result || !!submitted || !!historyView
+  const hideHelp = exam || !review && (diagnostic && !diagnostic.guided || turn && !turn.flow.guided)
   const state = moment?.p ?? frame?.snapshot ?? p
   const {audio,nav1,nav2}=readings(state)
   const sound = useSound(p,paused || review && !playing,data.sound)
@@ -139,15 +144,13 @@ export default function Cockpit(props:Props) {
   const holdView=paused && ready && !!p.afcs
   const [opened,setOpened] = useState(false)
   const leave = props.leave
-  const notice = submitted?.warning ? '本轮记录未保存，离开后将无法再查看本轮复盘。确定离开座舱？'
+  const notice = switchWarning ? switchWarning+'确定离开座舱？'
     : historyView || submitted ? '' : review ? '离开后将无法再查看本轮复盘，已保存的成绩和进度会保留。确定离开座舱？'
     : avionics?.drill ? '离开将结束本轮补练，航电考核成绩会保留。确定离开座舱？'
     : radio?.drill ? '离开将结束本轮补练，无线电考核成绩会保留。确定离开座舱？'
     : round?.drill ? '离开将结束本轮补练，地面考核成绩会保留。确定离开座舱？'
     : exam ? '本轮考核尚未提交，离开后将放弃本轮，不记成绩。确定离开座舱？'
     : run ? '本课尚未保存的操作将丢失，已保存的进度会保留。确定离开座舱？'
-    : turn && aircraft.recorded ? '离开后将丢失本轮未保存的现场。确定离开座舱？'
-    : diagnostic && (aircraft.recorded || diagnostic.before.length) ? '离开后将丢失本轮排查读数和回放。确定离开座舱？'
     : aircraft.recorded ? '离开后将丢失本轮自由练习的操作和回放。确定离开座舱？' : ''
   useLayoutEffect(()=>{
     leave.current = notice
@@ -448,7 +451,7 @@ export default function Cockpit(props:Props) {
             }}>
           {sound.enabled ? <Volume2/> : <VolumeX/>}
         </button>
-        {!exam && <button className="tool" title="操作说明" aria-label="操作说明" onClick={()=>help.current?.showModal()}><CircleHelp/></button>}
+        {!hideHelp && <button className="tool" title="操作说明" aria-label="操作说明" onClick={()=>help.current?.showModal()}><CircleHelp/></button>}
         <button className="tool" title="沉浸视图" aria-label="沉浸视图" onClick={()=>{setInspecting(false);setImmersive(true)}}><Expand/></button>
       </div>
     </header>
@@ -601,7 +604,7 @@ export default function Cockpit(props:Props) {
       {scene==='lost' ? <div role="alert">三维画面中断，已暂停。正在等待浏览器恢复图形设备。</div> :
         <button className="primary" autoFocus onClick={aircraft.resume}>继续练习</button>}
     </div>}
-    {!exam && <dialog ref={help} aria-label="操作说明">
+    {!hideHelp && <dialog ref={help} aria-label="操作说明">
       <div className="row"><h2>座舱操作</h2><button className="tool" aria-label="关闭" onClick={()=>help.current?.close()}><X/></button></div>
       <dl className="readings">
         <dt>转头</dt><dd>右键拖动或空格加拖动</dd>

@@ -153,3 +153,18 @@ test('错过自检后保留当时读数，回到自检起点补练仍然没有�
   await expect(lesson).toContainText('单题补练')
   await expect(lesson).toContainText('取证 0 / 2')
 })
+
+for (const id of ['turnaround','diagnostics/com2-b']) test(id+' 禁存后空白交卷，顶部切换提醒未保存的复盘',async({page})=>{
+  await page.addInitScript(()=>{Storage.prototype.setItem=()=>{throw Error('拒绝写入')}})
+  await open(page,id)
+  await submit(page)
+  await expect(page.getByText(/记录保存失败/)).toBeVisible()
+  for (const mode of ['跟随教练','认识座舱']) {
+    await tap(page,mode)
+    await expect(page.getByRole('dialog')).toContainText('本轮记录未保存')
+    await tap(page,'取消')
+    await expect(page.getByText(/记录保存失败/)).toBeVisible()
+  }
+  await tap(page,'认识座舱');await tap(page,'进入辨认')
+  await expect(page.getByRole('button',{name:'通电观察'})).toBeVisible()
+})

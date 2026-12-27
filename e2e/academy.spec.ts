@@ -171,10 +171,11 @@ test('交卷刷新后可查错项，窄屏键盘浏览三页和三机型，只�
   await expect(preview).toBeFocused()
   await fits()
   await link(page,'飞机机库').press('Enter')
-  for (const name of [/Boeing 737/,/Airbus A320neo/]) {
+  for (const [name,planned] of [[/Boeing 737/,true],[/Airbus A320neo/,false]] as const) {
     await link(page,name).press('Enter')
     await expect(page.getByRole('heading',{name})).toBeVisible()
-    await expect(page.getByRole('main')).toContainText('机型规划中')
+    if (planned) await expect(page.getByRole('main')).toContainText('机型规划中')
+    else await expect(link(page,'座舱面板索引')).toHaveAttribute('href','#/hangar/a320/reference')
     await expect(page.getByRole('main')).not.toContainText(/小课完成|独立考核|考核通过|已完成|未通过|待复习/)
     await expect(button(page,'进入座舱')).toHaveCount(0)
     await expect(link(page,'查看课程')).toHaveCount(0)

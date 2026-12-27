@@ -236,12 +236,13 @@ const fleet = [
   {id:'a320',name:'Airbus A320neo',model:'',type:'双发喷气客机',length:'37.57',span:'35.80',height:'11.76'}
 ]
 
+const A320Reference=lazy(()=>import('./airliners/a320/Reference'))
 const Showroom=lazy(()=>import('./Showroom'))
 
 const Basics=lazy(()=>import('./AcademyLessons'))
 const LearningPath=lazy(()=>import('./LearningPath'))
 
-class AcademyBoundary extends Component<{children:ReactNode;section?:string}> {
+class AcademyBoundary extends Component<{children:ReactNode;section?:string;hangar?:string}> {
   state={ failed:false }
   static getDerivedStateFromError() { return {failed:true} }
   render() {
@@ -249,13 +250,18 @@ class AcademyBoundary extends Component<{children:ReactNode;section?:string}> {
     return <div className="placeholder" role="alert">
       <h2>{this.props.section ?? '整机'}加载失败</h2>
       <p>{this.props.section?'请检查网络后重新加载。':'请检查网络和浏览器的图形加速设置。'}</p>
-      <div className="inline">{this.props.section?<a href="#/courses">返回课程中心</a>:<a href="#/hangar/c172">返回机库</a>}
+      <div className="inline">{this.props.section && !this.props.hangar?<a href="#/courses">返回课程中心</a>:<a href={this.props.hangar ?? '#/hangar/c172'}>返回机库</a>}
         <button className="primary" onClick={()=>location.reload()}>重新加载</button></div>
     </div>
   }
 }
 
 function Hangar({hash,launch}:Props) {
+  if (hash==='#/hangar/a320/reference') return <AcademyBoundary key={hash} section="面板索引" hangar="#/hangar/a320">
+    <Suspense fallback={<div className="placeholder" role="status">正在打开面板索引</div>}>
+      <A320Reference/>
+    </Suspense>
+  </AcademyBoundary>
   if (hash==='#/hangar/c172/3d') return <AcademyBoundary>
     <Suspense fallback={<div className="placeholder" role="status">正在打开三维看机</div>}>
       <Showroom enter={()=>launch('free')}/>
@@ -278,17 +284,19 @@ function Hangar({hash,launch}:Props) {
         {available ? <div className="ac-actions">
           <button className="ac-action" onClick={()=>launch('free')}><Gauge/>进入座舱</button>
           <a href="#/courses" className="ac-outline"><BookOpen/>查看课程</a>
+        </div> : selected.id==='a320' ? <div className="ac-actions">
+          <a className="ac-action" href="#/hangar/a320/reference"><BookOpen/>座舱面板索引</a>
         </div> : <p className="ac-planned"><LockKeyhole/>机型规划中，座舱和课程尚未开放</p>}
       </div>
     </div>
     <div className="ac-wrap ac-fleet">
-      <div className="ac-heading"><h2>飞机机库</h2><span>1 架可用</span></div>
+      <div className="ac-heading"><h2>飞机机库</h2><span>1 架可进入座舱</span></div>
       <div className="ac-planes">
         {fleet.map(plane=><a key={plane.id} href={'#/hangar/'+plane.id} aria-current={selected.id===plane.id ? 'true' : undefined}>
           <img src={'/academy/'+plane.id+'.webp'} alt=""/>
           <div>
             <strong>{plane.name}{plane.id==='737' && ' MAX 8'}</strong>
-            {plane.id==='c172' ? <span><CircleCheck/>可进入座舱</span> : <span><LockKeyhole/>规划中</span>}
+            {plane.id==='c172' ? <span><CircleCheck/>可进入座舱</span> : plane.id==='a320' ? <span><BookOpen/>可查面板资料</span> : <span><LockKeyhole/>规划中</span>}
           </div>
           <ChevronRight/>
         </a>)}

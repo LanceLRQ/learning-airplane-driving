@@ -1,6 +1,18 @@
 # 左座课堂实用专题
 
-从「课程中心」打开，或点伴学页上方的放大镜。适用于 MSFS 2024 默认 Cessna 172 Skyhawk (G1000) 的模拟学习。示例来自学院自建座舱，与具体游戏版本、插件和设备设置可能有差异。请在游戏里核对，不用于真实飞行。
+从「课程中心」打开，或点伴学页上方的放大镜。除单列机型外，专题适用于 MSFS 2024 默认 Cessna 172 Skyhawk (G1000) 的模拟学习。示例来自学院自建座舱，与具体游戏版本、插件和设备设置可能有差异。请在游戏里核对，不用于真实飞行。
+
+## A320neo 座舱面板索引
+
+从「飞机机库」选 Airbus A320neo，点「座舱面板索引」，或打开 `/#/hangar/a320/reference`。本页只供查阅，不会操作飞机或更改成绩。按机长侧、顶板、中央仪表、遮光板、中央台和侧台筛选，图中亮起所在区域。可用 Tab、Enter 选条目，按 Esc 返回结果。
+
+1. 搜「地面电源」，区分侧台机载 EFB 的 GPU 和顶板的 EXT PWR。外电可用、已经选用和设备实际受电，分别需要什么证据？
+2. 搜「APU 引气」，在[顶板图 17，PDF 21（印刷 20）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=21)定位按钮。对照[启动示例，PDF 70（印刷 69）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=70)，先看下方 APU 的 AVAIL，再看上方引气选择的 ON。
+3. 搜 `NAV`，切换顶板、机长侧与中央台，找出航行灯、模式栏和无线电导航页。找不到时点「重置筛选」。
+
+手册分级中，「可操作」表示有动作示例，「可读」有可核对的显示，「仅辨认」用于认位置，「未证实」表示当前装机或动作还待核对。英文读回和中文讲解由课堂自编。页面载入后断网仍能查阅，重新打开索引或查看原文需联网。
+
+[微软目录](https://www.flightsimulator.com/aircraft-manuals/)所列 iniBuilds A320neo V2 手册 1.0.4 早于 MSFS 2024。[快速参考卡 1.0.1](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-QRC.pdf#page=1)可查分段，关车见[第二页](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-QRC.pdf#page=2)。检查单在[游戏 EFB 的 Aircraft 应用](https://docs.flightsimulator.com/msfs2024/retail/content-configuration/modular-simobjects/aircraft/checklists/checklists/)。窗边机载平板和中央台的 MCDU 另有用途。目标游戏版本、辅助和输入方式待核，详见[机型、版本差异和资产清单](../art/a320/SOURCES.md)。
 
 ## 找到下一课
 

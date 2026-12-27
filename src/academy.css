@@ -451,3 +451,66 @@
 .ac-history .ac-test { align-items: center; gap: .35em 1.4em }
 .ac-history .ac-test a { margin-left: 0; color: var(--accent) }
 .ac-history .ac-popup .row { margin-top: 1.5em; justify-content: space-between }
+
+/* 机库 · 座舱面板索引 */
+.ac-hangar a.ac-action { color: #231909 }
+.ac-reference { padding-block: clamp(16px, 2vh, 40px) 36px; max-width: 1460px }
+.ac-reference .ac-more { width: fit-content; margin-left: 0 }
+.ac-ref-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 1.3em; margin-block: .55em .3em }
+.ac-ref-heading h1 { font-size: clamp(23px, 2.1vw, 40px); line-height: 1.3 }
+.ac-ref-heading span { color: var(--accent); font-size: .91em }
+.ac-reference > p, .ac-ref-empty p { color: var(--muted); font-size: .91em }
+.ac-ref-body { display: grid; grid-template-columns: 39% minmax(0,1fr); gap: clamp(24px, 3vw, 60px); margin-block: 1.4em; align-items: start }
+.ac-ref-filter label { display: flex; gap: 10px; align-items: center; padding-left: .9em; border-radius: 6px; background: var(--panel); border: 1px solid #394556; color: var(--muted) }
+.ac-ref-filter label:focus-within { border-color: var(--accent) }
+.ac-ref-filter input { min-height: 48px; width: 100%; min-width: 0; border: none; padding: 0 .7em 0 0; color: var(--ink); background: transparent; cursor: text }
+.ac-ref-filter input:focus { outline: none }
+.ac-ref-filter input::placeholder { color: var(--muted) }
+.ac-ref-zones { display: flex; flex-wrap: wrap; gap: 0 .7em; margin-top: 8px; border-bottom: 1px solid var(--rule) }
+.ac-ref-zones button, .ac-ref-filter .row { font-size: .88em; color: var(--muted); min-height: 44px }
+.ac-ref-zones button { padding: 0 .1em; border-bottom: 2px solid transparent }
+.ac-ref-zones button[aria-pressed=true] { color: var(--accent); border-color: currentColor }
+.ac-ref-filter .row button { min-height: 40px }
+.ac-ref-filter .row svg { width: 1em }
+.ac-ref-filter ul { list-style: none; padding: 0; margin: 0; max-height: max(300px, 100dvh - var(--bar) - 26em); overflow: auto; overscroll-behavior: contain }
+.ac-ref-filter li button { width: 100%; padding: .7em .8em; text-align: left; border-bottom: 1px solid var(--rule); border-left: 3px solid transparent; color: #bac3ce }
+.ac-ref-filter li button:focus-visible { outline-offset: -2px }
+.ac-ref-filter li span { flex: 1; font-size: .91em }
+.ac-ref-filter li strong { display: block; font-size: 1.12em; color: var(--ink); letter-spacing: .02em }
+.ac-ref-filter li button:hover { background: var(--panel) }
+.ac-ref-filter li button[aria-current] { background: #242830; border-left-color: var(--accent) }
+.ac-ref-filter li button[aria-current] :is(strong,svg) { color: var(--accent) }
+.ac-reading { overflow-wrap: anywhere }
+.ac-reading:focus { outline: none }
+.ac-reading .ac-back-results { display: none }
+.ac-reading-head { display: grid; grid-template-columns: minmax(0,1fr) 37%; align-items: center; gap: 12px }
+.ac-reading-head span { color: var(--accent) }
+.ac-reading-head h2 { font-size: clamp(26px, 2.6vw, 51px); line-height: 1.12; margin: .24em 0 }
+.ac-reading-head strong { font-size: 1.18em; font-weight: 500 }
+.ac-locator { color: #637488; width: 100%; max-height: 165px }
+.ac-locator .active { color: var(--accent); stroke-width: 2.5 }
+.ac-readback { margin-block: 1.1em; padding-block: .7em; color: #bdd8f3; border-block: 1px solid var(--rule); line-height: 1.55 }
+.ac-reading dl { display: grid; grid-template-columns: max-content auto; gap: .9em 1.25em; line-height: 1.75 }
+.ac-reading dt { color: var(--muted) }
+.ac-reading dd { text-align: left; color: #e1e7ef }
+.ac-citations { margin-top: 1.2em; border-top: 1px solid var(--rule); padding-top: 1.1em }
+.ac-citations strong { font-size: .91em; font-weight: 550 }
+.ac-citations div, .ac-ref-links { display: flex; flex-wrap: wrap; column-gap: 1.6em; margin-top: .25em }
+.ac-ref-links { padding-top: .4em; border-top: 1px solid var(--rule); margin-bottom: .36em }
+.ac-citations a, .ac-ref-links a { display: inline-flex; min-height: 42px; align-items: center; gap: 5px; font-size: .9em; color: #c3d6eb }
+.ac-citations a svg, .ac-ref-links a svg { width: 1em }
+.ac-ref-filter button:hover, .ac-citations a:hover, .ac-ref-links a:hover { color: var(--accent) }
+.ac-ref-empty { margin: auto 0; padding: 2em 0 }
+.ac-ref-empty h2 { font-size: 1.2em; margin-bottom: .4em }
+@media (max-width: 900px) {
+  .ac-ref-body { grid-template-columns: 1fr; gap: 0 }
+  .ac-reference.drilled .ac-ref-filter, .ac-reference:not(.drilled) .ac-reading { display: none }
+  .ac-reading .ac-back-results { display: flex; min-height: 44px; margin-bottom: .5em; color: var(--accent) }
+  .ac-ref-filter ul { max-height: max(265px,55dvh) }
+  .ac-ref-zones { justify-content: space-between; column-gap: 3px }
+  .ac-ref-zones button, .ac-ref-filter .row { font-size: 1em }
+  .ac-reading dl { display: block }
+  .ac-reading dt { margin-top: .8em }
+  .ac-readback { margin-block: .8em }
+  .ac-ref-links a,.ac-citations a { min-height: 44px; font-size: 1em }
+}

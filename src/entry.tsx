@@ -36,7 +36,7 @@ function pageFor(hash:string) {
   if (hash==='#/basics' || chapters.some(topic=>hash==='#/basics/'+topic)) return 'basics'
   if (hash==='#/cockpit' || /^#\/cockpit\/locate\/[^/]+$/.test(hash)) return 'cockpit'
   if (courseSection(hash) || /^#\/courses(?:\/(?:[1-5]|exam|history))?$/.test(hash)) return 'courses'
-  if (/^#\/hangar(?:\/(?:c172(?:\/3d)?|737|a320))?$/.test(hash)) return 'hangar'
+  if (/^#\/hangar(?:\/(?:c172(?:\/3d)?|737|a320(?:\/reference)?))?$/.test(hash)) return 'hangar'
   return 'home'
 }
 
@@ -70,9 +70,10 @@ function Entry() {
     window.addEventListener('hashchange',change)
     return ()=>window.removeEventListener('hashchange',change)
   },[index,page])
-  const topic=hash==='#/courses/history' || page==='basics' || page==='path'?hash:''
+  const reference=hash==='#/hangar/a320/reference'
+  const topic=reference || hash==='#/courses/history' || page==='basics' || page==='path'?hash:''
   useLayoutEffect(()=>{
-    document.title=routePractice(hash)?'知识练习 · 左座课堂':titles[page]
+    document.title=reference?'A320neo 座舱面板索引 · 左座课堂':routePractice(hash)?'知识练习 · 左座课堂':titles[page]
     window.scrollTo(0,topic?0:scroll.current[page] ?? 0)
   },[page,topic])
 

@@ -25,7 +25,8 @@ npm run dev
 | [滑行识图](docs/ACADEMY.md#滑行识图) `/companion/#taxi` | 在停机位读标牌，游戏内观察，停稳后换一张机场图找依据 |
 | 航空基础 `/#/basics` | 从整机结构、受力与舵面开始，通过十个交互实验理解飞行和仪表 |
 | 学习路线 `/#/path` | 串起十节基础课、五节座舱带练和独立考核。查看知识熟练度、答题记录与[复习建议](docs/ACADEMY.md#复习建议) |
-| 飞机机库 `/#/hangar` | 对照三架飞机的尺寸，旋转观察 C172 整机、进入座舱或查看课程。波音 737 MAX 8、空客 A320neo 处于规划中 |
+| 飞机机库 `/#/hangar` | 对照三架飞机的尺寸，旋转观察 C172 整机、进入座舱或查看课程。空客 A320neo 可查面板资料，波音 737 MAX 8 尚在规划中 |
+| [A320neo 座舱面板索引](docs/ACADEMY.md#a320neo-座舱面板索引) `/#/hangar/a320/reference` | 从机库选 Airbus A320neo，按六个区域查英文铭牌与中文释义。试搜「APU 引气」，对照 [V2 手册 PDF 70（印刷 69）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=70) 分清可用和选用。索引只供查阅，游戏版本待核，不记成绩 |
 
 首页、课程列表和选机画面不会加载三维模型。可收藏 `/#/cockpit` 直达通电的自由练习。点座舱左上角的返回箭头回到学习首页。
 

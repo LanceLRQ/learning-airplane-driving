@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run src",
     "e2e": "playwright test",
+    "e2e:ci": "playwright test --config playwright.ci.config.ts",
     "check:model": "node scripts/check-model.mjs && node scripts/check-exterior.mjs"
   },
   "dependencies": {

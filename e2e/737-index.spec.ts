@@ -255,7 +255,8 @@ test('737 首次加载返回 404 可重新加载原书签，不影响旧 A320 �
 
 test('737 离线准备失败后仍可返回 C172 当前段落',async({page,context})=>{
   await page.setViewportSize({width:320,height:640})
-  await context.route('**/companion/double.webp',route=>route.abort())
+  const manifest=JSON.parse(readFileSync('dist/.vite/manifest.json','utf8'))
+  await context.route('**/'+manifest['src/companion/MaxManual.tsx'].file,route=>route.abort())
   await page.goto('/companion/#3')
   const key=page.getByRole('button',{name:'点火钥匙'})
   await key.click()

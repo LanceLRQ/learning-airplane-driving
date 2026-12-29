@@ -1,9 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { configFrom, summarize } from '../e2e/measure-baseline.mjs'
+import { checkRecoveredScene, checkResourceBudget, configFrom, summarize } from '../e2e/measure-baseline.mjs'
 
 test('快检覆盖完整工作负载，参数覆盖快检，常规档有重复样本和驻留', () => {
   const quick = configFrom(['--samples', '2', '--quick', '--url', 'http://127.0.0.1:15868/'])
+  assert.equal(configFrom(['--check']).check, true)
+  assert.equal(quick.check, false)
   assert.equal(quick.samples, 2)
   assert.equal(quick.cycles, 1)
   assert.equal(quick.url, 'http://127.0.0.1:15868')
@@ -23,4 +25,28 @@ test('同场景跨轮汇总，中位数取中间两项均值，P95 取最近秩'
   const stats=summarize(samples)
   assert.deepEqual(stats.home, {count:4,min:1,median:9.5,p95:20,max:20})
   assert.deepEqual(stats['a320.warm'], {count:1,min:3,median:3,p95:3,max:3})
+})
+
+test('资源断言拒绝首页加载三维、跨机预取与重复下载', () => {
+  const model = {path:'/c172/cockpit.glb',encodedBytes:18_103_900}, sky = {path:'/scenery/airfield.hdr',encodedBytes:4_637_741}
+  const check = (scenario, modelAndEnvironment, scriptBytes = 400_000) => checkResourceBudget({scenario, modelAndEnvironment, scriptBytes})
+  check('home', [])
+  assert.throws(() => check('home', [], 512 * 1024 + 1), /512 KiB/)
+  check('c172.cold', [sky, model])
+  assert.throws(() => check('a320.cold', [sky, {path:'/a320/cockpit.glb',encodedBytes:2**30}]), /模型体积/)
+  assert.throws(() => check('c172.warm', [{...sky,encodedBytes:7*1024**2}, model]), /环境贴图体积/)
+  assert.throws(() => check('home', [model]), /home/)
+  assert.throws(() => check('c172.warm', [sky, model, model]), /c172.warm/)
+  assert.throws(() => check('c172.cold', [sky, {path:'/737/cockpit.glb'}]), /c172.cold/)
+})
+
+test('同机回收关卡拒绝第二个活动渲染器及累积的几何体或纹理', () => {
+  const active = {attached:true, lost:false, geometries:15, textures:4}
+  const scene = (...renderers) => ({canvases:1, renderers})
+  const before = scene(active)
+  checkRecoveredScene(before, scene(active, {...active, attached:false, lost:true}))
+  for (const renderers of [
+    [active, {...active, attached:false}], [active, active], [],
+    [{...active, geometries:16}], [{...active, textures:5}]
+  ]) assert.throws(() => checkRecoveredScene(before, scene(...renderers)))
 })

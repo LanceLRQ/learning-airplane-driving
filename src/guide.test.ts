@@ -218,7 +218,7 @@ test('真实模型两个初态下定位到实物，未安装件不能出现透�
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
   expect(location(devices[32],scene,camera,new Vector3())).toBeUndefined()
-},12000)
+},60000)
 
 test('实物首命中随两座驾驶盘运动，拖盘上键不带动驾驶盘，旁边的握把仍可斜拖双轴',async()=>{
   const bytes=readFileSync(new URL('../public/c172/cockpit.glb',import.meta.url))

@@ -83,3 +83,27 @@ test('C172 座舱期间另一页交卷不会重置座舱，返回后读取新成
   await page.getByRole('button',{name:'返回学习首页',exact:true}).click()
   await expect(page.locator('.ac-home-history')).toContainText('操作错误 · ALT')
 })
+
+test('零成绩时从夜间切回日间，写入失败后另一页更新不覆盖本页偏好',async({page,context})=>{
+  const key='learning-airplane-driving:c172-g1000:v1'
+  const original=JSON.stringify({completed:0,current:1,starts:{},attempts:[],total:0,passed:0,night:true,sound:false})
+  await page.goto('/')
+  await page.evaluate(([key,value])=>localStorage.setItem(key,value),[key,original])
+  await page.goto('/#/cockpit')
+  await page.reload()
+  const night=page.getByRole('button',{name:'夜间',exact:true})
+  await expect(night).toHaveAttribute('aria-pressed','true')
+  await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw Error('拒存')}})
+  await night.click()
+  await expect(night).toHaveAttribute('aria-pressed','false')
+  const other=await context.newPage()
+  await other.goto('/')
+  await other.evaluate(()=>localStorage.setItem('learning-airplane-driving:c172-ground:v1',JSON.stringify({
+    total:1,passed:0,attempts:[{paper:'charge',date:150,duration:7,passed:false,mistakes:['操作错误 · ALT']}]
+  })))
+  await page.getByRole('button',{name:'返回学习首页'}).click()
+  await expect(page.locator('.ac-home-history')).toContainText('操作错误 · ALT')
+  await page.getByRole('button',{name:'自由练习'}).click()
+  await expect(night).toHaveAttribute('aria-pressed','false')
+  expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBe(original)
+})

@@ -124,3 +124,16 @@ test('修订升级沿用旧 Workbox 键，待旧页关闭后仅替换过期文�
     return (await cache.keys()).filter(k=>k.url.includes('previous-edition')).length
   })).toBe(0)
 })
+
+test('单张 C172 图解未下载时，仍能断网打开已缓存的两机速查',async({page,context})=>{
+  await context.route('**/companion/double.webp',route=>route.abort())
+  await page.goto('/companion/#3')
+  await tools(page).click()
+  await expect(page.getByText('离线准备失败，请联网阅读')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await context.setOffline(true)
+  for(const [model,label] of [['737','737 MAX 8'],['a320','A320neo']]) {
+    await page.goto('/companion/#'+model)
+    await expect(page.getByRole('heading',{name:label+' 速查',exact:true})).toBeVisible()
+  }
+})

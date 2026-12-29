@@ -218,13 +218,15 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog}:Props) {
       <a className="basics-access" href="/companion/#flight"><Plane/>飞行任务</a>
       <a className="ac-more" href="#/hangar/c172"><Plane/>Cessna 172 · G1000<ChevronRight/></a>
     </div>
-    <nav className="ac-sections" aria-label="座舱课程">
-      {Object.entries(sections).map(([id,name])=><a key={id} href={id==='cold'?'#/courses':'#/courses/'+id}
-        aria-current={section===id?'page':undefined}>{name}</a>)}
-    </nav>
-    <nav className="ac-sections" aria-label="控件定位训练"><strong>控件定位训练</strong>
-      <a href="#/locate-training/c172">C172 G1000</a><a href="#/locate-training/a320">A320neo</a><a href="#/locate-training/737">737 MAX 8</a>
-    </nav>
+    <div className="ac-course-nav">
+      <nav className="ac-sections" aria-label="座舱课程">
+        {Object.entries(sections).map(([id,name])=><a key={id} href={id==='cold'?'#/courses':'#/courses/'+id}
+          aria-current={section===id?'page':undefined}>{name}</a>)}
+      </nav>
+      <nav className="ac-sections" aria-label="控件定位训练"><strong>控件定位训练</strong>
+        <a href="#/locate-training/c172">C172 G1000</a><a href="#/locate-training/a320">A320neo</a><a href="#/locate-training/737">737 MAX 8</a>
+      </nav>
+    </div>
     <div className="ac-directory">
     {integrated ? <div className="ac-combined">
       {feature}

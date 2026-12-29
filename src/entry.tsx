@@ -68,7 +68,7 @@ function historyHash():string {
 }
 
 function Entry() {
-  const [storage,setStorage] = useState(readProgress)
+  const [storage,setStorage] = useState<ReturnType<typeof readProgress> & {unsaved?:boolean}>(readProgress)
   const [avionicsLog,setAvionicsLog] = useState(readAvionicsLog)
   const [radioLog,setRadioLog] = useState(readRadioLog)
   const [log,setLog] = useState(readGroundLog)
@@ -108,10 +108,11 @@ function Entry() {
       if(event?.key && !event.key.startsWith('learning-airplane-driving:c172-')) return
       changedDuringLesson.current=page==='cockpit'
       if(changedDuringLesson.current) return
-      setStorage(readProgress())
-      setLog(readGroundLog())
-      setRadioLog(readRadioLog())
-      setAvionicsLog(readAvionicsLog())
+      // 分项同步，保留本页未能写入的进度和成绩。仅原记录损坏时仍可接收另一页的修复。
+      setStorage(current=>current.unsaved ? current : readProgress())
+      setLog(current=>current.warning && current.data.total ? current : readGroundLog())
+      setRadioLog(current=>current.warning && current.data.total ? current : readRadioLog())
+      setAvionicsLog(current=>current.warning && current.data.total ? current : readAvionicsLog())
     }
     if(changedDuringLesson.current) refresh()
     window.addEventListener('storage',refresh)
@@ -163,7 +164,8 @@ function Entry() {
       <CockpitDisplay aircraft="c172" night={storage.data.night}>
         <Cockpit avionicsLog={avionicsLog} setAvionicsLog={setAvionicsLog} radioLog={radioLog} setRadioLog={setRadioLog} log={log} setLog={setLog} key={index}
           coldTask={coldTask && courseStatus(storage.data,coldTask)!=='locked'?coldTask:undefined} paperTask={paperTask} avionicsDrill={avionicsDrill} reviewId={reviewId} practice={practice} turnaround={turnaround} diagnostic={diagnostic} drill={drill} bookmark={bookmark}
-          locate={hash.startsWith('#/cockpit/locate/')?hash.split('/')[3]:undefined} storage={storage} setStorage={setStorage} mode={mode} leave={leave}/>
+          locate={hash.startsWith('#/cockpit/locate/')?hash.split('/')[3]:undefined} storage={storage}
+          setStorage={next=>setStorage({...next,unsaved:!!next.warning})} mode={mode} leave={leave}/>
       </CockpitDisplay>
     </Suspense>
   </CockpitBoundary>

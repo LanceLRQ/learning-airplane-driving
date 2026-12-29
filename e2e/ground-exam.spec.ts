@@ -205,6 +205,20 @@ for (const mode of ['损坏','拒存','冲突']) test('地面记录'+mode+'时�
   await tap('学习记录')
   await expect(page.getByRole('dialog')).toContainText('地面考核 · 1 次交卷 · 0 次通过')
   expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBe(raw)
+  if (mode==='冲突') {
+    const other=await context.newPage()
+    await other.goto('/')
+    await other.evaluate(()=>localStorage.setItem('learning-airplane-driving:c172-radio:v1',JSON.stringify({
+      total:1,passed:1,attempts:[{date:200,duration:10,paper:'comA',passed:true,mistakes:[]}]
+    })))
+    await other.close()
+    const log=page.getByRole('dialog')
+    await expect(log).toContainText('无线电考核 · 1 次交卷 · 1 次通过')
+    await expect(log).toContainText('地面考核 · 1 次交卷 · 0 次通过')
+    await page.reload()
+    await tap('学习记录')
+    await expect(log).toContainText('地面考核 · 1 次交卷 · 1 次通过')
+  }
 })
 
 test('双击确认只计一次，判读补练可就近取证，回原题不带标记',async({page})=>{

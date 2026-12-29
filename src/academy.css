@@ -144,6 +144,11 @@
   display: flex; height: auto; border-bottom: 1px solid var(--rule); margin-bottom: var(--gap);
   gap: clamp(24px,3.2vw,58px); justify-content: flex-start;
 }
+@media(min-width:980px) {
+  .ac-course-nav { display: flex; justify-content: space-between; border-bottom: 1px solid var(--rule); margin-bottom: var(--gap) }
+  .ac-course-nav .ac-sections { gap: clamp(14px,1.8vw,38px); margin: 0; border: none }
+  .ac-course-nav strong { font-weight: 500; padding-left: 1.8vw; border-left: 1px solid var(--rule) }
+}
 .ac-sections a { padding: 12px 3px; border-bottom: 2px solid transparent; color: var(--muted) }
 .ac-sections a[aria-current] { color: var(--accent); border-color: currentColor }
 .ac-sections a:hover, .ac-topics a:hover { color: white }
@@ -208,6 +213,7 @@
   .ac-feature h2 { font-size: 1.22em }
   .ac-feature .ac-kicker { font-size: 12px }
   .ac-practice-list { grid-template-columns: 1fr }
+  .ac-sections strong { grid-column: 1 / -1 }
   .ac-resources .ac-exam-shortcuts { display: none }
   .academy .ac-topics { grid-template-columns: repeat(2,1fr); gap: 0 1.3em }
   .ac-recent { flex-wrap: wrap; gap: 0 10px }

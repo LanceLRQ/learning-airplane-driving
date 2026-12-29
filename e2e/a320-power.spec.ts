@@ -325,7 +325,8 @@ test('速查模块首次加载返回 404，联网重新加载保留原条目',as
 
 test('速查模块首次加载时离线缓存未就绪，断网仍可返回 C172 原步骤',async({page,context})=>{
   await page.setViewportSize({width:320,height:640})
-  await context.route('**/companion/double.webp',route=>route.abort())
+  const manifest=JSON.parse(readFileSync('dist/.vite/manifest.json','utf8'))
+  await context.route('**/'+manifest['src/companion/AirManual.tsx'].file,route=>route.abort())
   await page.goto('/companion/#3')
   await button(page,'点火钥匙').click()
   await button(page,'伴学工具').click()

@@ -15,11 +15,12 @@ const aircraft = {
 }
 const order = ['c172', 'a320', '737']
 const desktop = {width: 1920, height: 1080}
+const regressionDesktop = {width: 1280, height: 800}
 const tablet = {width: 1024, height: 768}
 
 export function configFrom(args) {
   const {values} = parseArgs({args, options: {
-    quick: {type: 'boolean'}, url: {type: 'string', default: 'http://127.0.0.1:15862'},
+    quick: {type: 'boolean'}, check: {type: 'boolean'}, url: {type: 'string', default: 'http://127.0.0.1:15862'},
     samples: {type: 'string'}, cycles: {type: 'string'}, 'dwell-seconds': {type: 'string'},
     output: {type: 'string'}
   }})
@@ -27,7 +28,7 @@ export function configFrom(args) {
   assert.ok(['127.0.0.1','localhost','[::1]'].includes(url.hostname) && url.protocol === 'http:' &&
     url.href === url.origin + '/', '请提供本机 HTTP 生产预览根地址')
   const quick = values.quick ?? false
-  const config = {url: url.origin, quick, samples: Number(values.samples ?? (quick ? 1 : 3)),
+  const config = {url: url.origin, quick, check: values.check ?? false, samples: Number(values.samples ?? (quick ? 1 : 3)),
     cycles: Number(values.cycles ?? (quick ? 1 : 3)), dwellSeconds: Number(values['dwell-seconds'] ?? (quick ? 1 : 10)),
     output: values.output ?? null}
   for (const n of [config.samples, config.cycles, config.dwellSeconds]) {
@@ -46,15 +47,46 @@ export function summarize(samples) {
   }))
 }
 
+export function checkResourceBudget({scenario, modelAndEnvironment, scriptBytes}) {
+  const plane = scenario.split('.')[0]
+  if (plane === 'home') {
+    assert.ok(scriptBytes > 0 && scriptBytes <= 512 * 1024,
+      'home 首屏 JS 解码体积超过 512 KiB 或无法读取：'+scriptBytes)
+  }
+  const expected = plane === 'home' ? [] : ['/'+plane+'/cockpit.glb', '/scenery/airfield.hdr']
+  assert.deepEqual(modelAndEnvironment.map(resource => resource.path).sort(), expected.sort(),
+    scenario+' 的模型或环境请求与入口不符')
+  for (const {path, encodedBytes} of modelAndEnvironment) {
+    const sky = path.endsWith('.hdr')
+    const limit = sky ? 6 : plane === 'c172' ? 20 : 30
+    assert.ok(encodedBytes > 0 && encodedBytes <= limit * 1024 ** 2,
+      scenario+' 的'+(sky ? '环境贴图' : '模型')+'体积超过 '+limit+' MiB 或无法读取：'+encodedBytes)
+  }
+}
+
+export function checkRecoveredScene(before, after) {
+  const [first, last] = [before, after].map(scene => {
+    const live = scene.renderers.filter(renderer => !renderer.lost)
+    assert.equal(scene.canvases, 1, '显式 GC 后仍应只有一个座舱画布')
+    assert.equal(live.length, 1, '显式 GC 后应只保留当前 WebGL 上下文')
+    assert.ok(live[0].attached && live[0].geometries > 0, '当前渲染器应连接座舱画布并含有模型')
+    return live[0]
+  })
+  for (const resource of ['geometries', 'textures']) {
+    assert.ok(last[resource] <= first[resource], '回到同一 C172 后 '+resource+' 增长：'+first[resource]+' → '+last[resource])
+  }
+}
+
 async function pageStats(page) {
   return page.evaluate(() => {
     const resources = performance.getEntriesByType('resource')
-    const loaded = resources.filter(entry => /\.(glb|gltf|hdr|ktx2)(?:$|\?)/i.test(entry.name))
+    const loaded = resources.filter(entry => /\.(glb|gltf|hdr|exr|ktx2)(?:$|\?)/i.test(entry.name))
     const nav = performance.getEntriesByType('navigation')[0]
     return {viewport: [innerWidth, innerHeight], dpr: devicePixelRatio,
       navigation: {domContentLoadedMs: nav.domContentLoadedEventEnd, responseEndMs: nav.responseEnd},
       firstContentfulPaintMs: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null,
       resourceCount: resources.length, transferBytes: resources.reduce((n, entry) => n + entry.transferSize, 0),
+      scriptBytes: resources.filter(r => /\.m?js(?:$|\?)/.test(r.name)).reduce((sum, r) => sum+r.decodedBodySize, 0),
       modelAndEnvironment: loaded.map(r => ({path: new URL(r.name).pathname, durationMs: r.duration,
         transferBytes: r.transferSize, encodedBytes: r.encodedBodySize}))}
   })
@@ -104,8 +136,8 @@ async function companion(page, photos) {
   return {readyMs, cachedPaths: cached.length, companionPhotos: photos.length, offlineReload: true}
 }
 
-async function soak(browser, config, record) {
-  const context = await browser.newContext({viewport: desktop, deviceScaleFactor: 1})
+async function soak(browser, config, record, viewport) {
+  const context = await browser.newContext({viewport, deviceScaleFactor: 1})
   // 弱引用允许旧 renderer 正常回收，探针只在换机这一个页面安装。
   await context.addInitScript(() => {
     const renderers = []
@@ -119,7 +151,7 @@ async function soak(browser, config, record) {
         geometries: r.info.memory.geometries, textures: r.info.memory.textures, programs: r.info.programs?.length ?? 0}] : []
     })
   })
-  context.setDefaultTimeout(30000)
+  context.setDefaultTimeout(config.check ? 90000 : 30000)
   const page = await context.newPage()
   page.on('dialog', dialog => dialog.type() === 'confirm' ? dialog.accept() : dialog.dismiss())
   const session = await context.newCDPSession(page)
@@ -130,6 +162,7 @@ async function soak(browser, config, record) {
       session.send('Memory.getDOMCounters'), page.evaluate(() => ({
         canvases: document.querySelectorAll('canvas').length, renderers: window.readRenderers()
       }))])
+    if (config.check) assert.equal(scene.canvases, 1, plane+' 换机后应只有当前座舱画布')
     assert.ok(scene.renderers.some(r => r.attached && !r.lost && r.geometries > 0), '未观测到当前三维场景')
     snapshots.push({plane, phase, cycle, elapsedMs: Math.round(performance.now()-mark),
       jsHeapUsedBytes: heap.usedSize, jsHeapTotalBytes: heap.totalSize,
@@ -157,6 +190,7 @@ async function soak(browser, config, record) {
   }
   await session.send('HeapProfiler.collectGarbage')
   await snapshot('c172', 'postGC', config.cycles)
+  if (config.check) checkRecoveredScene(snapshots[0], snapshots.at(-1))
   await context.close()
   return snapshots
 }
@@ -178,18 +212,20 @@ async function run(config) {
     const samples = []
     const record = row => {
       assert.ok(Number.isFinite(row.readyMs) && row.readyMs > 0)
+      if (config.check && row.modelAndEnvironment) checkResourceBudget(row)
       samples.push(row)
       console.error(row.scenario, '#'+row.round, Math.round(row.readyMs)+' ms')
     }
+    const viewport = config.check ? regressionDesktop : desktop
     const cpu = os.cpus()
     const environment = {date: new Date().toISOString(), platform: os.platform(), osRelease: os.release(),
       arch: os.arch(), cpu: cpu[0]?.model, logicalCores: cpu.length, ramBytes: os.totalmem(),
-      node: process.version, chrome: browser.version(), headless: true, desktop, tablet,
+      node: process.version, chrome: browser.version(), headless: true, desktop: viewport, tablet,
       deviceScaleFactor: 1, network: 'loopback', networkThrottling: false, cpuThrottling: false,
       gitHead: git('rev-parse','HEAD'), trackedChanges: Boolean(git('status','--porcelain','--untracked-files=no')),
       manifestSHA256: digest(manifest), workerSHA256: digest(sw)}
     for (let round=1; round<=config.samples; round++) {
-      const home = await browser.newPage({viewport: desktop, deviceScaleFactor: 1})
+      const home = await browser.newPage({viewport, deviceScaleFactor: 1})
       home.setDefaultTimeout(30000)
       await home.goto(config.url, {waitUntil:'commit'})
       await home.getByRole('button', {name:'学习记录',exact:true}).click()
@@ -200,8 +236,8 @@ async function run(config) {
       record({scenario:'home',round,readyMs:homeMs,...await pageStats(home)})
       await home.close()
       for (const plane of order) {
-        const context = await browser.newContext({viewport:desktop, deviceScaleFactor:1})
-        context.setDefaultTimeout(30000)
+        const context = await browser.newContext({viewport, deviceScaleFactor:1})
+        context.setDefaultTimeout(config.check ? 90000 : 30000)
         for (const path of ['cold','warm']) {
           const page = await context.newPage()
           await page.goto(config.url+'/'+aircraft[plane].hash, {waitUntil:'commit'})
@@ -217,7 +253,7 @@ async function run(config) {
       record({scenario:'companion.fullOffline',round,...await companion(page, photos)})
       await page.close()
     }
-    const snapshots = await soak(browser, config, record)
+    const snapshots = await soak(browser, config, record, viewport)
     const report = {schemaVersion:1,config,environment,samples,summary:summarize(samples),soak:snapshots}
     const json = JSON.stringify(report, null, 2)+'\n'
     if (config.output) await writeFile(config.output,json)

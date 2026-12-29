@@ -133,7 +133,7 @@ test('无外电键盘完整重做，查阅、平板及回放均须先确认，�
   await expect(page.getByText(/带练已核对/)).toBeVisible()
   await expect(page.getByText(/无提示已核对/)).toHaveCount(0)
   await page.reload()
-  await button(page,'地面能源').click()
+  await expect(page.getByLabel('能源情景')).toHaveValue('pumps')
   await page.getByLabel('能源情景').selectOption('battery')
   await expect(page.getByText(/无提示已核对/)).toBeVisible()
 })

@@ -44,6 +44,16 @@ test('仅缓存伴学，关闭原页后可断网重开并查看未读段落图',
   await expect(tools(page)).toBeVisible()
   await tools(page).click()
   await expect(page.getByText('本任务可离线阅读')).toBeVisible()
+  const cached=await page.evaluate(async()=>{
+    const cached:string[]=[]
+    for (const name of await caches.keys()) {
+      const cache=await caches.open(name)
+      for (const req of await cache.keys()) cached.push(new URL(req.url).pathname)
+    }
+    return cached
+  })
+  await page.getByRole('button',{name:'本机备份与恢复'}).click()
+  await expect(page.getByRole('button',{name:'导出备份'})).toBeVisible()
   expect(await page.evaluate(async()=>(await navigator.serviceWorker.getRegistrations()).map(r=>new URL(r.scope).pathname)))
     .toEqual(['/companion/'])
   await page.keyboard.press('Escape')
@@ -54,12 +64,7 @@ test('仅缓存伴学，关闭原页后可断网重开并查看未读段落图',
   await expect(page.getByRole('heading',{name:'737 MAX 8 速查'})).toBeVisible()
   await page.getByRole('link',{name:'空客与波音对照'}).click()
   await expect(page.getByRole('heading',{name:'空客与波音对照'})).toBeVisible()
-  const {cached,assets}=await page.evaluate(async()=>{
-    const cached:string[]=[]
-    for (const name of await caches.keys()) {
-      const cache=await caches.open(name)
-      for (const req of await cache.keys()) cached.push(new URL(req.url).pathname)
-    }
+  const assets=await page.evaluate(()=>{
     const assets=Array.from(document.querySelectorAll<HTMLScriptElement|HTMLLinkElement>('script[src],link[href]'),
       node=>new URL('href' in node?node.href:node.src).pathname)
     // 动态入口也属于伴学，按页面实际加载的脚本和样式核对完整缓存。
@@ -67,7 +72,7 @@ test('仅缓存伴学，关闭原页后可断网重开并查看未读段落图',
       const path=new URL(entry.name).pathname
       if (/^\/assets\/.+\.(js|css)$/.test(path) && !assets.includes(path)) assets.push(path)
     }
-    return {cached,assets}
+    return assets
   })
   const images=readdirSync('public/companion').filter(f=>f.endsWith('.webp')).map(f=>'/companion/'+f)
   expect(cached.sort()).toEqual(['/companion/index.html','/academy/skyhawk.webp','/academy/home.webp',...assets,...images].sort())
@@ -81,6 +86,8 @@ test('仅缓存伴学，关闭原页后可断网重开并查看未读段落图',
   await expect(offline.locator('img[src="/companion/double.webp"]')).toHaveJSProperty('naturalWidth',1520)
   await tools(offline).click()
   await expect(offline.getByText('本任务可离线阅读')).toBeVisible()
+  await offline.getByRole('button',{name:'本机备份与恢复'}).click()
+  await expect(offline.getByRole('button',{name:'导出备份'})).toBeVisible()
 })
 
 test('即使缺图被服务器重写为成功页面，也不能提示离线就绪',async({page,context})=>{

@@ -1,0 +1,25 @@
+name: 项目验证
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: node --test scripts/measure-baseline.test.mjs
+      - run: npm run check:model
+      - run: npm run build
+      - name: 使用运行器预装的 Google Chrome
+        run: google-chrome --version
+      - run: npm run e2e:ci

@@ -109,7 +109,7 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
   const power=useMemo(()=>systemPower(systems),[systems])
   const motion=useMemo(()=>'eng'in state?engineMotion(state):'page'in state?avionicsMotion(state):modeMotion(state),[state])
   const signal=avionics&&!frozen?radioReception(avionics):undefined
-  useRadioSample(radio,signal)
+  useRadioSample(radio,signal,frozen)
   useAlert(radio,!!modes?.apAlert&&!frozen)
   const pendingFrame=modes||systems.selfTest||systems.apu==='starting'||systems.apu==='cooling'||
     engines&&sides.some(side=>['motoring','igniting','stopping'].includes(engines[side].phase))
@@ -245,7 +245,7 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
     {header(lookup,lookup?()=>inspect(false):()=>request('lookup'))}
     <main>
       <Cockpit label="737 MAX 8 三维座舱" views={layout.views} targets={layout.targets} aim={aim} hit={hit} lookup={lookup} night={night}
-        hold={frozen||modes||direction==='read'?undefined:name=>groundHold(name,animate,hit,direction)}
+        hold={frozen||modes||direction==='read'?undefined:name=>groundHold(name,animate,hit,direction,play)}
         drag={frozen||modes||direction==='read'?undefined:name=>dragSwitch(name,systems,touch,engines?touch:undefined)}
         dial={frozen||!modes||direction==='read'?undefined:name=>headingDial(name,touch)}>
         <Model step={frozen?undefined:actions.length}

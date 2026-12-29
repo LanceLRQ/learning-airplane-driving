@@ -1,3 +1,4 @@
+import { useJetSound } from './jetSound'
 import SendGuide from '../SendGuide'
 import { useState, type ReactNode } from 'react'
 import { ArrowLeft, CircleCheck, Crosshair, RotateCcw } from 'lucide-react'
@@ -49,6 +50,7 @@ type Props=ContrastProps & {
 
 export function StartContrast({aircraft,group,title,panel,checks,choices,correction,restored,reset,children}:Props) {
   const {correcting,review,show,focus,seen,say}=panel
+  const {button}=useJetSound()
   const night=useCockpitDisplay().light==='night'
   const ready=checks.every(([id])=>seen.includes(id))
   const done=restored&&ready
@@ -59,7 +61,7 @@ export function StartContrast({aircraft,group,title,panel,checks,choices,correct
     <header>
       <a href="#/courses/integrated" className="brand"><ArrowLeft/>哪里卡住了</a>
       <nav>{aircraft==='737'?'737 MAX 8':'A320neo'} · 启动排查</nav>
-      <div className="tools"><DisplaySettings/></div>
+      <div className="tools"><DisplaySettings/>{button}</div>
     </header>
     <main>
       {children}

@@ -11,7 +11,7 @@ import Lookup from '../Lookup'
 import { locatePart, resolvePart, closeViews } from './cockpit'
 import { Model, target } from './Model'
 import { systemIndications, systemLabels, systemPower, type SystemAction, type Systems, type SystemStart } from './systems'
-import { canAdvance, engineLabels, isEngines, type EngineAction, type EngineStart } from './engines'
+import { canAdvance, masterLocked, engineLabels, isEngines, type EngineAction, type EngineStart } from './engines'
 import { engineCases, engineLesson, engineTasks, nextEngineCheck } from './enginesLesson'
 import { nextSystemCheck, systemCases, systemComplete, systemLesson } from './systemsLesson'
 
@@ -35,7 +35,7 @@ const targets=Object.keys(systemLabels).filter(k=>k!=='advance' && k!=='gpu')
 const toggles=['beacon','nav-logo','dome','seat-belts']
 const notebook='learning-airplane-driving:a320:'
 type Help='lookup'|'tablet'|'replay'|'guide'
-type Props={sample?:'start'|'pumps';night:boolean;header:(active:boolean,toggle:()=>void)=>ReactNode;play:()=>void;back:()=>void}
+type Props={sample?:'start'|'pumps';night:boolean;header:(active:boolean,toggle:()=>void)=>ReactNode;play:(node:string)=>void;back:()=>void}
 
 function feedback(id:EngineAction,s:Systems,before?:Systems) {
   const i=systemIndications(s)
@@ -191,7 +191,7 @@ function Classroom<S extends string,A extends EngineAction>({night,header,play,b
     const physical=!['gpu','advance','ewd','sd','efb','thrust-1','thrust-2','rud-trim-read'].includes(id)
     const push=id in systemLabels || id.startsWith('ecam-') || id==='rud-trim-reset'
     animate(physical && push && !toggles.includes(id)?{id}:undefined)
-    if(physical) play()
+    if(physical && !masterLocked(state,id)) play(id)
     setHint(0)
     say('')
     send({type:'touch',id:id as A})

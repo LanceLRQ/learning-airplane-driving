@@ -106,7 +106,7 @@ export default function AvionicsDeck({night,header,play,back,subject,flightSampl
   function touch(id:string) {
     if(lookup||paused||record||dialog.current?.open) return
     const physical=!read.includes(id) && id!=='advance' && id!=='gpu'
-    if(physical) play()
+    if(physical) play(id)
     animate(physical && !rotary.includes(id) && id!=='rmp-on'?{id}:undefined)
     entry.current=id.startsWith('mcdu')?'mcdu':id.startsWith('xpdr')?'xpdr':''
     setHint(0)

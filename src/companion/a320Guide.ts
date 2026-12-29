@@ -22,22 +22,22 @@ export const a320Guide:Segment[]=[
     ['idg','在网页「认识座舱」看 IDG 保护盖，再向下找中央台的推力杆、左侧台的侧杆。','保护盖、盖下按钮、相邻 GEN 按钮可分别辨认。','保护盖会挡住下方按钮。网页只在认识座舱中演示机构。','在游戏中本段只辨认 IDG，不执行断开。需要重新找方向时先回正。'],
     ['checklists','打开游戏 EFB 的 Aircraft 应用，找当前机型检查单。','游戏界面、侧窗机载平板与中央台 MCDU 是三个位置。','游戏检查单用于核对当前版本，机载平板管机上资料与地勤，MCDU 用于航电输入。','检查机型包、开发者和辅助设置，勿照搬 A32NX 或 A321LR 的步骤。']
   ]},
-  {id:'power',title:'冷舱与外电',goal:'停稳，先比较有无地勤。目标是从顶板的选择看到下屏的真实供电来源。',
-    compact:'BAT 1、2 只按亮 OFF 的键，分别读电压 · EXT PWR 见 AVAIL，A、B 组选至 ON，C 组保留 APU · 看 PFD 自检，到 ELEC 查实际来源',
-    checklist:'BAT 1、2 AUTO · EXT PWR AVAIL 仅可用 · ELEC 确认 A、B 外电，C 为 APU GEN',
+  {id:'power',title:'冷舱与外电',goal:'先看 EXT PWR。AVAIL 只表示外电可用。下屏已亮时先看 ELEC 的供电连线，已有 APU 供电就按本段要求保留。',
+    compact:'BAT 1、2 只按亮 OFF 的键，分别读电压 · 外电题见 AVAIL 再选 ON，已有 APU 供电则保留 · 看 PFD 自检，到 ELEC 查实际来源',
+    checklist:'BAT 1、2 AUTO · AVAIL 仅可用 · ELEC 核对 EXT PWR 或 APU GEN',
     related:['bat-2','efb','pfd','sd','elec','ecam','apu-gen'],steps:[
     ['bat-1','分别检查 BAT 1 和 BAT 2。白色 OFF 亮时才按对应键，已在 AUTO 就保持。','两处 OFF 熄灭。分别点左窗读 BAT 1 的 26.5 V、右窗读 BAT 2 的 26.4 V；都是固定样例。','电瓶给直流侧提供条件。电压读数不能证明整架飞机已获交流供电。','若只有一只 OFF 熄灭，回到另一只检查。不要把读电压当成按键。'],
     ['gpu','看 EXT PWR 的 AVAIL。已亮就保留 GPU，缺外电且本题允许请求时，再查看地面服务。','顶板 EXT PWR 的 AVAIL 亮起时，机外电源可供选用。','设备接到飞机，和飞机选用它，是两个环节。','找不到地勤时先核对机位和游戏机型。网页无外电启动题改走电瓶与 APU。'],
-    ['ext-pwr','上电对照 A、B 组按 EXT PWR 选用外电；C 组保留已有 APU 供电。三组都点键上方铭牌读灯态，再点读 PFD 和中央下屏 ELEC。','A、B 组读 ON 和 EXT PWR，C 组读 AVAIL 和 APU GEN。机长 PFD 的 SELF TEST 只说明屏幕受电。','显示自检证明屏幕受电，ELEC 才能辨认电源。上电对照固定显示自检与 ELEC；地面能源课用「推进模拟」结束自检。','已有 APU 供电时也可能有 AVAIL。比较绿色连线，别因外电可用就认定已在用。']
+    ['ext-pwr','已有供电时先读 ELEC。C 组保留 APU 供电。需外电且 AVAIL 亮时按 EXT PWR（A、B 组）。三组都点键上方铭牌读灯态，再点读 PFD 和中央下屏 ELEC。','A、B 组读 ON 和 EXT PWR，C 组读 AVAIL 和 APU GEN。机长 PFD 的 SELF TEST 只说明屏幕受电。','显示自检证明屏幕受电，ELEC 才能辨认电源。上电对照固定显示自检与 ELEC；地面能源课用「推进模拟」结束自检。','已有 APU 供电时也可能有 AVAIL。比较绿色连线，别因外电可用就认定已在用。']
   ]},
-  {id:'apu',title:'辅助动力与气源',goal:'在外电或双电瓶准备好的课堂条件下，分开发电、接入和供气。',
-    compact:'未运转才开 MASTER SW、选 START，等 AVAIL · A、B 组查 APU GEN，A 组退外电后再查 ELEC · B 组不引气，C 组查 APU BLEED 和管压',
-    checklist:'有电且未启动才选 START · AVAIL 后查 ELEC 来源 · B 组无引气，C 组 APU BLEED ON、有压',
+  {id:'apu',title:'辅助动力与气源',goal:'先看 START 是否显示 AVAIL，再查 ELEC 电源和 BLEED 管压。听到运转声也要分开核对供电和供气。',
+    compact:'未运转才开 MASTER SW、选 START，等 AVAIL · 查 APU GEN，交接题退出外电后再看 ELEC · 仅需供电时保留引气关闭，供气题查 APU BLEED 和管压',
+    checklist:'AVAIL · ELEC 核对交接 · 仅供电题不引气，供气题 APU BLEED ON、有压',
     related:['bat-1','bat-2','ext-pwr','elec','ecam','sd','ewd'],steps:[
-    ['apu-master','地面能源 A 组先点读外电供电的 ELEC 页。A、B 组看 MASTER SW，蓝色 ON 未亮才按。C 组 APU 已运转，保留供电，直接看第 4 步。','核对主控的蓝色 ON。','主控为启动创造条件，辅助动力尚未必运转。','按键无反馈时先看两只 BAT 与外电供电情况。'],
-    ['apu-start','A、B 组确认 MASTER SW 已开、APU 尚未启动，再选 START。已有交流供电且显示可读时，可在 SD 的 APU 页观察启动中的 N 与 EGT。','只有双电瓶时下屏尚黑，先看顶板 START 的 ON。推进后核对 AVAIL，再推进结束显示自检。','N 和 EGT 能帮助区分启动过程和可用状态。','下屏可读后再切 APU 页，检查稳定值。无需在黑屏上寻找过程读数。'],
-    ['apu-gen','A、B 组检查 APU GEN 未选 OFF。A 组先点读外电供电的 ELEC 页，再退出外电选用。A、B 组都要在 APU 供电后点读 APU 和 ELEC 页。','确认 APU GEN 接向交流母线。外电若仍连接，可能只显示 AVAIL。','APU 运转与发电机接入是独立条件。','失电时先恢复可用的供电，检查 APU GEN 有没有选 OFF，再试交接。'],
-    ['apu-bleed','A 组核对电源即可。B 组引气保持关闭。C 组检查 APU BLEED，未开才按，再点读 BLEED 页和上屏备忘。','B 组已有供电但无引气。C 组可看到气路压力和 APU BLEED。','发电和压缩空气各有通路，启动装置需要后者。','见 APU AVAIL 仍没气时，核对引气选择和下屏气路。切页不会打开引气。']
+    ['apu-master','先辨认起点。C 组 APU 已运转，保留供电，直接看第 4 步。外电已接入时先点读 ELEC 页（A 组）。尚未启动时看 MASTER SW，蓝色 ON 未亮才按（A、B 组）。','核对主控的蓝色 ON。','主控为启动创造条件，辅助动力尚未必运转。','按键无反馈时先看两只 BAT 与外电供电情况。'],
+    ['apu-start','确认 MASTER SW 已开、APU 尚未启动，再选 START（A、B 组）。已有交流供电且显示可读时，可在 SD 的 APU 页观察启动中的 N 与 EGT。','只有双电瓶时下屏尚黑，先看顶板 START 的 ON。推进后核对 AVAIL，再推进结束显示自检。','N 和 EGT 能帮助区分启动过程和可用状态。','下屏可读后再切 APU 页，检查稳定值。无需在黑屏上寻找过程读数。'],
+    ['apu-gen','启动后检查 APU GEN 未选 OFF（A、B 组）。A 组先点读外电供电的 ELEC 页，再退出外电选用。A、B 组都要在 APU 供电后点读 APU 和 ELEC 页。','确认 APU GEN 接向交流母线。外电若仍连接，可能只显示 AVAIL。','APU 运转与发电机接入是独立条件。','失电时先恢复可用的供电，检查 APU GEN 有没有选 OFF，再试交接。'],
+    ['apu-bleed','按供气目标操作。仅交接时 A 组核对电源即可，B 组引气保持关闭。需要供气时 C 组检查 APU BLEED，未开才按，再点读 BLEED 页和上屏备忘。','B 组已有供电但无引气。C 组可看到气路压力和 APU BLEED。','发电和压缩空气各有通路，启动装置需要后者。','见 APU AVAIL 仍没气时，核对引气选择和下屏气路。切页不会打开引气。']
   ]},
   {id:'services',title:'燃油、液压和灯光',goal:'在已通电、发动机未启动的练习中，把顶板的选择和中央仪表逐项对应。',
     compact:'按题选翼泵，查 FUEL 和 FOB · 开黄电泵，核对 HYD 黄路压力后退出 · 查看 NAV & LOGO、BEACON 灯效，调 DOME，查 SEAT BELTS 备忘',

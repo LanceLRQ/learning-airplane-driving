@@ -1,10 +1,11 @@
+import { JetSound, useJetSound } from '../jetSound'
 import SendGuide from '../../SendGuide'
 import { controls } from './index'
 import { currentReading } from './reading'
 import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
 import { useEffect, useRef, useState } from 'react'
 import { useMachine } from '@xstate/react'
-import { ArrowLeft, ChevronRight, CircleCheck, RotateCcw, Search, Volume2, VolumeX } from 'lucide-react'
+import { ArrowLeft, ChevronRight, CircleCheck, RotateCcw, Search } from 'lucide-react'
 import { DisplaySettings, useCockpitDisplay } from '../../CockpitDisplay'
 import Cockpit, { type View } from '../Cockpit'
 import { aimAt, closeViews, locatePart, panelViews, pickPart, powerTargets, walkTargets } from './cockpit'
@@ -32,21 +33,13 @@ const names:Record<Touch,string>={
   'apu-off-bus':'APU GEN OFF BUS',meters:'AC / DC',pfd:'机长 PFD',gpu:'地勤 GPU'
 }
 
-function contact(ctx:AudioContext) {
-  const buffer=ctx.createBuffer(1,Math.round(ctx.sampleRate*.078),ctx.sampleRate)
-  const samples=buffer.getChannelData(0)
-  for(let i=0;i<samples.length;i++) {
-    const t=i/ctx.sampleRate
-    samples[i]=(.24*Math.sin(t*4276)+.39*(Math.random()-.5))*
-      (Math.exp(-t*227)+.56*Math.exp(-Math.abs(t-.032)*336))
-  }
-  const sound=ctx.createBufferSource()
-  sound.buffer=buffer
-  sound.connect(ctx.destination)
-  sound.start()
+type Props={subject?:string;startWalk:boolean;lookupId?:string;lookupTerm?:string}
+
+export default function Deck(props:Props) {
+  return <JetSound><Cabin {...props}/></JetSound>
 }
 
-export default function Deck({subject,lookupId,lookupTerm,startWalk}:{subject?:string;startWalk:boolean;lookupId?:string;lookupTerm?:string}) {
+function Cabin({subject,lookupId,lookupTerm,startWalk}:Props) {
   const task=useAirlinerTask()
   const [snap,send]=useMachine(powerLesson,{input:task?.group==='power'?task.question as PowerStart:'available'})
   const r=snap.context
@@ -64,8 +57,7 @@ export default function Deck({subject,lookupId,lookupTerm,startWalk}:{subject?:s
   const [sample,setSample]=useState<GroundSample>()
   const [avionicsSample,setAvionicsSample]=useState<AvionicsTopic>()
   const night=useCockpitDisplay().light==='night'
-  const [sound,setSound]=useState(false)
-  const audio=useRef<AudioContext|null>(null)
+  const {button,play,radio}=useJetSound()
   const [aim,focus]=useState<View>()
   const [lookup,inspect]=useState(!!lookupId)
   const [reading,read]=useState<{id:string;view?:View;side?:string}|undefined>(()=>
@@ -118,7 +110,6 @@ export default function Deck({subject,lookupId,lookupTerm,startWalk}:{subject?:s
   useLessonBookmark('737','power',r.start,passed,cases,undefined,(!subject||subject==='power')&&!course&&!motion&&!lookup)
   const apu=r.start==='apu'
   const key='learning-airplane-driving:737:power:'+r.start+':'+(guide?'guided':'solo')
-  useEffect(()=>()=>{void audio.current?.close()},[])
   useEffect(()=>{
     if(passed && recorded.current!==r) {
       recorded.current=r
@@ -159,7 +150,7 @@ export default function Deck({subject,lookupId,lookupTerm,startWalk}:{subject?:s
     if(lookup || replay!==undefined) return
     if(id==='grd-pwr'||id==='grd-off'||id==='bat'||id==='bat-guard') {
       if(id==='grd-pwr'||id==='grd-off') animate({node:'grd-pwr',sign:id==='grd-pwr'?1:-1})
-      if(sound && audio.current) contact(audio.current)
+      play(id==='grd-off'?'grd-pwr':id)
     }
     feedback('')
     trace.read(id)
@@ -178,7 +169,7 @@ export default function Deck({subject,lookupId,lookupTerm,startWalk}:{subject?:s
     if(replay!==undefined) return
     if(position) {
       const result=move(position,node,step)
-      if(sound&&audio.current&&(result.pulse||result.state!==position)) contact(audio.current)
+      if(result.pulse||result.state!==position) play(result.pulse??node)
       position=result.state
       setMotion(position)
       animate(result.pulse?{node:result.pulse,sign:result.sign??1}:undefined)
@@ -240,24 +231,18 @@ export default function Deck({subject,lookupId,lookupTerm,startWalk}:{subject?:s
       </nav>
       <div className="tools">
         <DisplaySettings/>
-        <button className="tool" aria-label="声音" aria-pressed={sound} disabled={typeof AudioContext==='undefined'} onClick={()=>{
-          if(!sound) {
-            audio.current??=new AudioContext()
-            void audio.current.resume()
-          }
-          setSound(!sound)
-        }}>{sound?<Volume2/>:<VolumeX/>}</button>
+        {button}
       </div>
     </header>
   if(subject && subject!=='power') {
     const Course=subject==='exam'?ExamDeck:subject==='plan'||subject==='avionics'?AvionicsDeck:subject==='systems'?SystemsDeck:subject==='engines'?EnginesDeck:ModesDeck
-    return <Course key={subject} subject={subject} night={night} radio={sound?audio.current:null} header={header}
-      back={()=>{location.hash='/cockpit/737'}} play={()=>{if(sound&&audio.current) contact(audio.current)}}/>
+    return <Course key={subject} subject={subject} night={night} radio={radio} header={header}
+      back={()=>{location.hash='/cockpit/737'}} play={play}/>
   }
   if(course) {
     const Course=course==='modes'?ModesDeck:course==='avionics'?AvionicsDeck:course==='engines'?EnginesDeck:SystemsDeck
-    return <Course night={night} sample={sample} avionicsSample={avionicsSample} radio={sound?audio.current:null} header={header} back={()=>{setCourse(undefined);setSample(undefined);setAvionicsSample(undefined)}}
-      play={()=>{if(sound&&audio.current) contact(audio.current)}}/>
+    return <Course night={night} sample={sample} avionicsSample={avionicsSample} radio={radio} header={header} back={()=>{setCourse(undefined);setSample(undefined);setAvionicsSample(undefined)}}
+      play={play}/>
   }
 
   return <div className={'app air-deck max-deck'+(night?' night':'')} onKeyDown={e=>{
@@ -266,7 +251,7 @@ export default function Deck({subject,lookupId,lookupTerm,startWalk}:{subject?:s
     {header(lookup,search)}
     <main>
       <Cockpit label="737 MAX 8 三维座舱" lookup={lookup} views={panelViews} aim={aim} targets={motion?walkTargets:powerTargets} hit={name=>hit(name)} night={night}
-        hold={frozen||action==='press'?undefined:name=>groundHold(name,animate,hit,action)}
+        hold={frozen||action==='press'?undefined:name=>groundHold(name,animate,hit,action,play)}
         drag={frozen?undefined:drag}
         dial={frozen||!motion?undefined:name=>headingDial(name,(id,step)=>hit(id,false,step))}>
         <Model step={frozen?undefined:motion?Number(!!selection):r.history.length}

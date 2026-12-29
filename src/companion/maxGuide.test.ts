@@ -57,3 +57,13 @@ test('两档摘要覆盖 20 段 55 步，保留双发启动条件和关键反馈
     expect(maxGuide.find(item=>item.id==='radio')![field]).toMatch(/灯灭才.*音量/)
   }
 })
+
+test('先根据当前灯窗和仪表辨认情景，简版无需记住网页组号',()=>{
+  const power=maxGuide.find(item=>item.id==='power')!
+  expect(power.goal).toMatch(/GRD POWER AVAILABLE.*PFD/)
+  const apu=maxGuide.find(item=>item.id==='apu')!
+  expect(apu.goal).toMatch(/APU GEN OFF BUS.*SOURCE OFF/)
+  for(const {compact,checklist} of [power,apu]){
+    expect(compact+checklist).not.toMatch(/[A-E](?:、[A-E])? 组/)
+  }
+})

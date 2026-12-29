@@ -60,3 +60,13 @@ test('两档摘要覆盖 18 段 53 步，保留双发启动条件和关键反馈
     expect(a320Guide.find(item=>item.id==='power')![field]).toMatch(/AVAIL.*ELEC/)
   }
 })
+
+test('先根据当前灯窗和仪表辨认情景，简版无需记住网页组号',()=>{
+  const power=a320Guide.find(item=>item.id==='power')!
+  expect(power.goal).toMatch(/AVAIL.*ELEC/)
+  const apu=a320Guide.find(item=>item.id==='apu')!
+  expect(apu.goal).toMatch(/AVAIL.*BLEED/)
+  for(const {compact,checklist} of [power,apu]){
+    expect(compact+checklist).not.toMatch(/[A-E](?:、[A-E])? 组/)
+  }
+})

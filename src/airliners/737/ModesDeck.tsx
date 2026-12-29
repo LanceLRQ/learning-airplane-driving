@@ -1,3 +1,4 @@
+import type { Play } from '../jetSound'
 import SendGuide from '../../SendGuide'
 import { currentReading } from './reading'
 import { useCockpitDisplay } from '../../CockpitDisplay'
@@ -19,7 +20,7 @@ import { modeAction, modeLocation, modeMotion, modeView, modeViews } from './mod
 import { systemPower } from './systems'
 
 type Props={
-  night:boolean;header:(active:boolean,toggle:()=>void)=>ReactNode;play:()=>void;back:()=>void
+  night:boolean;header:(active:boolean,toggle:()=>void)=>ReactNode;play:Play;back:()=>void
   radio?:AudioContext|null;avionicsSample?:AvionicsTopic
 }
 export const targets=modeNodes.map(modeView)
@@ -40,10 +41,10 @@ export function feedback({state:s,id,step}:Frame) {
   return name+'已按下，核对灯与主屏。'
 }
 
-export function modeEffect(play:()=>void,animate:(pulse?:Pulse)=>void,id:ModeAction,step?:ModeStep) {
+export function modeEffect(play:Play,animate:(pulse?:Pulse)=>void,id:ModeAction,step?:ModeStep) {
   const spring=/^(cmd-[ab]|co|hdg-sel|alt-hld|lnav|vs-mode|speed-mode|(?:right-)?(?:ap-disc|reset-[01])|at-disc-[12])$/.test(id)
   animate(spring&&step!=='read'?{node:id,sign:1}:undefined)
-  if(step!=='read'&&id!=='pfd'&&id!=='nd'&&id!=='advance'&&id!=='pause') play()
+  if(step!=='read'&&id!=='pfd'&&id!=='nd'&&id!=='advance'&&id!=='pause') play(id)
 }
 
 export function useAlert(radio:Props['radio'],alert:boolean) {

@@ -17,7 +17,7 @@ import { avionicsTargets, avionicsViews } from './AvionicsDeck'
 import { flightTargets, flightViews, modeViews } from './ModesDeck'
 import { actionName, locatePart, resolvePart, type Action } from './cockpit'
 import { systemIndications, systemPower } from './systems'
-import { canAdvance, engineLabels, engineReadings, type EngineAction } from './engines'
+import { canAdvance, masterLocked, engineLabels, engineReadings, type EngineAction } from './engines'
 import { avionicsReadings, isAvionics } from './avionics'
 import { feedback, keyLabels, keyToNode } from './avionicsInput'
 import { isModes, modeControls, modeReadings, operateModes, type ModeControl } from './modes'
@@ -221,8 +221,8 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
     const read=radio?['efb','mcdu','nd','pfd','rmp','rmp-stby','xpdr']:['ewd','sd','efb','thrust-1','thrust-2','rud-trim-read']
     entry.current=node.startsWith('mcdu')?'mcdu':node.startsWith('xpdr')?'xpdr':''
     mark({id:node,action:rotary?motion:undefined})
-    if(node==='gpu'||node==='advance'||read.includes(node)) return
-    play()
+    if(node==='gpu'||node==='advance'||read.includes(node)||masterLocked(state,node)) return
+    play(node)
     if(!rotary && !/^(rmp-on|eng-|adirs-|trim-|park-brk|speed-brake|flaps|beacon|nav-logo|seat-belts|dome)/.test(node)) animate({id:node})
   }
   function hit(name:string,uv?:{x:number;y:number},input=motion) {
@@ -243,7 +243,7 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
     const action=['hdg','speed','vs','alt','alt-step'].includes(node)?input:
       node.startsWith('thrust-')?state.lever==='CL'?'advance':'retard':'press'
     mark({id:node,action})
-    play()
+    play(node)
     if(action==='press'||action==='push'||action==='pull') animate({id:node,action})
   }
   function jump(step:number,paper=r) {

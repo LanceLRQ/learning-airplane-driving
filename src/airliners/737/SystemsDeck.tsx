@@ -1,3 +1,4 @@
+import type { Play } from '../jetSound'
 import SendGuide from '../../SendGuide'
 import { ContrastLink } from '../../ContrastLink'
 import { currentReading } from './reading'
@@ -13,13 +14,13 @@ import Lookup from './Lookup'
 import { useGroundPrinciple, type GroundSample } from './useGroundPrinciple'
 import type { Pulse } from './motion'
 import { engineAction, engineFeedback, engineMotion, engineNodes } from './enginePanel'
-import { engineLabels, sides, type EngineAction, type EngineStart } from './engines'
+import { engineLabels, startSelector, sides, type EngineAction, type EngineStart } from './engines'
 import { engineBrief, engineCases, engineComplete, engineLesson, nextEngineCheck, type EngineRound } from './engineLesson'
 import { systemAction, systemMotion, systemNodes } from './systemPanel'
 import { airSettings, systemLabels, systemPower, type Step, type SystemAction, type SystemStart } from './systems'
 import { nextSystemCheck, systemCases, systemComplete, systemLesson, systemReading, type SystemRound } from './systemsLesson'
 
-type Props={sample?:GroundSample;night:boolean;header:(active:boolean,toggle:()=>void)=>ReactNode;play:()=>void;back:()=>void}
+type Props={sample?:GroundSample;night:boolean;header:(active:boolean,toggle:()=>void)=>ReactNode;play:Play;back:()=>void}
 const views={
   回正:closeViews.回正,抬头看顶板:closeViews.抬头看顶板,电源近看:closeViews.电源近看,
   配电:aimAt('apu-off-bus'),启动:aimAt('apu'),气源:aimAt('isolation'),温度:aimAt('air-temp'),
@@ -67,12 +68,17 @@ export function feedback({id,step,state:s}:RecordItem) {
   }
 }
 
-export function groundEffect(play:()=>void,animate:(pulse?:Pulse)=>void,id:EngineAction,state:EngineRound['state']|SystemRound['state'],step?:Step) {
+export function groundEffect(play:Play,animate:(pulse?:Pulse)=>void,id:EngineAction,state:EngineRound['state']|SystemRound['state'],step?:Step) {
   const request=id==='grd-off'?'grd-pwr':id
   const spring=/^(grd-pwr|apu-gen-[12]|gen-[12]|mfd-sys|mfd-eng)$/.test(request)
   const start=id==='apu'&&step!=='back'&&(state.apu==='on'||state.apu==='off'&&!step)
   animate(spring||start?{node:request,sign:step==='back'||id==='grd-off'?-1:1}:undefined)
-  if(spring||/^(eng-start-|start-|parking-brake|beacon)/.test(id)||id==='apu'||id==='bat'||id==='bat-guard'||id in state.switches||id in airSettings) play()
+  if(id==='eng-start-1'||id==='eng-start-2') {
+    const motor=state[id==='eng-start-1'?'left':'right']
+    if(!motor||startSelector(motor,step)===motor.grd) return
+  }
+  if(spring||/^(eng-start-|start-|parking-brake|beacon)/.test(id)||id==='apu'||id==='bat'||id==='bat-guard'||id in state.switches||id in airSettings)
+    play(request,start?'spring':undefined)
 }
 
 export default function SystemsDeck(props:Props) {
@@ -200,7 +206,7 @@ function GroundDeck({sample,night,header,play,back,r,change,operate,answer}:Less
     {header(lookup,()=>lookup?inspect(false):help(()=>{read(undefined);inspect(true)}))}
     <main>
       <Cockpit label="737 MAX 8 三维座舱" busy={busy} lookup={lookup} views={engines?engineViews:views} aim={aim} targets={engines?engineTargets:targets} hit={hit} night={night}
-        hold={paused||record||lookup||busy?undefined:name=>groundHold(name,animate,hit,direction)}
+        hold={paused||record||lookup||busy?undefined:name=>groundHold(name,animate,hit,direction,play)}
         drag={paused||record||lookup||busy?undefined:name=>dragSwitch(name,state,touch,engines?touch:undefined)}>
         <Model step={paused||record||lookup?undefined:r.history.length} onPose={busy?()=>setApplied(revision):undefined}
           state={power} systems={state} motion={motion} pulse={record?undefined:pulse} night={night}/>

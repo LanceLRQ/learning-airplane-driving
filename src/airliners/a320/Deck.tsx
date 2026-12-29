@@ -1,3 +1,4 @@
+import { JetSound, useJetSound } from '../jetSound'
 import SendGuide from '../../SendGuide'
 import { flightCard } from './FlightPrinciple'
 import type { FlightTopic } from './flightPath'
@@ -7,7 +8,7 @@ import { currentReading } from './reading'
 import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
 import { useEffect, useRef, useState } from 'react'
 import { useMachine } from '@xstate/react'
-import { ArrowLeft, ChevronRight, CircleCheck, RotateCcw, Search, Volume2, VolumeX } from 'lucide-react'
+import { ArrowLeft, ChevronRight, CircleCheck, RotateCcw, Search } from 'lucide-react'
 import { DisplaySettings, useCockpitDisplay } from '../../CockpitDisplay'
 import Cockpit, { type View } from '../Cockpit'
 import Lookup from '../Lookup'
@@ -30,22 +31,13 @@ const names:Record<Touch,string>={'bat-1':'BAT 1','bat-2':'BAT 2','ext-pwr':'EXT
 const tabletUrl='/companion/#a320/ext-pwr'
 const notebook='learning-airplane-driving:a320:power:'
 
-// 一次按键只合成短促的机械触点声，查词和回放不触发。
-function click(ctx:AudioContext) {
-  const buffer=ctx.createBuffer(1,Math.round(ctx.sampleRate*.062),ctx.sampleRate)
-  const samples=buffer.getChannelData(0)
-  for(let i=0;i<samples.length;i++) {
-    const t=i/ctx.sampleRate
-    samples[i]=(.23*Math.sin(t*4050)+.28*(Math.random()-.5))*
-      (Math.exp(-t*244)+.42*Math.exp(-Math.abs(t-.029)*354))
-  }
-  const sound=ctx.createBufferSource()
-  sound.buffer=buffer
-  sound.connect(ctx.destination)
-  sound.start()
+type Props={subject?:string;startWalk:boolean;lookupId?:string;lookupTerm?:string}
+
+export default function Deck(props:Props) {
+  return <JetSound><Cabin {...props}/></JetSound>
 }
 
-export default function Deck({subject,lookupId,lookupTerm,startWalk}:{subject?:string;startWalk:boolean;lookupId?:string;lookupTerm?:string}) {
+function Cabin({subject,lookupId,lookupTerm,startWalk}:Props) {
   const task=useAirlinerTask()
   const [snap,send]=useMachine(powerLesson,{input:task?.group==='power'?task.question as PowerStart:'available'})
   const r=snap.context
@@ -59,8 +51,7 @@ export default function Deck({subject,lookupId,lookupTerm,startWalk}:{subject?:s
   const [part,select]=useState('')
   const [demo,describeMotion]=useState('')
   const night=useCockpitDisplay().light==='night'
-  const [sound,setSound]=useState(false)
-  const audio=useRef<AudioContext|null>(null)
+  const {button,play}=useJetSound()
   const [guide,setGuide]=useState(true)
   const [hint,setHint]=useState(false)
   const [lookup,inspect]=useState(!!lookupId)
@@ -83,7 +74,6 @@ export default function Deck({subject,lookupId,lookupTerm,startWalk}:{subject?:s
   const restore=apu && !state.externalAvailable?'点「请求 GPU」恢复外电可用，再点读 EXT PWR 铭牌。':
     apu && state.externalInUse?'再按一次 EXT PWR 解除外电选用，保留机外电源连接。':''
   const key=notebook+r.start
-  useEffect(()=>()=>{void audio.current?.close()},[])
   useEffect(()=>{
     try {
       const independent=localStorage.getItem(key)==='solo'
@@ -141,7 +131,7 @@ export default function Deck({subject,lookupId,lookupTerm,startWalk}:{subject?:s
     if(lookup || replay!==undefined) return
     if(id==='bat-1'||id==='bat-2'||id==='ext-pwr') {
       animate({id})
-      if(sound && audio.current) click(audio.current)
+      play(id)
     }
     feedback('')
     send({type:'touch',id})
@@ -168,7 +158,7 @@ export default function Deck({subject,lookupId,lookupTerm,startWalk}:{subject?:s
     if(!choices.includes(chosen)) return describeMotion(title+' · 请改选'+choices.map(key=>actionName[key]).join('、'))
     move(state=>movement(state,name,chosen))
     describeMotion(title+' · '+actionName[chosen])
-    if(sound && audio.current) click(audio.current)
+    play(node)
   }
   function hit(name:string) {
     const id=target(name,lookup)
@@ -222,27 +212,21 @@ export default function Deck({subject,lookupId,lookupTerm,startWalk}:{subject?:s
       </nav>
       <div className="tools">
         <DisplaySettings/>
-        <button className="tool" aria-label="声音" aria-pressed={sound} disabled={typeof AudioContext==='undefined'} onClick={()=>{
-          if(!sound) {
-            audio.current??=new AudioContext()
-            void audio.current.resume()
-          }
-          setSound(!sound)
-        }}>{sound?<Volume2/>:<VolumeX/>}</button>
+        {button}
       </div>
     </header>
   }
-  if(subject==='exam') return <ExamDeck night={night} header={header} play={()=>{if(sound && audio.current) click(audio.current)}}
+  if(subject==='exam') return <ExamDeck night={night} header={header} play={play}
     back={()=>{location.hash='/cockpit/a320'}}/>
   if(subject && subject!=='power') {
     const Lesson=subject==='plan'||subject==='avionics'?AvionicsDeck:subject==='systems'?SystemsDeck:subject==='engines'?EnginesDeck:ModesDeck
     return <Lesson key={subject} night={night} header={header} subject={subject} back={()=>{location.hash='/cockpit/a320'}}
-      play={()=>{if(sound && audio.current) click(audio.current)}}/>
+      play={play}/>
   }
   if(systems) {
     const Lesson=systems==='modes'?ModesDeck:systems==='avionics'?AvionicsDeck:systems==='ground'?SystemsDeck:EnginesDeck
     return <Lesson night={night} header={header} {...(sample==='start'||sample==='pumps'?{sample}:{flightSample:sample})}
-      play={()=>{if(sound && audio.current) click(audio.current)}} back={()=>{studySystems(undefined);setSample(undefined)}}/>
+      play={play} back={()=>{studySystems(undefined);setSample(undefined)}}/>
   }
   return <div className={'app air-deck'+(night?' night':'')} onKeyDown={e=>{
     if(e.key==='Escape' && lookup) inspect(false)

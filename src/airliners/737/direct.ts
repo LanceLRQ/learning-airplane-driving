@@ -1,3 +1,4 @@
+import type { Play } from '../jetSound'
 import type { Dial } from '../Cockpit'
 import { pickPart } from './cockpit'
 import type { Pulse } from './motion'
@@ -8,14 +9,15 @@ export function headingDial(name:string,touch:(id:'heading',step:Step)=>void):Di
 }
 
 // 按住时只有机构动作。释放仍沿用该课原来的点击路径，取消只回中。
-export function groundHold(name:string,animate:(pulse?:Pulse)=>void,hit:(name:string)=>void,direction?:Step) {
+export function groundHold(name:string,animate:(pulse?:Pulse)=>void,hit:(name:string)=>void,direction?:Step,play?:Play) {
   const {node}=pickPart(name)
   if(node!=='grd-on'&&node!=='grd-off'&&node!=='grd-pwr') return
   const off=node==='grd-off'||node==='grd-pwr'&&direction==='back'
+  play?.('grd-pwr','down')
   animate({node:'grd-pwr',sign:off?-1:1,held:true})
   return (confirmed:boolean)=>{
     if(confirmed) hit(name)
-    else animate()
+    else {animate();play?.('grd-pwr')}
   }
 }
 

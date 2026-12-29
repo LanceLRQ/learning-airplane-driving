@@ -1,3 +1,5 @@
+import { useJetMix } from '../jetSound'
+import { boeingContact, boeingMix } from './sound'
 import { useCallback, useEffect, useLayoutEffect, useMemo } from 'react'
 import { useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
@@ -54,6 +56,7 @@ export function Model({step,onPose,state,night,motion,pulse,systems,avionics,mod
   },[scene])
   const s=useMemo(()=>powerIndications(state),[state])
   const i=useMemo(()=>systems&&systemIndications(systems),[systems])
+  useJetMix(step,meshes,boeingContact,systems?boeingMix(systems,i):{apu:Number(state.apuRunning)})
   const dynamic=!!avionics,flight=!!modes
   const panel=motion?.['panel-light']??0
   const flood=motion?.['flood-light']??0

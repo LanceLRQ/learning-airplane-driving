@@ -1,3 +1,5 @@
+import { useJetMix } from '../jetSound'
+import { airbusContact, airbusMix } from './sound'
 import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
 import { renderScale, useCockpitDisplay } from '../../CockpitDisplay'
@@ -75,6 +77,7 @@ export function Model({step,state,night,press,motion,systems}:Pose & {step:numbe
   useEffect(()=>()=>{for(const map of Object.values(fixedPages)) map.dispose()},[fixedPages])
   const avionics=systems && isAvionics(systems)?systems:undefined
   const ground=useMemo(()=>systems && systemIndications(systems),[systems])
+  useJetMix(step,meshes,airbusContact,systems?airbusMix(systems,ground):{apu:Number(state.apu)})
   useEffect(()=>disposeMaterials,[disposeMaterials])
   useLayoutEffect(()=>{
     const pages:Record<string,ReturnType<typeof display>>={}

@@ -146,7 +146,7 @@ export default function ModesDeck({night,header,play,back,subject,flightSample}:
     const lever=id==='thrust-1'||id==='thrust-2'
     if(id==='alt-step' && (input==='push'||input==='pull')) return say('100 / 1000 · 选择环只能左右转动。')
     const motion=rotary?input:lever?(state.lever==='CL'?'advance':'retard'):'press'
-    play()
+    play(id)
     if(motion==='press'||motion==='push'||motion==='pull') animate({id,action:motion})
     send({type:'control',id,action:motion})
   }

@@ -39,7 +39,7 @@ C172 入门、综合与排查、A320neo 和 737 MAX 8 分段伴学共用「阅�
 
 在副屏打开 `/companion/#a320/guide/power` 或 `/companion/#737/guide/power`。展开步骤就能看金框内的「局部特写」。找不到开关时切到「周围位置」，操作后切到「仪表反馈」。点图放大，点关闭或按 Esc 回到原来的步骤。图片未加载时仍可读操作、反馈和排错说明。
 
-空客上电 A、B 组选用外电，C 组保留已有 APU 供电。先分别读 BAT 1、BAT 2 的电压窗，再点 EXT PWR 键上方的只读铭牌。去中央下屏 ELEC 核对实际来源，C 组应同时看到 AVAIL 和 APU GEN。737 先看 GRD POWER AVAILABLE，灯亮就保留 GPU，灯灭且本题能请求时才叫地勤。地面系统 B 没有地勤电源，改用 APU。接入后比较两侧 SOURCE OFF、TRANSFER BUS OFF 和机长主屏。看图和查词都不会确认进度，做完一段再点「确认本段」。
+先按舱内显示判断起点。网页的组号只用来找对应例题。空客上电需要外电时等 AVAIL 再选用（A、B 组），已有 APU 供电时本题保留（C 组）。先分别读 BAT 1、BAT 2 的电压窗，再点 EXT PWR 键上方的只读铭牌。去中央下屏 ELEC 核对实际来源，C 组应同时看到 AVAIL 和 APU GEN。737 先看 GRD POWER AVAILABLE，灯亮就保留 GPU，灯灭且本题能请求时才叫地勤。地面系统 B 没有地勤电源，改用 APU。接入后比较两侧 SOURCE OFF、TRANSFER BUS OFF 和机长主屏。看图和查词都不会确认进度，做完一段再点「确认本段」。
 
 图解来自[本项目的网页座舱](../public/companion/NOTICE.txt)，仅供模拟学习。图中灯光和页面是教学示意，操作和显示以本局游戏的机型、版本与检查单为准。
 

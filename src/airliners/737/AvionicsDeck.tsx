@@ -1,3 +1,4 @@
+import type { Play } from '../jetSound'
 import SendGuide from '../../SendGuide'
 import { currentReading } from './reading'
 import { useCockpitDisplay } from '../../CockpitDisplay'
@@ -19,7 +20,7 @@ import { avionicsAction, avionicsKey, avionicsLocation, avionicsMotion, avionics
 import { systemIndications, systemPower } from './systems'
 
 type Props={
-  night:boolean;header:(active:boolean,toggle:()=>void)=>ReactNode;play:()=>void;back:()=>void
+  night:boolean;header:(active:boolean,toggle:()=>void)=>ReactNode;play:Play;back:()=>void
   radio?:AudioContext|null;avionicsSample?:AvionicsTopic
 }
 export const targets=avionicsNodes.map(avionicsView)
@@ -55,17 +56,24 @@ export function feedback({state:s,id,step}:Frame) {
   return name+'已按下'
 }
 
-export function avionicsEffect(play:()=>void,animate:(pulse?:Pulse)=>void,id:AvionicsAction,step?:AvionicsStep) {
+export function avionicsEffect(play:Play,animate:(pulse?:Pulse)=>void,id:AvionicsAction,step?:AvionicsStep) {
   const request=id==='grd-off'?'grd-pwr':id
   const spring=/^(grd-pwr|cdu-.+|lsk-.+|exec|rtp-(swap|[01])|xpdr-([0-7]|clr|ident))$/.test(request)||id==='audio-1'&&!step
   animate(spring&&step!=='read'?{node:request,sign:step==='back'||id==='grd-off'?-1:1}:undefined)
-  if(step!=='read'&&(spring||/^(bat|rtp-(coarse|fine)|audio-1|xpdr-(select|mode))/.test(id))) play()
+  if(step!=='read'&&(spring||/^(bat|rtp-(coarse|fine)|audio-1|xpdr-(select|mode))/.test(id))) play(request)
 }
 
-export function useRadioSample(radio:Props['radio'],signal:ReturnType<typeof radioReception>) {
+export function useRadioSample(radio:Props['radio'],signal:ReturnType<typeof radioReception>,paused:boolean) {
   const {interrupted}=useCockpitDisplay()
+  const previous=useRef('')
   useEffect(()=>{
-    if(!signal||!radio||interrupted) return
+    if(interrupted||paused) return
+    if(!signal) {previous.current='';return}
+    if(!radio) return
+    // 离开回放或从后台恢复时，不能再播一遍刚才的短声。
+    const key=signal.caption+' '+signal.volume
+    if(previous.current===key) return
+    previous.current=key
     // 本地编制的短促试音。换频、关闭接收或静音即时切断。
     const buffer=radio.createBuffer(1,Math.round(radio.sampleRate*.68),radio.sampleRate)
     const samples=buffer.getChannelData(0)
@@ -78,7 +86,7 @@ export function useRadioSample(radio:Props['radio'],signal:ReturnType<typeof rad
     source.connect(radio.destination)
     source.start()
     return ()=>source.stop()
-  },[radio,signal?.caption,signal?.volume,interrupted])
+  },[radio,signal?.caption,signal?.volume,interrupted,paused])
 }
 
 export default function AvionicsDeck({night,header,play,back,radio,avionicsSample}:Props) {
@@ -117,7 +125,7 @@ export default function AvionicsDeck({night,header,play,back,radio,avionicsSampl
   const key='learning-airplane-driving:737:avionics:'+r.start+':'+(guide?'guided':'solo')
   const atc=r.start.startsWith('atc')
   const signal=!record&&!paused&&!lookup?radioReception(s):undefined
-  useRadioSample(radio,signal)
+  useRadioSample(radio,signal,!!record||paused||lookup)
   useEffect(()=>{
     if(complete&&recorded.current!==r) {
       recorded.current=r
@@ -182,7 +190,7 @@ export default function AvionicsDeck({night,header,play,back,radio,avionicsSampl
     {header(lookup,()=>lookup?inspect(false):help(()=>{read(undefined);inspect(true)}))}
     <main>
       <Cockpit label="737 MAX 8 三维座舱" lookup={lookup} views={avionicsViews} aim={aim} targets={targets} hit={hit} night={night}
-        hold={paused||record||lookup||direction==='read'?undefined:name=>groundHold(name,animate,hit,direction)}
+        hold={paused||record||lookup||direction==='read'?undefined:name=>groundHold(name,animate,hit,direction,play)}
         drag={paused||record||lookup||direction==='read'?undefined:name=>dragSwitch(name,power,touch)}>
         <Model step={paused||record||lookup?undefined:r.history.length}
           state={power} systems={p} avionics={s} motion={motion} pulse={record?undefined:pulse} night={night}/>

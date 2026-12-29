@@ -1,3 +1,4 @@
+import { JetSound, useJetSound } from '../jetSound'
 import { useMemo, useState } from 'react'
 import { useCockpitDisplay } from '../../CockpitDisplay'
 import Cockpit from '../Cockpit'
@@ -12,7 +13,12 @@ import { airbusPoint, airbusStart } from './startContrast'
 const views={回正:engineViews.回正,'E/WD':engineViews['E/WD'],SD:engineViews.SD,启动面板:engineViews.启动面板,气源区:engineViews.气源区}
 const targets=['memo','sd','right','eng-2','apu-bleed'].map(energyView)
 
-export default function ContrastDeck({group}:ContrastProps) {
+export default function ContrastDeck(props:ContrastProps) {
+  return <JetSound><Scenario {...props}/></JetSound>
+}
+
+function Scenario({group}:ContrastProps) {
+  const {play}=useJetSound()
   const panel=useContrastPanel()
   const night=useCockpitDisplay().light==='night'
   const start=useMemo(()=>airbusStart(group),[group])
@@ -38,6 +44,7 @@ export default function ContrastDeck({group}:ContrastProps) {
       const id=airbusPoint(state,name,uv)
       if(!panel.correcting||restored||panel.review) return panel.read(id==='apu-bleed'?undefined:id)
       if(id!==action) return panel.say('请在实物上操作 '+(action==='apu-bleed'?'APU BLEED':'ENG 2 MASTER')+'。')
+      play(id)
       const next=operateEngines(state,id)
       update({state:next,step:current.step+1})
       panel.say(engineFeedback(id,next))

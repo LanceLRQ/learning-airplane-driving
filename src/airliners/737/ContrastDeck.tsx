@@ -1,3 +1,4 @@
+import { JetSound, useJetSound } from '../jetSound'
 import { useMemo, useState } from 'react'
 import { useCockpitDisplay } from '../../CockpitDisplay'
 import Cockpit, { type View } from '../Cockpit'
@@ -16,7 +17,12 @@ const views={回正:closeViews.回正,气源:aimAt('isolation'),启动选择器:
 // 307 × 230 mm 内屏，准星落在 2 号 N2 的数字窗。
 const targets:View[]=[aimAt('duct-press'),aimAt('eng-start-1'),aimAt('eng-start-2'),{...aimAt('nd'),offset:[.100,-.004,0]},aimAt('isolation')]
 
-export default function ContrastDeck({group}:ContrastProps) {
+export default function ContrastDeck(props:ContrastProps) {
+  return <JetSound><Scenario {...props}/></JetSound>
+}
+
+function Scenario({group}:ContrastProps) {
+  const {play}=useJetSound()
   const panel=useContrastPanel()
   const night=useCockpitDisplay().light==='night'
   const start=useMemo(()=>boeingStart(group),[group])
@@ -33,6 +39,7 @@ export default function ContrastDeck({group}:ContrastProps) {
     const id=boeingPoint(state,name,uv)
     if(!panel.correcting||restored||panel.review) return panel.read(id==='isolation'?undefined:id)
     if(id!==action) return panel.say('请核对本侧的选择器和隔离阀。')
+    play(id)
     const next=operateEngines(state,id)
     update(next)
     panel.say(feedback({id,state:next}))

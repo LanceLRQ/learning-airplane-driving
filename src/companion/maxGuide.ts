@@ -18,21 +18,21 @@ export const maxGuide:Segment[]=[
     ['mcp','从屏幕往上找遮光板，再抬头看顶板。','窗边一排数字窗属于 MCP。供电、油泵和引气开关在更上方。','预选、系统供给和飞行结果分区显示。','先回正，再沿风挡上缘抬头，不要把两侧 EFIS 当作 MCP。'],
     ['wheel','低头找到驾驶盘，向右看两座之间，向左看侧窗。','前电子台两台 CDU，推力座后面还有电台和应答机。','全局找区，近看铭牌，最后核对左右侧。','网页用方括号依次瞄准，Enter 操作，Home 回正。认识座舱只试机构。']
   ]},
-  {id:'power',related:['bat-guard','meters','source-off','pfd','apu-off-bus'],title:'冷舱与外电',goal:'固定停机位。比较有外电、无外电及已有其他电源三种起点。',
-    compact:'按题选 BAT ON 合盖，读直流电表 · GRD POWER AVAILABLE 亮才瞬拨 GRD PWR 至 ON，无外电走 APU · 查两路来源、汇流条灯和 PFD',
+  {id:'power',related:['bat-guard','meters','source-off','pfd','apu-off-bus'],title:'冷舱与外电',goal:'先找蓝色 GRD POWER AVAILABLE。外电可用时先辨认原有电源，按题选择后再看两侧灯窗和 PFD。',
+    compact:'按题选 BAT ON 合盖，读直流电表 · 外电题见 GRD POWER AVAILABLE 才瞬拨 GRD PWR 至 ON，无外电走 APU · 查两路来源、汇流条灯和 PFD',
     checklist:'BAT ON 合盖 · GRD POWER AVAILABLE 仅可用，无外电走 APU · 两侧 TRANSFER BUS OFF 灭，PFD 有显示',
     steps:[
     ['bat','看 BAT 与护盖，按练习要求选 ON 并合盖。','护盖合上，电表有直流读数。','电瓶状态与两路交流供电分开判断。','若拨杆不动，先看盖子。此题合盖会带到 ON，不据此断定外电必须靠 BAT。'],
     ['ground-available','先看 GRD PWR 上方的可用灯。已亮就保留 GPU。灯灭且本题允许请求时，再请求地勤。','看蓝色 GRD POWER AVAILABLE。','它说明有外电可选，不能证明已经接入。','系统 B 无地勤电源，改用 APU。游戏先核对本局的机位与地勤服务。'],
-    ['grd-pwr','往 ON 瞬拨后松开。系统课可在自检时推进一帧。','杆回中。对照两侧 SOURCE OFF 与 TRANSFER BUS OFF。','瞬时开关发请求，供电结果需要另查。','若 APU 原已供电，先查 APU GEN OFF BUS 和交接前后的来源。'],
+    ['grd-pwr','确认需要选用且外电可用，往 ON 瞬拨后松开。系统课可在自检时推进一帧。','杆回中。对照两侧 SOURCE OFF 与 TRANSFER BUS OFF。','瞬时开关发请求，供电结果需要另查。','若 APU 原已供电，先查 APU GEN OFF BUS 和交接前后的来源。'],
     ['transfer-bus','左右灯窗各读一次，再看机长 PFD 的姿态和高度带。','两盏 TRANSFER BUS OFF 均灭，主屏有仪表。','没有指示电源时灯也可能灭。','主屏不亮时检查电源选择和自检。网页上电课省略自检，系统课保留。']
   ]},
-  {id:'apu',related:['apu-low','source-off','transfer-bus','bus-transfer','ground-available','pfd'],title:'辅助动力与发电交接',goal:'先看辅助动力是否运转，再判断发电机是否接入。保留外电可用灯作对照。',
-    compact:'核对电瓶与燃油，APU 未运转才拨 START，松手回 ON · A、C 组接两侧 APU GEN，B 组只接左侧且不引气 · 对照 OFF BUS、两侧来源和汇流条灯',
-    checklist:'电瓶、燃油就绪 · APU 运转后接发电，A、C 双侧，B 仅左且不引气 · APU GEN OFF BUS 灭，核对两路受电',
+  {id:'apu',related:['apu-low','source-off','transfer-bus','bus-transfer','ground-available','pfd'],title:'辅助动力与发电交接',goal:'先看 APU 是否运转，再看 APU GEN OFF BUS。交接后分别查两侧 SOURCE OFF 和 TRANSFER BUS OFF，别靠开关回位声判断。',
+    compact:'核对电瓶与燃油，APU 未运转才拨 START，松手回 ON · 本课双侧交接选两只 APU GEN，单侧题只接左侧且不引气 · 对照 OFF BUS、两侧来源和汇流条灯',
+    checklist:'电瓶、燃油就绪 · 运转后按题接双侧或只接左侧 · APU GEN OFF BUS 灭，再查两路受电',
     steps:[
-    ['apu','地面系统 A、B 组确认电瓶与本题燃油条件后，拨到 START 并松手。C 组已运行，直接看第 2 步。','回到 ON。观察 LOW OIL PRESSURE 和 APU GEN OFF BUS 的变化。','控制杆位置只能说明请求。网页用推进模拟跨到下一组读数。','若仍在 ON 且没有启动反馈，检查供电并重新发起。不要照搬样本时长。'],
-    ['apu-gen','系统 A、C 组向 ON 瞬拨中间两枚 APU GEN。B 组只接左侧，右侧保持 OFF，引气保持关闭。','B 组右侧 SOURCE OFF 亮，TRANSFER BUS OFF 灭。A、C 组两侧来源灯灭。再对照 APU GEN OFF BUS 和 PFD。','本题 BUS TRANSFER 在 AUTO，一侧来源未选时仍可能两路受电。','B 组右侧来源灯也灭时，检查右侧 APU GEN 是否误接。'],
+    ['apu','已运行时直接看第 2 步（C 组）。尚未启动时先确认电瓶与本题燃油条件，再拨到 START 并松手（A、B 组）。','回到 ON。观察 LOW OIL PRESSURE 和 APU GEN OFF BUS 的变化。','控制杆位置只能说明请求。网页用推进模拟跨到下一组读数。','若仍在 ON 且没有启动反馈，检查供电并重新发起。不要照搬样本时长。'],
+    ['apu-gen','双侧交接题向 ON 瞬拨中间两枚 APU GEN（A、C 组）。单侧题 B 组只接左侧，右侧保持 OFF，引气保持关闭。','B 组右侧 SOURCE OFF 亮，TRANSFER BUS OFF 灭。A、C 组两侧来源灯灭。再对照 APU GEN OFF BUS 和 PFD。','本题 BUS TRANSFER 在 AUTO，一侧来源未选时仍可能两路受电。','B 组右侧来源灯也灭时，检查右侧 APU GEN 是否误接。'],
     ['apu-off-bus','看发电拨杆上方共用的蓝灯，再对照外电可用灯。','课堂交接后蓝色离线灯灭，外电可用灯仍可能亮。','发电机接入与地勤撤走是两件事。','先确认 APU 已运行。停机状态下不能靠暗灯判断接入。']
   ]},
   {id:'air',related:['air-temp','temp-source','duct','eng-bleed'],title:'供气、隔离与空调',goal:'在独立的气源题里，对照左有压、右无压和两侧都有压力。',

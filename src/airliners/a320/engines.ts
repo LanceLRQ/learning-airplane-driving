@@ -31,6 +31,10 @@ function windingDown(phase:Phase) {
   return phase==='coasting'||phase==='stopping'
 }
 
+export function masterLocked(s:Systems,id:string) {
+  return (id==='eng-1'||id==='eng-2') && isEngines(s) && windingDown(s[id==='eng-1'?'left':'right'].phase)
+}
+
 function engine(phase:Phase):Engine {
   return {master:phase!=='off' && !windingDown(phase),phase,running:phase==='idle'||phase==='avail'}
 }
@@ -79,7 +83,7 @@ export function operateEngines(s:Engines,id:EngineAction):Engines {
     case 'eng-1':case 'eng-2':{
       const k=id==='eng-1'?'left':'right'
       const side=s[k]
-      if(windingDown(side.phase)) return s
+      if(masterLocked(s,id)) return s
       if(side.master) next[k]=engine(side.phase==='blocked'?'off':side.phase==='motoring'?'coasting':'stopping')
       else next[k]=engine(s.ignition && before.ac && before.air?'motoring':'blocked')
       break

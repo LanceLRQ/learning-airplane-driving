@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test'
 
+// 软件渲染时首帧可能超过 15 秒，画布等待上限与日夜画面回归一致。
+const canvasWait = {timeout:30_000}
+
 test('进舱并行请求模型和环境，同页再次进舱复用两项资源',async({page})=>{
   const requests:string[]=[]
   let release!:()=>void
@@ -28,7 +31,7 @@ test('进舱并行请求模型和环境，同页再次进舱复用两项资源',
     await expect(page.getByRole('status').filter({hasText:'正在读取座舱模型和环境贴图'})).toBeVisible()
   } finally { release() }
   const canvas=page.getByLabel('C172 三维座舱')
-  await expect(canvas).toBeVisible({timeout:15000})
+  await expect(canvas).toBeVisible(canvasWait)
   const duringLoad=await page.evaluate(()=>{
     const firstContext=performance.getEntriesByName('cockpit-webgl2')[0].startTime
     return performance.getEntriesByType('resource')
@@ -37,7 +40,7 @@ test('进舱并行请求模型和环境，同页再次进舱复用两项资源',
   expect(duringLoad).toEqual([true,true])
   await page.getByRole('button',{name:'返回学习首页'}).click()
   await enter.click()
-  await expect(canvas).toBeVisible({timeout:15000})
+  await expect(canvas).toBeVisible(canvasWait)
   expect(requests.sort()).toEqual(paths)
 })
 
@@ -63,6 +66,6 @@ for(const aircraft of ['c172','a320','737']) test(aircraft+' 定位训练直接�
     await expect.poll(()=>[...pending].sort()).toEqual(['/'+aircraft+'/cockpit.glb','/scenery/airfield.hdr'].sort())
     await expect(page.locator('.cockpit-loading')).toBeVisible()
   } finally {unblock()}
-  await expect(page.locator('canvas[aria-label$="三维座舱"]')).toBeVisible({timeout:15000})
+  await expect(page.locator('canvas[aria-label$="三维座舱"]')).toBeVisible(canvasWait)
   await expect(page.locator('.cockpit-loading')).toHaveCount(0)
 })

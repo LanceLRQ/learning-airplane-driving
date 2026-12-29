@@ -194,7 +194,8 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
     {header(lookup,lookup?()=>inspect(false):()=>request('lookup'))}
     <main>
       <Cockpit label="737 MAX 8 三维座舱" views={layout.views} targets={layout.targets} aim={aim} hit={hit} lookup={lookup} night={night}>
-        <Model key={r.type} state={power} systems={systems} avionics={avionics} modes={modes&&frozen?{...modes,paused:true}:modes}
+        <Model step={frozen?undefined:actions.length}
+          key={r.type} state={power} systems={systems} avionics={avionics} modes={modes&&frozen?{...modes,paused:true}:modes}
           night={night} motion={motion} pulse={frozen?undefined:pulse}/>
       </Cockpit>
       <aside><div className="air-rail air-exam" ref={rail}>

@@ -147,7 +147,8 @@ export default function ModesDeck({night,header,play,back,radio,subject}:Props&{
     {header(lookup,()=>lookup?inspect(false):help(()=>{read(undefined);inspect(true)}))}
     <main>
       <Cockpit label="737 MAX 8 三维座舱" lookup={lookup} views={modeViews} aim={aim} targets={targets} hit={hit} night={night}>
-        <Model state={power} systems={p} modes={display} motion={motion} pulse={record?undefined:pulse} night={night}/>
+        <Model step={paused||record||lookup?undefined:r.history.length}
+          state={power} systems={p} modes={display} motion={motion} pulse={record?undefined:pulse} night={night}/>
       </Cockpit>
       <aside><div className="air-rail">
         {lookup?<>

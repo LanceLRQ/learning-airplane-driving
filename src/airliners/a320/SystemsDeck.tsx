@@ -197,7 +197,8 @@ function Classroom<S extends string,A extends EngineAction>({night,header,play,b
     {header(lookup,lookup?()=>inspect(false):()=>request('lookup'))}
     <main>
       <Cockpit label="A320neo 三维座舱" views={stage?engineViews:views} aim={aim} lookup={lookup} night={night} targets={stage?engineTargets:targets} hit={hit}>
-        <Model state={power} night={night} systems={state} press={press}/>
+        <Model step={paused||record||lookup?undefined:history.length}
+          state={power} night={night} systems={state} press={press}/>
       </Cockpit>
       <aside><div className="air-rail">
         {lookup?<><div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>回到练习</button><span>只读 · 已暂停</span></div>

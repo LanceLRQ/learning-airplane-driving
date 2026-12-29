@@ -18,6 +18,7 @@ for(const model of ['','/a320','/737']) test((model||'C172')+' 黄昏和画质�
   await expect(option(page,'日间')).toBeChecked()
   await expect(option(page,'标准')).toBeChecked()
   await option(page,'黄昏').check()
+  await option(page,'关闭过渡').check()
   await option(page,'性能').check()
   await expect(canvas).toHaveAttribute('width','1330')
   await option(page,'高画质').check()
@@ -35,6 +36,7 @@ for(const model of ['','/a320','/737']) test((model||'C172')+' 黄昏和画质�
   await tap('画面设置')
   await expect(option(page,'黄昏')).toBeChecked()
   await expect(option(page,'高画质')).toBeChecked()
+  await expect(option(page,'关闭过渡')).toBeChecked()
   await expect(option(page,'夜间')).toBeInViewport({ratio:1})
   await option(page,'夜间').check()
   await page.keyboard.press('Escape')
@@ -104,7 +106,7 @@ test('只有确认且成功清除记录时才重置 C172 画面偏好，客机�
     await tap(action)
   }
   const prefix='learning-airplane-driving:display:'
-  const saved=()=>page.evaluate(key=>['c172:light','c172:quality','737:light','a320:quality']
+  const saved=()=>page.evaluate(key=>['c172:light','c172:quality','c172:turn','737:light','a320:quality']
     .map(item=>localStorage.getItem(key+item)),prefix)
   await page.goto('/#/cockpit')
   await page.evaluate(key=>{
@@ -114,24 +116,114 @@ test('只有确认且成功清除记录时才重置 C172 画面偏好，客机�
   await tap('画面设置')
   await option(page,'黄昏').check()
   await option(page,'性能').check()
+  await option(page,'关闭过渡').check()
   await page.keyboard.press('Escape')
   await clear('取消')
-  expect(await saved()).toEqual(['dusk','performance','night','high'])
+  expect(await saved()).toEqual(['dusk','performance','off','night','high'])
   await page.evaluate(()=>{
     Storage.prototype.removeItem=()=>{throw new DOMException('blocked','SecurityError')}
   })
   await clear('确认清除')
-  expect(await saved()).toEqual(['dusk','performance','night','high'])
+  expect(await saved()).toEqual(['dusk','performance','off','night','high'])
   await tap('画面设置')
   await expect(option(page,'黄昏')).toBeChecked()
   await expect(option(page,'性能')).toBeChecked()
   await page.reload()
   await clear('确认清除')
-  expect(await saved()).toEqual([null,null,'night','high'])
+  expect(await saved()).toEqual([null,null,null,'night','high'])
   for(const reload of [false,true]) {
     if(reload) await page.reload()
     await tap('画面设置')
+    await expect(option(page,'跟随系统')).toBeChecked()
     await expect(option(page,'日间')).toBeChecked()
     await expect(option(page,'标准')).toBeChecked()
   }
+})
+
+for(const model of ['','/a320','/737']) test((model||'C172')+' 转头轻缓收尾，关闭过渡或减少动画时立即停稳，回正清除余量',async({page})=>{
+  await page.clock.install()
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.goto('/#/cockpit'+model)
+  const canvas=page.locator('canvas[aria-label$="三维座舱"]')
+  await expect(canvas).toBeVisible({timeout:15000})
+  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1000))
+  const crop=()=>page.screenshot({clip:{x:420,y:430,width:240,height:180}})
+  const home=await crop()
+  const drag=async()=>{
+    await page.mouse.move(470,550)
+    await page.mouse.down({button:'right'})
+    await page.mouse.move(608,573)
+    await page.mouse.up({button:'right'})
+    await page.clock.runFor(32)
+    return crop()
+  }
+  const reset=async()=>{
+    await page.keyboard.press('Home')
+    await page.clock.runFor(650)
+    expect((await crop()).equals(home)).toBe(true)
+  }
+  const halfway=await drag()
+  await page.clock.runFor(150)
+  const stopped=await crop()
+  expect(stopped.equals(home)).toBe(false)
+  expect(halfway.equals(stopped)).toBe(false)
+  await reset()
+  await drag()
+  await reset()
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.clock.runFor(80)
+  expect((await drag()).equals(stopped)).toBe(true)
+  await reset()
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await button(page,'画面设置').press('Enter')
+  await option(page,'关闭过渡').press('Space')
+  await page.keyboard.press('Escape')
+  expect((await drag()).equals(stopped)).toBe(true)
+  await reset()
+})
+
+test('737 防冰和配平铭牌可实点，点查切换时松手不触发原位的启动手柄',async({page})=>{
+  await page.goto('/#/cockpit/737')
+  const canvas=page.getByLabel('737 MAX 8 三维座舱')
+  const status=page.getByRole('status')
+  const close=(name:string)=>page.getByLabel('俯身近看').selectOption(name)
+  await expect(canvas).toBeVisible({timeout:15000})
+  await button(page,'认识座舱').click()
+  await close('液压与气源')
+  await canvas.click({position:{x:510,y:232}})
+  await expect(status).toHaveText('WING ANTI-ICE · 仅辨认')
+  await canvas.click({position:{x:700,y:232}})
+  await expect(status).toHaveText('ENGINE ANTI-ICE · 仅辨认')
+  await close('配平切断')
+  await canvas.click({position:{x:755,y:330}})
+  await expect(status).toHaveText('STAB TRIM · 仅辨认')
+  await close('启动手柄')
+  await button(page,'查阅说明').click()
+  await button(page,'定位实物').click()
+  await canvas.press('Enter')
+  await expect(page.getByRole('article')).toContainText('STAB TRIM CUTOUT')
+  await page.mouse.move(650,519)
+  await page.mouse.down()
+  await page.keyboard.press('Escape')
+  await expect(status).toHaveText('STAB TRIM · 仅辨认')
+  await page.mouse.up()
+  await expect(status).toHaveText('STAB TRIM · 仅辨认')
+  await page.mouse.click(650,519)
+  await expect(status).toContainText('1 号 · ENGINE START LEVER · IDLE')
+})
+
+test('A320 退回原倍率或探身中转头后再次放大，准星仍命中选中的电瓶',async({page})=>{
+  await page.goto('/#/cockpit/a320')
+  const canvas=page.getByLabel('A320neo 三维座舱')
+  await expect(canvas).toBeVisible({timeout:15000})
+  for(const [keys,result] of [
+    [['+','-',']','+','Enter'],'BAT 1 · AUTO'],
+    [['Home','+',']',']','+','Enter'],'BAT 2 · AUTO'],
+    [['Home','+',']','Shift+ArrowRight','+','Enter'],'BAT 1 · OFF'],
+    [['Home','+',']','-','+','Enter'],'BAT 1 · AUTO']
+  ] as const) {
+    for(const key of keys) await canvas.press(key)
+    await expect(page.getByRole('status')).toContainText(result)
+  }
+  await expect(page.getByText('操作记录 · 4')).toBeVisible()
 })

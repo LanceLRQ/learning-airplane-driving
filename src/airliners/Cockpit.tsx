@@ -1,8 +1,10 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { renderScale, useCockpitDisplay } from '../CockpitDisplay'
+import { detour } from './eyePath'
+import { useHeadTurn } from '../useHeadTurn'
 import { Airfield } from '../Lighting'
-import { AgXToneMapping, MathUtils, PCFShadowMap, PerspectiveCamera, Raycaster, Vector2, Vector3 } from 'three'
+import { AgXToneMapping, MathUtils, PCFShadowMap, PerspectiveCamera, Quaternion, Raycaster, Vector2, Vector3 } from 'three'
 import { Minus, Plus, Timer, X } from 'lucide-react'
 import { Probe, Result, type Measurement } from '../Probe'
 import './cockpit.css'
@@ -40,10 +42,23 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
   useLayoutEffect(()=>{reset.current=home})
   const destination=useRef(new PerspectiveCamera())
   const moving=useRef(false)
+  const via=useRef<Vector3 | undefined>(undefined)
+  const lean=useRef<{eye:Vector3;fov:number;aim?:{point:Vector3;limit:number}} | undefined>(undefined)
   const loaded=useRef(false)
+  const {smooth,stop,glide}=useHeadTurn()
+  const animate=useRef(smooth)
+  useLayoutEffect(()=>{
+    animate.current=smooth
+    if(!smooth && moving.current) {
+      moving.current=false
+      settle(camera,destination.current)
+      invalidate()
+    }
+  },[smooth,camera,invalidate])
   useLayoutEffect(()=>{
     const request=shot.current
     function sync() {
+      stop()
       const view=request.view
       const c=destination.current
       c.position.fromArray(view.eye)
@@ -53,7 +68,9 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
       else c.lookAt(...view.target)
       c.fov=Math.min(92,2*Math.atan(Math.tan(view.fov*Math.PI/360)*Math.max(1,1.35*size.height/size.width))*180/Math.PI)
       camera.up.copy(c.up)
-      moving.current=loaded.current && !matchMedia('(prefers-reduced-motion: reduce)').matches
+      moving.current=loaded.current && animate.current
+      lean.current=undefined
+      via.current=moving.current?detour(scene,camera.position,c.position):undefined
       if(!moving.current) settle(camera,c)
       loaded.current=true
       invalidate()
@@ -61,26 +78,33 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
     request.sync=sync
     sync()
     return ()=>{request.sync=undefined}
-  },[camera,scene,shot,invalidate,size.width,size.height])
+  },[camera,scene,shot,invalidate,size.width,size.height,stop])
 
   // 点查可以临时转头和靠近。退出时恢复进入点查那一刻的眼点、朝向和变焦。
   useLayoutEffect(()=>{
     if(!lookup) return
-    const saved=camera.clone(),view=shot.current.view
+    stop()
+    const saved=(moving.current?destination.current:camera).clone()
+    const {view,index}=shot.current
+    const savedLean=lean.current
     return ()=>{
       moving.current=false
+      stop()
+      lean.current=savedLean
+      shot.current.index=index
       shot.current.view=view
       camera.up.copy(saved.up)
       settle(camera,saved)
       invalidate()
     }
-  },[lookup,camera,invalidate,shot])
+  },[lookup,camera,invalidate,shot,stop])
 
   useFrame((_,dt)=>{
     if(!moving.current) return
     const c=destination.current
     const blend=1-Math.exp(-15*Math.min(.045,dt))
-    camera.position.lerp(c.position,blend)
+    camera.position.lerp(via.current??c.position,blend)
+    if(via.current && camera.position.distanceTo(via.current)<.003) via.current=undefined
     camera.quaternion.slerp(c.quaternion,blend)
     camera.fov+=(c.fov-camera.fov)*blend
     if(camera.position.distanceTo(c.position)<.0005 && camera.quaternion.angleTo(c.quaternion)<.001 && Math.abs(camera.fov-c.fov)<.05) {
@@ -111,43 +135,86 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
       invalidate()
     }
     function magnify(delta:number) {
+      stop()
       moving.current=false
+      // 只沿当前准星前探，转头后按新方向重测距离。拉远时退回基准眼点，仍看向同一处。
+      const {eye,fov}=lean.current??{eye:camera.position.clone(),fov:camera.fov}
+      let aim=lean.current?.aim
+      const amount=()=>MathUtils.clamp(2*(1-camera.fov/fov),0,1)
+      const before=amount()
       camera.fov=MathUtils.clamp(camera.fov*Math.exp(delta),8,94)
+      const after=amount()
+      if(after!==before) {
+        camera.updateMatrixWorld()
+        ray.setFromCamera(new Vector2(),camera)
+        const direction=ray.ray.direction
+        const toward=(point:Vector3)=>point.clone().sub(camera.position).normalize()
+        if(!aim || toward(aim.point).distanceTo(direction)>1e-6) {
+          const hit=ray.intersectObject(scene,true)[0]
+          aim=hit && {point:hit.point,limit:Math.min(.18*hit.distance,.10)}
+        }
+        if(after<before) {
+          camera.position.lerp(eye,1-after/before)
+          if(aim) camera.quaternion.premultiply(new Quaternion().setFromUnitVectors(direction,toward(aim.point)))
+        } else if(aim) camera.position.addScaledVector(direction,(after-before)*aim.limit)
+      }
+      lean.current={eye,fov,aim:after?aim:undefined}
       camera.updateProjectionMatrix()
       invalidate()
     }
     zoom.current=magnify
     function wheel(e:WheelEvent) {
+      if(drag || e.ctrlKey || e.metaKey) return
       e.preventDefault()
-      magnify(MathUtils.clamp(e.deltaY*.002,-.23,.23))
+      const scale=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1
+      magnify(MathUtils.clamp(e.deltaY*scale*.002,-.23,.23))
     }
     let drag:PointerEvent|undefined
+    const orientation=camera.quaternion.clone()
     let rotating=false
-    function cancel() {drag=undefined;rotating=false}
+    let stationary=false
+    function cancel() {
+      if(drag) stop()
+      drag=undefined
+      rotating=false
+    }
+    function blur() {stop();cancel()}
     function down(e:PointerEvent) {
       if(!e.isPrimary || drag) return
+      stop()
       canvas.focus({preventScroll:true})
       canvas.setPointerCapture(e.pointerId)
+      stationary=!moving.current
       drag=e
     }
     function move(e:PointerEvent) {
       if(!drag || drag.pointerId!==e.pointerId) return
       const dx=e.clientX-drag.clientX,dy=e.clientY-drag.clientY
       if(!rotating && Math.hypot(dx,dy)<5) return
+      if(rotating) camera.quaternion.copy(orientation)
       rotating=true
+      const start=camera.quaternion.clone()
       turn(dx*.002,dy*.002)
+      orientation.copy(camera.quaternion)
+      glide(Math.hypot(dx,dy),t=>{
+        camera.quaternion.copy(start).slerp(orientation,t)
+        invalidate()
+      })
       drag=e
     }
     function up(e:PointerEvent) {
       if(!drag || drag.pointerId!==e.pointerId) return
-      if(!rotating && e.button===0 && Math.hypot(e.clientX-drag.clientX,e.clientY-drag.clientY)<5) {
+      if(stationary && !rotating && e.button===0 && Math.hypot(e.clientX-drag.clientX,e.clientY-drag.clientY)<5) {
         const r=canvas.getBoundingClientRect()
         pick((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height)
       }
-      cancel()
+      drag=undefined
+      rotating=false
     }
     function key(e:KeyboardEvent) {
       if(e.altKey||e.metaKey||e.ctrlKey) return
+      if(drag) cancel()
+      stop()
       const step=e.shiftKey?.003:.035
       switch(e.key) {
         case 'ArrowUp':turn(0,step);break
@@ -194,8 +261,9 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
     canvas.addEventListener('pointermove',move)
     canvas.addEventListener('pointerup',up)
     canvas.addEventListener('lostpointercapture',cancel)
-    canvas.addEventListener('blur',cancel)
-    window.addEventListener('blur',cancel)
+    canvas.addEventListener('pointercancel',cancel)
+    canvas.addEventListener('blur',blur)
+    window.addEventListener('blur',blur)
     canvas.addEventListener('keydown',key)
     canvas.addEventListener('wheel',wheel,{passive:false})
     canvas.addEventListener('contextmenu',menu)
@@ -206,13 +274,14 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
       canvas.removeEventListener('pointermove',move)
       canvas.removeEventListener('pointerup',up)
       canvas.removeEventListener('lostpointercapture',cancel)
-      canvas.removeEventListener('blur',cancel)
-      window.removeEventListener('blur',cancel)
+      canvas.removeEventListener('pointercancel',cancel)
+      canvas.removeEventListener('blur',blur)
+      window.removeEventListener('blur',blur)
       canvas.removeEventListener('keydown',key)
       canvas.removeEventListener('wheel',wheel)
       canvas.removeEventListener('contextmenu',menu)
     }
-  },[gl,label,camera,invalidate,scene,zoom,shot])
+  },[gl,label,camera,invalidate,scene,zoom,shot,stop,glide,lookup])
   return null
 }
 

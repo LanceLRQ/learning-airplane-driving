@@ -11,52 +11,57 @@ export const renderScale={
 type Light=keyof typeof lightNames
 type Quality=keyof typeof qualityNames
 export type Display={light:Light;quality:Quality}
-const DisplayContext=createContext<Display & {change:(next:Display)=>void;clear:()=>void;unsaved:boolean}>({
-  light:'day',quality:'standard',change:()=>{},clear:()=>{},unsaved:false
+type Settings=Display & {turn:'auto'|'off'}
+const defaults:Settings={light:'day',quality:'standard',turn:'auto'}
+const DisplayContext=createContext<Settings & {change:(next:Partial<Settings>)=>void;clear:()=>void;unsaved:boolean}>({
+  ...defaults,change:()=>{},clear:()=>{},unsaved:false
 })
 export const useCockpitDisplay=()=>useContext(DisplayContext)
 
 type Props={aircraft:'c172'|'a320'|'737';night?:boolean;children:ReactNode}
 export function CockpitDisplay({aircraft,night,children}:Props) {
   const key='learning-airplane-driving:display:'+aircraft+':'
-  const [settings,set]=useState<Display>(()=>{
+  const [settings,set]=useState<Settings>(()=>{
     try {
       const light=localStorage.getItem(key+'light')
       const quality=localStorage.getItem(key+'quality')
       return {
         light:light==='dusk' || light==='night' && aircraft!=='c172'?light:'day',
+        turn:localStorage.getItem(key+'turn')==='off'?'off':'auto',
         quality:quality==='high' || quality==='performance'?quality:'standard'
       }
-    } catch {return {light:'day',quality:'standard'}}
+    } catch {return defaults}
   })
   const [unsaved,warn]=useState(false)
   // C172 的夜间开关沿用原进度档，清除偏好后不能从另一份记录恢复夜间。
   const light=night?'night':settings.light
-  const quality=settings.quality
-  function change(next:Display) {
-    if(aircraft==='c172' && next.light==='night') next={...next,light:'day'}
+  function change(updates:Partial<Settings>) {
+    const next={...settings,...updates}
+    if(aircraft==='c172' && next.light==='night') next.light='day'
     set(next)
     try {
       if(next.light!==settings.light) localStorage.setItem(key+'light',next.light)
-      if(next.quality!==quality) localStorage.setItem(key+'quality',next.quality)
+      if(next.quality!==settings.quality) localStorage.setItem(key+'quality',next.quality)
+      if(next.turn!==settings.turn) localStorage.setItem(key+'turn',next.turn)
     } catch {warn(true)}
   }
   function clear() {
     try {
       localStorage.removeItem(key+'light')
       localStorage.removeItem(key+'quality')
-      set({light:'day',quality:'standard'})
+      localStorage.removeItem(key+'turn')
+      set(defaults)
       warn(false)
     } catch {warn(true)}
   }
-  return <DisplayContext value={{light,quality,change,clear,unsaved}}>{children}</DisplayContext>
+  return <DisplayContext value={{...settings,light,change,clear,unsaved}}>{children}</DisplayContext>
 }
 
 export function DisplaySettings({saveNight}:{saveNight?:(night:boolean)=>void}) {
-  const {light,quality,change,unsaved}=useCockpitDisplay()
+  const {light,quality,turn,change,unsaved}=useCockpitDisplay()
   const night=light==='night'
   function select(next:Light) {
-    change({light:next,quality})
+    change({light:next})
     if(night!==(next==='night')) saveNight?.(next==='night')
   }
   const toggle=night?'切换日间':'切换夜间'
@@ -83,8 +88,17 @@ export function DisplaySettings({saveNight}:{saveNight?:(night:boolean)=>void}) 
           <span id="display-quality">画质</span>
           <div>{(['performance','standard','high'] as const).map(id=>
             <label key={id}>
-              <input type="radio" name="quality" checked={quality===id} onChange={()=>change({light,quality:id})}/>
+              <input type="radio" name="quality" checked={quality===id} onChange={()=>change({quality:id})}/>
               {qualityNames[id]}
+            </label>
+          )}</div>
+        </div>
+        <div role="radiogroup" aria-labelledby="display-turn">
+          <span id="display-turn">转头过渡</span>
+          <div>{(['auto','off'] as const).map(id=>
+            <label key={id}>
+              <input type="radio" name="turn" checked={turn===id} onChange={()=>change({turn:id})}/>
+              {id==='auto'?'跟随系统':'关闭过渡'}
             </label>
           )}</div>
         </div>

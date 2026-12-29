@@ -204,7 +204,8 @@ export default function Deck({subject}:{subject?:string}) {
     {header(lookup,search)}
     <main>
       <Cockpit label="737 MAX 8 三维座舱" lookup={lookup} views={panelViews} aim={aim} targets={motion?walkTargets:powerTargets} hit={name=>hit(name)} night={night}>
-        <Model state={motion?supplied:state} motion={motion} pulse={pulse} night={night} stroke={!motion&&replay===undefined?stroke:undefined}/>
+        <Model step={lookup||replay!==undefined?undefined:motion?Number(!!selection):r.history.length}
+          state={motion?supplied:state} motion={motion} pulse={pulse} night={night} stroke={!motion&&replay===undefined?stroke:undefined}/>
       </Cockpit>
       <aside><div className="air-rail">
         {lookup?<>

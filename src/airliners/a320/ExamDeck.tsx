@@ -225,7 +225,8 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
     {header(lookup,lookup?()=>inspect(false):()=>request('lookup'))}
     <main>
       <Cockpit label="A320neo 三维座舱" {...layouts[r.type]} aim={aim} hit={hit} lookup={lookup} night={night}>
-        <Model key={r.type} state={power} systems={state} night={night} press={press}/>
+        <Model step={frozen?undefined:actions.length}
+          key={r.type} state={power} systems={state} night={night} press={press}/>
       </Cockpit>
       <aside><div className="air-rail air-exam" ref={rail}>
         {lookup?<><div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>{review?'回到复盘':'回到练习'}</button><span>只读 · 已暂停</span></div>

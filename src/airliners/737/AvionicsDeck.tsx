@@ -165,7 +165,8 @@ export default function AvionicsDeck({night,header,play,back,radio}:Props) {
     {header(lookup,()=>lookup?inspect(false):help(()=>{read(undefined);inspect(true)}))}
     <main>
       <Cockpit label="737 MAX 8 三维座舱" lookup={lookup} views={avionicsViews} aim={aim} targets={targets} hit={hit} night={night}>
-        <Model state={power} systems={p} avionics={s} motion={motion} pulse={record?undefined:pulse} night={night}/>
+        <Model step={paused||record||lookup?undefined:r.history.length}
+          state={power} systems={p} avionics={s} motion={motion} pulse={record?undefined:pulse} night={night}/>
       </Cockpit>
       <aside><div className="air-rail">
         {lookup?<>

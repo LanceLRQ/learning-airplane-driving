@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
-import { type BufferGeometry, type Mesh, type MeshStandardMaterial, Texture } from 'three'
+import { type BufferGeometry, type Mesh, type MeshStandardMaterial, Raycaster, Texture, Vector3 } from 'three'
 import { GLTFLoader } from 'three-stdlib'
 import { expect, test } from 'vitest'
+import { closeViews } from './cockpit'
 import { panelFinish } from './surfaces'
 
 type Part=Mesh<BufferGeometry,MeshStandardMaterial>
@@ -86,5 +87,24 @@ test('左右屏、FCU 和 MCDU 的玻璃随各自画面独立变化，熄屏不�
     panelFinish(item,true,day)
     expect(mat.roughness,name).toBe(off)
     expect(mat.emissiveIntensity,name).toBe(0)
+  }
+})
+
+test('FCU 和启动面板的铭牌在近景可读，拨杆两档均不会遮住旁边的开关指示',()=>{
+  const model=scene.clone()
+  const label=(view:string,mount:string,x:number,y:number,z:number)=>{
+    const eye=new Vector3(...closeViews[view].eye)
+    const point=model.getObjectByName(mount)!.localToWorld(new Vector3(x/1000,y/1000,(z+.11)/1000))
+    const ray=new Raycaster(eye,point.sub(eye).normalize())
+    return ray.intersectObject(model,true)[0]?.object.name
+  }
+  model.updateMatrixWorld(true)
+  for(const [x,y] of [[86,-124],[93,-129],[148,-113],[151,-118],[147,-123],[149,-128]])
+    expect.soft(label('FCU','Visor',x,y,-558),x+','+y).toBe('GlareLegend')
+  for(const angle of [0,-.74]) {
+    for(const id of ['eng-1','eng-2']) model.getObjectByName(id)!.rotation.x=angle
+    model.updateMatrixWorld(true)
+    for(const x of [-45,45]) for(const y of [-461,-475])
+      expect.soft(label('启动面板','Pedestal',x,y,0),x+','+y+' @'+angle).toBe('PedestalLegend')
   }
 })

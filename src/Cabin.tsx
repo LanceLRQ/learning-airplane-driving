@@ -5,6 +5,7 @@ import {
   Mesh, MeshStandardMaterial,
   PointLight, Raycaster, Vector2, Vector3, type Object3D
 } from 'three'
+import { useMechanics } from './useMechanics'
 import { g1000Glass } from './G1000Glass'
 import { useCockpitDisplay } from './CockpitDisplay'
 import { cockpitMaterials } from './cockpitMaterials'
@@ -12,7 +13,7 @@ import { radioCell, describeHit, softkey, location, screenNodes, type Device } f
 import { capability, pilotKeys } from './devices'
 import { audioButtons, items } from './catalog'
 import { screenKeys } from './eis'
-import { type controls, afcsKey, fmsDial, fmsKey, handles, identify, parts, pfdRightEdge, positionHandles, positionParts, yokeKey } from './parts'
+import { type controls, type RadioKnobs, afcsKey, fmsDial, fmsKey, keycaps, identify, parts, pfdRightEdge, positionParts, yokeKey } from './parts'
 import { standbyAltimeter } from './StandbyAltimeter'
 import { altimeterData } from './altimeter'
 import { Instruments } from './Instruments'
@@ -27,6 +28,8 @@ type Props = {
   hover: (id?:Control) => void
   ready: (available:boolean) => void
   locked: boolean
+  recorded: boolean
+  knobs: RadioKnobs
   device?:Device
   guiding:boolean
   readStandby?:boolean
@@ -74,6 +77,7 @@ function prepare(scene: Object3D) {
   mapLight.position.set(.006,-.041,.006)
   m.YokeMapLamp.add(mapLight)
   // GLB 的航电铭牌共用网格。按三角面拆分，音频板与右屏同属航电 2。
+  m.Button.geometry=m.Button.geometry.clone()
   const ink = m.AvionicsInk.geometry.clone()
   const left:number[]=[], right:number[]=[]
   const indices = ink.index!.array
@@ -98,7 +102,7 @@ function prepare(scene: Object3D) {
   m.AvionicsInk.material=[lights.pfdKeys,lights.mfdKeys]
   const altimeter=standbyAltimeter()
   root.add(altimeter.face)
-  return { root, m, lights, cloned, reflection, updateGlass, altimeter, disposeMaterials }
+  return { root, m, keycap:keycaps(m), lights, cloned, reflection, updateGlass, altimeter, disposeMaterials }
 }
 
 function Marker({device,root,pin,guiding}:{device:Device;root:Object3D;pin:Props['pin'];guiding:boolean}) {
@@ -148,40 +152,25 @@ function AudioLights({p}:{p:Panel}) {
     </mesh>:null)
 }
 
-export function Cabin({ p, night, yoke, look, input, hover, ready, locked, device, guiding, inspect, recognize, readStandby, read, center, pin }: Props) {
+export function Cabin({ p, night, yoke, look, input, hover, ready, locked, recorded, knobs, device, guiding, inspect, recognize, readStandby, read, center, pin }: Props) {
   const { scene } = useGLTF('/c172/cockpit.glb', false, false)
-  const { root, m, lights, cloned, reflection, updateGlass, altimeter, disposeMaterials } = useMemo(() => prepare(scene), [scene])
+  const { root, m, keycap, lights, cloned, reflection, updateGlass, altimeter, disposeMaterials } = useMemo(() => prepare(scene), [scene])
   const { quality } = useCockpitDisplay()
   const gl = useThree(s => s.gl)
   const camera = useThree(s => s.camera)
   const invalidate = useThree(s => s.invalidate)
   const canvas = gl.domElement
   const c = p.controls
-  const pose = useRef({ ...c })
-  const reduce = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)'), [])
-
-  // 只插值几何位置，档位、回放和仪表共用离散的飞机状态。
-  useFrame((_,delta) => {
-    const current = pose.current
-    let changed = false
-    for (const id of handles) {
-      const diff = c[id] - current[id]
-      if (!diff) continue
-      const step = Math.min(.032,delta) * (id === 'ParkBrake' ? 4 : id === 'Flaps' ? 18 : 8)
-      current[id] = reduce.matches || Math.abs(diff)<=step ? c[id] : current[id]+Math.sign(diff)*step
-      changed = true
-    }
-    if (changed) {
-      positionHandles(m,current)
-      gl.shadowMap.needsUpdate = true
-      invalidate()
-    }
-  },-1)
+  const travel=useMechanics(locked?undefined:Number(recorded),false,recorded?undefined:c)
+  const [button,press]=useState<Vector3>()
+  useLayoutEffect(()=>{
+    if(button) keycap(button,travel)
+  },[button,keycap,travel])
 
   useLayoutEffect(() => {
     const r = readings(p,night)
     updateGlass(r,quality)
-    positionParts(m,p)
+    positionParts(m,p,travel,knobs)
     altimeter.update(altimeterData(p).standbyAltitude,c.StandbyBaro,r.standby)
     lights.panel.emissiveIntensity = 1.18*r.flood
     lights.compass.emissiveIntensity = lights.standby.emissiveIntensity = 1.26*r.standby
@@ -195,7 +184,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     lights.map.emissiveIntensity = r.mapLight*2.8
     lights.mapLight.intensity = r.mapLight*.055
     invalidate()
-  }, [c, p, m, lights, night, updateGlass, quality, altimeter, invalidate])
+  }, [c, p, m, lights, night, updateGlass, quality, altimeter, invalidate, travel, locked, recorded, knobs])
 
   useLayoutEffect(() => {
     for (const grip of [m.Yoke,m.RightYoke]) {
@@ -229,6 +218,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
       disposeMaterials()
       cloned.forEach(material => material.dispose())
       m.AvionicsInk.geometry.dispose()
+      m.Button.geometry.dispose()
       altimeter.dispose()
       reflection.dispose()
       reflection.geometry.dispose()
@@ -266,6 +256,9 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     }
     const right=point.x>.2
     const key=softkey(object,point)
+    const mode=afcsKey(object,point)
+    const button=fmsKey(object,point)
+    if(object.name==='Button' && (hit || key || mode && modes.includes(mode) || button)) press(point.clone())
     if (key) {
       const screen=right?'mfd':'display'
       const name=screenKeys(p,screen)[key-1]
@@ -284,12 +277,10 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
       input.disconnect()
       return true
     }
-    const mode=afcsKey(object,point)
     if (mode && modes.includes(mode)) {
       input.afcs(right?'mfd':'display',mode)
       return true
     }
-    const button=fmsKey(object,point)
     if (button) {
       if (pointer && right && button==='clr') return false
       input.fms(button,1,right?'mfd':'display')

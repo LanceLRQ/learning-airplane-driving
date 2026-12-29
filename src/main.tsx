@@ -21,7 +21,7 @@ import { isEisScene } from './eis'
 import { isDirectScene } from './directTo'
 import { isCdiScene } from './cdi'
 import { isAltimeterScene } from './altimeter'
-import { controls } from './parts'
+import { controls, tuneKnobs, type RadioKnobs } from './parts'
 import { diagnosticPanel, readings, isMfdScene, isAvionicsScene, isRadioScene, isEngineScene, type RadioInput, type Command, type Control, type Panel, type Start } from './panel'
 import { Cabin } from './Cabin'
 import { DisplaySettings, renderScale, useCockpitDisplay } from './CockpitDisplay'
@@ -102,8 +102,17 @@ type Props = ProgressState & {mode:Course|'free'|'ground'|'radio'|'avionics';lea
   reviewId?:string;practice?:GroundRound['scene'];turnaround?:boolean;diagnostic?:DiagnosticId;drill?:ReturnType<typeof drillRoute>;bookmark:(hash:string)=>void}
 
 export default function Cockpit(props:Props) {
-  const aircraft = useAircraft()
-  const { p,send,pause,paused,playing } = aircraft
+  const live = useAircraft()
+  const { p,session,pause,paused,playing } = live
+  const [knobs,setKnobs]=useState<RadioKnobs>({})
+  const send=useCallback((event:Command)=>{
+    const before=session.state()
+    session.send(event)
+    const after=session.state()
+    if(before.com!==after.com || before.nav!==after.nav)
+      setKnobs(current=>tuneKnobs(current,event,before,after))
+  },[session])
+  const aircraft={...live,send}
   const [turn,setTurn]=useState<ReturnType<typeof beginTurnaround>>()
   const [short,setShort]=useState<ReturnType<typeof beginDiagnostic>>()
   const diagnostic=short?.round
@@ -322,6 +331,7 @@ export default function Cockpit(props:Props) {
   function reset(start:Start,checkpoint?:Panel,readOnly=false,diagnosticId?:DiagnosticId) {
     input.cancel()
     aircraft.reset(start,checkpoint)
+    setKnobs({})
     setTurn(undefined)
     setHistoryView(undefined)
     setSubmitted(undefined)
@@ -475,7 +485,7 @@ export default function Cockpit(props:Props) {
                 fallback={<div className="placeholder">此浏览器需要启用 WebGL 2。</div>}>
                 <Lighting night={night} p={state}/>
                 <Seat pose={seat.pose}/>
-                <Cabin p={state} night={night} input={input} ready={loaded} yoke={yoke} look={seat.look}
+                <Cabin p={state} knobs={knobs} recorded={aircraft.recorded} night={night} input={input} ready={loaded} yoke={yoke} look={seat.look}
                   device={device} guiding={!!goal || !!showHint || !!diagnostic?.hint} center={center} readStandby={!!turn}
                   read={turn?(screen,row)=>{
                     setSidebar(true)

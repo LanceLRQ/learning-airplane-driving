@@ -125,7 +125,8 @@ export default function AvionicsDeck({night,header,play,back,subject}:ComponentP
     {header(lookup,lookup?()=>inspect(false):()=>request('lookup'))}
     <main>
       <Cockpit label="A320neo 三维座舱" views={views} targets={targets} night={night} lookup={lookup} aim={aim} hit={hit}>
-        <Model state={power} systems={state} night={night} press={press}/>
+        <Model step={paused||record||lookup?undefined:r.history.length}
+          state={power} systems={state} night={night} press={press}/>
       </Cockpit>
       <aside><div className="air-rail">
         {lookup?<><div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>回到练习</button><span>只读 · 已暂停</span></div>

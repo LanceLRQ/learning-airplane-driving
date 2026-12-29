@@ -1,4 +1,5 @@
 import { Mesh, type Object3D, type Vector3 } from 'three'
+import { immediate, type Move } from './mechanics'
 import type { AfcsInput } from './autopilot'
 import { turnHpa } from './altimeter'
 import { pfdKey, type softkeys } from './transponder'
@@ -8,13 +9,13 @@ import { comVolume, comPair, navPair, navVolume, initial, type Command, type Fms
 const rockers = ['Alt','Bat','Bus1','Bus2'] as const
 const switches = ['Beacon','Landing','Taxi','NavLight','Strobe','FuelPump','Pitot'] as const
 const knobs = ['Dim','DimStandby','DimPedestal','DimAvionics'] as const
-const dials = ['Heading','Course','CourseInner','Altitude','AltitudeInner','Range','NAV','NAVInner',
-  'NAVVolume','COM','COMInner','COMVolume'] as const
+const dials = ['Heading','Course','CourseInner','Altitude','AltitudeInner','Range'] as const
+const radioDials = ['NAV','NAVInner','NAVVolume','COM','COMInner','COMVolume'] as const
 const overhead = ['FloodLeft','FloodRight','DomeSwitch'] as const
 export const names = [
-  'Plate', 'Screen', 'FMS','FMSInner','MfdFMS','MfdFMSInner', 'Glass', 'MfdScreen', 'MfdGlass', 'Legend', 'StandbyInk', 'AvionicsInk',
+  'Plate', 'Button', 'Screen', 'FMS','FMSInner','MfdFMS','MfdFMSInner', 'Glass', 'MfdScreen', 'MfdGlass', 'Legend', 'StandbyInk', 'AvionicsInk',
   'PedestalInk', 'CompassInk', 'FixedInk', 'Screw', 'TestLamp', 'Backup', 'Key', 'KeyRing', 'Standby',
-  ...rockers, ...switches, ...knobs, ...dials, ...dials.map(n => `Mfd${n}` as const),
+  ...rockers, ...switches, ...knobs, ...dials, ...radioDials, ...[...dials,...radioDials].map(n => `Mfd${n}` as const),
   'Throttle','Mixture','Flaps','FlapIndicator','AltStatic','CabinHeat','CabinAir','TrimWheel',
   'TrimPointer','ParkBrake','FuelShutoff','FuelSelector','Yoke','RightYoke','YokeMapLamp','YokeMapKnob',
   'PedalL','PedalR','BrakeL','BrakeR','CopilotPedalL','CopilotPedalR','CopilotBrakeL','CopilotBrakeR',
@@ -43,38 +44,69 @@ export const pfdRightEdge = .15
 
 export const dimmerAngle = (dim: number) => (.5 - dim) * (Math.PI - 1.16)
 
-export const handles = ['AltStatic','Flaps','FuelShutoff','FuelSelector','ParkBrake'] as const
+export type RadioKnobs=Partial<Record<`${''|'Mfd'}${typeof radioDials[number]}`,number>>
 
-export function positionHandles(m: ReturnType<typeof parts>, c: Panel['controls']) {
-  m.AltStatic.position.z = -.608 + .013*c.AltStatic
-  m.Flaps.position.y = -.334 - .0135*c.Flaps
-  m.FuelShutoff.position.z = -.546 + .038*(1-c.FuelShutoff)
-  m.FuelSelector.rotation.y = -Math.PI/2*c.FuelSelector
-  // 手柄先拉到底，再转动锁止。释放时沿原路返回。
-  m.ParkBrake.position.z = -.605 + .045*Math.min(1,2*c.ParkBrake)
-  m.ParkBrake.rotation.z = Math.PI/2*Math.max(0,2*c.ParkBrake-1)
+// 只记录实际调节的屏框和轴。换频、选台和自动填频都不会带动手边的旋钮。
+export function tuneKnobs(knobs:RadioKnobs,event:Command,before:Panel,after:Panel):RadioKnobs {
+  if(event.type!=='COM' && event.type!=='NAV' && event.type!=='SET') return knobs
+  if(event.type!=='SET' && event.action!=='outer' && event.action!=='inner') return knobs
+  const side=event.screen==='mfd'?'Mfd':''
+  if(event.type==='SET' && (event.id==='COMVolume'||event.id==='NAVVolume')) {
+    const volume=event.id==='COMVolume'?comVolume:navVolume
+    const dial=`${side}${event.id}` as const
+    const delta=volume(after)-volume(before)
+    return delta?{...knobs,[dial]:(knobs[dial]??initial[event.id])+delta}:knobs
+  }
+  const radio=event.type==='SET'?event.id:event.type
+  if(radio!=='COM'&&radio!=='NAV') return knobs
+  const pair=radio==='COM'?comPair:navPair
+  const from=pair(before)[1],to=pair(after)[1]
+  if(from===to) return knobs
+  const name=`${side}${radio}` as const
+  const inner=`${name}Inner` as const
+  if(event.type==='SET') {
+    // 侧栏滑块可同时跨过整兆赫和小数刻度。
+    const unit=radio==='COM'?1000:100,tick=radio==='COM'?25:5
+    const shortest=(delta:number,size:number)=>delta-Math.round(delta/size)*size
+    return {...knobs,[name]:(knobs[name]??0)+shortest(Math.floor(to/unit)-Math.floor(from/unit),radio==='COM'?19:10),
+      [inner]:(knobs[inner]??0)+shortest(to%unit-from%unit,unit)/tick}
+  }
+  const dial=event.action==='inner'?inner:name
+  return {...knobs,[dial]:(knobs[dial]??0)+event.steps}
 }
 
-// 所有行程都以建模支点为基准。不要根据上一帧的矩阵累加，回放和重置会跳过中间帧。
-export function positionParts(m: ReturnType<typeof parts>, p: Panel) {
+// 所有行程使用建模支点。位置与角度只用于绘制，不写回机型。
+export function positionParts(m: ReturnType<typeof parts>, p: Panel, move:Move=immediate, radio:RadioKnobs={}) {
   const c = p.controls
-  positionHandles(m,c)
-  for (const id of rockers) m[id].rotation.x = -.3*c[id]
-  for (const id of switches) m[id].rotation.x = -.65*c[id]
-  for (const id of knobs) m[id].rotation.z = dimmerAngle(c[id])
-  for (const id of overhead) m[id].position.y = (id === 'DomeSwitch' ? .310 : .312) + .0022*c[id]
-  m.Standby.rotation.x = -.54*c.Standby
-  m.Key.rotation.z = -.52*c.Key
-  m.KeyRing.rotation.z = -m.Key.rotation.z
-  m.Backup.position.z = -.609 - .002*c.Backup
-  m.Throttle.position.z = -.583 + .052*(1-c.Throttle)
-  m.Mixture.position.z = -.583 + .045*(1-c.Mixture)
-  m.CabinHeat.position.z = -.61 + .028*c.CabinHeat
-  m.CabinAir.position.z = -.61 + .028*c.CabinAir
+  move('AltStatic',c.AltStatic,v=>m.AltStatic.position.z=-.608+.013*v)
+  move('Flaps',c.Flaps,v=>m.Flaps.position.y=-.334-.0135*v,180)
+  move('FuelShutoff',c.FuelShutoff,v=>m.FuelShutoff.position.z=-.546+.038*(1-v),180)
+  move('FuelSelector',c.FuelSelector,v=>m.FuelSelector.rotation.y=-Math.PI/2*v,190)
+  move('ParkBrake',c.ParkBrake,v=>{
+    // 先拉到底再转动锁止，释放时沿原路返回。
+    m.ParkBrake.position.z=-.605+.045*Math.min(1,2*v)
+    m.ParkBrake.rotation.z=Math.PI/2*Math.max(0,2*v-1)
+  },290)
+  for(const id of rockers) move(id,c[id],v=>m[id].rotation.x=-.3*v)
+  for(const id of switches) move(id,c[id],v=>m[id].rotation.x=-.65*v)
+  for(const id of knobs) move(id,c[id],v=>m[id].rotation.z=dimmerAngle(v))
+  for(const id of overhead) move(id,c[id],v=>m[id].position.y=(id==='DomeSwitch'?.310:.312)+.0022*v)
+  move('Standby',c.Standby,v=>m.Standby.rotation.x=-.54*v)
+  move('Key',c.Key,v=>{
+    m.Key.rotation.z=-.52*v
+    m.KeyRing.rotation.z=-m.Key.rotation.z
+  },135)
+  move('Backup',c.Backup,v=>m.Backup.position.z=-.609-.002*v,90)
+  move('Throttle',c.Throttle,v=>m.Throttle.position.z=-.583+.052*(1-v),92)
+  move('Mixture',c.Mixture,v=>m.Mixture.position.z=-.583+.045*(1-v),92)
+  move('CabinHeat',c.CabinHeat,v=>m.CabinHeat.position.z=-.61+.028*v)
+  move('CabinAir',c.CabinAir,v=>m.CabinAir.position.z=-.61+.028*v)
   m.FlapIndicator.position.y = -.334 - .00135*p.flapAngle
-  m.TrimWheel.rotation.x = 3*Math.PI*c.TrimWheel
-  m.TrimPointer.position.y = -.498 - .048*c.TrimWheel
-  m.YokeMapKnob.rotation.y = -4*c.YokeMapKnob
+  move('TrimWheel',c.TrimWheel,v=>{
+    m.TrimWheel.rotation.x=3*Math.PI*v
+    m.TrimPointer.position.y=-.498-.048*v
+  },92)
+  move('YokeMapKnob',c.YokeMapKnob,v=>m.YokeMapKnob.rotation.y=-4*v)
   for (const yoke of [m.Yoke,m.RightYoke]) {
     yoke.rotation.z = -Math.PI/2*c.Roll
     yoke.position.z = -.426 + .066*c.Pitch
@@ -85,21 +117,55 @@ export function positionParts(m: ReturnType<typeof parts>, p: Panel) {
     m[`${side}BrakeL`].rotation.x = -.25*c.BrakeL
     m[`${side}BrakeR`].rotation.x = -.25*c.BrakeR
   }
-  m.FMS.rotation.z=-.24*p.nearest.outer
-  m.FMSInner.rotation.z=-.24*p.nearest.inner
-  m.MfdFMS.rotation.z=-.24*p.mfdPage.outer
-  m.MfdFMSInner.rotation.z=-.24*p.mfdPage.inner
-  const standby=comPair(p)[1], nav=navPair(p)[1]
+  for(const [name,turns] of [['FMS',p.nearest.outer],['FMSInner',p.nearest.inner],
+    ['MfdFMS',p.mfdPage.outer],['MfdFMSInner',p.mfdPage.inner]] as const)
+    move(name,turns,v=>m[name].rotation.z=-.24*v)
   for (const side of ['','Mfd'] as const) {
-    for (const dial of dials) {
-      const {id,step} = binding(dial)!
-      const tick = step ?? items[id].scale![2]
-      const value = dial==='COMInner' ? standby%1000 : dial==='COM' ? standby :
-        dial==='NAVInner' ? nav%100 : dial==='NAV' ? nav :
-        id==='COMVolume' ? comVolume(p) : id==='NAVVolume' ? navVolume(p) : c[id]
-      const angle = id.endsWith('Volume') ? dimmerAngle(value) : -.24*Math.floor(value/tick)
-      m[`${side}${dial}`].rotation.z = angle
+    for(const dial of radioDials) {
+      const name=`${side}${dial}` as const
+      if(dial==='COMVolume'||dial==='NAVVolume') move(name,radio[name]??initial[dial],v=>m[name].rotation.z=dimmerAngle(v))
+      else move(name,radio[name]??0,v=>m[name].rotation.z=-.24*v,105)
     }
+    for(const dial of dials) {
+      const {id,step}=binding(dial)!
+      const tick=step??items[id].scale![2]
+      const name=`${side}${dial}` as const
+      move(name,Math.floor(c[id]/tick),v=>m[name].rotation.z=-.24*v,105,undefined,id==='Heading'||id==='Course'?360:undefined)
+    }
+  }
+}
+
+// 两屏和音频板共用网格。只索引各键的键帽与字面顶点，保留原射线命中对象。
+export function keycaps(m: ReturnType<typeof parts>) {
+  function slot(x:number,y:number) {
+    if(Math.abs(x-173)<16) return 'audio'+Math.round(x/15)+'-'+Math.round((-17-y)/12.25)
+    const side=x>200?'mfd':'pfd'
+    const dx=x-(side==='mfd'?346:0)
+    if(y< -183) return side+'soft'+Math.round(dx/16.85+5.5)
+    if(y> -40) return side+(dx>0?'com':'nav')
+    return side+(dx<0?'afcs':'fms')+(Math.abs(dx)>126.5?'outer':'inner')+Math.round((-y-(dx<0?104:134))/11)
+  }
+  const keys=new Map<string,Array<[typeof m.Button.geometry.attributes.position,number,number]>>()
+  for(const mesh of [m.Button,m.AvionicsInk]) {
+    const position=mesh.geometry.attributes.position
+    for(let i=0;i<position.count;i++) {
+      const x=position.getX(i)*1000,y=position.getY(i)*1000,z=position.getZ(i)
+      if(z< (mesh===m.Button?-.614:-.611)||z>-.609||y> -12||y< -190||x< -141||x>487) continue
+      const id=slot(x,y)
+      if(!keys.has(id)) keys.set(id,[])
+      keys.get(id)!.push([position,i,z])
+    }
+  }
+  return (point:Vector3,move:Move)=>{
+    const id=slot(point.x*1000,point.y*1000)
+    const vertices=keys.get(id)
+    if(!vertices) return
+    move(id,0,offset=>{
+      for(const [position,i,z] of vertices) position.setZ(i,z+offset)
+      m.Button.geometry.boundsTree?.refit()
+      m.Button.geometry.attributes.position.needsUpdate=true
+      m.AvionicsInk.geometry.attributes.position.needsUpdate=true
+    },180,-.00085)
   }
 }
 

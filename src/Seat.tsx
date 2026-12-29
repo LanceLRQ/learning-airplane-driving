@@ -1,3 +1,4 @@
+import { useHeadTurn } from './useHeadTurn'
 import { useThree } from '@react-three/fiber'
 import {
   useEffect, useEffectEvent, useLayoutEffect, useRef, useState,
@@ -127,12 +128,14 @@ export function Seat({ pose }: { pose: Pose }) {
 export function useSeat() {
   const [pose, updatePose] = useState<Pose>(rest)
   const [view, setView] = useState<keyof typeof views | 'free'>('home')
+  const { smooth, stop, glide } = useHeadTurn()
   const look = useRef(false)
   const space = useRef(false)
-  const owner = useRef<{ id: number; x: number; y: number; view: HTMLElement } | null>(null)
+  const owner = useRef<{ id: number; x: number; y: number; view: HTMLElement; pose: Pose } | null>(null)
   const frame = useRef(0)
 
   function setPose(next: SetStateAction<Pose>, name:typeof view='free') {
+    stop()
     cancelAnimationFrame(frame.current)
     frame.current = 0
     setView(name)
@@ -143,7 +146,8 @@ export function useSeat() {
     setView(where)
     const target: Pose = views[where]
     cancelAnimationFrame(frame.current)
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    stop()
+    if (!smooth) {
       frame.current = 0
       updatePose(target)
       return
@@ -163,6 +167,10 @@ export function useSeat() {
     }
     frame.current = requestAnimationFrame(step)
   }
+
+  useLayoutEffect(() => {
+    if (!smooth && frame.current && view !== 'free') setPose(views[view], view)
+  }, [smooth])
 
   const reset = () => focus('home')
   const lean = (by: number) => setPose(s => leanBy(s, by))
@@ -192,9 +200,12 @@ export function useSeat() {
       if (e.key === ' ') space.current = false
     }
     function release(e: PointerEvent) {
-      if (owner.current?.id === e.pointerId) owner.current = null
+      if (owner.current?.id !== e.pointerId) return
+      if (e.type === 'pointercancel') stop()
+      owner.current = null
     }
     function blur() {
+      stop()
       const drag = owner.current
       if (drag?.view.hasPointerCapture(drag.id)) drag.view.releasePointerCapture(drag.id)
       owner.current = null
@@ -222,9 +233,10 @@ export function useSeat() {
       if (e.target !== e.currentTarget && !(e.target instanceof HTMLCanvasElement)) return
       if (owner.current) return e.stopPropagation()
       if (e.button !== 0 && e.button !== 2) return
+      stop()
       if (frame.current) setPose(pose)
       e.currentTarget.focus({preventScroll:true})
-      owner.current = { id: e.pointerId, x: e.clientX, y: e.clientY, view: e.currentTarget }
+      owner.current = { id: e.pointerId, x: e.clientX, y: e.clientY, view: e.currentTarget, pose }
       // 松手后还有 click，下一次普通主键按下时才解除屏蔽。
       look.current = e.button === 2 || space.current
       if (!look.current) return
@@ -238,7 +250,10 @@ export function useSeat() {
       const dy = e.clientY - drag.y
       drag.x = e.clientX
       drag.y = e.clientY
-      setPose(s => turn(s, dx, dy))
+      const from = drag.pose
+      drag.pose = turn(from, dx, dy)
+      setView('free')
+      glide(Math.hypot(dx, dy), t => updatePose(turn(from, dx*t, dy*t)))
     },
     onLostPointerCapture(e) {
       if (owner.current?.id === e.pointerId) owner.current = null

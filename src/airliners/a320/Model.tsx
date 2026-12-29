@@ -1,17 +1,17 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
 import { renderScale, useCockpitDisplay } from '../../CockpitDisplay'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useThree } from '@react-three/fiber'
 import { type BufferGeometry, Mesh, MeshStandardMaterial } from 'three'
 import { cockpitMaterials } from '../../cockpitMaterials'
 import { panelFinish } from './surfaces'
-import { rest, type Motion } from './cockpit'
+import { useMechanics } from '../../useMechanics'
+import { airbusMechanisms, type Pose } from './pose'
 import { display, displayPage } from './instruments'
 import { isModes } from './modes'
-import { isAvionics, modes } from './avionics'
-import { isEngines, inertial } from './engines'
-import { ecamKeys, enginePages, wingPumps, systemIndications, type Systems } from './systems'
-import { powerIndications, type PowerState } from './power'
+import { isAvionics } from './avionics'
+import { ecamKeys, enginePages, wingPumps, systemIndications } from './systems'
+import { powerIndications } from './power'
 
 const screens=['pfd','sd','nd','ewd','right-pfd','right-nd']
 const switches=['bat-1','bat-2','ext-pwr']
@@ -27,8 +27,7 @@ export function target(name:string,lookup:boolean) {
   if(screens.includes(name)) return name
 }
 
-type ModelProps={state:PowerState;night:boolean;press?:{id:string;action?:Motion['action']};motion?:Motion;systems?:Systems}
-export function Model({state,night,press,motion,systems}:ModelProps) {
+export function Model({step,state,night,press,motion,systems}:Pose & {step:number|undefined;night:boolean}) {
   const {scene}=useGLTF('/a320/cockpit.glb')
   const {gl,invalidate}=useThree()
   const {light,quality}=useCockpitDisplay()
@@ -54,9 +53,9 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
       }
       meshes[obj.name]=obj
     })
-    return {root,meshes,disposeMaterials}
+    return {root,meshes,disposeMaterials,pose:airbusMechanisms(meshes)}
   },[scene])
-  const {root,meshes,disposeMaterials}=model
+  const {root,meshes,disposeMaterials,pose}=model
   const walk=motion!==undefined
   const flight=systems && isModes(systems)?systems:undefined
   const fixedPages=useMemo<Record<string,ReturnType<typeof display>>>(()=>({}),[meshes])
@@ -95,7 +94,6 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
       const radio=avionics && ground?.readable && avionics.radioOn?avionics.vhf:0
       for(const key of [1,2]) lamps.push([side+'rmp-vhf'+key+'Light',radio===key,0x50ff62])
       if(avionics) {
-        meshes[side+'rmp-on'].rotation.x=avionics.radioOn?-.84:0
         const swap=meshes[side+'rmp-swapLegend'].material
         if(radio) {
           swap.color.setHex(0x50ff62)
@@ -119,92 +117,12 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
     invalidate()
     return ()=>{for(const map of Object.values(pages)) map.dispose()}
   },[avionics,dusk,external,flight,fixedPages,gl,ground,invalidate,light,meshes,night,quality,source,state,systems,walk])
+  const travel=useMechanics(step,walk)
   useLayoutEffect(()=>{
-    if(!systems) return
-    if(isModes(systems)) {
-      for(const [node,turns] of Object.entries(systems.rotation)) meshes[node].rotation.z=-turns*.31
-      meshes['alt-step'].rotation.z=systems.step===100?.45:-.52
-      meshes['thrust-1'].rotation.x=meshes['thrust-2'].rotation.x=systems.lever==='CL'?-.355:-.67
-    }
-    if(isAvionics(systems)) {
-      meshes['xpdr-switch1'].rotation.z=(1-modes.indexOf(systems.mode))*.74
-      meshes['rmp-outer'].rotation.z=-systems.turns.outer*.31
-      meshes['rmp-inner'].rotation.z=-systems.turns.inner*.31
-    }
-    if(isEngines(systems)) {
-      for(const id of inertial) meshes[id].rotation.z=systems.ir[id]?0:.84
-      meshes['eng-mode'].rotation.z=systems.ignition?-.92:0
-      meshes['eng-1'].rotation.x=systems.left.master?-.74:0
-      meshes['eng-2'].rotation.x=systems.right.master?-.74:0
-      meshes['park-brk'].rotation.z=systems.brake?-Math.PI/2:0
-      meshes['speed-brake'].position.z=systems.armed?.014:.001
-      meshes.flaps.position.y=systems.flap1?-.037:-.017
-      meshes['trim-l'].rotation.x=meshes['trim-r'].rotation.x=systems.trimUp?-.213:0
-    }
-    for(const [id,on] of [
-      ['beacon',systems.beacon],['nav-logo',systems.nav],['seat-belts',systems.belts],['dome',systems.dome]
-    ] as const) meshes[id].rotation.x=on?-.84:0
-    for(const [id,on] of Object.entries({
-      'apu-master':systems.master,'apu-bleed':systems.bleed,'apu-gen':systems.generator,
-      'elec-pump-yellow':systems.yellowPump,...systems.pumps
-    })) meshes[id].position.z=.004-(on?.0008:0)
-  },[systems,meshes])
-  // 单件机械示范独立于上电状态。移开时恢复按键、转轴和护盖的建模原位。
-  const stroke=useRef(0)
-  useLayoutEffect(()=>{
-    const {node,angle,open,offset,action}=motion??rest
-    const guard=open?meshes[open]:undefined
-    const part=node?meshes[node]:undefined
-    const origin=part?.position.clone()
-    if(guard) guard.rotation.x=-1.81
-    if(part && node) {
-      if(node==='flaps'||node==='speed-brake') part.position.y-=action==='retard'?.072:0
-      else if(/^(eng-[12]|thrust-|trim-|beacon|nav-logo|seat-belts)/.test(node)) part.rotation.x=angle
-      else part.rotation.z=angle
-      if(action==='press') stroke.current=performance.now()
-      else part.position.z+=offset
-    }
+    pose({state,systems,press,motion},travel)
     gl.shadowMap.needsUpdate=true
     invalidate()
-    return ()=>{
-      if(guard) guard.rotation.x=0
-      if(part && origin) {
-        part.position.copy(origin)
-        part.rotation.z=part.rotation.x=0
-      }
-    }
-  },[motion,meshes,invalidate,gl])
-  const start=useRef(0)
-  const active=useRef<{part:Mesh;axis:'x'|'z';origin:number;delta:number}|null>(null)
-  useLayoutEffect(()=>{
-    start.current=press?performance.now():0
-    invalidate()
-    if(!systems || !press || switches.includes(press.id)) return
-    const part=meshes[press.id],axis=press.id.startsWith('disc-')?'x':'z'
-    const origin=part.position[axis]
-    const delta=axis==='x'?(press.id==='disc-1'?.002:-.002):press.action==='pull'?.005:press.action==='push'?-.003:-.00135
-    active.current={part,axis,origin,delta}
-    return ()=>{part.position[axis]=origin;active.current=null}
-  },[press,invalidate,meshes,systems])
-  useFrame(()=>{
-    const t=Math.min(1,(performance.now()-start.current)/156)
-    for(const id of switches) {
-      const latched=id==='bat-1'?state.bat1:id==='bat-2'?state.bat2:state.externalInUse
-      meshes[id].position.z=.004-(latched?.0008:0)-(press?.id===id?.00135*Math.sin(Math.PI*t):0)
-    }
-    if(active.current) {
-      const {part,axis,origin,delta}=active.current
-      part.position[axis]=origin+delta*Math.sin(Math.PI*t)
-    }
-    if(motion?.node && motion.action==='press') {
-      const part=meshes[motion.node]
-      const dt=Math.min(1,(performance.now()-stroke.current)/295)
-      const z=scene.getObjectByName(motion.node)!.position.z
-      part.position.z=z+motion.offset*Math.sin(Math.PI*dt)
-      if(dt<1) invalidate()
-    }
-    if(t<1) invalidate()
-  })
+  },[step,state,systems,press,motion,pose,travel,gl,invalidate])
   return <>
     <primitive object={root} dispose={null}/>
     {systems && <>

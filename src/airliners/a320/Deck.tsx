@@ -207,7 +207,8 @@ export default function Deck({subject}:{subject?:string}) {
     {header(lookup,lookup?()=>inspect(false):()=>search())}
     <main>
       <Cockpit lookup={lookup} label="A320neo 三维座舱" views={walk?walkViews:panelViews} aim={aim} night={night} targets={walk?walkTargets:targets} hit={hit}>
-        <Model state={walk?powered:state} night={night} press={walk?undefined:press} motion={walk?motion:undefined}/>
+        <Model step={lookup||replay!==undefined?undefined:walk?Number(motion!==rest):r.history.length}
+          state={walk?powered:state} night={night} press={walk?undefined:press} motion={walk?motion:undefined}/>
       </Cockpit>
       <aside>
         {lookup?<div className="air-rail">

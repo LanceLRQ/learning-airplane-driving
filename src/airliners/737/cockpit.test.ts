@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three-stdlib'
 import { type Mesh, MeshStandardMaterial, Raycaster, Vector3 } from 'three'
 import { expect, test } from 'vitest'
 import { move } from './motion'
+import { detour } from '../eyePath'
 import { aimAt, closeViews, locatePart, pickPart, walkTargets } from './cockpit'
 import { modeNodes } from './modes'
 import { modeAction, modeView } from './modePanel'
@@ -65,6 +66,19 @@ test('整舱实际网格中，准星先击中目标或遮挡它的护盖，不�
       (obj.material.name==='Contact'||(obj.material.name==='Glass'&&obj.name!=='duct-press'&&obj.name!=='air-temp'))) obj.raycast=()=>{}
   })
   scene.updateMatrixWorld(true)
+  // 从脚舱抬头读屏、斜跨中央台时，检查整个眼点路径而非只看两端。
+  for(const [a,b] of [
+    [aimAt('pedal-l'),closeViews.PFD],[closeViews.PFD,closeViews.配平切断],
+    [closeViews.脚舱,aimAt('rtp-swap')],[aimAt('right-pedals'),closeViews.脚舱]
+  ]) {
+    const from=new Vector3(...a.eye),to=new Vector3(...b.eye)
+    const via=detour(scene,from,to)
+    for(const end of via?[via,to]:[to]) {
+      const ray=new Raycaster(from,end.clone().sub(from).normalize(),0,from.distanceTo(end))
+      expect.soft(ray.intersectObject(scene,true)[0]?.object.name,a.eye+' → '+b.eye).toBeUndefined()
+      from.copy(end)
+    }
+  }
   const hit=(view:ReturnType<typeof aimAt>)=>{
     const origin=new Vector3(...view.eye)
     const target=view.node?scene.getObjectByName(view.node)!.localToWorld(new Vector3(...(view.offset??[0,0,0]))):new Vector3(...view.target)
@@ -101,6 +115,8 @@ test('整舱实际网格中，准星先击中目标或遮挡它的护盖，不�
   // 从实物近景检查印字两端、上沿和中心，防止相邻杆帽盖住半行字。
   for(const [view,name] of [
     ['电源近看','fuelLabel'],['电源近看','grd-on'],['液压与气源','hydLabel'],
+    ['液压与气源','anti-ice-wingLabel'],['液压与气源','anti-ice-engineLabel'],
+    ['配平切断','cutout-nameLabel'],['配平切断','cutout-normalLabel'],
     ['启动选择器','apuLabel'],['燃油泵','fuel-fwd-1Label'],['燃油泵','fuel-aft-2Label']
   ]) {
     const {geometry}=scene.getObjectByName(name) as Mesh

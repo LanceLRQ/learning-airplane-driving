@@ -20,12 +20,13 @@ export const closeViews:Record<string,View>={
   前倾读屏:{eye:[-.472,-.082,-.318],target:[-.395,-.31,-.739],fov:62},
   副驾驶侧:{eye:[-.26,.021,.124],target:[.399,-.261,-.65],fov:67},
   燃油泵:{eye:[-.27,.06,-.325],target:[-.27,.35,-.465],up,fov:46},
-  液压与气源:{eye:[.179,.044,-.127],target:[.19,.421,-.313],up,fov:56},
+  液压与气源:{eye:[.179,.044,-.037],target:[.19,.421,-.313],up,fov:56},
   启动选择器:{eye:[-.148,.041,-.42],target:[-.032,.285,-.583],up,fov:45},
   后顶板:{eye:[-.071,.056,.031],target:[0,.566,.18],up:[0,0,1],fov:57},
   双侧终端:{eye:[-.083,-.178,-.448],target:[0,-.53,-.62],up:down,fov:57},
   推力与配平:{eye:[-.288,-.159,-.023],target:[0,-.486,-.296],up:down,fov:62},
   启动手柄:{eye:[-.03,-.337,.061],target:[0,-.506,-.133],up:down,fov:51},
+  配平切断:{eye:[.032,-.236,-.1],target:[.09,-.527,-.154],up:down,fov:24},
   后电子台:{eye:[-.069,-.02,.136],target:[0,-.578,.18],up:down,fov:64},
   脚舱:{eye:[-.367,-.459,-.193],target:[-.55,-.734,-.614],fov:56},
   机长侧台:{eye:[-.567,-.058,-.103],target:[-.875,-.334,-.343],up:down,fov:79},
@@ -179,6 +180,7 @@ export function aimAt(node:string):View {
         id==='fire'?-.036:id==='panel'?.362:id==='xpdr'||id==='aft-trim'?.188:id==='acp'?.178:.066]
     } else if(['start-levers','parking-brake','thrust','at-disc','trim','cutout','speed-brake','flaps'].includes(id)) {
       eye=[-.04,-.282,.05]
+      if(id==='cutout') eye=closeViews.配平切断.eye
       if(id==='start-levers') offset=[0,-.017,.026]
       if(id==='parking-brake'&&node==='parking-brake') offset=[0,.025,.035]
       if(id==='trim') {eye=[d*.326,-.212,-.137];offset=[0,0,.172]}
@@ -198,7 +200,8 @@ export function aimAt(node:string):View {
     else if(['fuel','center-fuel','crossfeed'].includes(id)) eye=[-.27,.072,-.298]
     else if(['engine-start','ignition','apu','beacon','position','external-lights'].includes(id)) eye=[-.097,.02,-.419]
     else if(id==='air-temp'||id==='temp-source') {eye=[.271,.274,.055];fov=29}
-    else if(['hyd','anti-ice','heat'].includes(id)) eye=[.112,.083,-.046]
+    else if(id==='anti-ice') eye=closeViews.液压与气源.eye
+    else if(['hyd','heat'].includes(id)) eye=[.112,.083,-.046]
     else if(['eng-bleed','duct','packs','apu-bleed','isolation','alt-cabin','dual-bleed'].includes(id)) eye=[.258,.085,-.14]
     if(id==='bat-guard') offset=[0,-.014,.016]
     if(node==='grd-pwr') offset=[0,0,.021]

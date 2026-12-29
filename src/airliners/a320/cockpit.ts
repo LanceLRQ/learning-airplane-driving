@@ -14,7 +14,7 @@ export const panelViews:Record<string,View>={
 export const walkViews:Record<string,View>={
   回正:panelViews.回正,
   顶板:{eye:[-.16,.014,-.099],target:[0,.47,-.315],up,fov:72},
-  FCU:{eye:[-.176,-.066,-.202],target:[-.058,-.09,-.532],fov:31},
+  FCU:{eye:[-.071,-.132,-.015],target:[-.058,-.09,-.532],fov:34},
   主板:{eye:[-.38,-.15,.006],target:[-.284,-.324,-.709],fov:55},
   中央台:{eye:[-.188,-.056,.127],target:[0,-.635,-.224],up:forward,fov:65},
   侧台:{eye:seat,target:[-1.01,-.17,-.151],fov:72},
@@ -33,7 +33,7 @@ export const closeViews:Record<string,View>={
   MCDU:{eye:[-.269,-.292,-.302],target:[-.19,-.636,-.55],up:forward,fov:38},
   ECAM:{eye:[-.092,-.303,-.391],target:[.01,-.633,-.559],up:forward,fov:31},
   双发手柄:{eye:[-.151,-.216,-.077],target:[0,-.55,-.32],up:forward,fov:46},
-  启动面板:{eye:[-.085,-.311,-.04],target:[0,-.686,-.165],up:forward,fov:29},
+  启动面板:{eye:[0,.202,.352],target:[-.004,-.686,-.164],up:forward,fov:11.45},
   无线电:{eye:[-.265,-.341,-.186],target:[-.22,-.653,-.423],up:forward,fov:36},
   应答机:{eye:[-.063,-.242,-.128],target:[.22,-.686,-.195],up:forward,fov:21},
   襟翼与驻车:{eye:[-.153,-.273,.093],target:[0,-.677,.005],up:forward,fov:42},
@@ -169,7 +169,7 @@ export function operations(name:string,state:Motion):Action[] {
   if(covered.includes(node)) return state.open===node+'Guard'?['press']:[]
   if(['speed','hdg','alt','vs','baro'].includes(node)) return ['right','left','push','pull']
   const last=state.node===node?state.action:undefined
-  if(node==='park-brk') return last==='right'?['left','right']:['right','left']
+  if(node==='park-brk'||node==='alt-step') return last==='right'?['left','right']:['right','left']
   if(/^(eng-mode|efis|range|rud-trim|rmp-(inner|outer)|xpdr-switch\d|trim-[lr]|adirs-\d)$/.test(node)) return ['right','left']
   if(node==='flaps'||node==='speed-brake') return last==='retard'?['advance','retard']:['retard','advance']
   if(/^(eng-[12]|thrust-[12]|beacon|nav-logo|seat-belts)$/.test(node)) return last==='advance'?['retard','advance']:['advance','retard']
@@ -185,9 +185,20 @@ export function movement(state:Motion,name:string,action:Action):Motion {
   const node=resolvePart(name)!.node
   const open=state.open
   if(action==='open'||action==='close') return {...rest,open:action==='open'?node:undefined}
-  if(node==='park-brk') return {open,node,action,offset:.004,angle:action==='right'?-Math.PI/2:0}
+  if(node==='alt-step') return {open,node,action,offset:0,angle:action==='right'?-.52:.45}
+  if(node==='park-brk') return {open,node,action,offset:0,angle:action==='right'?-Math.PI/2:0}
   const angle=state.node===node?state.angle:0
-  if(action==='right'||action==='left') return {open,node,action,offset:0,angle:angle+(action==='left'?1:-1)*Math.PI/8}
-  if(action==='advance'||action==='retard') return {open,node,action,offset:0,angle:action==='advance'?-.49:.15}
+  if(action==='right'||action==='left') {
+    // 有指针的选择器按各自面板刻度和止挡移动。
+    const step=node==='efis'?Math.PI/4:node==='range'?Math.PI/5:node==='eng-mode'?.92:
+      node.startsWith('adirs-')?.84:node.startsWith('xpdr-switch')?.74:Math.PI/8
+    const next=angle+(action==='left'?step:-step)
+    const stops=node==='efis'?[-1,3]:node==='range'?[-3,2]:/^(eng-mode|adirs-|xpdr-switch|rud-trim)/.test(node)?[-1,1]:undefined
+    return {open,node,action,offset:0,angle:stops?Math.max(stops[0]*step,Math.min(stops[1]*step,next)):next}
+  }
+  if(action==='advance'||action==='retard') {
+    const forward=node.startsWith('thrust-')?-.355:node.startsWith('eng-')?-.74:-.84
+    return {open,node,action,offset:0,angle:action==='advance'?forward:0}
+  }
   return {open,node,action,angle,offset:action==='pull'?.004:action==='push'?-.002:-.0014}
 }

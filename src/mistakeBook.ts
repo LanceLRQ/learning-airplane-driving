@@ -27,14 +27,18 @@ export async function readMistakeBook(aircraft:Aircraft):Promise<{items:Mistake[
   } catch {return {items:[],warnings:['本机存储不可用，无法读取错题记录。']}}
   const {attempts,warnings}=aircraft==='c172'?await (await import('./c172Mistakes')).c172Mistakes():
     await (await import('./airlinerMistakes')).airlinerMistakes(aircraft)
+  const targets=allLocateTargets(aircraft)
   for(const record of [...readLocateHistory(aircraft),...readLocateHistory(aircraft,undefined,true)]) {
     if(record.correct && record.level!=='independent') continue
-    const target=allLocateTargets(aircraft).find(item=>item.id===record.target)!
+    const target=targets.find(item=>item.id===record.target)!
     const href=locateHash(aircraft,target.id)
+    const term=target.id==='voltage-1'?'电压':target.id==='ext-pwr'?'铭牌':''
+    const locateHref=aircraft==='c172'?'#/cockpit/locate/'+target.card:
+      '#/cockpit/'+aircraft+'/lookup/'+target.card+(term?'?q='+encodeURIComponent(term):'')
     attempts.push({paper:'locate-'+target.id,paperTitle:'控件定位训练',date:record.at,passed:record.correct,
       retryHref:href+'/independent',source:'location',mistakes:record.correct?[]:[{
         title:target.name+' · '+target.mark,category:'位置',reason:'上次没有正确找到目标或完成指定动作。',
-        principle:target.region+'。'+target.goal,practiceHref:href,practiceLabel:'定位补练'
+        principle:target.region+'。'+target.goal,locateHref,practiceHref:href,practiceLabel:'定位补练'
       }]})
   }
   const passingDates=new Map<string,number>()

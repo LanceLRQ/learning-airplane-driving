@@ -63,7 +63,7 @@ export function ControlReading({item,choose,cockpit,term}:{item:Control;term?:st
       <ReadingMap><Locator zone={right&&item.zone==='center'?'captain':item.zone} right={right}/></ReadingMap>
     </div>
     <FavoriteButton aircraft="a320" id={item.id}/>
-    <LocateLinks aircraft="a320" id={item.id}/>
+    {choose&&<LocateLinks aircraft="a320" id={item.id}/>}
     {choose&&<ReadingActions aircraft="a320" id={item.id} term={term} controls={controls} choose={choose} cockpit={cockpit}/>}
     <ReadingDetails compact={!!cockpit}>
       <p className="ac-readback" lang="en">{item.english}</p>
@@ -82,6 +82,7 @@ export function ControlReading({item,choose,cockpit,term}:{item:Control;term?:st
         {item.id==='checklists' && <a href={checklists} target="_blank" rel="noreferrer">MSFS 2024 SDK · Checklists<ArrowUpRight/></a>}
       </div>
     </div>
+    {!choose&&<LocateLinks aircraft="a320" id={item.id}/>}
   </>
 }
 

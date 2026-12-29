@@ -17,7 +17,7 @@ import {
 import { cue, type Guidance } from './coach'
 import { groups, items } from './catalog'
 import { radioFeedback, controlValue, explain, findDevices, resolveDevice, type Device } from './guide'
-import { capability } from './devices'
+import { capability, deviceId } from './devices'
 import { isEisScene } from './eis'
 import { isDirectScene } from './directTo'
 import { isCdiScene } from './cdi'
@@ -314,7 +314,7 @@ export default function Cockpit(props:Props) {
   }
   useLayoutEffect(()=>{
     if (!props.locate || props.mode!=='free') return
-    const target=findDevices('').find(d=>d.view && encodeURIComponent(d.name)===props.locate)
+    const target=findDevices('').find(d=>d.view && (encodeURIComponent(d.name)===props.locate || deviceId(d)===props.locate))
     if (target) select(target)
   },[props.locate])
   const focus = (view:View) => {

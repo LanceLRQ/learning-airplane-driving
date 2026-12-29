@@ -59,7 +59,7 @@ export default function MistakeBookPage({aircraft}:{aircraft:Aircraft}) {
             <p>{item.summary?.join('、')||'未记录具体错项'}。原卷仅保存成绩摘要。</p></details>}
       </div>
       <div className="mistake-links">
-        {item.source==='location'?null:item.locateHref?<a href={item.locateHref}><Box/>{item.locateLabel??'三维定位'}</a>:<span>缺少三维位置证据</span>}
+        {item.locateHref?<a href={item.locateHref}><Box/>{item.locateLabel??'三维定位'}</a>:<span>缺少三维位置证据</span>}
         {item.practiceHref?<a href={item.practiceHref}>{item.practiceLabel??'针对补练'}<ChevronRight/></a>:<span>缺少对应补练</span>}
         <a href={item.retryHref}><RotateCcw/>原题无提示重做</a>
       </div>

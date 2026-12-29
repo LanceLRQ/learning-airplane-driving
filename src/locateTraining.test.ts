@@ -55,3 +55,25 @@ describe('独立控件定位',()=>{
     expect(boeingHit(state,'right-tiller','press').success).toBe(false)
   })
 })
+
+it('基础题逐项拒绝相邻实物和镜像，保留原四题判据',()=>{
+  const p=initialPanel('powered'),a={...airbus('heading'),bat1:false},b=boeing('manual')
+  const wrong=[
+    c172Hit(p,explain('NavLight'),'press','beacon'),
+    c172Hit(p,{mark:'HDG'} as Device,'right','heading'),
+    c172Hit(p,{readout:281,view:'mfd'} as Device,'press','rpm'),
+    c172Hit(p,{no:'08'} as Device,'press','airspeed'),
+    airbusHit(a,'bat-2','press','bat-1'),
+    airbusHit(a,'hdg','press','hdg'),
+    airbusHit(a,'bat-1','press','voltage-1'),
+    airbusHit(a,'right-pedals','press','pedals'),
+    boeingHit(b,'bat','press','bat-guard'),
+    boeingHit(b,'hdg-sel','right','heading'),
+    boeingHit(b,'ground-available','press','meters'),
+    boeingHit(b,'pedal-l','press','tiller')
+  ]
+  for(const [i,result] of wrong.entries()) {
+    expect(result.success).toBe(false)
+    expect(result.state).toBe(i<4?p:i<8?a:b)
+  }
+})

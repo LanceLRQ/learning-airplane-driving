@@ -40,9 +40,14 @@ test('顶部认识座舱可直接辨认，课程目录和确认窗关闭后归�
   await expect(button(page,'返回操作')).toHaveAttribute('aria-pressed','true')
   await click(page,'电源面板')
   await hit(page,816,350)
-  const master=page.locator('fieldset').getByRole('button',{name:'BAT',exact:true})
-  await expect(master).toHaveAttribute('aria-pressed','true')
-  await expect(master).toBeDisabled()
+  const master=page.getByRole('article',{name:'MASTER'})
+  await expect(master).toContainText('MASTER · BAT')
+  await expect(master).toContainText('ON · 接通')
+  await expect(button(page,'BAT')).toHaveCount(0)
+  await expect(button(page,'操作回放')).toBeDisabled()
+  await click(page,'返回操作')
+  await expect(button(page,'BAT')).toHaveAttribute('aria-pressed','true')
+  await expect(button(page,'操作回放')).toBeDisabled()
 })
 
 test('全新冷舱提前交卷时才反馈，取消提交和重考时刷新不加成绩',async({page})=>{

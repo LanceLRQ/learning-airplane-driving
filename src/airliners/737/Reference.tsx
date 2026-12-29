@@ -50,7 +50,7 @@ export function ControlReading({item,choose,cockpit,term}:{item:Control;term?:st
       <ReadingMap><Locator zone={item.zone}/></ReadingMap>
     </div>
     <FavoriteButton aircraft="737" id={item.id}/>
-    <LocateLinks aircraft="737" id={item.id}/>
+    {choose&&<LocateLinks aircraft="737" id={item.id}/>}
     {choose&&<ReadingActions aircraft="737" id={item.id} term={term} controls={controls} choose={choose} cockpit={cockpit}/>}
     <ReadingDetails compact={!!cockpit}>
       <p className="ac-readback" lang="en">{item.english}</p>
@@ -71,6 +71,7 @@ export function ControlReading({item,choose,cockpit,term}:{item:Control;term?:st
       <strong>737 MAX 8 · 原文定位</strong>
       <div>{item.sources.map(s=><a key={s.title} href={s.url} target="_blank" rel="noreferrer">{s.title}<ArrowUpRight/></a>)}</div>
     </div>
+    {!choose&&<LocateLinks aircraft="737" id={item.id}/>}
   </>
 }
 

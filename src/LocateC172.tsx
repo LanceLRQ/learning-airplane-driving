@@ -39,6 +39,7 @@ export default function LocateC172({target,question,action,accept,locked}:Locate
   },[booting])
   useLayoutEffect(()=>{
     if(!held) return
+    if(interrupted) {setPanel(c172Sample(target));return}
     function release() {
       const result=finishHold(target,p)
       setPanel(result.state)
@@ -47,20 +48,26 @@ export default function LocateC172({target,question,action,accept,locked}:Locate
     function onKey(e:KeyboardEvent) { if(source.current==='keyboard' && e.key==='Enter') release() }
     function onPointer(e:PointerEvent) { if(source.current===e.pointerId && e.button===0) release() }
     function cancel() { setPanel(c172Sample(target)) }
+    function escape(e:KeyboardEvent) {if(e.key==='Escape') cancel()}
     window.addEventListener('pointerup',onPointer)
+    window.addEventListener('keydown',escape)
     window.addEventListener('keyup',onKey)
     window.addEventListener('blur',cancel)
     window.addEventListener('pointercancel',cancel)
     return ()=>{
       window.removeEventListener('pointerup',onPointer)
+      window.removeEventListener('keydown',escape)
       window.removeEventListener('keyup',onKey)
       window.removeEventListener('blur',cancel)
       window.removeEventListener('pointercancel',cancel)
     }
-  },[held,p,target,accept])
+  },[held,p,target,accept,interrupted])
   return <div className="viewport locate-c172">
     <section ref={watchViewport} aria-label="左座视区" {...seat.bind}
-      onPointerDownCapture={e=>{if(!held) source.current=e.pointerId}}
+      onPointerDownCapture={e=>{
+        seat.bind.onPointerDownCapture?.(e)
+        if(!held && e.button===0) source.current=e.pointerId
+      }}
       onKeyDown={e=>{
         if(e.key==='Enter' && !held && !e.repeat && e.target===e.currentTarget) {e.preventDefault();source.current='keyboard';center.current?.()}
     }}>

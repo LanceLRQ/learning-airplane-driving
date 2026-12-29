@@ -43,11 +43,12 @@ export function locateRoute(hash:string) {
   if(!target || allLocateTargets(aircraft).some(t=>t.id===target)) return {aircraft,target,single:match[3]==='single'||undefined,independent:match[3]==='independent'||undefined}
 }
 
-export type LocateRecord={aircraft:LocateAircraft;target:string;level:LocateLevel;correct:boolean;at:number}
+export type LocateRecord={aircraft:LocateAircraft;target:string;level:LocateLevel;correct:boolean;first?:boolean;at:number}
 type LocalStore=Pick<Storage,'getItem'|'setItem'>
 const key=(extra:boolean)=>'learning-airplane-driving:locate-'+(extra?'extra:':'training:')
 export function validLocateRecord(aircraft:LocateAircraft,r:LocateRecord,extra=false):boolean {
   return !!r && r.aircraft===aircraft && (extra?extraTargets:locateTargets)[aircraft].some(t=>t.id===r.target)
+    && (r.first===undefined || typeof r.first==='boolean')
     && Object.hasOwn(locateLevels,r.level) && typeof r.correct==='boolean' && Number.isSafeInteger(r.at) && r.at>0 && r.at<=8.64e15
 }
 export function readLocateHistory(aircraft:LocateAircraft,storage?:LocalStore,extra=false):LocateRecord[] {
@@ -60,7 +61,18 @@ export function recordLocate(record:LocateRecord,storage?:LocalStore) {
   try {
     const store=storage??localStorage
     const extra=extraTargets[record.aircraft].some(item=>item.id===record.target)
-    store.setItem(key(extra)+record.aircraft,JSON.stringify([record,...readLocateHistory(record.aircraft,store,extra)].slice(0,80)))
+    const history=[record,...readLocateHistory(record.aircraft,store,extra)]
+    if(history.length>80) {
+      // 只练一题时，先淘汰最早的重复记录，留住每题最近一次独立通过或未解决误点。
+      const evidence=new Set<string>()
+      let discard=0
+      history.forEach((item,index)=>{
+        if(evidence.has(item.target) || item.correct && item.level!=='independent') discard=index
+        else evidence.add(item.target)
+      })
+      history.splice(discard,1)
+    }
+    store.setItem(key(extra)+record.aircraft,JSON.stringify(history))
     return true
   } catch {return false}
 }

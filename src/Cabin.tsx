@@ -245,7 +245,11 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, recor
       // 原生捕获会抑制 pointerleave，越界时不能把最后一段距离送给控件。
       const r=canvas.getBoundingClientRect()
       if (e.clientX<r.left || e.clientX>=r.right || e.clientY<r.top || e.clientY>=r.bottom) return cancel()
-      input.move(e)
+      const lever=input.move(e)
+      if (lever && knob?.current && e.movementY) {
+        const cap=lever==='Throttle'?'黑杆':'红杆'
+        knob.current.textContent=cap+(e.movementY<0?' ↑ 推入':' ↓ 拉出')
+      }
     }
     function wheel(e:WheelEvent) {
       if (!input.wheel(e)) return
@@ -272,7 +276,8 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, recor
   function showLayer(e:ThreeEvent<PointerEvent>,node?:Object3D) {
     const label=knob?.current
     if (!label) return
-    const layer=!blocked && knobLayer(node)
+    const cap=node?.name==='Throttle'?'黑杆':node?.name==='Mixture'?'红杆':undefined
+    const layer=!blocked && (cap ?? knobLayer(node))
     if (!layer) {
       if (!label.hidden) label.hidden=true
       return
@@ -281,7 +286,8 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, recor
     const {offsetX,offsetY}=e.nativeEvent
     label.textContent=layer
     const gap=canvas.clientHeight*.05
-    label.style.left=(offsetX>canvas.clientWidth-gap-42 ? offsetX-gap-40 : offsetX+gap)+'px'
+    const width=cap?100:42
+    label.style.left=(offsetX>canvas.clientWidth-gap-width ? offsetX-gap-width : offsetX+gap)+'px'
     label.style.top=(offsetY>canvas.clientHeight-46 ? offsetY-42 : offsetY+18)+'px'
   }
 

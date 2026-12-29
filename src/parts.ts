@@ -8,6 +8,7 @@ import { audioButtons, items, momentary } from './catalog'
 import { comVolume, comPair, navPair, navVolume, initial, type Command, type FmsInput, type Control, type Panel } from './panel'
 
 const rockers = ['Alt','Bat','Bus1','Bus2'] as const
+const rocker = (id:Control)=>rockers.some(name=>name===id)
 const switches = ['Beacon','Landing','Taxi','NavLight','Strobe','FuelPump','Pitot'] as const
 const knobs = ['Dim','DimStandby','DimPedestal','DimAvionics'] as const
 const dials = ['Heading','Course','CourseInner','Altitude','AltitudeInner','Range'] as const
@@ -278,7 +279,7 @@ export function knobLayer(node?:Object3D) {
 }
 
 export function controls(send: (command: Command) => void) {
-  let drag: (Hit & Binding & {node:Object3D; value:number; held:boolean; moved:boolean; started:number; hpa:boolean; wheel?:ReturnType<typeof knobWheel>}) | undefined
+  let drag: (Hit & Binding & {node:Object3D; value:number; held:boolean; moved:boolean; started:number; hpa:boolean; turns?:number; wheel?:ReturnType<typeof knobWheel>}) | undefined
   let fms:(Hit & {steps:number;moved:boolean;screen:FmsInput['screen'];started:number;pan:boolean;horizontal:number})|undefined
   const turn=(action:FmsInput['action'],steps=1,screen:FmsInput['screen']='display')=>send({type:'FMS',screen,action,steps})
   const set = (id:Control,value:number) => send({type:'SET', id, value})
@@ -322,7 +323,7 @@ export function controls(send: (command: Command) => void) {
       const start = id === 'Key' && c.Key === 3 && !e.shiftKey
       const test = id === 'Standby' && e.shiftKey
       drag = { ...e, ...hit, hpa, started:performance.now(), value:id==='COM' || id==='NAV'?0:id==='COMVolume'?volume:id==='NAVVolume'?navVol:c[id], held:start || test || momentary(id), moved:false }
-      if (knobLayer(hit.node)) drag.wheel=knobWheel()
+      if (id==='Heading' || knobLayer(hit.node)) drag.wheel=knobWheel()
       if (start) set('Key',4)
       if (test) set('Standby',-1)
       if (id === 'BrakeL' || id === 'BrakeR' || id==='PttL' || id==='PttR') set(id,1)
@@ -335,7 +336,11 @@ export function controls(send: (command: Command) => void) {
       if (e.ctrlKey || e.metaKey) return false
       // 拖动只累计纵向位移，滚轮直接追加相对步数，避免下次拖动抵消精调。
       const steps=drag.wheel(e)
-      if (steps) send({type:'COM',screen:'display',action:drag.step?'outer':'inner',steps})
+      if (!steps) return true
+      if (drag.id==='Heading') {
+        drag.value+=steps
+        rotate(drag,drag.turns??0)
+      } else send({type:'COM',screen:'display',action:drag.step?'outer':'inner',steps})
       return true
     },
     move(e: Pick<Hit,'pointerId'|'clientX'|'clientY'>) {
@@ -364,6 +369,17 @@ export function controls(send: (command: Command) => void) {
         const steps=Math.round(up/9)
         if (steps!==value) send({type:id,action:drag.step?'outer':'inner',steps:steps-value,screen:drag.screen!})
         drag.value=steps
+      } else if (id==='Heading') {
+        const steps=Math.round(up/9)
+        if (steps!==(drag.turns??0)) rotate(drag,steps)
+        drag.turns=steps
+      } else if (rocker(id)) {
+        if (Math.abs(up)<9 || value===Number(up>0)) return
+        drag.value=Number(up>0)
+        set(id,drag.value)
+      } else if (id==='Throttle' || id==='Mixture') {
+        set(id,value+up/(drag.shiftKey?700:140))
+        return id
       } else if (id === 'Roll') {
         set(id,dx/120)
         set('Pitch',-up/120)
@@ -411,6 +427,11 @@ export function controls(send: (command: Command) => void) {
         if (hit.screen!==from.screen) return
         if (from.node.name==='Button' && performance.now()-from.started>=1000) return
         send({type:id,action:from.node.name==='Button'?'swap':from.step?'outer':'push',steps:by,screen:from.screen!})
+      } else if (rocker(id)) {
+        // 按下时以摇臂支点分出两端。中间 6 mm 保留原单击切换。
+        const dy=(from.point?.y ?? from.node.position.y)-from.node.position.y
+        const target=Math.abs(dy)<.003 ? 1-value : Number(dy>0)
+        if (target!==value) set(id,target)
       } else if (from.node.name==='MfdRange') turn('pointer',1,'mfd')
       else if (id==='NAVVolume' && hit.screen===from.screen) {
         send({type:'NAV',action:'id',steps:1,screen:from.screen!})

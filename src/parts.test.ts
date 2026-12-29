@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { createActor } from 'xstate'
 import { brakes, panel, initial } from './panel'
 import { groups, items } from './catalog'
-import { Group, Mesh, MeshStandardMaterial } from 'three'
+import { Group, Mesh, MeshStandardMaterial, Vector3 } from 'three'
 import { GLTFLoader } from 'three-stdlib'
 import { expect, test } from 'vitest'
 import { controls, dimmerAngle, parts, names, pfdRightEdge, positionParts } from './parts'
@@ -108,6 +108,49 @@ test('两片航电和七个拨杆各自往返两档，联锁动作更新模型',
   expect(m.Bat.rotation.x).toBe(-.3)
   click(m.Bat)
   expect(m.Alt.rotation.x).toBeCloseTo(0)
+})
+
+test('MASTER、BUS 上下端定向操作，中点切换，跨片拖动只驱动原片一次',async()=>{
+  const {m,c,click,state}=await setup()
+  for(const id of ['Alt','Bat','Bus1','Bus2'] as const) {
+    const e=hit(m[id])
+    for(const y of [1,1,-1,-1]) {
+      const end={...e,point:new Vector3(0,m[id].position.y+y*.01,0)}
+      c.down(end,state().controls)
+      c.up(end)
+      expect(state().controls[id]).toBe(Number(y>0))
+    }
+    click(m[id])
+    expect(state().controls[id]).toBe(1)
+    c.down(e,state().controls)
+    for(const clientY of [17,20,22]) c.move({...hit(m.Bat),clientY})
+    c.up(e)
+    expect(state().controls[id]).toBe(0)
+  }
+  const events:unknown[]=[]
+  const grip=controls(event=>events.push(event))
+  grip.down(hit(m.Bus1),state().controls)
+  for(const clientY of [-18,-24,-30]) grip.move({...hit(m.Bus2),clientY})
+  grip.up(hit(m.Bus2))
+  expect(events).toEqual([{type:'SET',id:'Bus1',value:1}])
+})
+
+test('黑红杆按住 Shift 精调，松手不补一步，越界取消保留有效位置',async()=>{
+  const {m,c,state}=await setup()
+  for(const id of ['Throttle','Mixture'] as const) {
+    const e={...hit(m[id]),shiftKey:true}
+    c.down(e,state().controls)
+    c.move({...e,clientY:-70})
+    expect(state().controls[id]).toBeCloseTo(.1)
+    c.move({...e,clientY:-140})
+    c.up(e)
+    expect(state().controls[id]).toBeCloseTo(.2)
+    c.down(e,state().controls)
+    c.move({...e,clientY:35})
+    c.cancel()
+    c.up(e)
+    expect(state().controls[id]).toBeCloseTo(.15)
+  }
 })
 
 test('分层旋钮分别命中，拖过其他网格不误触，松手取消释放', async () => {
@@ -354,4 +397,23 @@ test('左屏 FMS 两圈各自转动，按下切光标不带转，退出资料不
   click(m.FMSInner)
   expect(state().nearest.list).toMatchObject({cursor:false,cell:4})
   expect(m.FMS.rotation.z).toBe(moved)
+})
+
+test('HDG 抓取滚轮与上下拖动叠加，穿越零度后松开不追加同步',async()=>{
+  const {m,c,state}=await setup('powered')
+  for(const dial of [m.Heading,m.MfdHeading]){
+    const e=hit(dial)
+    c.down(e,state().controls)
+    expect(c.wheel(wheel(100))).toBe(true)
+    expect(state().controls.Heading).toBe(359)
+    c.move({...e,clientX:-19,clientY:-18})
+    expect(state().controls.Heading).toBe(1)
+    c.wheel(wheel(-100))
+    c.move({...e,clientY:-9})
+    c.up(e)
+    expect(state().controls.Heading).toBe(1)
+    c.down(e,state().controls)
+    c.up(e)
+    expect(state().controls.Heading).toBe(0)
+  }
 })

@@ -7,6 +7,7 @@ import {
 } from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { cockpitMaterials } from './cockpitMaterials'
 import { radioCell, describeHit, softkey, location, screenNodes, type Device } from './guide'
 import { capability, pilotKeys } from './devices'
 import { audioButtons, items } from './catalog'
@@ -38,6 +39,7 @@ type Props = {
 
 function prepare(scene: Object3D) {
   const root = scene.clone(true)
+  const disposeMaterials = cockpitMaterials(root,'c172')
   const m = parts(root)
   const cloned: MeshStandardMaterial[] = []
   root.traverse(obj => {
@@ -46,7 +48,6 @@ function prepare(scene: Object3D) {
     // 蚀刻片贴在控制件前方，只对实体作遮挡检查。
     if (material.name === 'Legend') {
       if (!material.map) throw new Error('未找到铭牌贴图')
-      material.map.anisotropy = 8
       obj.raycast = () => {}
     }
     if (material.transparent) {
@@ -111,7 +112,7 @@ function prepare(scene: Object3D) {
   m.AvionicsInk.material=[lights.pfdKeys,lights.mfdKeys]
   const altimeter=standbyAltimeter()
   root.add(altimeter.face)
-  return { root, m, lights, cloned, reflection, altimeter }
+  return { root, m, lights, cloned, reflection, altimeter, disposeMaterials }
 }
 
 function Marker({device,root,pin,guiding}:{device:Device;root:Object3D;pin:Props['pin'];guiding:boolean}) {
@@ -163,7 +164,7 @@ function AudioLights({p}:{p:Panel}) {
 
 export function Cabin({ p, night, yoke, look, input, hover, ready, locked, device, guiding, inspect, recognize, readStandby, read, center, pin }: Props) {
   const { scene } = useGLTF('/c172/cockpit.glb', false, false)
-  const { root, m, lights, cloned, reflection, altimeter } = useMemo(() => prepare(scene), [scene])
+  const { root, m, lights, cloned, reflection, altimeter, disposeMaterials } = useMemo(() => prepare(scene), [scene])
   const gl = useThree(s => s.gl)
   const camera = useThree(s => s.camera)
   const invalidate = useThree(s => s.invalidate)
@@ -238,13 +239,14 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
       canvas.removeEventListener('webglcontextrestored',restored)
       canvas.removeAttribute('aria-label')
       canvas.style.cursor = ''
+      disposeMaterials()
       cloned.forEach(material => material.dispose())
       m.AvionicsInk.geometry.dispose()
       altimeter.dispose()
       reflection.dispose()
       reflection.geometry.dispose()
     }
-  }, [canvas, ready, cloned, m, reflection, altimeter, gl, invalidate])
+  }, [canvas, ready, disposeMaterials, cloned, m, reflection, altimeter, gl, invalidate])
 
   useEffect(() => {
     if (locked) return

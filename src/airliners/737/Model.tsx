@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import { type BufferGeometry, type CanvasTexture, Mesh, type MeshStandardMaterial, Vector3 } from 'three'
+import { cockpitMaterials } from '../../cockpitMaterials'
 import type { Avionics } from './avionics'
 import { avionicsLamps } from './avionicsPanel'
 import { engineDisplay, type Engines } from './engines'
@@ -18,13 +19,13 @@ type Part=Mesh<BufferGeometry,MeshStandardMaterial>
 export function Model({state,night,stroke,motion,pulse,systems,avionics,modes}:Props) {
   const {scene}=useGLTF('/737/cockpit.glb')
   const {gl,invalidate}=useThree()
-  const {root,meshes,rest}=useMemo(()=>{
+  const {root,meshes,disposeMaterials,rest}=useMemo(()=>{
     const root=scene.clone()
+    const disposeMaterials=cockpitMaterials(root,'737')
     const meshes:Record<string,Part>={}
     root.traverse(obj=>{
       if(!(obj instanceof Mesh)) return
-      const mat=obj.material=obj.material.clone()
-      if(mat.map) mat.map.anisotropy=8
+      const mat=obj.material
       if(mat.name==='Contact') {
         mat.color.setHex(0)
         mat.depthWrite=false
@@ -42,13 +43,13 @@ export function Model({state,night,stroke,motion,pulse,systems,avionics,modes}:P
       meshes[obj.name]=obj
     })
     const rest=Object.fromEntries(Object.entries(meshes).map(([name,mesh])=>[name,mesh.position.clone()]))
-    return {root,meshes,rest}
+    return {root,meshes,disposeMaterials,rest}
   },[scene])
   const s=useMemo(()=>powerIndications(state),[state])
   const i=useMemo(()=>systems&&systemIndications(systems),[systems])
   const panel=motion?.['panel-light']??0
   const flood=motion?.['flood-light']??0
-  useEffect(()=>()=>{for(const obj of Object.values(meshes)) obj.material.dispose()},[meshes])
+  useEffect(()=>disposeMaterials,[disposeMaterials])
   useLayoutEffect(()=>{
     const active:Record<string,boolean>={
       'ground-available':s.available,'apu-off-bus':s.apuOffBus,

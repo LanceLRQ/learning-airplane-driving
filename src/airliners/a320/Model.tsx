@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useGLTF } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { type BufferGeometry, Mesh, MeshStandardMaterial } from 'three'
+import { cockpitMaterials } from '../../cockpitMaterials'
 import { rest, type Motion } from './cockpit'
 import { display, displayPage } from './instruments'
 import { isModes } from './modes'
@@ -31,11 +32,10 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
   const {external,source}=powerIndications(state)
   const model=useMemo(()=>{
     const root=scene.clone()
+    const disposeMaterials=cockpitMaterials(root,'a320')
     const meshes:Record<string,Mesh<BufferGeometry,MeshStandardMaterial>>={}
     root.traverse(obj=>{
       if(!(obj instanceof Mesh)) return
-      obj.material=obj.material.clone()
-      if(obj.material.map) obj.material.map.anisotropy=8
       if(obj.material.name==='Contact') {
         obj.material.color.setHex(0)
         obj.material.depthWrite=false
@@ -50,16 +50,16 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
       }
       meshes[obj.name]=obj
     })
-    return {root,meshes}
+    return {root,meshes,disposeMaterials}
   },[scene])
-  const {root,meshes}=model
+  const {root,meshes,disposeMaterials}=model
   const walk=motion!==undefined
   const flight=systems && isModes(systems)?systems:undefined
   const fixedPages=useMemo<Record<string,ReturnType<typeof display>>>(()=>({}),[meshes])
   useEffect(()=>()=>{for(const map of Object.values(fixedPages)) map.dispose()},[fixedPages])
   const avionics=systems && isAvionics(systems)?systems:undefined
   const ground=useMemo(()=>systems && systemIndications(systems),[systems])
-  useEffect(()=>()=>{for(const obj of Object.values(meshes)) obj.material.dispose()},[meshes])
+  useEffect(()=>disposeMaterials,[disposeMaterials])
   useLayoutEffect(()=>{
     const pages:Record<string,ReturnType<typeof display>>={}
     for(const [id,{material:mat}] of Object.entries(meshes)) {

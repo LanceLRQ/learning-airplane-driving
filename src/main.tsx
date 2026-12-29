@@ -31,7 +31,8 @@ import { beginTurnaround, type Snapshot } from './turnaround'
 import { Diagnostics } from './DiagnosticPanel'
 import { beginDiagnostic, drillTurn, readReview, submitAttempt, type Review } from './integrationHistory'
 import { IntegrationReview } from './IntegrationHistoryPanel'
-import { turnaroundHash, diagnosticHash, type DiagnosticId, practiceHash, type drillRoute } from './courseRoutes'
+import { saveTaskBookmark, type c172ExamRoute, type avionicsDrillRoute } from './taskBookmark'
+import { practiceTitle, integrationTitle, turnaroundHash, diagnosticHash, type DiagnosticId, practiceHash, type drillRoute } from './courseRoutes'
 import { eye, Seat, useSeat, viewNames, views, type PracticeView, type View } from './Seat'
 import { Controls } from './Controls'
 import { groundRead, groundStep, groundTransition, type GroundRound } from './ground'
@@ -98,7 +99,7 @@ function Locator({ seat }: { seat: ReturnType<typeof useSeat> }) {
   </button>
 }
 
-type Props = ProgressState & {mode:Course|'free'|'ground'|'radio'|'avionics';leave:RefObject<string>;locate?:string
+type Props = ProgressState & {coldTask?:Course;paperTask?:ReturnType<typeof c172ExamRoute>;avionicsDrill?:ReturnType<typeof avionicsDrillRoute>;mode:Course|'free'|'ground'|'radio'|'avionics';leave:RefObject<string>;locate?:string
   reviewId?:string;practice?:GroundRound['scene'];turnaround?:boolean;diagnostic?:DiagnosticId;drill?:ReturnType<typeof drillRoute>;bookmark:(hash:string)=>void}
 
 export default function Cockpit(props:Props) {
@@ -171,13 +172,22 @@ export default function Cockpit(props:Props) {
     if (!ready || paused || opened) return
     setOpened(true)
     const {mode,practice,drill}=props
-    if (props.reviewId) showHistory(readReview(props.reviewId))
+    if (props.reviewId) {
+      const attempt=readReview(props.reviewId)
+      if(attempt) saveTaskBookmark('c172','#/cockpit/review/'+props.reviewId,'复盘 · '+integrationTitle(attempt.id))
+      showHistory(attempt)
+    }
     else if (props.turnaround) startTurn()
     else if (props.diagnostic) startDiagnostic(props.diagnostic)
     else if (practice) reset(practice)
     else if (drill?.kind==='cold') study.repeatLesson(drill.target)
     else if (drill?.kind==='ground') study.startGround(drill.paper,drill.target)
     else if (drill?.kind==='radio') study.startRadio(drill.paper,drill.target)
+    else if (props.avionicsDrill) study.startAvionics(props.avionicsDrill.paper,props.avionicsDrill.target)
+    else if (props.paperTask?.group==='ground') study.startGround(props.paperTask.paper)
+    else if (props.paperTask?.group==='radio') study.startRadio(props.paperTask.paper)
+    else if (props.paperTask?.group==='avionics') study.startAvionics(props.paperTask.paper)
+    else if (props.coldTask) request(props.coldTask,()=>history.back())
     else if (mode!=='free') request(mode,()=>history.back())
   },[ready,paused,opened])
   const drilling=!!(run?.exercise || round?.drill || radio?.drill)
@@ -285,11 +295,13 @@ export default function Cockpit(props:Props) {
   }
   function startTurn(saved?:Snapshot) {
     reset('cold')
+    if(!saved) saveTaskBookmark('c172',turnaroundHash,'地面综合练习')
     setTurn(beginTurnaround(aircraft.session,saved,()=>redraw(n=>n+1),()=>camera.current))
   }
   function startDiagnostic(id:DiagnosticId,events?:Review['events']) {
     const {start,state}=diagnosticPanel(id)
     reset(start,state,false,id)
+    if(!events) saveTaskBookmark('c172',diagnosticHash(id),integrationTitle(id))
     const lesson=beginDiagnostic(aircraft.session,id,()=>redraw(n=>n+1),()=>camera.current)
     if (events) lesson.practice(events)
     setShort(lesson)
@@ -338,6 +350,7 @@ export default function Cockpit(props:Props) {
     setShort(undefined)
     if (diagnosticId || start==='powered' || start==='cold' || checkpoint && (isAvionicsScene(start) || isPilotScene(start))) setGround(undefined)
     else {
+      saveTaskBookmark('c172',practiceHash(start),practiceTitle(start))
       setGround({scene:start,picks:[],navFind:start==='nav'?0:undefined})
       aircraft.session.listen((_,before,after,input)=>{
         if (input) setMarker(undefined)

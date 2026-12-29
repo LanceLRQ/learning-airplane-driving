@@ -1,3 +1,4 @@
+import { savedOutsideTask } from './savedOutsideTask'
 import { expect,test } from '@playwright/test'
 
 test('机长位实物区分启动选择器与手柄，查阅和试拨不改供电现场',async({page})=>{
@@ -127,7 +128,7 @@ test('无提示模式先确认才进入认识座舱，俯身试拨不写成绩�
   const canvas=page.getByLabel('737 MAX 8 三维座舱')
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click()
   await expect(canvas).toBeVisible({timeout:16000})
-  const storage=await page.evaluate(()=>JSON.stringify(localStorage))
+  const storage=await savedOutsideTask(page,'737')
   await click('无提示重做')
   await click('认识座舱')
   await expect(page.getByRole('dialog',{name:'转为带练'})).toBeVisible()
@@ -143,7 +144,7 @@ test('无提示模式先确认才进入认识座舱，俯身试拨不写成绩�
   await expect(page.getByRole('status')).toContainText('CONT')
   await click('地面供电')
   await expect(page.getByText('操作记录 · 0')).toBeVisible()
-  expect(await page.evaluate(()=>JSON.stringify(localStorage))).toBe(storage)
+  expect(await savedOutsideTask(page,'737')).toEqual(storage)
   await page.goto('/#/cockpit/a320')
   await expect(page.getByLabel('A320neo 三维座舱')).toBeVisible({timeout:16000})
   await expect(canvas).toHaveCount(0)

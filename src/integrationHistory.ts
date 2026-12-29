@@ -1,6 +1,7 @@
+import { saveTaskBookmark } from './taskBookmark'
 import { createActor } from 'xstate'
 import { items } from './catalog'
-import { diagnosticIds, type DiagnosticId } from './courseRoutes'
+import { integrationTitle, diagnosticIds, type DiagnosticId } from './courseRoutes'
 import { diagnosticPhase, diagnosticRead, diagnosticTransition, newDiagnostic } from './diagnostics'
 import { controlValue, radioFeedback } from './controlFeedback'
 import { diagnosticPanel, panel, type Panel } from './panel'
@@ -208,6 +209,7 @@ export function submitAttempt(id:Question,events:Event[]) {
   try {
     const key=historyPrefix+crypto.randomUUID()
     localStorage.setItem(key,JSON.stringify({id,events,kind,passed,date}))
+    saveTaskBookmark('c172','#/cockpit/review/'+key.slice(historyPrefix.length),'复盘 · '+integrationTitle(id))
   } catch {
     warning='综合练习记录保存失败，仍可回看本轮。请检查存储空间或清除旧记录。'
   }

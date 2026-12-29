@@ -1,3 +1,4 @@
+import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { useMachine } from '@xstate/react'
 import { ArrowLeft, ChevronRight, Crosshair, RotateCcw } from 'lucide-react'
@@ -26,8 +27,11 @@ const rotary=['rmp-outer','rmp-inner','xpdr-switch1']
 type Help='lookup'|'tablet'|'guide'|'replay'
 
 export default function AvionicsDeck({night,header,play,back,subject}:ComponentProps<typeof SystemsDeck>&{subject?:string}) {
-  const [snap,send]=useMachine(avionicsLesson,{input:{start:'A',topic:subject==='plan'?'route':'init'}})
+  const task=useAirlinerTask()
+  const [topic,start]=task?.group==='avionics'?task.question.split('-'):[]
+  const [snap,send]=useMachine(avionicsLesson,{input:{start:(start??'A') as AvionicsStart,topic:(topic??(subject==='plan'?'route':'init')) as Exercise}})
   const r=snap.context
+  useLessonBookmark('a320','avionics',r.topic+'-'+r.start,r.complete,exercises)
   const item=exercises[r.topic],pending=nextAvionicsCheck(r)
   const [aim,focus]=useState<View>()
   const [press,animate]=useState<{id:string}>()

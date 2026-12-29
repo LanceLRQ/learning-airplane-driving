@@ -1,3 +1,4 @@
+import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
 import { useEffect, useRef, useState } from 'react'
 import { useMachine } from '@xstate/react'
 import { ArrowLeft, ChevronRight, CircleCheck, RotateCcw, Search, Volume2, VolumeX } from 'lucide-react'
@@ -39,7 +40,8 @@ function contact(ctx:AudioContext) {
 }
 
 export default function Deck({subject}:{subject?:string}) {
-  const [snap,send]=useMachine(powerLesson,{input:'available'})
+  const task=useAirlinerTask()
+  const [snap,send]=useMachine(powerLesson,{input:task?.group==='power'?task.question as PowerStart:'available'})
   const r=snap.context
   const [motion,setMotion]=useState<Motion>()
   const [action,setAction]=useState<Direction>()
@@ -70,6 +72,7 @@ export default function Deck({subject}:{subject?:string}) {
   const state=replay===undefined?r.state:r.history[replay].state
   const s=powerIndications(state)
   const passed=powerComplete(r)
+  useLessonBookmark('737','power',r.start,passed,cases,undefined,(!subject||subject==='power')&&!course&&!motion)
   const apu=r.start==='apu'
   const key='learning-airplane-driving:737:power:'+r.start+':'+(guide?'guided':'solo')
   useEffect(()=>()=>{void audio.current?.close()},[])
@@ -187,8 +190,8 @@ export default function Deck({subject}:{subject?:string}) {
         }}>{sound?<Volume2/>:<VolumeX/>}</button>
       </div>
     </header>
-  if(subject) {
-    const Course=subject==='exam'?ExamDeck:subject==='plan'?AvionicsDeck:ModesDeck
+  if(subject && subject!=='power') {
+    const Course=subject==='exam'?ExamDeck:subject==='plan'||subject==='avionics'?AvionicsDeck:subject==='systems'?SystemsDeck:subject==='engines'?EnginesDeck:ModesDeck
     return <Course key={subject} subject={subject} night={night} radio={sound?audio.current:null} header={header}
       back={()=>{location.hash='/cockpit/737'}} play={()=>{if(sound&&audio.current) contact(audio.current)}}/>
   }

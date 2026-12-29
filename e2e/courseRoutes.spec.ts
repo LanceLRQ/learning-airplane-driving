@@ -1,3 +1,4 @@
+import { savedOutsideTask } from './savedOutsideTask'
 import { expect, test, type Page } from '@playwright/test'
 
 const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true})
@@ -95,7 +96,7 @@ test('复盘和首页回到原考题 B 组带练，不新增考核成绩',async(
   await tap('确认交卷')
   const practice=link(page,'带练 · 目标与模式 · B')
   await expect(practice).toHaveAttribute('href','#/cockpit/practice/hold-alt')
-  const snapshot=()=>page.evaluate(()=>JSON.stringify(localStorage))
+  const snapshot=()=>savedOutsideTask(page,'c172')
   const saved=await snapshot()
   page.once('dialog',d=>d.accept())
   await practice.click()
@@ -105,7 +106,7 @@ test('复盘和首页回到原考题 B 组带练，不新增考核成绩',async(
   await tap('学习记录')
   await page.getByRole('dialog').getByRole('link',{name:'带练 · 目标与模式 · B'}).click()
   await expect(page.locator('.ground')).toContainText('固定巡航 · B 组')
-  expect(await snapshot()).toBe(saved)
+  expect(await snapshot()).toEqual(saved)
 })
 
 test('图鉴和座舱定位同一键，带练书签不携带个人进度',async({page})=>{
@@ -181,7 +182,7 @@ test('旧档的冷舱、地面和无线电错项分别打开针对练习，保�
   for (const name of ['独立考核','开始考核','提交考核','确认交卷']) await button(page,name).click()
   page.once('dialog',d=>d.accept())
   await button(page,'返回学习首页').click()
-  const snapshot=()=>page.evaluate(()=>JSON.stringify(localStorage))
+  const snapshot=()=>savedOutsideTask(page,'c172')
   const saved=await snapshot()
   for (const [name,expected] of [['补练 · 恢复发电','仅练发电机'],['补练 · 应答机 · B','只练应答机模式'],['补练 · 读冷舱','单课补练']]) {
     await button(page,'学习记录').click()
@@ -191,6 +192,7 @@ test('旧档的冷舱、地面和无线电错项分别打开针对练习，保�
     page.once('dialog',d=>d.accept())
     await button(page,'返回学习首页').click()
     await expect(page.getByText('已完成 0 / 5 课')).toBeVisible()
-    expect(await snapshot()).toBe(saved)
+    expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('learning-airplane-driving:task:v1:c172')!).href)).toContain('#/cockpit/drill/')
+    expect(await snapshot()).toEqual(saved)
   }
 })

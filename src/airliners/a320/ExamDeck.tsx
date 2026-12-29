@@ -1,3 +1,5 @@
+import { airlinerReviewHash, examHash, firstReviewStep, saveTaskBookmark } from '../../taskBookmark'
+import { useAirlinerTask } from '../useLessonBookmark'
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { ArrowLeft, ChevronRight, RotateCcw } from 'lucide-react'
 import Cockpit, { type View } from '../Cockpit'
@@ -63,13 +65,16 @@ function instruments(s:Frame['state']) {
 }
 
 export default function ExamDeck({night,header,play,back}:ComponentProps<typeof SystemsDeck>) {
-  const [id,setId]=useState<ExamId>('ground-A')
-  const [kind,setKind]=useState<ExamEntry['kind']>('solo')
-  const [actions,record]=useState<ExamAction[]>([])
-  const [legacy,setLegacy]=useState(false)
+  const task=useAirlinerTask()
+  const [log,update]=useState(()=>loadExams())
+  const [original]=useState(()=>task?.recordKey?log.records.find(item=>item.key===task.recordKey&&item.id===task.question):undefined)
+  const [id,setId]=useState<ExamId>((task?.question??'ground-A') as ExamId)
+  const [kind,setKind]=useState<ExamEntry['kind']>(original?.kind??'solo')
+  const [actions,record]=useState<ExamAction[]>(original?.actions??[])
+  const [legacy,setLegacy]=useState(original?.legacy??false)
   const r=useMemo(()=>replayExam(id,actions,legacy),[id,actions,legacy])
   const {frames}=r
-  const [cursor,seek]=useState<number>()
+  const [cursor,seek]=useState<number|undefined>(()=>original?firstReviewStep(frames):undefined)
   const review=cursor!==undefined
   // 0 表示交卷现场，1 起才是操作时刻。两者即使共享飞机状态，待改项也可能与尾帧不同。
   const submitted=cursor===0
@@ -85,8 +90,8 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
   const [card,choose]=useState<Card>()
   const [running,run]=useState(false)
   const [paused,pause]=useState(false)
-  const [log,update]=useState(()=>loadExams())
   const [warning,warn]=useState('')
+  const [readingKey,setReadingKey]=useState(task?.recordKey)
   const entry=useRef('')
   const rail=useRef<HTMLDivElement>(null)
   const dialog=useRef<HTMLDialogElement>(null)
@@ -102,6 +107,10 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
   const live=selected?.accepted===true?r.passed?'读回已记录，可以交卷。':'本段已核对。':
     selected?.accepted===false?'尚未吻合，请重新核对。':selected?describe(selected,frames.at(-2),legacy):''
   useEffect(()=>{
+    if(original) {
+      saveTaskBookmark('a320',airlinerReviewHash('a320',id,original.key),'复盘 · '+cases.find(item=>item.id===id)!.title)
+      jump(firstReviewStep(frames))
+    }
     const read=(e:StorageEvent)=>{if(!e.key||e.key.startsWith(examPrefix)) update(loadExams())}
     window.addEventListener('storage',read)
     return ()=>window.removeEventListener('storage',read)
@@ -126,8 +135,13 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
     return ()=>{clearTimeout(timer);window.removeEventListener('blur',stop)}
   },[running,state,frozen])
 
+  useEffect(()=>{
+    if(!review&&!readingKey) saveTaskBookmark('a320',examHash('a320',id),'从原题开始 · '+cases.find(item=>item.id===id)!.title)
+  },[id,review,readingKey])
+
   function reset(next:ExamId,mode:ExamEntry['kind']='solo',list:ExamAction[]=[],review=false,historical=false) {
     setLegacy(historical)
+    setReadingKey(undefined)
     setId(next)
     setKind(mode)
     record(list)
@@ -208,6 +222,11 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
     const point=subject(target,screen)
     if(point?.view) focus({...point.view})
   }
+  if(readingKey&&!log.records.some(item=>item.key===readingKey&&item.id===id)) return <main className="placeholder" role="alert">
+    <h2>这份考卷无法读取</h2><p>{log.warning||'考卷已清理或不属于当前题组。'}</p>
+    <button className="primary" onClick={()=>reset(id)}>从原题开始</button>
+    <a href="#/courses/history">返回学习记录</a>
+  </main>
   return <div className={'app air-deck'+(night?' night':'')}
     onPointerDown={()=>entry.current=''} onBlurCapture={()=>entry.current=''}
     onKeyDown={e=>{
@@ -306,7 +325,11 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
               <button onClick={()=>request('tablet')}>平板伴学</button></div>
           </>}
           <details><summary>考卷记录 · {saved.length}</summary>
-            {!review && actions.length>0?<p>交卷后可以打开往期记录。</p>:saved.map(item=><button key={item.key} onClick={()=>reset(id,item.kind,item.actions,true,item.legacy)}>
+            {!review && actions.length>0?<p>交卷后可以打开往期记录。</p>:saved.map(item=><button key={item.key} onClick={()=>{
+              reset(id,item.kind,item.actions,true,item.legacy)
+              setReadingKey(item.key)
+              saveTaskBookmark('a320',airlinerReviewHash('a320',id,item.key),'复盘 · '+cases.find(c=>c.id===id)!.title)
+            }}>
               {kinds[item.kind]}{item.passed?'通过':'未通过'} · {new Date(item.date).toLocaleString()}<ChevronRight/></button>)}
             <button onClick={()=>{run(false);clear.current?.showModal()}}>清理 A320neo 考卷</button>
           </details>

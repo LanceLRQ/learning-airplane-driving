@@ -236,10 +236,16 @@ export function observe(r:EngineRound,id:EngineAction,step?:Step):EngineRound {
   return next
 }
 
+export function resumeEngineRound(start:EngineStart,stage?:string):EngineRound {
+  const base=round(start)
+  if(start!=='cold'||stage!=='post'&&stage!=='turn'&&stage!=='secure') return base
+  return {...base,stage,state:initialEngines(stage==='post'?'running':stage),parked:stage==='secure'}
+}
+
 export const engineLesson=setup({
-  types:{input:{} as EngineStart,context:{} as EngineRound,events:{} as Event}
+  types:{input:{} as EngineStart|{start:EngineStart;stage?:string},context:{} as EngineRound,events:{} as Event}
 }).createMachine({
-  context:({input})=>round(input),
+  context:({input})=>typeof input==='string'?round(input):resumeEngineRound(input.start,input.stage),
   on:{
     reset:{actions:assign(({event})=>round(event.start))},
     touch:{actions:assign(({context,event})=>observe(context,event.id,event.step))},

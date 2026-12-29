@@ -1,7 +1,9 @@
+import { airlinerReviewHash, clearTaskBookmark, saveTaskBookmark } from '../taskBookmark'
+
 export const kinds={solo:'独立',guided:'带练',retry:'补练'}
 
 // 只共享存储格式。各机型自己核对情景、重放输入并判分。
-export function createExamLog<Id extends string,Action>(model:'737'|'a320',cases:{id:Id}[],replay:(id:Id,actions:Action[],legacy:boolean)=>{passed:boolean}) {
+export function createExamLog<Id extends string,Action>(model:'737'|'a320',cases:{id:Id;title?:string}[],replay:(id:Id,actions:Action[],legacy:boolean)=>{passed:boolean}) {
   const examPrefix='learning-airplane-driving:'+model+':exam:v1:'
   type ExamEntry={id:Id;kind:keyof typeof kinds;actions:Action[]}
   type ExamRecord=ExamEntry & {date:number;key:string;passed:boolean;legacy:boolean}
@@ -34,6 +36,7 @@ export function createExamLog<Id extends string,Action>(model:'737'|'a320',cases
       const key=examPrefix+entry.id+':'+entry.kind+':'+date+':'+Math.random().toString(36).slice(2)
       const store=storage??localStorage
       store.setItem(key,JSON.stringify({...entry,date,rules:2}))
+      if(!storage) saveTaskBookmark(model,airlinerReviewHash(model,entry.id,key),'复盘 · '+(cases.find(item=>item.id===entry.id)?.title??entry.id))
       return ''
     } catch {return '本次考卷未保存，请检查浏览器存储权限或剩余空间。'}
   }
@@ -41,6 +44,7 @@ export function createExamLog<Id extends string,Action>(model:'737'|'a320',cases
   function clearExams(storage?:Storage) {
     try {
       const store=storage??localStorage
+      if(!storage) clearTaskBookmark(model,href=>href.startsWith('#/cockpit/'+model+'/review/')||href.startsWith('#/cockpit/'+model+'/exam/'))
       for(let i=store.length-1;i>=0;i--) {
         const key=store.key(i)
         if(key?.startsWith(examPrefix)) store.removeItem(key)

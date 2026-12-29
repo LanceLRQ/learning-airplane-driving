@@ -1,3 +1,4 @@
+import { savedOutsideTask } from './savedOutsideTask'
 import { expect, test, type Page } from '@playwright/test'
 
 async function cockpit(page:Page) {
@@ -115,7 +116,7 @@ test('构型检查中重试丢失的舵面观察窗，保留本题和座舱状�
 
 test('右屏失电，误关第一路后修正，完成自检再到右屏取两处证据',async({page})=>{
   const {choose,click,goal,hit}=await cockpit(page)
-  const before=await page.evaluate(()=>JSON.stringify(localStorage))
+  const before=await savedOutsideTask(page,'c172')
   await choose('mfd-off')
   await click('航电汇流条 1 BUS 1')
   await expect(page.locator('.ground-pair')).toContainText('PFD · 备份')
@@ -136,7 +137,7 @@ test('右屏失电，误关第一路后修正，完成自检再到右屏取两�
   await expect(page.locator('[data-reading=rpm]')).toHaveText('—')
   await click('通电观察')
   await expect(page.locator('[data-reading=rpm]')).toHaveText('0')
-  expect(await page.evaluate(()=>JSON.stringify(localStorage))).toBe(before)
+  expect(await savedOutsideTask(page,'c172')).toEqual(before)
 })
 
 test('右屏 MENU 打开时仍能在机内读取左侧 VOLTS 和 AMPS',async({page})=>{
@@ -234,7 +235,7 @@ test('无预注带转，自己预注后接续红杆，在左屏核对持续转�
 test('预注后点着仍会停，暂停保留短暂点火状态，重置与回放不改课程进度',async({page})=>{
   await page.setViewportSize({width:1024,height:768})
   const {choose,click,goal,hit}=await cockpit(page)
-  const before=await page.evaluate(()=>JSON.stringify(localStorage))
+  const before=await savedOutsideTask(page,'c172')
   await choose('primed-start')
   const start=page.getByRole('button',{name:'START',exact:true})
   const mixture=page.getByRole('slider',{name:'混合比'})
@@ -262,7 +263,7 @@ test('预注后点着仍会停，暂停保留短暂点火状态，重置与回�
   await click('重新开始')
   await expect(goal).toHaveText('按住钥匙启动')
   await expect(page.locator('.ground .sample')).toHaveCount(0)
-  expect(await page.evaluate(()=>JSON.stringify(localStorage))).toBe(before)
+  expect(await savedOutsideTask(page,'c172')).toEqual(before)
 })
 
 test('运行中关闭小红钮，核对停转再恢复通路',async({page})=>{
@@ -491,7 +492,7 @@ test('地面构型检查从断电中途复电，双座踏面与配平轮可在�
 test('构型检查能用右栏键盘完成，失焦释放脚刹，复练不写课程存档',async({page})=>{
   await page.setViewportSize({width:1280,height:720})
   const {choose,goal}=await cockpit(page)
-  const before=await page.evaluate(()=>JSON.stringify(localStorage))
+  const before=await savedOutsideTask(page,'c172')
   const press=(name:string)=>page.getByRole('button',{name,exact:true}).press('Enter')
   const slider=(name:string)=>page.getByRole('slider',{name,exact:true})
   await choose('configuration')
@@ -527,5 +528,5 @@ test('构型检查能用右栏键盘完成，失焦释放脚刹，复练不写�
   await expect(goal).toHaveText('地面构型检查完成')
   await press('重新开始')
   await expect(goal).toHaveText('断电换到 20°')
-  expect(await page.evaluate(()=>JSON.stringify(localStorage))).toBe(before)
+  expect(await savedOutsideTask(page,'c172')).toEqual(before)
 })

@@ -1,3 +1,6 @@
+import { clearTaskBookmark, c172ExamRoute, coldTaskRoute, examHash, saveTaskBookmark } from './taskBookmark'
+import { coldPractice } from './courseRoutes'
+import { lessonTitles } from './courses'
 import { useState } from 'react'
 import { useCockpitDisplay } from './CockpitDisplay'
 import { assess,capture,emptyChecks,invalidate,observe,
@@ -5,7 +8,7 @@ import { assess,capture,emptyChecks,invalidate,observe,
 import { assessGround, examPanel, examTransition, takeReading, type ExamRound } from './groundExam'
 import { assessRadio, radioPanel, radioTransition, readRadio, targets, type RadioRound, type RadioPaper } from './radioExam'
 import { assessAvionics, avionicsPanel, avionicsTransition, cards, readAvionics, targets as avionicsTargets, type AvionicsRound, type AvionicsPaper } from './avionicsExam'
-import { updateAvionicsLog, type AvionicsLog, updateGroundLog, updateRadioLog, type RadioLog, type Paper, type GroundLog } from './groundProgress'
+import { exams, radioExams, avionicsExams, updateAvionicsLog, type AvionicsLog, updateGroundLog, updateRadioLog, type RadioLog, type Paper, type GroundLog } from './groundProgress'
 import { items } from './catalog'
 import { goalFor,matches,type Lesson } from './lessons'
 import { addAttempt,clearProgress,emptyProgress,finishLesson,readProgress,writeProgress,type Progress } from './progress'
@@ -61,6 +64,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   }
 
   function startAvionics(paper:AvionicsPaper,drill?:AvionicsRound['drill']) {
+    saveTaskBookmark('c172',drill?'#/cockpit/drill/'+paper+'/'+drill:examHash('c172',paper),(drill?'补练 · ':'从原题开始 · ')+avionicsExams[paper])
     setDecision(undefined)
     setRun(undefined)
     setRound(undefined)
@@ -78,16 +82,23 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     setAvionics({...avionics,result})
     setAvionicsLog(updateAvionicsLog(avionicsLog,{paper:avionics.paper,date:Date.now(),duration:result.duration,
       passed:!result.issues.length,mistakes:result.issues.map(f=>avionicsTargets[f.target])}))
+    const first=result.issues[0]
+    saveTaskBookmark('c172',first?'#/cockpit/drill/'+avionics.paper+'/'+first.target:examHash('c172',avionics.paper),
+      (first?'补练 · ':'重考 · ')+avionicsExams[avionics.paper])
   }
   function takeAvionics(screen:Screen,row:number) {
     const at=session.elapsed()
     setAvionics(r=>r && readAvionics(r,p,screen,row,at))
   }
   function clearAvionics() {
-    if (window.confirm('清除本机航电考核记录？其他成绩、课程和偏好会保留。')) setAvionicsLog(updateAvionicsLog(avionicsLog))
+    if (!window.confirm('清除本机航电考核记录？其他成绩、课程和偏好会保留。')) return
+    const cleared=updateAvionicsLog(avionicsLog)
+    setAvionicsLog(cleared)
+    if(!cleared.warning) clearTaskBookmark('c172',href=>Object.hasOwn(avionicsExams,c172ExamRoute(href)?.paper??href.split('/')[3]))
   }
 
   function startRadio(paper:RadioPaper,drill?:RadioRound['drill']) {
+    saveTaskBookmark('c172',drill?'#/cockpit/drill/'+paper+'/'+drill:examHash('c172',paper),(drill?'补练 · ':'从原题开始 · ')+radioExams[paper])
     setAvionics(undefined)
     setDecision(undefined)
     setRun(undefined)
@@ -105,16 +116,23 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     setRadio({...radio,result})
     setRadioLog(updateRadioLog(radioLog,{paper:radio.paper,date:Date.now(),duration:result.duration,
       passed:!result.issues.length,mistakes:result.issues.map(f=>targets[f.target])}))
+    const first=result.issues[0]
+    saveTaskBookmark('c172',first?'#/cockpit/drill/'+radio.paper+'/'+first.target:examHash('c172',radio.paper),
+      (first?'补练 · ':'重考 · ')+radioExams[radio.paper])
   }
   function takeRadio(screen:Screen,row:number) {
     const at=session.elapsed()
     setRadio(r=>r && readRadio(r,p,screen,row,at))
   }
   function clearRadio() {
-    if (window.confirm('清除本机无线电考核记录？其他成绩、课程和偏好会保留。')) setRadioLog(updateRadioLog(radioLog))
+    if (!window.confirm('清除本机无线电考核记录？其他成绩、课程和偏好会保留。')) return
+    const cleared=updateRadioLog(radioLog)
+    setRadioLog(cleared)
+    if(!cleared.warning) clearTaskBookmark('c172',href=>Object.hasOwn(radioExams,c172ExamRoute(href)?.paper??href.split('/')[3]))
   }
 
   function startGround(paper:Paper,drill?:ExamRound['drill']) {
+    saveTaskBookmark('c172',drill?'#/cockpit/drill/'+paper+'/'+drill:examHash('c172',paper),(drill?'补练 · ':'从原题开始 · ')+exams[paper])
     setAvionics(undefined)
     setRadio(undefined)
     setDecision(undefined)
@@ -133,6 +151,9 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     setRound({...round,result})
     setLog(updateGroundLog(log,{paper:round.paper,date:Date.now(),duration:result.duration,
       passed:!result.issues.length,mistakes:result.issues.map(f=>f.kind+' · '+(f.target==='reading'?'判读':items[f.target].mark))}))
+    const first=result.issues[0]
+    saveTaskBookmark('c172',first?'#/cockpit/drill/'+round.paper+'/'+first.target:examHash('c172',round.paper),
+      (first?'补练 · ':'重考 · ')+exams[round.paper])
   }
   function readGround(screen:Screen,row:number) {
     const at=session.elapsed()
@@ -143,8 +164,10 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     setRound(r=>r && {...r,chosenAt,answer:choice?{...r.answer,choice}:{picks:[]}})
   }
   function clearGround() {
-    if (window.confirm('清除本机地面考核记录？冷舱课程、独立考核与偏好会保留。'))
-      setLog(updateGroundLog(log))
+    if (!window.confirm('清除本机地面考核记录？冷舱课程、独立考核与偏好会保留。')) return
+    const cleared=updateGroundLog(log)
+    setLog(cleared)
+    if(!cleared.warning) clearTaskBookmark('c172',href=>Object.hasOwn(exams,c172ExamRoute(href)?.paper??href.split('/')[3]))
   }
 
   function start(action:Mode,exercise?:Run['exercise']) {
@@ -158,6 +181,8 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
       setRun(undefined)
       return reset('powered',undefined,action==='inspect')
     }
+    const label=action==='exam'?'冷舱独立考核':lessonTitles[action]
+    saveTaskBookmark('c172',exercise?'#/cockpit/drill/cold/'+action:'#/cockpit/c172/cold/'+action,(exercise?'补练 · ':'')+label)
     const point = action==='exam' ? undefined : exercise ?? data.starts[action]
     reset('cold',point?.p)
     setRun({id:(run?.id ?? 0)+1,lesson:action,exercise,marks:[],checks:point?.checks ?? emptyChecks,answers:{},moments:[],duration:0})
@@ -194,11 +219,15 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
       const latest = warning ? storage : readProgress()
       save(addAttempt(latest.warning ? data : latest.data,{date:Date.now(),duration,passed:result.passed,
         mistakes:result.findings.filter(f=>!f.ok).map(f=>f.title)}),latest)
+      const link=coldPractice(result.findings.filter(item=>!item.ok).map(item=>item.title))
+      saveTaskBookmark('c172',link?.href??'#/cockpit/c172/cold/exam',link?.label??'重考 · 冷舱独立考核')
     } else {
       if (goal?.kind!=='done') return
       const next = finishLesson(data,run.lesson,{p,checks:run.checks})
       if (next===data) return
       save(next)
+      const nextTask=run.lesson===5?'exam':next.current
+      saveTaskBookmark('c172','#/cockpit/c172/cold/'+nextTask,nextTask==='exam'?'冷舱独立考核':lessonTitles[nextTask])
       if (run.lesson<5) {
         setPicked('')
         setRun({...run,lesson:(run.lesson+1) as Lesson,marks:[]})
@@ -226,6 +255,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
       const message = clearProgress()
       setStorage(message ? {data,warning:message} : {data:emptyProgress(),warning:''})
       if (!message) {
+        clearTaskBookmark('c172',href=>!!coldTaskRoute(href)||href.startsWith('#/cockpit/drill/cold/'))
         clearDisplay()
         if (run || round || radio || avionics) start('free')
       }

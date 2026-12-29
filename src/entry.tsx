@@ -1,5 +1,7 @@
 import { Component, lazy, Suspense, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { avionicsDrillRoute, airlinerTaskRoute, c172ExamRoute, coldTaskRoute, lessonNames } from './taskBookmark'
+import { AirlinerTaskContext } from './airliners/useLessonBookmark'
 import { chapters } from './basics'
 import { readBook, routePractice } from './studyBook'
 import { turnaroundHash, diagnosticRoute, courseSection, drillRoute, practiceRoute } from './courseRoutes'
@@ -47,20 +49,29 @@ function pageFor(hash:string) {
   return 'home'
 }
 
+function historyHash():string {
+  const resume=history.state?.resume
+  const task=typeof resume==='string' && airlinerTaskRoute(resume)
+  return task && location.hash.startsWith('#/cockpit/'+task.aircraft)?resume:location.hash
+}
+
 function Entry() {
   const [storage,setStorage] = useState(readProgress)
   const [avionicsLog,setAvionicsLog] = useState(readAvionicsLog)
   const [radioLog,setRadioLog] = useState(readRadioLog)
   const [log,setLog] = useState(readGroundLog)
   const [book,setBook] = useState(readBook)
-  const [{hash,index},setRoute] = useState({hash:location.hash,index:history.state?.index ?? 0})
+  const [{hash,index},setRoute] = useState(()=>({hash:historyHash(),index:history.state?.index??0}))
+  const changedDuringLesson=useRef(false)
   const [mode,setMode] = useState<Course|'free'|'ground'|'radio'|'avionics'>('free')
   const leave = useRef('')
   const scroll = useRef<Partial<Record<keyof typeof titles,number>>>({})
   const practice=practiceRoute(hash),drill=drillRoute(hash),diagnostic=diagnosticRoute(hash)
   const turnaround=hash===turnaroundHash
   const reviewId=/^#\/cockpit\/review\/([a-f0-9-]{36})$/.exec(hash)?.[1]
-  const page = reviewId || practice || drill || diagnostic || turnaround ? 'cockpit' : pageFor(hash)
+  const airTask=airlinerTaskRoute(hash),coldTask=coldTaskRoute(hash),paperTask=c172ExamRoute(hash),avionicsDrill=avionicsDrillRoute(hash)
+  const c172Task=coldTask||paperTask||avionicsDrill||reviewId||practice||drill||diagnostic||turnaround
+  const page=airTask?(airTask.aircraft==='737'?'max':'a320'):c172Task?'cockpit':pageFor(hash)
 
   useLayoutEffect(()=>{
     history.scrollRestoration = 'manual'
@@ -72,16 +83,31 @@ function Entry() {
       if (leave.current && !window.confirm(leave.current)) return history.go(index-next)
       scroll.current[page] = window.scrollY
       if (location.hash!=='#/cockpit') setMode('free')
-      setRoute({hash:location.hash,index:next})
+      setRoute({hash:historyHash(),index:next})
     }
     window.addEventListener('hashchange',change)
     return ()=>window.removeEventListener('hashchange',change)
   },[index,page])
+  useLayoutEffect(()=>{
+    // 座舱操作期间保留本页现场，离开时再读取另一标签保存的成绩。
+    function refresh(event?:StorageEvent) {
+      if(event?.key && !event.key.startsWith('learning-airplane-driving:c172-')) return
+      changedDuringLesson.current=page==='cockpit'
+      if(changedDuringLesson.current) return
+      setStorage(readProgress())
+      setLog(readGroundLog())
+      setRadioLog(readRadioLog())
+      setAvionicsLog(readAvionicsLog())
+    }
+    if(changedDuringLesson.current) refresh()
+    window.addEventListener('storage',refresh)
+    return ()=>window.removeEventListener('storage',refresh)
+  },[page])
   const reference=hash==='#/hangar/737/reference'?'737 MAX 8':hash==='#/hangar/a320/reference'?'A320neo':''
   const compare=hash.startsWith('#/hangar/compare')
-  const subject=hash.split('/')[3]
+  const subject=airTask?(airTask.group==='review'?'exam':airTask.group):hash.split('/')[3]
   const airliner=page==='max'||page==='a320'
-  const subjectTitle=subject==='exam'?'独立重做':subject==='plan'?'航电输入':subject==='nav'?'模式确认':'断开'
+  const subjectTitle=airTask&&airTask.group!=='review'&&airTask.group!=='exam'?lessonNames[airTask.group]:subject==='exam'?'独立重做':subject==='plan'?'航电输入':subject==='nav'?'模式确认':'断开'
   const topic=reference || compare || airliner || hash==='#/courses/history' || page==='basics' || page==='path'?hash:''
   useLayoutEffect(()=>{
     document.title=compare?'空客与波音对照 · 左座课堂':airliner&&subject?
@@ -103,12 +129,12 @@ function Entry() {
 
   if (page==='max') return <CockpitBoundary key="737">
     <Suspense fallback={<div className="placeholder" role="status">正在加载 737 MAX 8 座舱</div>}>
-      <CockpitDisplay aircraft="737"><MaxDeck subject={subject}/></CockpitDisplay>
+      <CockpitDisplay aircraft="737"><AirlinerTaskContext.Provider value={airTask}><MaxDeck key={airTask?hash:undefined} subject={subject}/></AirlinerTaskContext.Provider></CockpitDisplay>
     </Suspense>
   </CockpitBoundary>
   if (page==='a320') return <CockpitBoundary key="a320">
     <Suspense fallback={<div className="placeholder" role="status">正在加载 A320neo 座舱</div>}>
-      <CockpitDisplay aircraft="a320"><A320Deck subject={subject}/></CockpitDisplay>
+      <CockpitDisplay aircraft="a320"><AirlinerTaskContext.Provider value={airTask}><A320Deck key={airTask?hash:undefined} subject={subject}/></AirlinerTaskContext.Provider></CockpitDisplay>
     </Suspense>
   </CockpitBoundary>
   if (page!=='cockpit') return <Academy avionicsLog={avionicsLog} log={log} radioLog={radioLog} page={page} hash={hash} {...storage} book={book} setBook={setBook} launch={launch}/>
@@ -116,7 +142,7 @@ function Entry() {
     <Suspense fallback={<div className="placeholder" role="status">正在加载座舱</div>}>
       <CockpitDisplay aircraft="c172" night={storage.data.night}>
         <Cockpit avionicsLog={avionicsLog} setAvionicsLog={setAvionicsLog} radioLog={radioLog} setRadioLog={setRadioLog} log={log} setLog={setLog} key={index}
-          reviewId={reviewId} practice={practice} turnaround={turnaround} diagnostic={diagnostic} drill={drill} bookmark={bookmark}
+          coldTask={coldTask && courseStatus(storage.data,coldTask)!=='locked'?coldTask:undefined} paperTask={paperTask} avionicsDrill={avionicsDrill} reviewId={reviewId} practice={practice} turnaround={turnaround} diagnostic={diagnostic} drill={drill} bookmark={bookmark}
           locate={hash.startsWith('#/cockpit/locate/')?hash.split('/')[3]:undefined} storage={storage} setStorage={setStorage} mode={mode} leave={leave}/>
       </CockpitDisplay>
     </Suspense>

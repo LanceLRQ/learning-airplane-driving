@@ -1,3 +1,4 @@
+import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMachine } from '@xstate/react'
 import { ArrowLeft, ChevronRight, Crosshair, RotateCcw } from 'lucide-react'
@@ -59,7 +60,8 @@ export function useAlert(radio:Props['radio'],alert:boolean) {
 }
 
 export default function ModesDeck({night,header,play,back,radio,subject}:Props&{subject?:string}) {
-  const [snapshot,send]=useMachine(modeLesson,{input:subject==='disconnect'?'ap':subject==='nav'?'nav':'manual'})
+  const task=useAirlinerTask()
+  const [snapshot,send]=useMachine(modeLesson,{input:task?.group==='modes'?task.question as ModeStart:subject==='disconnect'?'ap':subject==='nav'?'nav':'manual'})
   const r=snapshot.context
   const item=modeCases[r.start]
   const [aim,focus]=useState<View>()
@@ -84,6 +86,7 @@ export default function ModesDeck({night,header,play,back,radio,subject}:Props&{
   const motion=useMemo(()=>modeMotion(s),[s])
   const current=nextModeCheck(r)
   const complete=modesComplete(r)
+  useLessonBookmark('737','modes',r.start,complete,modeCases)
   const last=r.history.at(-1)
   const key='learning-airplane-driving:737:modes:'+r.start+':'+(guide?'guided':'solo')
   const alert=display.apAlert&&!display.paused

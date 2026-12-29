@@ -1,3 +1,4 @@
+import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMachine } from '@xstate/react'
 import { ArrowLeft, ChevronRight, Crosshair, RotateCcw } from 'lucide-react'
@@ -74,7 +75,8 @@ export function useRadioSample(radio:Props['radio'],signal:ReturnType<typeof rad
 }
 
 export default function AvionicsDeck({night,header,play,back,radio}:Props) {
-  const [snapshot,send]=useMachine(avionicsLesson,{input:'A'})
+  const task=useAirlinerTask()
+  const [snapshot,send]=useMachine(avionicsLesson,{input:task?.group==='avionics'?task.question as AvionicsStart:'A'})
   const r=snapshot.context
   const item=avionicsCases[r.start]
   const [aim,focus]=useState<View>()
@@ -98,6 +100,7 @@ export default function AvionicsDeck({night,header,play,back,radio}:Props) {
   const motion=useMemo(()=>avionicsMotion(s),[p,s.coarse,s.fine,s.volume,s.mode,s.unit])
   const current=nextAvionicsCheck(r)
   const complete=avionicsComplete(r)
+  useLessonBookmark('737','avionics',r.start,complete,avionicsCases)
   const last=r.history.at(-1)
   const key='learning-airplane-driving:737:avionics:'+r.start+':'+(guide?'guided':'solo')
   const atc=r.start.startsWith('atc')

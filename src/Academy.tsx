@@ -1,3 +1,4 @@
+import { bookmarkEvent, coldTaskRoute, readTaskBookmark } from './taskBookmark'
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight, BookOpen, Box, ChevronRight, CircleCheck, CircleHelp, Gauge, History, LockKeyhole,
@@ -67,7 +68,12 @@ function Home({data,launch,log,radioLog,avionicsLog}:Props) {
     }
     read()
     window.addEventListener('storage',read)
-    return ()=>{active=false;window.removeEventListener('storage',read)}
+    window.addEventListener(bookmarkEvent,read)
+    return ()=>{
+      active=false
+      window.removeEventListener('storage',read)
+      window.removeEventListener(bookmarkEvent,read)
+    }
   },[aircraft])
 
   const stored=examState?.aircraft===aircraft?examState.history:{}
@@ -75,6 +81,13 @@ function Home({data,launch,log,radioLog,avionicsLog}:Props) {
     ...log.data.attempts,...radioLog.data.attempts,...avionicsLog.data.attempts],stored):stored
   const {recent,review}=history
   const next=recommended(data)
+  const mark=readTaskBookmark(aircraft)
+  const lesson=mark && coldTaskRoute(mark.href)
+  const current=mark && mark.date>=(recent?.date??0) && (!lesson || courseStatus(data,lesson)!=='locked')?mark:undefined
+  // 冷舱小课沿用现有解锁和启动确认。旧卷仍可从最近考核进入。
+  const resume=current && !lesson?current:undefined
+  const action=current?resume:review?.link
+  const caption=action?.href===recent?.link?.href?recent?.link?.label:undefined
   const courses=cold?[]:airlinerCourses(aircraft)
   const nextCourse=courses.find(course=>!course.done)
   const modelName=aircraftNames[aircraft]
@@ -93,13 +106,13 @@ function Home({data,launch,log,radioLog,avionicsLog}:Props) {
         </fieldset>
         <div className="ac-kicker">{cold?'Cessna 172 Skyhawk · G1000':aircraft==='a320'?'Airbus A320neo':'Boeing 737 MAX 8'}</div>
         <h1>{mainTitle}</h1>
-        <p>{cold?(next==='exam'?'已完成五节座舱课，试试不看提示独立启动。'
+        <p>{resume?resume.label:cold?(next==='exam'?'已完成五节座舱课，试试不看提示独立启动。'
           :data.completed?'第 0'+next+' 课 · '+lessonTitles[next]
           :'跟教练学启动和读表，再到游戏伴学练本场起落。')
           :nextCourse?'下一课 · '+nextCourse.title:'四个入门情景已核对，可进入独立重做。'}</p>
-        <div className={'ac-actions'+(review?.link?' ac-has-review':'')}>
-          {review?.link?<a className="ac-action" href={review.link.href}><RotateCcw/>{review.link.label}</a>
-            :cold?<Launch data={data} launch={launch} course={next}/>
+        <div className={'ac-actions'+(action?' ac-has-review':'')}>
+          {action?<a className="ac-action" href={action.href}><RotateCcw/>{caption??(resume?'继续上次任务':action.label)}</a>
+            :cold?<Launch data={data} launch={launch} course={current&&lesson?lesson:next}/>
             :<a className="ac-action" href={nextCourse?.href??base+'/exam'}><Play fill="currentColor"/>{nextCourse?courses.some(c=>c.done)?'继续学习':'开始学习':'独立重做'}</a>}
           {cold?<button className="ac-outline" onClick={()=>launch('free')}><Scan/>自由练习</button>:
             <a className="ac-outline" href={'#/hangar/'+aircraft+'/reference'}><BookOpen/>面板索引</a>}
@@ -139,7 +152,7 @@ function Home({data,launch,log,radioLog,avionicsLog}:Props) {
         <div>{recent.title} · {recent.kind}{recent.passed?'通过':'未通过'}
           {review && <small>待复习 · {review.date!==recent.date?review.title+' · ':''}{review.mistakes[0]}</small>}
         </div>
-        {recent.link && (!review?.link || recent.link.href!==review.link.href) &&
+        {recent.link && recent.link.href!==action?.href &&
           <a className="practice-link" href={recent.link.href}>{recent.link.label}</a>}
       </div>}
       {history.warning && <p className="ac-note">{history.warning}</p>}

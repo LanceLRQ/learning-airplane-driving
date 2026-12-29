@@ -31,6 +31,9 @@ for(const [model,steps,answer] of [
   }
   await button(page,answer).click()
   await expect(page.getByRole('status')).toContainText('核对通过')
+  const aircraft=model==='A320neo'?'a320':'737'
+  await expect.poll(()=>page.evaluate(id=>JSON.parse(localStorage.getItem('learning-airplane-driving:task:v1:'+id)!).href,aircraft))
+    .toBe('#/cockpit/'+aircraft+'/learn/power/absent')
 })
 
 test('伴学断开对照直达空客 A 组，从两侧指引开始，分次核对 AP 和自动推力',async({page})=>{

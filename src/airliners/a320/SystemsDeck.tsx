@@ -1,3 +1,4 @@
+import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMachine } from '@xstate/react'
 import { ArrowLeft, ChevronRight, Crosshair, RotateCcw } from 'lucide-react'
@@ -79,14 +80,18 @@ function feedback(id:EngineAction,s:Systems,before?:Systems) {
 }
 
 export default function SystemsDeck(props:Props) {
-  const [snapshot,send]=useMachine(systemLesson,{input:'cold'})
+  const task=useAirlinerTask()
+  const [snapshot,send]=useMachine(systemLesson,{input:task?.group==='systems'?task.question as SystemStart:'cold'})
+  useLessonBookmark('a320','systems',snapshot.context.start,systemComplete(snapshot.context),systemCases)
   const round=snapshot.context
   return <Classroom<SystemStart,SystemAction> {...props} round={round} send={send} cases={systemCases}
     item={systemCases[round.start]} complete={systemComplete(round)} pending={nextSystemCheck(round)}/>
 }
 
 export function EnginesDeck(props:Props) {
-  const [snapshot,send]=useMachine(engineLesson,{input:'cold'})
+  const task=useAirlinerTask()
+  const [snapshot,send]=useMachine(engineLesson,{input:task?.group==='engines'?{start:task.question as EngineStart,stage:task.stage}:'cold'})
+  useLessonBookmark('a320','engines',snapshot.context.start,snapshot.context.complete,engineCases,snapshot.context.stage)
   const round=snapshot.context
   const item=engineTasks[round.stage]
   return <Classroom<EngineStart,EngineAction> {...props} round={round} send={send} cases={engineCases} stage={item.title}

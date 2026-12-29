@@ -545,6 +545,7 @@ test('跟随教练找实体地标、分级求助、跨课存档、刷新后从�
   await tap('回正')
   await next()
   await lesson(2)
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('learning-airplane-driving:task:v1:c172')!).href)).toBe('#/cockpit/c172/cold/2')
   await view(page,'脚舱')
   await hit(page,661,182)
   await confirm()

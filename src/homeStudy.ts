@@ -1,3 +1,4 @@
+import { airlinerReviewHash } from './taskBookmark'
 import { coldPractice, paperPractice } from './courseRoutes'
 import { avionicsExams, exams, radioExams } from './groundProgress'
 import type { Attempt } from './progress'
@@ -98,7 +99,7 @@ export async function loadHomeExams(model:Aircraft):Promise<HomeHistory> {
     const r=passed?undefined:replayExam(id,actions,legacy)
     return {date,passed,kind:kinds[kind],title:cases.find(entry=>entry.id===id)!.title,
       mistakes:r?[r.pending?.hint??r.question]:[],
-      link:{href:'#/cockpit/'+model+'/exam',label:'查看考卷'}}
+      link:{href:airlinerReviewHash(model,id,record.key),label:'查看考卷'}}
   }
   const recent=records[0]&&result(records[0])
   const review=pendingExam(records,'solo')

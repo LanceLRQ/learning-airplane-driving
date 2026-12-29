@@ -193,10 +193,26 @@ export function observeEngine(r:EngineRound,id:EngineAction) {
   return {state,seen,shortStop,answer:undefined,complete:false,history:[...r.history,{state,id}]}
 }
 
+export function resumeEngineRound(start:EngineStart,stage?:string):EngineRound {
+  const base=initialEngineRound(start)
+  const next=engineCases[start].route.find(item=>item===stage)
+  if(!next||next===base.stage) return base
+  if(next==='dual') {
+    if(start==='cold') {
+      const state=initialEngines('one')
+      state.left={...state.right}
+      state.ignition=false
+      return {...base,stage:next,state}
+    }
+    return {...base,stage:next}
+  }
+  return {...base,stage:next,state:initialEngines(next as 'after'|'parking'|'secure'),shortStop:next==='secure'}
+}
+
 export const engineLesson=setup({
-  types:{input:{} as EngineStart,context:{} as EngineRound,events:{} as Event}
+  types:{input:{} as EngineStart|{start:EngineStart;stage?:string},context:{} as EngineRound,events:{} as Event}
 }).createMachine({
-  context:({input})=>initialEngineRound(input),
+  context:({input})=>typeof input==='string'?initialEngineRound(input):resumeEngineRound(input.start,input.stage),
   on:{
     reset:{actions:assign(({event})=>initialEngineRound(event.start))},
     touch:{actions:assign(({context,event})=>observeEngine(context,event.id))},

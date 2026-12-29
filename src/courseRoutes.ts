@@ -58,6 +58,10 @@ export const practiceGroups:Record<Exclude<Section,'cold'|'integrated'>,Practice
 }
 const practices=Object.values(practiceGroups).flat()
 const scenes=practices.flatMap(p=>p.alternate?[p.scene,p.alternate]:[p.scene])
+export function practiceTitle(scene:Scene) {
+  const entry=practices.find(p=>p.scene===scene||p.alternate===scene)!
+  return entry.title+(entry.alternate?(entry.scene===scene?' · A 组':' · B 组'):'')
+}
 export const practiceHash=(scene:Scene)=>'#/cockpit/practice/'+scene
 export function practiceRoute(hash:string) {
   return scenes.find(scene=>practiceHash(scene)===hash)
@@ -128,6 +132,11 @@ export const diagnosticGroups=[
   {title:'预选高度变了却没爬降',ids:['altitude-a','altitude-b']}
 ] as const
 export type DiagnosticId=typeof diagnosticGroups[number]['ids'][number]
+export function integrationTitle(id:DiagnosticId|'turnaround') {
+  if(id==='turnaround') return '地面综合练习'
+  const group=diagnosticGroups.find(group=>group.ids.some(question=>question===id))!
+  return group.title+' · '+id.slice(-1).toUpperCase()+' 组'
+}
 export const diagnosticHash=(id:DiagnosticId)=>'#/cockpit/diagnostics/'+id
 export const diagnosticIds=()=>diagnosticGroups.flatMap(group=>[...group.ids])
 export const diagnosticRoute=(hash:string)=>diagnosticIds().find(id=>hash===diagnosticHash(id))

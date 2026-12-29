@@ -1,3 +1,4 @@
+import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { useMachine } from '@xstate/react'
 import { ArrowLeft, ChevronRight, Crosshair, RotateCcw } from 'lucide-react'
@@ -29,8 +30,11 @@ const actions=['left','right','push','pull'] as const
 type Help='lookup'|'tablet'|'guide'|'replay'
 
 export default function ModesDeck({night,header,play,back,subject}:ComponentProps<typeof SystemsDeck>&{subject?:string}) {
-  const [snap,send]=useMachine(modeLesson,{input:{topic:subject==='disconnect'?'manual':'track',variant:'A'}})
+  const taskRoute=useAirlinerTask()
+  const [topic,variant]=taskRoute?.group==='modes'?taskRoute.question.split('-'):[]
+  const [snap,send]=useMachine(modeLesson,{input:{topic:(topic??(subject==='disconnect'?'manual':'track')) as ModeTopic,variant:(variant??'A') as ModeVariant}})
   const r=snap.context,item=modeTopics[r.topic],task=modeTask(r),pending=nextModeCheck(r)
+  useLessonBookmark('a320','modes',r.topic+'-'+r.variant,r.complete,modeTopics)
   const [aim,focus]=useState<View>()
   const [press,animate]=useState<{id:string;action:Action}>()
   const [action,select]=useState<Action>('right')

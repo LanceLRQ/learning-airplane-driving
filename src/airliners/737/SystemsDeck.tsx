@@ -1,3 +1,4 @@
+import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMachine } from '@xstate/react'
 import { ArrowLeft, ChevronRight, Crosshair, RotateCcw } from 'lucide-react'
@@ -70,7 +71,9 @@ export function groundEffect(play:()=>void,animate:(pulse?:Pulse)=>void,id:Engin
 }
 
 export default function SystemsDeck(props:Props) {
-  const [snapshot,send]=useMachine(systemLesson,{input:'cold'})
+  const task=useAirlinerTask()
+  const [snapshot,send]=useMachine(systemLesson,{input:task?.group==='systems'?task.question as SystemStart:'cold'})
+  useLessonBookmark('737','systems',snapshot.context.start,systemComplete(snapshot.context),systemCases)
   return <GroundDeck {...props} r={snapshot.context}
     change={start=>send({type:'reset',start:start as SystemStart})}
     operate={(id,step)=>send({type:'touch',id:id as SystemAction,step})}
@@ -78,7 +81,9 @@ export default function SystemsDeck(props:Props) {
 }
 
 export function EnginesDeck(props:Props) {
-  const [snapshot,send]=useMachine(engineLesson,{input:'cold'})
+  const task=useAirlinerTask()
+  const [snapshot,send]=useMachine(engineLesson,{input:task?.group==='engines'?{start:task.question as EngineStart,stage:task.stage}:'cold'})
+  useLessonBookmark('737','engines',snapshot.context.start,engineComplete(snapshot.context),engineCases,snapshot.context.stage)
   return <GroundDeck {...props} r={snapshot.context}
     change={start=>send({type:'reset',start:start as EngineStart})}
     operate={(id,step)=>send({type:'touch',id,step})}

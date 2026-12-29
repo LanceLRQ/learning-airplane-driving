@@ -1,3 +1,4 @@
+import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
 import { useEffect, useRef, useState } from 'react'
 import { useMachine } from '@xstate/react'
 import { ArrowLeft, ChevronRight, CircleCheck, RotateCcw, Search, Volume2, VolumeX } from 'lucide-react'
@@ -38,7 +39,8 @@ function click(ctx:AudioContext) {
 }
 
 export default function Deck({subject}:{subject?:string}) {
-  const [snap,send]=useMachine(powerLesson,{input:'available'})
+  const task=useAirlinerTask()
+  const [snap,send]=useMachine(powerLesson,{input:task?.group==='power'?task.question as PowerStart:'available'})
   const r=snap.context
   const [walk,explore]=useState(false)
   const [systems,studySystems]=useState<'ground'|'engines'|'avionics'|'modes'>()
@@ -65,6 +67,7 @@ export default function Deck({subject}:{subject?:string}) {
   const state=replay===undefined?r.state:r.history[replay].state
   const lights=powerIndications(state)
   const passed=powerComplete(r)
+  useLessonBookmark('a320','power',r.start,passed,cases,undefined,(!subject||subject==='power')&&!systems&&!walk)
   const canReview=guide || passed
   const apu=r.start==='apu'
   const restore=apu && !state.externalAvailable?'点「请求 GPU」恢复外电可用，再点读 EXT PWR 铭牌。':
@@ -196,8 +199,8 @@ export default function Deck({subject}:{subject?:string}) {
   }
   if(subject==='exam') return <ExamDeck night={night} header={header} play={()=>{if(sound && audio.current) click(audio.current)}}
     back={()=>{location.hash='/cockpit/a320'}}/>
-  if(subject) {
-    const Lesson=subject==='plan'?AvionicsDeck:ModesDeck
+  if(subject && subject!=='power') {
+    const Lesson=subject==='plan'||subject==='avionics'?AvionicsDeck:subject==='systems'?SystemsDeck:subject==='engines'?EnginesDeck:ModesDeck
     return <Lesson key={subject} night={night} header={header} subject={subject} back={()=>{location.hash='/cockpit/a320'}}
       play={()=>{if(sound && audio.current) click(audio.current)}}/>
   }

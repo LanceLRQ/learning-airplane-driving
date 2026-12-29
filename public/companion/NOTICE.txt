@@ -51,6 +51,14 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
+左座课堂 · C172 G1000 伴学图解
+原有位置图与新增 c172-*.webp 取自本项目原创整机和座舱，按 GPL-3.0-only 分发。环境与模型来源见 art/c172/SOURCES.md。
+新增图均为 1520 × 962 的网页课堂示意，以下文件名省略 c172- 前缀与 .webp 后缀。
+右屏排查取自 A、B 两道短题，含 bus2-off、bus2-on、self、volts。入门接通两路航电后也用 self 展示自检。COM2 无声 B 组取 muted。
+航线与高度短题分别取 route-a、route-b、cdi、nav-a、nav-b 和 alt-a、alt-b、vs-a、vs-b。
+整套地面练习取 map、standby、swap、listened、baro、backup、activate、active、listen、idle、dark、coast、zero、left。
+选机、绑定和机外检查按实际游戏提示操作。图中仪表、频率、航点与时序仅作示例。
+
 左座课堂 · 客机伴学图解
 air-a320-*.webp 和 air-737-*.webp 由本项目原创三维座舱与教学状态渲染，采用 GPL-3.0-only。
 图中窗外环境与座舱沿用原工程资源，参见 art/a320/SOURCES.md、art/737/SOURCES.md。

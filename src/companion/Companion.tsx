@@ -9,6 +9,7 @@ import { changeSession, pendingIndex, type Action, type Session } from './sessio
 import { updateSession } from './currentSession'
 import Figure, { Inspection } from './Figure'
 import { spotName } from './figures'
+import { c172Photo } from './c172Photos'
 import Tools from './Tools'
 import Handbook from './Handbook'
 import { issueTopic } from './topics'
@@ -28,6 +29,21 @@ function Evidence({step}:{step:Instruction}) {
 function Emphasis({text}:{text:string}) {
   return text.split(/(OIL PRES|LOW VOLTS|[A-Z]{2,})/g).map((part,i)=>
     i%2 ? <strong key={i}>{part}</strong> : part)
+}
+
+function OverviewPhoto({spot,index}:{spot:Spot;index:number}) {
+  const {steps}=segments[index]
+  const choices=steps.filter(s=>s.spot===spot ||
+    (s.spot==='pair' && (spot==='mix'||spot==='key') && s.photos?.[spot]))
+  const [step,select]=useState(()=>choices.find(s=>!s.photos)??choices[0])
+  if (!step) return <Inspection spot={spot}/>
+  return <>
+    {choices.length>1 && <select className="photo-step" aria-label="查找步骤" value={step.title}
+      onChange={event=>select(choices[event.target.selectedIndex])}>
+      {choices.map(s=><option key={s.title} value={s.title}>第 {steps.indexOf(s)+1} 步 · {s.title}</option>)}
+    </select>}
+    <Inspection spot={step.spot} photos={step.photos} guide={c172Photo(String(index+1),steps.indexOf(step),step.spot)}/>
+  </>
 }
 
 export default function Companion({initial,linked}:{initial:{session:Session; warning:string};linked:boolean}) {
@@ -196,8 +212,8 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
           <ol aria-label="本段操作步骤">
             {segment.steps.map((step,i)=><li key={step.title}>
               <span className="step-number">{String(i+1).padStart(2,'0')}</span>
-              <button className="thumbnail" aria-label={'放大定位图，'+step.title} onClick={()=>show({step})}>
-                <Figure spot={step.spot} photos={step.photos}/><span><Maximize2/></span>
+              <button className="thumbnail" aria-label={'放大定位图，'+step.title+'，操作与反馈'} onClick={()=>show({step})}>
+                <Figure spot={step.spot} photos={step.photos}/><span><Maximize2/></span><small>操作与反馈</small>
               </button>
               <h3>{step.title}</h3>
               <p><Emphasis text={step.action}/></p>
@@ -281,14 +297,16 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
           </div>
         </>}
         {detail && <>
-          <Inspection spot={detail.spot} photos={detail.photos}/><p><Emphasis text={detail.action}/></p><Evidence step={detail}/>
+          <Inspection spot={detail.spot} photos={detail.photos}
+            guide={c172Photo(String(index+1),segment.steps.indexOf(detail),detail.spot)}/>
+          <p><Emphasis text={detail.action}/></p><Evidence step={detail}/>
           <div className="actions">
             <button className="outlined" onClick={()=>show('problems')}>我卡住了</button>
             <button className="primary" onClick={()=>show(undefined)}>回到步骤</button>
           </div>
         </>}
         {zoom && <>
-          <Inspection spot={zoom}/>
+          <OverviewPhoto spot={zoom} index={index}/>
           <p className="muted">学院座舱定位示例。请在自己的游戏里核对开关位置和仪表读数。</p>
         </>}
       </div>

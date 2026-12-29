@@ -2,6 +2,8 @@ import { expect, test } from 'vitest'
 import { existsSync } from 'node:fs'
 import { segments } from './course'
 import { figures } from './figures'
+import { c172Photo } from './c172Photos'
+import { workshopCards } from './workshopCards'
 
 test('机外检查和双屏换位打开相应画面，避免用座舱全景代替局部定位',()=>{
   const [{steps},,,,electric]=segments
@@ -47,5 +49,91 @@ test('每个控件的示例图都能从产品目录打开，目标框完整落�
     expect(y).toBeGreaterThanOrEqual(0)
     expect(x+w).toBeLessThanOrEqual(100)
     expect(y+h).toBeLessThanOrEqual(100)
+  }
+})
+
+test('C172 入门五段、八道排错题和整套六段均按步骤绑定本机操作与反馈图',()=>{
+  const groups=[...segments.map((s,i)=>({...s,target:String(i+1)})),...workshopCards.flatMap(c=>c.segments)]
+  expect(groups).toHaveLength(19)
+  expect(groups.flatMap(g=>g.steps)).toHaveLength(98)
+  for(const {target,steps} of groups) for(const [i,{spot,title}] of steps.entries()) {
+    const guide=c172Photo(target,i,spot)!
+    expect(guide,target+' '+title).toBeDefined()
+    expect(c172Photo(target,i,'unknown')).toBeUndefined()
+    expect(c172Photo(target,steps.length,spot)).toBeUndefined()
+    expect(c172Photo('a320/power',i,spot)).toBeUndefined()
+    for(const {file,box:[x,y,w,h],caption} of [...guide.action,...guide.result]) {
+      expect(file).not.toMatch(/^air-/)
+      expect(existsSync('public/companion/'+file+'.webp'),file).toBe(true)
+      expect(x>=0 && y>=0 && w>0 && h>0 && x+w<=100 && y+h<=100,title).toBe(true)
+      expect(caption,title).toMatch(/[\u4e00-\u9fff]/)
+    }
+    expect(guide.action).not.toEqual(guide.result)
+  }
+})
+
+test('同一控件的电压、电流、预注、启动和关车各有对应的状态和读数',()=>{
+  const feedback=(part:string,i:number,spot:string)=>c172Photo(part,i,spot)!.result[0]
+  expect(feedback('2',3,'reserve').box).not.toEqual(feedback('2',4,'reserve').box)
+  expect(feedback('5',0,'power').box).not.toEqual(feedback('5',1,'power').box)
+  expect(feedback('3',2,'mix').file).toBe('flow')
+  expect(feedback('3',4,'mix').file).toBe('zero')
+  expect(feedback('3',7,'pair').file).toBe('initrun')
+  const setup='workshop/turnaround/setup'
+  expect(feedback(setup,3,'baro').file).toBe('c172-baro')
+  expect(c172Photo(setup,5,'direct')!.action[0].file).toBe('c172-activate')
+  const [x,y,w,h]=c172Photo('workshop/turnaround/cross',2,'direct')!.action[0].box
+  // 航线两端 SIMA、SIMB 在地图原图上的位置。
+  for (const [px,py] of [[91.4,44],[80.8,57.2]]) expect(x<px && px<x+w && y<py && py<y+h).toBe(true)
+  const park='workshop/turnaround/park'
+  expect(feedback(park,0,'throttle').file).toBe('c172-idle')
+  expect(feedback(park,2,'mix').file).toBe('c172-coast')
+  expect(feedback(park,3,'zero').file).toBe('c172-zero')
+  expect(feedback(park,5,'selector').file).toBe('c172-left')
+})
+
+test('综合启动先结束预注，点火松手同时推富，随后检查持续转速与油压',()=>{
+  const start='workshop/turnaround/start'
+  expect(c172Photo(start,3,'pump')!.action[1].file).toBe('rich')
+  const endPrime=c172Photo(start,4,'flow')!.action[0]
+  expect(endPrime.file).toBe('mix')
+  expect(endPrime.caption).toContain('切断')
+  const {action,result}=c172Photo(start,5,'pair')!
+  expect(action.map(frame=>frame.file)).toEqual(['start','rich'])
+  expect(action.map(frame=>frame.caption).join('')).toMatch(/点火.*松手.*同时.*推富/)
+  expect(result.map(frame=>frame.file)).toEqual(['both','initrun'])
+  expect(result[1].caption).toMatch(/RPM.*维持/)
+  expect(c172Photo(start,6,'oil')!.result[0].caption).toContain('OIL PRES')
+})
+
+test('右屏开机与黑屏排查共用自检图，各自提示当前要看的状态',()=>{
+  const boot=c172Photo('5',4,'avionics')!.result[0]
+  const selfTest=c172Photo('workshop/mfd-b',0,'two')!.result[0]
+  expect(boot.file).toBe(selfTest.file)
+  expect(boot.caption).toContain('开始自检')
+  expect(selfTest.caption).toContain('已得电')
+})
+
+test('升降题先框出 VS，再单独标出各自的 NOSE 键',()=>{
+  for (const [id,sign] of [['a','+'],['b','−']]) {
+    const {action}=c172Photo('workshop/altitude-'+id,1,'vsMode')!
+    expect(action).toHaveLength(2)
+    expect(action[0].caption).toContain('VS')
+    expect(action[1].caption).toContain('NOSE '+sign)
+    expect(action[1].box[1]).toBeGreaterThan(action[0].box[1]+action[0].box[3])
+    expect(action[1].box[0]>action[0].box[0]).toBe(id==='b')
+  }
+})
+
+test('排查先看本题的起点，再看纠正后的读数，不混淆停机、航线与爬降',()=>{
+  const first=(id:string,spot:string)=>c172Photo('workshop/'+id,0,spot)!
+  expect(first('mfd-a','battery').result[0].file).toBe('c172-dark')
+  expect(first('mfd-b','two').result[0].file).toBe('c172-self')
+  expect(first('com2-b','com2').result[0].file).toBe('c172-muted')
+  expect(first('route-a','cdi').action[0].file).toBe('c172-route-a')
+  expect(first('route-b','hsi').action[0].file).toBe('c172-route-b')
+  for (const id of ['a','b']) {
+    expect(c172Photo('workshop/route-'+id,1,'navMode')!.result[0].file).toBe('c172-nav-'+id)
+    expect(c172Photo('workshop/altitude-'+id,1,'vsMode')!.result[0].file).toBe('c172-vs-'+id)
   }
 })

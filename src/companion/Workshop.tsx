@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Eye, ListOrdered, Maximize2, Monitor, Moon, Search, Sun, X } from 'lucide-react'
 import Figure, { Inspection } from './Figure'
+import { c172Photo } from './c172Photos'
 import Tools from './Tools'
 import { workshopCards, workshopLocation, workshopKey as key, readWorkshop, type Progress, type RecordState } from './workshopCards'
 
@@ -69,7 +70,7 @@ function Reader({place,done,save}:{place:Place;done:string[];save:(done:string[]
           <Figure {...steps[0]}/><span><Maximize2/></span>
         </button>
         <div className="ws-help">
-          <span>示例图仅供定位</span>
+          <span>网页示意</span>
           <button onClick={()=>show({title:'没看清',step:steps.at(-1)!})}><Eye/>没看清</button>
           <button onClick={()=>show({title:'找不到',step:steps[0]})}><Search/>找不到</button>
         </div>
@@ -92,8 +93,8 @@ function Reader({place,done,save}:{place:Place;done:string[];save:(done:string[]
       <ol aria-label="本段操作步骤">
         {steps.map((step,i)=><li key={step.title}>
           <span className="step-number">{String(i+1).padStart(2,'0')}</span>
-          <button className="thumbnail" aria-label={'放大定位图，'+step.title}
-            onClick={()=>show({title:'定位图',step})}><Figure {...step}/><span><Maximize2/></span></button>
+          <button className="thumbnail" aria-label={'放大定位图，'+step.title+'，操作与反馈'}
+            onClick={()=>show({title:'定位图',step})}><Figure {...step}/><span><Maximize2/></span><small>操作与反馈</small></button>
           <h3>{step.title}<strong>{step.mark}</strong></h3>
           <Evidence step={step}/>
         </li>)}
@@ -107,7 +108,7 @@ function Reader({place,done,save}:{place:Place;done:string[];save:(done:string[]
       </div>
     </footer>
     <div className="ws-note">
-      <span>图仅供定位，数值以本局为准。<br/>MSFS 2024 · 游戏待核，自查不计分。</span>
+      <span>读数以本局为准。<br/>MSFS 2024 · 游戏待核，自查不计分。</span>
       {full && count>0 && <button onClick={()=>restart.current?.showModal()}>重新开始</button>}
     </div>
     <dialog className="sheet wide" ref={dialog} aria-label={help?.title} onClose={event=>{
@@ -121,8 +122,9 @@ function Reader({place,done,save}:{place:Place;done:string[];save:(done:string[]
           <select aria-label="查找步骤" value={help.step.title} onChange={event=>show({...help,step:steps[event.target.selectedIndex]})}>
             {steps.map(step=><option key={step.title}>{step.title}</option>)}
           </select>
-          <Inspection key={help.step.title} {...help.step}/>
-          <p className="muted">图仅供定位，数值以本局为准。</p>
+          <Inspection key={help.step.title} {...help.step} feedback={help.title==='没看清'}
+            guide={c172Photo(target,steps.indexOf(help.step),help.step.spot)}/>
+          <p className="muted">定位图只看位置，数值以本局为准。</p>
           <Evidence step={help.step}/>
           <button className="note" onClick={()=>dialog.current?.close()}>回到本段</button>
         </div>

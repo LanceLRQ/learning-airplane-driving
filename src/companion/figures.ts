@@ -15,7 +15,7 @@ type Figure = {
 // 标记框为原图百分比。取景保留参照物，依次为水平中心、垂直中心和相对宽度。
 export const figures:Record<DetailSpot,Figure> = {
   com2:{file:'display-detail',name:'第二通信台',mark:'COM2',alt:'屏幕右上角下排，右框是交换键和双层旋钮。静态数字仅供定位',
-    box:[65.2,9,22.5,4.1],focus:[69,26,1.56],side:'left'},
+    box:[65.2,9,22.5,4.1],focus:[75.5,24.4,2.05],side:'left'},
   com2Swap:{file:'com2-detail',name:'第二台待用已选中',mark:'COM2',alt:'下排右栏 120.825 有青框，右侧双箭头键用于交换，无需再按小旋钮',
     box:[43.6,37.3,31.4,6.8],focus:[64,45,1.36],side:'left'},
   monitor2:{file:'audio-detail',name:'第二台监听',mark:'COM 2',alt:'两屏之间的音频板，第二排右键是 COM 2，左键是 MIC 2',

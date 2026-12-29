@@ -376,7 +376,18 @@ for(const variant of ['A','B']) test('全程地面 '+variant+' 从实物到两�
   await page.getByText('考卷记录 · 1').click()
   await page.getByRole('button',{name:/^独立通过/}).click()
   await expect(page.locator('.exam-report')).toContainText(a?'GRD PWR':'无交流供电')
-  if(!a) {
+  if(a) {
+    const time=page.getByLabel('操作时刻')
+    for(const [answer,proof,reading] of [
+      ['流量建立、转速稳定、启动活门提示消失','单发稳定时刻','1 号 · N1 0.0'],
+      ['外电已接入','最后一侧关断前的供电','GRD PWR']
+    ]) {
+      const value=await time.locator('option').filter({hasText:'读回 · '+answer}).last().getAttribute('value')
+      await time.selectOption(value!)
+      await click('查看'+proof)
+      await expect(page.locator('.exam-report > p').last()).toContainText(reading)
+    }
+  } else {
     const time=page.getByLabel('操作时刻')
     const choice=time.locator('option').filter({hasText:'读回 · 隔离阀截断跨供'}).last()
     await time.selectOption((await choice.getAttribute('value'))!)
@@ -727,4 +738,33 @@ test('两机上电实点切换后旧电瓶、操作和查卡不会带入下一�
     await expect(page.getByRole('main')).toContainText(max?'GRD PWR':'EXT PWR')
     await expect(page.getByRole('main')).not.toContainText(max?'EXT PWR':'GRD PWR')
   }
+})
+
+test('相同的重叠启动记录在旧卷进入下一段，现行卷回看偏差，按规则选择补练起点',async({page})=>{
+  await page.addInitScript(()=>{
+    const power=['bat-guard','ground-available','grd-pwr','advance','pfd','apu','advance','apu-gen-1','apu-gen-2','source-1','source-2','transfer-1','transfer-2','apu-off-bus','pfd']
+    const start=['beacon','fuel-aft-1','fuel-fwd-1','fuel-aft-2','fuel-fwd-2','pack-2/back','pack-1/back','apu-bleed','eng-start-2','eng-start-1','advance','start-2','start-1','advance','nd','mfd-eng','right-nd']
+    const actions=[...power,1,...start,1].map(item=>{
+      if(typeof item==='number') return {answer:item}
+      const [id,step]=item.split('/')
+      return {id,step}
+    })
+    for(const [kind,rules] of [['solo',undefined],['guided',2]] as const) {
+      localStorage.setItem('learning-airplane-driving:737:exam:v1:'+kind,JSON.stringify({date:18,kind,rules,id:'ground-A',actions,passed:true}))
+    }
+  })
+  const {click}=await enter(page,'ground-A')
+  await page.getByText('考卷记录 · 2').click()
+  await page.getByRole('button',{name:/^独立未通过/}).click()
+  await expect(page.locator('.exam-report')).toContainText('交卷时 · 启动后检查')
+  await expect(page.getByRole('button',{name:'从本题起点补练'})).toBeVisible()
+  await page.getByLabel('操作时刻').selectOption('1')
+  await click('从此步补练')
+  await expect(page.getByText('已记录 1 步')).toBeVisible()
+  await click('从原起点重考')
+  await page.getByRole('button',{name:/^带练未通过/}).click()
+  await expect(page.locator('.exam-report')).toContainText('交卷时 · 分侧启动')
+  await expect(page.locator('.exam-report')).toContainText('两侧同时预转')
+  await click('从此步补练')
+  await expect(page.getByText('补练 · 不计独立')).toBeVisible()
 })

@@ -327,15 +327,17 @@ test('冷舱全程漏做启动阶段的 PACK 关断，即使最后断电前补�
   expect(a.answer(2)).toBe(false)
 })
 
-test('冷舱启动阶段两侧 PACK 须都到 OFF。漏选一侧可当场纠正，保留双发实际状态和有效读回',()=>{
+test('启动后才补关 PACK 会保留两发实际状态，须重新演示准备与分侧启动',()=>{
   const a=lesson('cold')
   a.touch('bat-guard','grd-pwr','apu','advance','apu-bleed','beacon','fuel-fwd-1','fuel-fwd-2','fuel-aft-1','fuel-aft-2')
   a.press('pack-2','back')
   a.touch('eng-start-1','advance','start-1','advance','eng-start-2','advance','start-2','advance','nd','mfd-eng','right-nd')
   expect(nextEngineCheck(a.read())?.target).toBe('pack-1')
   a.press('pack-1','back')
-  expect(a.read().stage).toBe('post')
+  expect(nextEngineCheck(a.read())?.hint).toContain('PACK')
   expect(a.read().state).toMatchObject({left:{phase:'running'},right:{phase:'running'}})
+  a.touch('start-1','start-2','advance','eng-start-2','advance','start-2','advance','eng-start-1','advance','start-1','advance','nd','right-nd')
+  expect(a.read().stage).toBe('post')
 })
 
 for(const [target,source,lever,index] of [['left','start-2','start-1',0],['right','start-1','start-2',1]] as const) {
@@ -394,4 +396,31 @@ test('两台电泵维持相同的 SYS 压力，停转时的副屏点读不能证
   expect(nextEngineCheck(a.read())?.target).toBe('right-nd')
   a.touch('right-nd')
   expect(a.answer(2)).toBe(true)
+})
+
+test('分侧带练可改正重叠预转，须分别展示单发稳定和双发稳定',()=>{
+  const a=lesson('ready')
+  a.touch('eng-start-1','eng-start-2','advance','start-1','start-2','advance','nd','mfd-eng','right-nd')
+  expect(a.answer(1)).toBe(false)
+  a.touch('start-1','start-2','advance','eng-start-2','advance','start-2','advance','eng-start-1','advance','start-1','advance','nd','right-nd')
+  expect(a.answer(1)).toBe(true)
+})
+
+test('短停带练恢复外电可以读到停转，完整交接仍需重做本段',()=>{
+  const a=lesson('turn')
+  a.touch('parking-brake','park-light','start-1','start-2','advance','gpu','grd-pwr','advance','nd','pfd','beacon')
+  expect(a.answer(1)).toBe(false)
+  expect(nextEngineCheck(a.read())?.hint).toContain('交流供电中断')
+})
+
+test('短停带练两发仍转时失去发电，复电后保留缺口，重置本题才能演示新的连续交接',()=>{
+  const a=lesson('turn')
+  a.press('gen-1','back')
+  a.press('gen-2','back')
+  a.touch('gen-1','advance','parking-brake','park-light','gpu','grd-pwr','start-1','start-2','advance','beacon','nd','pfd')
+  expect.soft(a.answer(1)).toBe(false)
+  expect.soft(nextEngineCheck(a.read())?.hint).toContain('重置本题')
+  a.reset()
+  a.touch('parking-brake','park-light','gpu','grd-pwr','start-1','start-2','advance','beacon','nd','pfd')
+  expect(a.answer(1)).toBe(true)
 })

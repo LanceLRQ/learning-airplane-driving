@@ -15,7 +15,7 @@ import SystemsDeck, { EnginesDeck } from './SystemsDeck'
 import './deck.css'
 
 const supplied={...initialPower('available'),guardOpen:false,battery:true,externalInUse:true}
-const cases={available:'A　外电可用',absent:'B　无外电',apu:'C　APU 已供电'}
+const cases={available:'A　外电可用',absent:'B　外电未到，可请求',apu:'C　APU 已供电'}
 const tabletUrl='/companion/#737/grd-pwr'
 const names:Record<Touch,string>={
   'bat':'BAT','bat-guard':'BAT 护盖','grd-pwr':'GRD PWR ↓ ON','grd-off':'GRD PWR ↑ OFF',

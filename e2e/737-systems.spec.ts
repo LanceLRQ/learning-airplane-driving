@@ -320,3 +320,16 @@ test('定向点 BAT 护盖，下拨联动 ON，上拨开盖，重复点同方向
   await aim(0,'已翻开 · BAT ON')
   await aim(0,'已翻开 · BAT ON')
 })
+
+test('GPU 是否可请求取决于题目与机外状态，已连接时读可用灯即可',async({page})=>{
+  const {enter,button}=deck(page)
+  await enter('battery')
+  await expect(button('本题无地勤电源')).toBeDisabled()
+  await page.getByLabel('系统情景').selectOption('cold')
+  await expect(button('撤去 GPU')).toBeEnabled()
+  await expect(page.getByText(/地勤已接好 GPU，点读外电可用灯/)).toBeVisible()
+  await button('撤去 GPU').click()
+  await expect(button('请求 GPU')).toBeEnabled()
+  await button('请求 GPU').click()
+  await expect(page.getByRole('status')).toContainText('外电已连接')
+})

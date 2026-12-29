@@ -51,7 +51,8 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
   const [id,setId]=useState<ExamId>('ground-A')
   const [kind,setKind]=useState<ExamEntry['kind']>('solo')
   const [actions,record]=useState<ExamAction[]>([])
-  const r=useMemo(()=>replayExam(id,actions),[id,actions])
+  const [legacy,setLegacy]=useState(false)
+  const r=useMemo(()=>replayExam(id,actions,legacy),[id,actions,legacy])
   const {frames}=r
   const layout=layouts[r.type]
   const [cursor,seek]=useState<number>()
@@ -62,6 +63,9 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
   const [proof,showProof]=useState(false)
   const source=proof?selected?.source:undefined
   const moment=source?.step??cursor??frames.length
+  const retryStep=submitted?frames.length:moment
+  const currentFrames=useMemo(()=>legacy&&id.startsWith('ground')?replayExam(id,actions).frames:undefined,[legacy,id,actions])
+  const restartRetry=currentFrames?.some((frame,i)=>i<retryStep&&frame.accepted!==frames[i].accepted)
   const state=source?.state??selected?.state??r.state
   const [aim,setAim]=useState<View>()
   function focus(view?:View) {setAim(view&&{...view})}
@@ -111,7 +115,8 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
       modes&&node==='pfd'?'fma':node==='lsk-6l'&&'page'in context&&cduDisplay(context).erase?'erase':id
     return {id:key,view:item?layout.view(node):undefined,side:[side,label!==item?.label?label:''].filter(Boolean).join(' · ')}
   }
-  function reset(next:ExamId,mode:ExamEntry['kind']='solo',list:ExamAction[]=[],review=false) {
+  function reset(next:ExamId,mode:ExamEntry['kind']='solo',list:ExamAction[]=[],review=false,oldRules=false) {
+    setLegacy(oldRules)
     setId(next)
     setKind(mode)
     record(list)
@@ -214,6 +219,7 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
           {(warning||log.warning)&&<p role="alert">{warning||log.warning}</p>}
           {review?<div className="exam-report">
             <p role="status" className={r.passed?'air-met':'air-result'}>{kinds[kind]}{r.passed?'通过':'未通过'} · {frames.length} 步</p>
+            {legacy&&<p>旧规则复盘按当时的读回判定。{restartRetry?'所选时刻的分段成绩与现行规则不同，补练从本题起点重新取证。':'从此步补练按现行规则重新核对。'}</p>}
             {!r.passed&&<div className="air-cue">
               <h2>交卷时 · {r.title}</h2>
               <p>{r.pending?.hint??'请完成当段读回，核对「'+r.question+'」。'}</p>
@@ -247,7 +253,7 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
               <a href={'/companion/#737/guide/'+evidence.guide} target="_blank" rel="noreferrer">本段伴学</a>
             </div>
             <div className="row">
-              <button onClick={()=>{reset(id,'retry',retryActions(frames,submitted?frames.length:moment));focus(part.view)}}>从此步补练</button>
+              <button onClick={()=>{reset(id,'retry',restartRetry?[]:retryActions(frames,retryStep));if(!restartRetry) focus(part.view)}}>{restartRetry?'从本题起点补练':'从此步补练'}</button>
               <button onClick={()=>reset(id)}>从原起点重考</button>
             </div>
             {frames.map((frame,j)=>frame.issue&&<button className="exam-event" key={j} onClick={()=>jump(j+1)}>
@@ -283,7 +289,7 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
             </div>
           </>}
           <details><summary>考卷记录 · {saved.length}</summary>
-            {!review&&actions.length>0?<p>交卷后可以打开往期记录。</p>:saved.map(item=><button key={item.key} onClick={()=>reset(id,item.kind,item.actions,true)}>
+            {!review&&actions.length>0?<p>交卷后可以打开往期记录。</p>:saved.map(item=><button key={item.key} onClick={()=>reset(id,item.kind,item.actions,true,item.legacy)}>
               {kinds[item.kind]}{item.passed?'通过':'未通过'} · {new Date(item.date).toLocaleString()}<ChevronRight/></button>)}
             <button onClick={()=>clear.current?.showModal()}>清理 737 MAX 8 考卷</button>
           </details>

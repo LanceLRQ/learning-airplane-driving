@@ -111,7 +111,7 @@ export default function Reference({tablet}:{tablet?:Tablet}) {
     {!tablet && <a className="ac-more" href="#/hangar/737"><ArrowLeft/>返回机库</a>}
     <div className="ac-ref-heading">
       <h1>737 MAX 8 {tablet?'速查':'座舱面板索引'}</h1>
-      <span>MSFS 2024 默认机 · Asobo · Working Title 航电</span>
+      <span>MSFS 2024 默认客运型 · Working Title 航电</span>
     </div>
     <p>按固定网页情景筛选。资料用途另列，游戏待核，不计分。</p>
     <div className="ac-ref-body">
@@ -155,7 +155,7 @@ export default function Reference({tablet}:{tablet?:Tablet}) {
       <a href="https://www.flightsimulator.com/aircraft-manuals/" target="_blank" rel="noreferrer">微软 · 机型手册目录<ArrowUpRight/></a>
       <a href="https://flightchecklist.app/msfs/boeing-737-max/documents" target="_blank" rel="noreferrer">Flight Checklist · 第三方分段目录<ArrowUpRight/></a>
     </div>
-    <p>中英文由课堂自编，原文需联网。2026-12-27 核对时，微软目录未见本机完整手册。微软更新页内搜 Boeing 737 MAX 8。</p>
+    <p>中英文由课堂自编，原文需联网。公开清单将机体列为 Asobo，本机安装包署名待核。微软目录未见此默认客运型完整手册。更新页分别搜 Boeing 737 MAX 8、B737 和 Bleed Air Starters，并核对所属机型或 Aircraft 标题。</p>
     <p>FAA 资料仅核对设备名称。第三方面板和分段用于查漏，机内检查单请在本局 EFB 的 Aircraft 应用核对。</p>
   </div>
 }

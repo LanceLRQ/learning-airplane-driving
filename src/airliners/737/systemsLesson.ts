@@ -4,14 +4,14 @@ import { initialSystems, mainPumps, operateSystems, systemIndications, systemLab
 export const systemCases={
   cold:{
     title:'A　冷舱交接',tablet:'apu-gen',
-    task:'接通 BAT 并合盖。点读外电可用灯，用外电点亮并读机长 PFD。交给 APU 两侧选用，保留 GPU。再读两侧 SOURCE OFF、TRANSFER BUS OFF、APU GEN OFF BUS 和 PFD。',
+    task:'本题起点地勤已接好 GPU，点读外电可用灯。接通 BAT 并合盖，用外电点亮并读机长 PFD。交给 APU 两侧选用，保留 GPU。再读两侧 SOURCE OFF、TRANSFER BUS OFF、APU GEN OFF BUS 和 PFD。',
     principle:'机外有电、已选用电源、汇流条受电要分别核对。交接时用电设备可能一直亮着。',
     question:'交接后 · 两路供电来源与外电可用灯',
     choices:['GRD PWR · 蓝灯亮','APU GEN · 蓝灯亮','APU GEN · 灯灭','仅 BAT · 灯灭'],correct:1
   },
   battery:{
     title:'B　无地勤电源',tablet:'source-off',
-    task:'接通 BAT 并合盖。用机载辅助动力供电，只选左侧发电接入，保持引气关闭。点读右侧 SOURCE OFF、TRANSFER BUS OFF、APU GEN OFF BUS 和机长 PFD。',
+    task:'本题无地勤电源。接通 BAT 并合盖，用机载辅助动力供电，只选左侧发电接入，保持引气关闭。点读右侧 SOURCE OFF、TRANSFER BUS OFF、APU GEN OFF BUS 和机长 PFD。',
     principle:'本题 BUS TRANSFER 在 AUTO。看来源选择、实际受电和设备三处，比较右侧两盏琥珀灯。',
     question:'右侧 · SOURCE OFF / TRANSFER BUS OFF · 主屏',
     choices:['亮 / 灭 · 有显示','亮 / 亮 · 无显示','灭 / 灭 · 有显示','灭 / 亮 · 无显示'],correct:0

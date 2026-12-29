@@ -18,7 +18,7 @@ export const maxPhotos:Record<string,PhotoRow[]>={
     }],
     ['mcp',{
       area:max('seat',[58,34,33,13],'从主屏向上看，遮光板中央一排数字窗属于 MCP。'),
-      detail:max('mcp',[14,38,58,26],'从左至右依次找速度、航向、高度和垂直速度窗。最右的垂直速度窗在本图为空。'),
+      detail:max('mcp',[14,38,58,26],'中间四窗从左到右为速度、航向、高度和垂直速度，图中垂直速度窗空白。面板两端另有 COURSE。'),
       result:max('head',[34,30,40,60],'再抬头看顶板。左下是燃油泵，中间是供电，右边找气源。')
     }],
     ['wheel',{
@@ -36,7 +36,7 @@ export const maxPhotos:Record<string,PhotoRow[]>={
     ['ground-available',{
       area:max('roof',[46,52,12,11],'沿电表所在列往下，找到两排发电机开关上方的 GRD PWR。'),
       detail:max('absent',[44,21,12,11],'灯窗未亮时，在游戏里核对地勤 GPU 是否已接好。'),
-      result:max('avail',[44,21,12,11],'蓝色 GRD POWER AVAILABLE 灯亮。此时外电可用，还需选择。')
+      result:max('avail',[44,21,12,11],'蓝色 GRD POWER AVAILABLE 已亮。保留这台 GPU，再向 ON 瞬拨接入。')
     }],
     ['grd-pwr',{
       area:max('roof',[46,53,12,11],'抬头找电源区中央的 GRD PWR 瞬时拨杆。'),
@@ -109,7 +109,7 @@ export const maxPhotos:Record<string,PhotoRow[]>={
     ['engine-start',{
       area:max('head',[54,76,10,13],'顶板下沿找 ENGINE START，两只旋钮分别对应 1 号和 2 号。'),
       detail:max('grd',[62,38,12,24],'示例选右边 2 号，向左转到 GRD。中间的小拨杆用来选点火。'),
-      result:max('spool',[65,45,17,21],'机长内屏右列 N2 已到 26.5，START VALVE OPEN 仍在，FF 为 0.00。本帧 MOTORING 已消失。')
+      result:max('spool',[65,45,17,21],'机长内屏右列 N2 已到 26.5，START VALVE OPEN 仍在，FF 为 0.00。本帧 MOTORING 已消失。图中转速仅是课堂样本。')
     }],
     ['start-levers',{
       area:max('console',[49,58,9,9],'从顶板转向推力座。两支黑色启动手柄在白色推力手柄后方。'),
@@ -130,7 +130,7 @@ export const maxPhotos:Record<string,PhotoRow[]>={
     }],
     ['isolation',{
       area:max('cut',[51,28,21,21],'2 号未转题。管压表下方的隔离阀在 CLOSE。'),
-      detail:max('cut',[56,28,11,21],'左管 38、右管 0 PSI。左侧已有气，向 OPEN 拨动 ISOLATION VALVE。'),
+      detail:max('cut',[56,28,11,21],'左管 38、右管 0 PSI。本题两侧 PACK OFF，从 CLOSE 到 AUTO 即可跨供。'),
       result:max('rightair',[56,28,11,21],'连通后右管从 0 回到 34 PSI。再到机长内屏看右列 2 号 N2。')
     }]
   ],
@@ -158,7 +158,7 @@ export const maxPhotos:Record<string,PhotoRow[]>={
       result:max('park',[37,73,5,8],'手柄底座旁的 PARK 红灯亮。')
     }],
     ['grd-pwr',{
-      area:max('turnhead',[49,53,7,10],'回到顶板，在发电拨杆上一排找 GRD PWR。地勤 GPU 在游戏中请求。'),
+      area:max('turnhead',[49,53,7,10],'在发电拨杆上一排找 GRD PWR。先看可用灯，未连接且本题允许时才请求 GPU。'),
       detail:max('turnpower',[47,62,6,14],'上方蓝灯表示可用。向 ON 瞬拨，图中拨杆已回中。'),
       result:max('turnpower',[41,76,18,12],'两侧来源和汇流条断电灯都灭，两个 GEN OFF BUS 亮。再查机长主屏仍有显示。')
     }],
@@ -175,14 +175,14 @@ export const maxPhotos:Record<string,PhotoRow[]>={
       result:max('securedfuel',[32,59,36,23],'燃油区下排四只主箱泵已关，上方四盏 LOW PRESSURE 都亮。')
     }],
     ['bat',{
-      area:max('secured',[46,28,11,35],'沿顶板供电区由下往上找 GRD PWR 和 BAT。向 OFF 瞬拨后在游戏中撤走 GPU。'),
+      area:max('secured',[46,28,11,35],'沿顶板供电区由下往上找 GRD PWR 和 BAT。本题向 OFF 瞬拨后撤去 GPU。游戏按本局地勤服务与 EFB 目标核对。'),
       detail:max('off',[39,45,13,36],'打开护盖，确认 BAT 已在 OFF。'),
       result:max('alloff',[7,41,82,25],'四块屏都暗了。低头复核驻车手柄，断电后灯灭不代表手柄放下。')
     }]
   ],
   plan:[
     ['rte',{
-      area:max('cdu',[8,12,28,66],'前电子台两台 CDU 并排。用机长侧的左 CDU。'),
+      area:max('cdu',[8,12,28,66],'前电子台两台 CDU 并排。本题左 CDU 已有练习计划，通电自检后可读。'),
       detail:max('rte',[39,48,7,8],'在显示屏下第一排找 RTE，右边紧挨 DEP ARR。'),
       result:max('rte',[54,16,10,7],'A 组在右上角 FLT NO 下读到 LAB21。B 组请核对自己的任务单。')
     }],
@@ -215,7 +215,7 @@ export const maxPhotos:Record<string,PhotoRow[]>={
     }],
     ['acp',{
       area:max('aft',[28,42,15,16],'沿左列往下找 ACP，先认上方按键，再认下方两排旋钮。'),
-      detail:max('listen',[28,14,8,31],'按 VHF 2 键正下方的接收音量钮，检查音量非零。'),
+      detail:max('listen',[28,14,8,31],'VHF 2 键下的接收钮已亮。保留接收，点读检查音量。灯灭才需要按下开启。'),
       result:max('listen',[21,14,16,31],'VHF 2 键下的旋钮中心白灯亮，上排发话灯仍在 VHF 1。再查课堂试音文字。')
     }]
   ],
@@ -246,7 +246,7 @@ export const maxPhotos:Record<string,PhotoRow[]>={
   nav:[
     ['lnav',{
       area:max('hdg',[19,23,30,53],'先看机长内屏左半的 ND，图中有效点为 LUMAB。'),
-      detail:max('beforelnav',[46,40,6,10],'在 HEADING 窗右边找到 LNAV。确认还没预位，按一次。'),
+      detail:max('beforelnav',[46,40,6,10],'HEADING 窗右边是 LNAV。本图带练开局尚未预位。独立 A 已预位，独立 B 已跟随，先读 PFD。'),
       result:max('armed',[48,14,10,10],'横向栏上行是绿色 HDG SEL，下行白色 LNAV 表示正在等待切入。')
     }],
     ['heading',{

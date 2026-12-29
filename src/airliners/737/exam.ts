@@ -1,4 +1,4 @@
-import { engineLabels, type EngineAction } from './engines'
+import { engineLabels, sides, type EngineAction } from './engines'
 import { engineBrief, engineCases, nextEngineCheck, observe as operateGround, round as ground, type EngineRound } from './engineLesson'
 import { systemCases, nextSystemCheck } from './systemsLesson'
 import { systemIndications } from './systems'
@@ -25,7 +25,7 @@ type Paper=
   |{type:'ground';round:EngineRound;power:boolean;usedExternal:boolean}
   |{type:'avionics';round:AvionicsRound;done:AvionicsRound['start'][]}
   |{type:'modes';round:ModeRound}
-type Need={target:string;region:string;hint:string;met?:(p:Paper)=>boolean}
+type Need={process?:boolean;target:string;region:string;hint:string;met?:(p:Paper)=>boolean}
 type Frame={
   source?:{step:number;target:string;screen:string;state:Paper['round']['state'];label:string;question:string}
   action:ExamAction;state:Paper['round']['state'];title:string
@@ -33,9 +33,9 @@ type Frame={
   accepted?:boolean;completed?:boolean;issue?:Need;missing?:boolean;fixedAt?:number
 }
 
-function initial(id:ExamId):Paper {
+function initial(id:ExamId,legacy:boolean):Paper {
   const a=id.endsWith('A')
-  if(id.startsWith('ground')) return {type:'ground',round:ground(a?'cold':'right'),power:a,usedExternal:false}
+  if(id.startsWith('ground')) return {type:'ground',round:ground(a?'cold':'right',legacy),power:a,usedExternal:false}
   if(id.startsWith('avionics')) {
     const round=radio(a?'A':'B')
     if(!a) {
@@ -165,13 +165,14 @@ export function retryActions(frames:Frame[],step:number) {
 }
 
 // 仅重放学员输入。读回不能操作飞机，也不能凭存档中的 passed 字段给分。
-export function replayExam(id:ExamId,actions:ExamAction[]) {
-  let paper=initial(id)
+export function replayExam(id:ExamId,actions:ExamAction[],legacy=false) {
+  let paper=initial(id,legacy)
   const frames:Frame[]=[],issues=new Set<Frame>()
   let item=question(paper)
   const initialState=paper.round.state
   let atc=false,passed=false
   let waiting:number|undefined,restored:number|undefined,firstVhf:number|undefined
+  let singleStable:number|undefined,finalCutoff:number|undefined
   for(const action of actions) {
     const {title,readout,guide,pending}=item
     const previous=paper
@@ -181,11 +182,12 @@ export function replayExam(id:ExamId,actions:ExamAction[]) {
       // 题目问的可能是操作前或中途读数。复盘保留作答现场，另指向当时的证据。
       const step=guide==='nav'?waiting:guide==='plan'&&id==='avionics-A'?restored:
         guide==='radio'&&id==='avionics-A'?firstVhf:
+        guide==='start'?singleStable:guide==='turn'?finalCutoff:
         guide==='recover'||id==='avionics-B'&&(guide==='radio'||guide==='code')?0:undefined
       const source=step===undefined?undefined:{
         step,target:readout,screen:screenFor(paper.type,readout,readout),question:item.question,
         state:step?frames[step-1].state:initialState,
-        label:!step?'初始状态':guide==='nav'?'等待时的读数':guide==='plan'?'撤回后的读数':'换频前的读数'}
+        label:!step?'初始状态':guide==='nav'?'等待时的读数':guide==='plan'?'撤回后的读数':guide==='start'?'单发稳定时刻':guide==='turn'?'最后一侧关断前的供电':'换频前的读数'}
       const issue=pending??(action.answer===item.correct?undefined:{
         target:readout,region:item.question,hint:'读回有误，请重查「'+item.question+'」。'
       })
@@ -208,6 +210,19 @@ export function replayExam(id:ExamId,actions:ExamAction[]) {
       if('eng'in state&&/^start-[12]$/.test(target)) {
         const motor=state[target==='start-1'?'left':'right']
         if(motor.idle&&motor.phase==='stopped') issue={target,region:'推力座',hint:'手柄到 IDLE，流量仍未建立。先回 CUTOFF，核对同侧气源、转速与供油。'}
+      }
+      if(previous.type==='ground'&&paper.type==='ground'&&paper.round.sequence) {
+        const sequence=paper.round.sequence,prior=previous.round.sequence!
+        const now=paper.round.state,was=previous.round.state
+        const affected=sides.filter(side=>sequence[side]&&sequence[side]!==prior[side])
+        if(affected.length) issue={target,region:'顶板 · 启动选择器',hint:sequence[affected[0]],
+          met:p=>p.type==='ground'&&affected.every(side=>!p.round.sequence?.[side]&&p.round.state[side].phase==='running')}
+        if(sequence.handoffIssue&&sequence.handoffIssue!==prior.handoffIssue) issue={target,region:'机长外屏',hint:sequence.handoffIssue,
+          met:p=>p.type==='ground'&&!p.round.sequence?.handoffIssue}
+        if(previous.round.stage==='start'&&sides.some(side=>was[side].phase!=='running'&&now[side].phase==='running'&&
+          now[side==='left'?'right':'left'].phase==='stopped'&&!sequence[side])) singleStable=frames.length+1
+        if(guide==='turn'&&(was.left.phase==='running'||was.right.phase==='running')&&now.left.phase!=='running'&&now.right.phase!=='running')
+          finalCutoff=frames.length
       }
       frame={action,state,title,target,guide,screen:screenFor(paper.type,target,readout),label,issue}
     }
@@ -238,8 +253,9 @@ export function replayExam(id:ExamId,actions:ExamAction[]) {
           target==='reset-1'&&(action.id==='at-disc-1'||action.id==='at-disc-2')||
           target==='at-disc-1'&&action.id==='at-disc-2'||target==='grd-off'&&action.id==='grd-pwr'||
           action.id==='advance'&&(target==='apu'||target==='lnav'||target==='alt-hld')
-        fixed=match&&!!met&&!met(previous)&&met(paper)
-      } else if('answer'in prior.action) fixed=!!frame.accepted
+        fixed=(match||!!prior.issue?.process)&&!!met&&!met(previous)&&met(paper)
+      } else if(prior.issue?.met) fixed=prior.issue.met(paper)
+      else if('answer'in prior.action) fixed=!!frame.accepted
       else if('id'in action&&paper.type==='avionics'&&!paper.round.state.message) {
         // 断电也会清空提示，只能把当前消息的 CLR 记成修正。
         fixed=action.id==='cdu-clr'

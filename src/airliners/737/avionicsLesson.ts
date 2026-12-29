@@ -9,7 +9,7 @@ const atcPrinciple='停机位样本。代码窗、1 / 2 拨杆和方式旋钮各
 
 export const avionicsCases={
   A:{title:'A　冷舱改航段',tablet:'erase',principle:routePrinciple,
-    task:'合 BAT 盖接外电。点读 LAB21 的 RTE、LEGS，第二点改 NEROT。首次撤回并点读原计划，再改并执行。两次都点读暂存行和 MOD，最后点读 ACT LEGS 和机长 ND。',
+    task:'冷舱已预装 LAB21 练习计划。合 BAT 盖接外电，点读 RTE、LEGS，第二点改 NEROT。首次撤回并点读原计划，再改并执行。两次都点读暂存行和 MOD，最后点读 ACT LEGS 和机长 ND。',
     question:'撤回后，第二点是什么？',choices:['NEROT','RINAX','VESIK'],correct:1},
   B:{title:'B　更正下一点',tablet:'legs',principle:routePrinciple,
     task:'点读 LAB42 的 RTE、LEGS。首点改 LUMAB，其余保留。点读暂存行、MOD，执行后点读 ACT LEGS 与机长 ND。',
@@ -21,7 +21,7 @@ export const avionicsCases={
     task:'监听 VHF 2 的 123.850。'+radioTask,
     question:'初始为什么收不到第二台？',choices:['现用频率不符','接收钮未选','发话台不是第二台'],correct:1},
   'radio-C':{title:'E　双圈调谐',tablet:'rtp',principle:radioPrinciple,
-    task:'保持监听 VHF 2，调到 124.250。'+radioTask,
+    task:'VHF 2 接收已开，保留接收，调到 124.250。'+radioTask,
     question:'旋转两层调谐轮直接改变哪里？',choices:['ACTIVE','MIC','STANDBY'],correct:2},
   'atc-A':{title:'F　四位应答码',tablet:'xpdr',principle:atcPrinciple,
     task:'把 ATC 1 设为 0612，保持 STBY。分别点读代码窗、选机拨杆和方式旋钮。',
@@ -193,7 +193,7 @@ export function nextAvionicsCheck({state:s,start,seen}:AvionicsRound):Need|undef
   if(!s.volume) return need('audio-1',acp,'选择「右转」，把接收音量调高。',r=>!!r.state.volume)
   if(!seen['rtp-on-1']) return need('rtp-on-1',rtp,'点读 VHF 2 按键上沿的灯条。',r=>!!r.seen['rtp-on-1']&&r.state.vhf===1)
   if(!seen['rtp-active']) return need('rtp-active',rtp,'点读左侧 ACTIVE 窗。',r=>!!r.seen['rtp-active']&&r.state.vhf===1&&r.state.radios[1].active===target)
-  if(!seen['audio-1']) return need('audio-1',acp,'选「点读」，再点 VHF 2 接收音量钮。',r=>!!r.seen['audio-1']&&r.state.monitor&&!!r.state.volume)
+  if(!seen['audio-1']) return need('audio-1',acp,'接收已开。选「点读」核对 VHF 2 接收音量钮，保留接收。',r=>!!r.seen['audio-1']&&r.state.monitor&&!!r.state.volume)
 }
 
 export function avionicsComplete(r:AvionicsRound) {

@@ -20,7 +20,7 @@ export const engineCases={
     choices:['已无指示电源，还需看手柄','驻车已解除','双发都已停转'],correct:0}
 }
 const engineTasks={
-  start:'接通 BAT 并合盖，主箱四泵与防撞灯开，空中央箱两泵关。用 APU 供气，双侧 PACK 关。分侧启动，点读机长内屏双发与副驾驶内屏 ENG 滑油压力。',
+  start:'接通 BAT 并合盖，主箱四泵与防撞灯开，空中央箱两泵关。用 APU 供气，双侧 PACK 关。任选一侧，待其稳定后再启动另一侧。点读机长内屏双发与副驾驶内屏 ENG 滑油压力。',
   post:'双发稳定，接入各自发电机和引气。退出 APU 引气并停 APU，PACK 和隔离阀置 AUTO，液压四泵开。点读双发、两侧 GEN OFF BUS、管压和 SYS 液压。',
   turn:'飞机已停稳，脚蹬已踩下。设驻车并点读红灯，交给外电，分别关车并关防撞灯。点读两发停转及机长 PFD，保留外电。',
   secure:'确认留电时已点读驻车灯、双发停转和 PFD。关闭 PACK、液压电泵和燃油泵，保留驻车。撤选并撤去外电，关 BAT。'
@@ -30,6 +30,7 @@ export type EngineRound={
   start:EngineStart;stage:EngineStage;state:Engines
   history:{state:Engines;id?:EngineAction;step?:Step;choice?:number}[]
   seen:Partial<Record<EngineAction,true>>
+  sequence?:{left:string;right:string;handoffIssue:string}
   parked:boolean
   answer?:number
 }
@@ -39,18 +40,18 @@ export function engineBrief({start,stage}:EngineRound) {
   const principle={
     start:'GRD 请求预转，MOTORING 消失后再动同侧手柄。对照 FF、EGT 和转速，按 ENG 看滑油压力。',
     post:'分别核对发动机本身、发电机带载、供气与液压。屏幕常亮也可能已换源。',
-    turn:'驻车灯和手柄分开核对。关断后看流量先归零，再看两侧转速。',
+    turn:'驻车灯和手柄分开核对。本题保留交流供电直到读完两侧停转。关断后先查流量，再查转速。',
     secure:'先在有电时核对停转和驻车。灯灭后仍要确认每组开关的位置。'
   }[stage]
   let task=engineTasks[stage]
-  if(start==='ready') task='准备完成。两侧分别启动，点读机长内屏双发参数与副驾驶内屏 ENG 滑油压力。'
+  if(start==='ready') task='准备完成。任选一侧，待其稳定后再启动另一侧，点读机长内屏双发参数与副驾驶内屏 ENG 滑油压力。'
   if(start==='left'||start==='right') task=(start==='left'?1:2)+' 号已选 GRD，另一侧已稳定。查明原因并恢复启动，点读恢复后的管压、双发参数和 ENG 滑油压力。'
   return {...engineCases[start],task,principle}
 }
 
-export function round(start:EngineStart):EngineRound {
+export function round(start:EngineStart,legacy=false):EngineRound {
   return {start,stage:start==='running'?'post':start==='turn'||start==='secure'?start:'start',
-    state:initialEngines(start),history:[],seen:{},parked:false,answer:undefined}
+    sequence:legacy?undefined:{left:'',right:'',handoffIssue:''},state:initialEngines(start),history:[],seen:{},parked:false,answer:undefined}
 }
 
 export function engineReading(s:Engines,id:EngineAction):string|undefined {
@@ -69,8 +70,8 @@ export function engineReading(s:Engines,id:EngineAction):string|undefined {
   if(id in systemLabels) return systemReading(s,id as SystemAction)
 }
 
-type Need={target:EngineAction;region:string;hint:string;met:(r:EngineRound)=>boolean}
-export function nextEngineCheck({start,stage,state:s,seen,parked}:EngineRound):Need|undefined {
+type Need={process?:boolean;target:EngineAction;region:string;hint:string;met:(r:EngineRound)=>boolean}
+export function nextEngineCheck({start,stage,state:s,seen,parked,sequence}:EngineRound):Need|undefined {
   const i=systemIndications(s)
   const need=(target:EngineAction,region:string,hint:string,met:Need['met'])=>({target,region,hint,met})
   const power='顶板 · 配电',air='顶板右侧 · 气源',fuel='顶板左侧 · 燃油',stand='中央台 · 推力座后方'
@@ -79,6 +80,8 @@ export function nextEngineCheck({start,stage,state:s,seen,parked}:EngineRound):N
   const advance=(met:Need['met'])=>need('advance','固定情景','推进模拟，再核对受电后的实际仪表。',met)
   const stopping=stage==='turn'||stage==='secure'
   const securing=stage==='secure'&&parked
+  if(stage==='turn'&&sequence?.handoffIssue) return {process:true,...need('pfd','机长外屏',
+    sequence.handoffIssue+' 可重置本题。考卷也可撤销到偏差前，或在复盘中选偏差前一步，点「从此步补练」，再完成外电交接。',r=>!r.sequence?.handoffIssue)}
   if(!securing&&(!s.battery||s.guardOpen)) return need('bat-guard',power,'合上 BAT 护盖，接通电瓶。',r=>r.state.battery&&!r.state.guardOpen)
   if(s.selfTest||s.apu==='starting'||s.apu==='cooling'||sides.some(side=>s[side].phase==='stopping'))
     return advance(r=>!r.state.selfTest&&r.state.apu!=='starting'&&r.state.apu!=='cooling'&&sides.every(side=>r.state[side].phase!=='stopping'))
@@ -104,15 +107,22 @@ export function nextEngineCheck({start,stage,state:s,seen,parked}:EngineRound):N
     if(s.apu!=='running') return need('apu','顶板 · 启动','在自动方式点 APU，发出 START 请求。',r=>r.state.apu==='running')
     if(!i.readable) return need('apu-gen-1',power,'向 ON 瞬拨左 APU GEN，检查仪表受电。',r=>r.state.apuGen[0])
     if(!i.air) return need('apu-bleed',air,'打开 APU BLEED，核实左右管压。',r=>systemIndications(r.state).air)
-    if(i.isolated&&s.right.phase!=='running') return need('isolation',air,'向 OPEN 拨 ISOLATION VALVE，连通右管。',r=>!systemIndications(r.state).isolated)
+    if(i.isolated&&s.right.phase!=='running') return need('isolation',air,'拨动 ISOLATION VALVE，读右管是否有压。本题两侧 PACK OFF 时，从 CLOSE 到 AUTO 即可跨供。',r=>!systemIndications(r.state).isolated)
   }
-  // 冷舱题要求在启动段核对两侧 OFF，漏选可原地纠正，不改变发动机启动条件。
+  // 这里核对当前档位，启动时的构型与分侧过程另外取证。
   if(starting||start==='cold'&&stage==='start') {
     for(const id of ['pack-1','pack-2'] as const) if(s.air[id]!==0) return need(id,air,'向上拨 '+engineLabels[id]+' 至 OFF。',r=>r.state.air[id]===0)
   }
+  if(stage==='start'&&sequence) {
+    for(const [j,side] of sides.entries()) if(sequence[side]) return {process:true,...need(j?'eng-start-2':'eng-start-1','顶板 · 启动选择器',
+      sequence[side]+' 回到该次预转前补练，或将受影响的一侧退回 CUTOFF、OFF，停稳后按本题准备重新分侧启动。',
+      r=>!r.sequence?.[side]&&r.state[side].phase==='running')}
+  }
   if(starting) {
-    for(const [j,side] of sides.entries()) {
-      const m=s[side],name=(j+1)+' 号'
+    // 有一侧正在启动时，先提示这一侧的下一步；两侧未选时可任选。
+    const order=sequence&&s.right.grd&&s.right.phase!=='running'?[1,0]:[0,1]
+    for(const j of order) {
+      const side=sides[j],m=s[side],name=(j+1)+' 号'
       if(m.phase==='running') continue
       if(m.phase==='motoring'||m.phase==='igniting') return advance(r=>r.state[side].phase===(m.phase==='igniting'?'running':'ready'))
       if(m.idle) return need(j?'start-2':'start-1',stand,name+'未建立流量，把手柄退回 CUTOFF 后重试。',r=>!r.state[side].idle)
@@ -189,7 +199,36 @@ export function observe(r:EngineRound,id:EngineAction,step?:Step):EngineRound {
   }
   if(engineReading(state,id)!==undefined) seen[id]=true
   const parked=r.parked&&state.brake&&sides.every(side=>state[side].phase==='stopped'&&!state[side].grd&&!state[side].idle)
-  const next={...r,state,seen,parked,answer:undefined,history:[...r.history,{state,id,step}]}
+  const sequence=r.sequence&&{...r.sequence}
+  if(sequence&&r.stage==='start') {
+    const starting=(side:typeof sides[number])=>state[side].grd||state[side].phase==='igniting'
+    const overlap=sides.every(starting)
+    const air=systemIndications(state)
+    for(const side of sides) {
+      const motor=state[side]
+      if(!motor.grd&&motor.phase==='stopped') sequence[side]=''
+      if(!starting(side)) continue
+      const other=side==='left'?'right':'left'
+      if(overlap) sequence[side]='两侧同时预转。本题先等一侧稳定，再启动另一侧。'
+      if(sequence[side]) continue
+      if(state[other].phase==='stopping'||sequence[other]&&state[other].phase==='running')
+        sequence[side]='另一侧还没有完成分侧核对。'
+      else if(!state.battery||state.guardOpen||!air.readable) sequence[side]='本次启动时 BAT 护盖和受电仪表尚未按本题准备。'
+      else if(!state.beacon) sequence[side]='本次启动前没有开启 ANTI COLL。'
+      else if(state.air['pack-1']||state.air['pack-2']) sequence[side]='本次启动时双侧 PACK 未保持 OFF。'
+      else if(!mainPumps.every(p=>state.switches[p])||state.switches['fuel-ctr-1']||state.switches['fuel-ctr-2'])
+        sequence[side]='本次启动时主箱四泵与空中央箱泵未按本题准备。'
+      else if((r.start==='cold'||r.start==='ready')&&(!air.air||!air.duct?.every(Boolean)))
+        sequence[side]='本次启动时 APU 引气和双侧管压尚未准备好。'
+    }
+  }
+  // 短停段任一帧失去供电，就无法在同一份动作记录内证明全段连续。
+  if(sequence&&r.stage==='turn'&&!sequence.handoffIssue) {
+    if(!systemIndications(state).source) sequence.handoffIssue='本段交流供电中断。恢复外电后可以读到停转。'
+    else if(!state.externalInUse&&sides.some(side=>r.state[side].phase==='running')&&
+      sides.every(side=>state[side].phase!=='running')) sequence.handoffIssue='最后一侧关断时尚未交给本题要求的外电。'
+  }
+  const next={...r,state,seen,parked,sequence,answer:undefined,history:[...r.history,{state,id,step}]}
   if(!nextEngineCheck(next)) {
     if(r.stage==='turn'||r.stage==='secure') next.parked=true
     if(r.start==='cold') next.stage=({start:'post',post:'turn',turn:'secure',secure:'secure'} as const)[r.stage]

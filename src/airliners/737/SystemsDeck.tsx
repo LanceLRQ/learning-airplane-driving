@@ -235,7 +235,7 @@ function GroundDeck({night,header,play,back,r,change,operate,answer}:Lesson) {
                 onClick={()=>setDirection(direction===step?undefined:step)}>{steps[step]}</button>)}
             </div>
             <div className="row air-ground">
-              <button disabled={r.start==='battery'} onClick={()=>touch('gpu')}>{state.externalAvailable?'撤去 GPU':'请求 GPU'}</button>
+              <button disabled={r.start==='battery'} onClick={()=>touch('gpu')}>{r.start==='battery'?'本题无地勤电源':state.externalAvailable?'撤去 GPU':'请求 GPU'}</button>
               <button disabled={!pendingFrame} onClick={()=>touch('advance')}>推进模拟</button>
             </div>
             <p role="status" className={complete?'air-met':'air-result'}>{result}</p>

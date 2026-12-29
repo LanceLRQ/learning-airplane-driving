@@ -434,3 +434,65 @@ test('地面 A 漏读交接后的双侧管压，重新换回 APU 读出同一组
   const fixed=[...missing,...changes,...act('bleed-1','apu-bleed','apu/back','advance','duct-press')]
   expect(replayExam('ground-A',fixed).frames[missing.length-1].fixedAt).toBe(fixed.length)
 })
+
+test('地面 A 旧卷仍按旧动作判定，新卷在发生偏差的帧指出分侧、准备或供电缺口',()=>{
+  const preparation=start.slice(0,8),finish=start.slice(16)
+  const overlap=act('eng-start-2','eng-start-1','advance','start-2','start-1','advance')
+  const late=(part:string[])=>[...preparation.filter(a=>!('id'in a)||!part.includes(a.id)),
+    ...start.slice(8,16),...preparation.filter(a=>'id'in a&&part.includes(a.id)),...finish]
+  const blackout=act('parking-brake','park-light','start-1','start-2','advance','beacon','grd-pwr','advance','nd','pfd',1)
+  for(const [section,shutdown,problem] of [
+    [[...preparation,...overlap,...finish],turn,'同时预转'],
+    [late(['pack-1','pack-2']),turn,'PACK'],[late(['beacon']),turn,'ANTI COLL'],
+    [start,blackout,'交流供电中断']
+  ] as const) {
+    const actions=[...power,...section,...post,...shutdown]
+    expect(replayExam('ground-A',actions,true).passed).toBe(true)
+    const current=replayExam('ground-A',actions)
+    expect.soft(current.passed,problem).toBe(false)
+    expect.soft(current.frames.some(f=>'id'in f.action&&f.issue?.hint.includes(problem)),problem).toBe(true)
+  }
+  const opposite=act('eng-start-1','advance','start-1','advance','eng-start-2','advance','start-2','advance')
+  const corrected=act('eng-start-2','eng-start-1','eng-start-2','eng-start-1')
+  for(const section of [opposite,[...corrected,...opposite]]) {
+    const result=replayExam('ground-A',[...power,...preparation,...section,...finish,...post,...turn])
+    expect(result.passed).toBe(true)
+    expect(result.frames.find(f=>f.accepted&&f.guide==='start')?.source?.state).toMatchObject({left:{phase:'running'},right:{phase:'stopped'}})
+    expect(result.frames.at(-1)?.source?.state).toMatchObject({externalInUse:true})
+  }
+})
+
+test('同一组迟开灯的历史输入带旧规则才通过，忽略存档 passed',()=>{
+  const actions=[...power,...start.slice(1,16),...act('beacon'),...start.slice(16),...post,...turn]
+  const record={id:'ground-A',kind:'solo',date:17,actions}
+  const stored=new Map([[examPrefix+'old',JSON.stringify({...record,passed:false})],
+    [examPrefix+'new',JSON.stringify({...record,passed:true,rules:2})]])
+  const storage={length:stored.size,key:(i:number)=>[...stored.keys()][i],getItem:(k:string)=>stored.get(k)} as unknown as Storage
+  expect(loadExams(storage).records.map(({legacy,passed})=>[legacy,passed])).toEqual([[true,true],[false,false]])
+})
+
+test('地面 A 先接外电后合 BAT、先关一发再交给外电均保留证据；短停只有 APU 连续供电不能冒充外电交接',()=>{
+  const earlyPower=act('grd-pwr','ground-available','advance','pfd','bat-guard')
+  const begin=[...earlyPower,...power.slice(6),...start,...post]
+  const delayed=act('parking-brake','park-light','start-1','grd-pwr','start-2','advance','beacon','nd','pfd',1)
+  expect(replayExam('ground-A',[...begin,...delayed]).passed).toBe(true)
+  const apu=act('parking-brake','park-light','apu','advance','apu-gen-1','start-1','start-2','advance','grd-pwr','apu/back','advance','beacon','nd','pfd',1)
+  const result=replayExam('ground-A',[...begin,...apu])
+  expect(result.passed).toBe(false)
+  expect(result.pending?.hint).toContain('最后一侧关断时尚未交给')
+  expect(result.frames.at(-1)?.source?.state).toMatchObject({apuGen:[true,false],externalInUse:false})
+})
+
+test('短停失电后双发仍稳定，接回单台、两台发电机或外电都不能补签连续供电；退到失电前可重新交接',()=>{
+  const beforeLoss=[...power,...start,...post,...act('gen-1/back')]
+  for(const restore of [act('gen-1'),act('gen-2','gen-1'),act('grd-pwr')]) {
+    const actions=[...beforeLoss,...act('gen-2/back'),...restore,...turn]
+    expect(replayExam('ground-A',actions,true).passed).toBe(true)
+    const failed=replayExam('ground-A',actions)
+    expect.soft(failed.passed).toBe(false)
+    expect.soft(failed.pending?.hint).toContain('交流供电中断')
+    expect.soft(failed.frames[beforeLoss.length].fixedAt).toBeUndefined()
+    const retry=retryActions(failed.frames,beforeLoss.length)
+    expect(replayExam('ground-A',[...retry,...turn]).passed).toBe(true)
+  }
+})

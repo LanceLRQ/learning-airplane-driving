@@ -45,3 +45,21 @@ test('737 手机横屏放大图标避开反馈读数、方式旋钮和横杆',as
     expect(target!.x+target!.width<=icon!.x || target!.y>=icon!.y+icon!.height,path+view).toBe(true)
   }
 })
+
+test('平板按起点提示地勤、接收与 LNAV，课堂低温修订可从速查追溯',async({page})=>{
+  await page.setViewportSize({width:820,height:1080})
+  const step=page.locator('.guide-step[open]')
+  for(const [path,terms] of [
+    ['power/2',['已亮就保留 GPU','无地勤电源，改用 APU']],
+    ['radio/2',['已开就保留','灯亮但音量为零','全局静音']],
+    ['nav/1',['独立 A 已预位，B 已跟随','白色 LNAV']],
+    ['speed/1',['主屏左上白色 ARM']],
+    ['recover/1',['SU7.2','外温']]
+  ] as const) {
+    await page.goto('/companion/#737/guide/'+path)
+    for(const term of terms) await expect(step).toContainText(term)
+  }
+  await page.goto('/companion/#737/engine-start')
+  await expect(page.getByRole('article')).toContainText('课堂没有气温门限或等待秒数')
+  await expect(page.getByRole('link',{name:/微软 SU7.2/})).toHaveAttribute('href',/release-notes-sim-update-7-2/)
+})

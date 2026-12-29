@@ -129,7 +129,7 @@ export function assessAvionics({paper,drill,moments}:AvionicsRound,p:Panel,durat
     }
     if (card.kind==='freq') {
       const left=loadedAirport(a,b,input),right=mfdLoad(a,b,input)
-      const load=paper==='freqA'?left?.id===card.id && a.com.selected===2:right?.id===card.id && right.load===3
+      const load=paper==='freqA'?left?.id===card.id && a.com.selected===2:right?.id===card.id && right.radio===2 && right.standby
       const changed=a.com.standby2!==b.com.standby2 || a.com.active2!==b.com.active2
       const swap=input?.type==='COM' && input.action==='swap' && a.com.selected===2
       if (load && dual && b.com.active2===start.com.active2) {
@@ -140,7 +140,7 @@ export function assessAvionics({paper,drill,moments}:AvionicsRound,p:Panel,durat
         swapped=!swapped
         loaded=!swapped
         if (swapped && (!picks.has(4) || paper==='freqB')) miss('load')
-      } else if (changed || !dual || right?.load===3 || left && a.com.selected===2) {
+      } else if (changed || !dual || right?.radio===2 && right.standby || left && a.com.selected===2) {
         if (swapped || swap) miss('receive')
         if (loaded || swapped || swap || !dual) miss('load')
         loaded=swapped=false
@@ -211,7 +211,7 @@ export function assessAvionics({paper,drill,moments}:AvionicsRound,p:Panel,durat
   if (card.kind==='freq') {
     const left=paper==='freqA'
     const preserved=r.audio.mic===1 && p.com.active1===start.com.active1 && p.controls.COM===start.controls.COM
-    check('load',dual && preserved && picks.has(4) && (left || loaded && p.com.active2===start.com.active2),(left?'左屏 NRST 选频率，按 ENT。':'右屏选频率，在 Load Frequency 选 COM2 Standby。')+
+    check('load',dual && preserved && picks.has(4) && (left || loaded && p.com.active2===start.com.active2),(left?'左屏 NRST 选频率，按 ENT。':'先选 COM2，再在右屏 FREQ 按 ENT，核对待用栏。若出现 Load Frequency，选 COM2 Standby 后确认。')+
       '点 COM2 待用，保留 COM1 和 MIC 1。')
     if (left) check('receive',dual && swapped && picks.has(13),'用 COM2 交换频率，保留 MIC 1，加听并点 RX。')
     else check('map',onMap(p) && operated.has('map'),'长按右屏 CLR 返回地图，退出显示备份。')

@@ -178,7 +178,7 @@ function FlightPanel({actual,selected}:Flight) {
   </svg>
 }
 
-const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频','右屏与地图','气压与高度','导航源','发动机与油量','航电考核','列表直飞','输入航点','飞行计划','恢复航段','程序辨认']
+const lessons=['发动机仪表','COM1 换频','航向与高度','NAV 识别','左屏查频','右屏与地图','气压与高度','导航源','发动机与油量','航电考核','列表直飞','输入航点','飞行计划','恢复航段','程序辨认','应答机']
 const counts=[engineCases.length,radios.length,flights.length,navQuestions.length]
 
 export default function ReadG1000({initial}:{initial?:string}) {
@@ -211,6 +211,15 @@ export default function ReadG1000({initial}:{initial?:string}) {
         if (i!==lesson) { setLesson(i); reset(0) }
       }}>{name}</button>)}
     </div>
+  if (lesson===15) return <div className="g1000">
+    {tabs}
+    <div className="g-task" ref={content} tabIndex={-1}>
+      <h2>输入第四位后看哪里？</h2>
+      <p>在左屏按 XPDR、Code，按本局分配的四位码逐位输入。只用 0 至 7，保留开头的零。草稿输错可按 BKSP。</p>
+      <p>输入第四位，先看 XPDR 有效码与软键。若仍在编辑页，等有效码更新。若已经登记且屏底显示 STBY、ON、ALT，可直接选模式。已登记的错码要重新进 Code 输入。</p>
+      <p>网页的两组分别演示延时回首页、立即回模式页。核对代码和模式，收到要求时才用 Ident。具体计时与返回菜单按本局画面确认。</p>
+    </div>
+  </div>
   if (lesson===14) return <div className="g1000" key="proc">
     {tabs}
     <div className="g-practice" ref={content} tabIndex={-1}>
@@ -247,7 +256,7 @@ export default function ReadG1000({initial}:{initial?:string}) {
       <div className="g-task g-direct">
         <div className="kicker">C172 · G1000 · 固定机位</div>
         <h2>取消直飞后，GPS 指向哪里？</h2>
-        <p>网页 A 组已有 SIMC → ABC → MABIX。游戏中用本局的三点计划和一个计划外机场。图中只看实体位置，进入右屏 FPL 后再找 ACT Leg。</p>
+        <p>网页 A 组已有 SIMC → ABC → MABIX。游戏中用本局的三点计划和一个计划外机场。图中只看实体位置，进入 FPL、高亮航段终点后查可用的激活入口。</p>
         <details>
           <summary>记住活动段，临时直飞</summary>
           <p>在左屏顶栏读 SIMC → ABC，看右屏品红线。按 RANGE 下方的 D→，反向转 FMS 内圈找候选，选 SIMB。按 ENT 核对 Activate?，再按 ENT 激活。</p>
@@ -262,7 +271,7 @@ export default function ReadG1000({initial}:{initial?:string}) {
         </details>
         <details>
           <summary>先放弃，再激活指定航段</summary>
-          <p>右屏 FPL 按 FMS 中心开光标，左屏可直接选行。用外圈选终点 ABC。按右屏下沿第 10 键 ACT Leg，或在任一屏按 MENU，选 Activate Leg 后按 ENT。</p>
+          <p>右屏 FPL 按 FMS 中心开光标，左屏可直接选行。用外圈选终点 ABC。若 ACT Leg 可用，按它打开确认。若灰显，按 MENU 查 Activate Leg，选中后按 ENT。网页「新建计划」组演示快捷键灰显、MENU 可用。两路都不可用时核对是否首行或空行，仍不可用就跳过，保留原航段。</p>
           <p>看到 Activate? 先按 CLR，原段应保留。再试一次，核对 SIMC → ABC 后按 ENT。若看到 Remove?，按 CLR 放弃删除。若另一屏改了计划，回列表重新选终点。</p>
           {check('已核对激活前后的两端')}
         </details>
@@ -424,7 +433,7 @@ export default function ReadG1000({initial}:{initial?:string}) {
       <div className="g-task">
         <div className="kicker">固定机位 · 左屏与备用高度表</div>
         <h2>先认气压窗</h2>
-        <p>左屏右侧高度带下方是气压。按 PFD Opt → ALT Units → HPA，观察单位。按 Back 回上层，选 STD Baro。标准气压约 1013 hPa，读回后用同一菜单改选 IN，按两次 Back。</p>
+        <p>左屏右侧高度带下方是气压。按 PFD Opt、STD Baro，读标准状态。有的版本只显示 STD BARO。网页再次按同一键恢复原设定。在非标准状态按 PFD Opt → ALT Units，按标签选 HPA 或 IN，核对气压窗的数值和单位。</p>
         <h2>分别校表</h2>
         <p>转右框 CRS / BARO 外圈。调高气压，白字高度就升高。再转最右圆表左下旋钮，右窗用英寸汞柱。两表同压后比较高度。长针一小格 20 ft，短针读千位。课堂 NEG 提醒指针已过零，留意负值。</p>
         <h2>转动和按压</h2>
@@ -440,9 +449,9 @@ export default function ReadG1000({initial}:{initial?:string}) {
       <div className="g-task">
         <div className="kicker">固定机位 · 右屏 MFD</div>
         <h2>找机场</h2>
-        <p>FMS 外圈转到 NRST 组，内圈选 Nearest Airports。按中心或 APT 开光标，内圈选机场，外圈切栏。按 FREQ 高亮频率，也可按 MENU 选频率窗口。</p>
+        <p>退出光标，FMS 外圈转到 NRST 组，内圈选 Nearest Airports。按中心或 APT 开光标，内圈选机场，外圈切栏。按 FREQ 高亮频率，也可按 MENU 选频率窗口。</p>
         <h2>核对目的格</h2>
-        <p>按 ENT 打开 Load Frequency。转 FMS，在 COM1 和 COM2 中选现用 Active 或待用 Standby。短按 CLR 取消。确认无误再按 ENT 写入。课堂核对 COM2 右栏，保留 COM1 发话。</p>
+        <p>先用 COM 小旋钮选目标台，FREQ 高亮后按 ENT。若已写入，直接读待用栏。若出现 Load Frequency，选目标 Standby，再按 ENT。短按 CLR 可取消。网页 SIMB 组用四格窗，SIMC 组直接写入。核对 COM2 待用、原现用和 COM1 两栏，MIC 1 保持发话。</p>
         <h2>回图与查图</h2>
         <p>长按 CLR 回地图。转 RANGE 缩放，按下后移动指针，再按回中。按 Detail 或在 MENU 选 Declutter，比较道路、空域和机场符号。</p>
         <h2>启动与恢复</h2>
@@ -485,7 +494,7 @@ export default function ReadG1000({initial}:{initial?:string}) {
     const pair=(r:typeof before)=>`现用 ${r.active} 待用 ${r.standby}`
     panel=<ComPanel pair={answer?after:before} com1Mic={index!==1}/>
     question='短按交换键后，COM1 会怎样？'
-    tip=answer?'图中已交换。对比上排两格，下排 COM2 保持原样。':'青框在 COM1，左边是现用，右边是待用。绿色由音频板的 MIC 选择决定。'
+    tip=answer?'图中已交换。对比上排两格，下排 COM2 保持原样。':'青框在 COM1，左边是现用，右边是待用。网页按 25 kHz 调谐。游戏先看 Channel Spacing（25 或 8.33 kHz）。绿色由音频板的 MIC 选择决定。'
     correct=pair(after)
     options=[pair(before),correct]
     if (index===1) options.reverse()

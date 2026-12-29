@@ -103,3 +103,11 @@ test('CDI 和 CRS 的图框分别定位软键和旋钮',()=>{
     expect(figures[entry.spot!].mark).toBe(mark)
   }
 })
+
+test('按 NOSE UP 或 NOSE DN 铭牌能找到对应课堂控件和 FLC 单位',()=>{
+  for (const [query,mark] of [['NOSE UP','NOSE +'],['NOSE DN','NOSE −']]) {
+    const key=searchAtlas(query).find(x=>x.device.mark===mark)
+    expect(key?.purpose).toContain('FLC')
+    expect(key?.purpose).toContain('kt')
+  }
+})

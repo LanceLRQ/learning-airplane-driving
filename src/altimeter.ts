@@ -15,8 +15,9 @@ export type Altimeter={
   menu:'options'|'units'|null
   unit:'IN'|'HPA'
   standard:boolean
+  previous:number
 }
-export const defaultAltimeter:Altimeter={sample:null,menu:null,unit:'IN',standard:false}
+export const defaultAltimeter:Altimeter={sample:null,menu:null,unit:'IN',standard:false,previous:2992}
 export const actualHeading=({afcs,altimeter:a}:Panel)=>afcs?.heading ?? (a.sample?altimeterCases[a.sample].heading:0)
 export const bearing=(angle:number)=>String(angle || 360).padStart(3,'0')+'°'
 
@@ -42,7 +43,7 @@ export function altimeterData(p:Panel) {
 
 export function pressureLabel(p:Panel) {
   const d=altimeterData(p)
-  return (d.standard?'STD ':'')+d.baro+(d.unit==='IN'?' inHg':' hPa')
+  return d.standard?'STD BARO':d.baro+(d.unit==='IN'?' inHg':' hPa')
 }
 
 export function pressOption(p:Panel,key:number):Partial<Panel> {
@@ -51,7 +52,8 @@ export function pressOption(p:Panel,key:number):Partial<Panel> {
   switch (name) {
     case 'PFD Opt': return {altimeter:{...a,menu:'options'},nearest:p.nearest.list?{...p.nearest,list:null}:p.nearest}
     case 'ALT Units': return {altimeter:{...a,menu:'units'}}
-    case 'STD Baro': return {altimeter:{...a,standard:true,menu:null},controls:{...p.controls,Baro:2992}}
+    case 'STD Baro': return {altimeter:{...a,standard:!a.standard,previous:a.standard?a.previous:p.controls.Baro,menu:null},
+      controls:{...p.controls,Baro:a.standard?a.previous:2992}}
     case 'IN': case 'HPA': return {altimeter:{...a,unit:name}}
     case 'Back': return {altimeter:{...a,menu:a.menu==='units'?'options':null}}
     default: return {}

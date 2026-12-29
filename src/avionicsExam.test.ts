@@ -4,10 +4,12 @@ import { panel, type Control, type FmsInput } from './panel'
 import { recorder } from './session'
 import { assessAvionics, avionicsPanel, avionicsTransition, readAvionics, type AvionicsRound } from './avionicsExam'
 
-function exam(paper:AvionicsRound['paper'],drill?:AvionicsRound['drill']) {
+function exam(paper:AvionicsRound['paper'],drill?:AvionicsRound['drill'],loadWindow=false) {
   const actor=createActor(panel,{input:'powered'}).start()
   const tape=recorder(actor)
-  tape.reset('powered',avionicsPanel(paper,drill))
+  const start=avionicsPanel(paper,drill)
+  if (loadWindow) start.mfdPage.directFrequency=false
+  tape.reset('powered',start)
   let round:AvionicsRound={paper,drill,moments:[]}
   tape.listen((at,a,b,input)=>{round=avionicsTransition(round,a,b,at,input)})
   const p=()=>actor.getSnapshot().context
@@ -67,7 +69,6 @@ test('查频 B 装错目的格定位首次错误；改回原频率、从右屏�
   fms('apt')
   fms('inner',2)
   fms('freq')
-  fms('ent')
   tape.step(12)
   fms('ent')
   set('COM',120600)
@@ -77,8 +78,6 @@ test('查频 B 装错目的格定位首次错误；改回原频率、从右屏�
   const first=issues().find(i=>i.target==='load')!.moment
   expect(first.at).toBe(12)
   expect(first.snapshot.controls.COM).toBe(120825)
-  fms('ent')
-  fms('outer',2)
   fms('ent')
   expect(targets()).toContain('load')
   fms('home')
@@ -251,17 +250,16 @@ test('右屏查频补练，断电回到初始地图不能替代本人从机场�
   expect(targets()).toEqual([])
 })
 
-test('查频 B 装对后再打开未确认的装载窗口，原数据不能替代关闭窗口和返回地图',()=>{
-  const {fms,read,targets}=exam('freqB')
+test('查频 B 装对后再打开页面菜单，原数据不能替代关闭窗口和返回地图',()=>{
+  const {fms,com,read,targets}=exam('freqB')
+  com('push')
   fms('outer')
   fms('apt')
   fms('inner',2)
   fms('freq')
   fms('ent')
-  fms('outer',2)
-  fms('ent')
   read(4)
-  fms('ent')
+  fms('menu')
   expect(targets()).toEqual(['map'])
   fms('clr')
   fms('home')
@@ -269,13 +267,12 @@ test('查频 B 装对后再打开未确认的装载窗口，原数据不能替�
 })
 
 test.each(['menu','pointer','outer'] as const)('查频 B 漏回图看交卷帧，回图后再误触 %s 则看首次失效帧',action=>{
-  const {fms,read,issues,tape}=exam('freqB')
+  const {fms,com,read,issues,tape}=exam('freqB')
+  com('push')
   fms('outer')
   fms('apt')
   fms('inner',2)
   fms('freq')
-  fms('ent')
-  fms('outer',2)
   fms('ent')
   read(4)
   tape.step(7)
@@ -293,10 +290,11 @@ test.each(['menu','pointer','outer'] as const)('查频 B 漏回图看交卷帧�
 })
 
 test('查频 B 先探索再装载，漏回图看交卷，纠正后再离开看当次操作，同拍也能区分',()=>{
-  const {fms,read,issues}=exam('freqB')
+  const {fms,com,read,issues}=exam('freqB')
+  com('push')
   const load=()=>{
     fms('outer'); fms('apt'); fms('inner',2); fms('freq')
-    fms('ent'); fms('outer',2); fms('ent')
+    fms('ent')
     read(4)
   }
   fms('outer'); fms('home')
@@ -437,5 +435,15 @@ test.each([0,7])('地图和余量证据分别恢复，菜单打开后 %i 拍调�
   expect(map.at).toBe(90+delay)
   expect(map.snapshot.mfdPage.menu).toBe(0)
   menu()
+  expect(issues()).toEqual([])
+})
+
+
+test('查频 B 的判据也接受四格确认，已选目的格但未按 ENT 不能算装载',()=>{
+  const {fms,read,issues,targets}=exam('freqB',undefined,true)
+  fms('outer');fms('apt');fms('inner',2);fms('freq');fms('ent');fms('inner',2)
+  read(4)
+  expect(targets()).toContain('load')
+  fms('ent');read(4);fms('home')
   expect(issues()).toEqual([])
 })

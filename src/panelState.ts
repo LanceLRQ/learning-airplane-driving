@@ -33,9 +33,9 @@ export const initial = {
 }
 export type Control = keyof typeof initial
 export type EngineScene = 'dry-start' | 'primed-start' | 'fuel-cut' | 'magnetos' | 'shutdown'
-export type RadioScene = 'xpdr' | 'nav' | 'monitor' | 'transmit' | 'com1' | 'com2' | 'com1-alt' | 'com2-alt'
+export type RadioScene = 'xpdr' | 'xpdr-alt' | 'nav' | 'monitor' | 'transmit' | 'com1' | 'com2' | 'com1-alt' | 'com2-alt'
 export function isRadioScene(input:Start):input is RadioScene {
-  return input==='xpdr' || input==='nav' || input==='monitor' || input==='transmit' || input==='com1' || input==='com2' || input==='com1-alt' || input==='com2-alt'
+  return input==='xpdr' || input==='xpdr-alt' || input==='nav' || input==='monitor' || input==='transmit' || input==='com1' || input==='com2' || input==='com1-alt' || input==='com2-alt'
 }
 export type MfdScene='map'|'map-alt'|'map-start'
 export function isMfdScene(input:Start):input is MfdScene {
@@ -138,6 +138,8 @@ export function initialPanel(input: Start): Panel {
     controls, xpdr:{...standby}, com:{...defaultCom}, nav:{...defaultNav}, engine: 'stopped', pfdTicks: electrical(controls).pfd ? boot : 0, mfdTicks: input === 'powered' ? boot : 0,
     prime: 0, crankTicks: 0, flareTicks: 0, steadyTicks: 0, flapAngle: input === 'configuration' ? 12.5 : 0, rpm: 0, oil: 0
   }
+  if (input==='map-alt') p.mfdPage.directFrequency=true
+  if (input==='fpl-alt') p.mfdPage.menuOnlyLeg=true
   if (isRadioScene(input) || isAvionicsScene(input)) {
     p.mfdTicks=boot
     if (isProcScene(input) || isPlanScene(input) || isLegScene(input)) {
@@ -169,6 +171,7 @@ export function initialPanel(input: Start): Panel {
       controls.Heading=sample.bug
       controls.Altitude=sample.selected
     }
+    else if (input==='xpdr-alt') p.xpdr.immediate=true
     else if (input==='monitor' || input==='transmit') {
       p.com.selected=2
       p.com.active2=120825
@@ -376,9 +379,9 @@ export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Pane
     direct:!power.pfd ? {...emptyDirect} : (!power.mfd || c.Backup) && (p.direct.display || p.direct.mfd)
       ? {...emptyDirect,active:p.direct.active} : p.direct,
     nearest:power.pfd || !p.nearest.list?p.nearest:{...p.nearest,list:null},
-    mfdPage:!power.mfd && electrical(p.controls).mfd ? {...defaultMfd,startup:p.mfdPage.startup,page:p.mfdPage.startup?'startup':'map'} :
+    mfdPage:!power.mfd && electrical(p.controls).mfd ? {...p.mfdPage,...defaultMfd,startup:p.mfdPage.startup,page:p.mfdPage.startup?'startup':'map'} :
       c.Backup && !p.controls.Backup ? {...p.mfdPage,cursor:null,menu:null,load:null,pointer:null} : p.mfdPage,
-    xpdr:power.xpdr?p.xpdr:{...standby,code:p.xpdr.code},
+    xpdr:power.xpdr?p.xpdr:{...p.xpdr,...standby,code:p.xpdr.code},
     steadyTicks: settled(p,c) ? p.steadyTicks : 0,
     pfdTicks: power.pfd ? p.pfdTicks : 0,
     mfdTicks: power.mfd ? p.mfdTicks : 0,

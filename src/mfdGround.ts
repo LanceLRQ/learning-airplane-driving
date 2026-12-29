@@ -51,15 +51,19 @@ export function mfdStep(scene:MfdScene,round:GroundRound,p:Panel):GroundStep {
       return {title:selected?'确认频率窗口':'确认机场窗口',
         help:'按 ENT 确认 '+option+'，'+(selected?'核对 '+id+' 的 COM 频率。':'再选 '+id+'。'),target:key('ENT')}
     }
-    if (m.page==='map') return {title:'从右屏查 '+id,help:'点右下角 FMS 大旋钮左缘，或向上拖外圈一格。看页面组从 MAP 换到 NRST。',target:outer}
-    if (m.page==='intersections') return {title:'回到机场页',help:'这是交叉点。向下拖 FMS 内圈一格，回到 Nearest Airports。',target:key('FMS')}
+    if (m.page==='map') return {title:'从右屏查 '+id,help:'退出光标后转右屏 FMS 大圈到 NRST，再用小圈找 Nearest Airports。本网页只收录 MAP、NRST 两组。',target:outer}
+    if (m.page==='intersections') return {title:'回到机场页',help:'这是交叉点。保持光标关闭，转 FMS 小圈，核对 Nearest Airports 页名。',target:key('FMS')}
     if (!m.cursor) return {title:'激活机场光标',help:'点 FMS 旋钮中心 PUSH CRSR，观察机场栏青色高亮。',target:key('FMS')}
     const delta=airports(p.nearest).findIndex(a=>a.id===id)-m.airport
     if (m.load!==null && (delta || m.load===0)) return cancel
     if (delta && m.cursor==='freq') return {title:'返回机场栏',help:'点右屏第 5 键 APT，重新选择 '+id+'。',target:key('APT')}
     if (delta) return {title:'选中 '+id,help:'按住 FMS 小旋钮向'+(delta>0?'上':'下')+'拖，每格约 9 像素。看机场标识旁的高亮。',target:key('FMS')}
     if (m.cursor==='apt') return {title:'切到频率栏',help:'向上转 FMS 外圈，或按右屏下沿第 7 键 FREQ，核对 '+id+' 的 COM 数字。也可在 MENU 里选频率窗口。',target:key('FREQ')}
-    if (m.load===null) return {title:'打开 Load Frequency',help:'按右屏 ENT，查看两台电台的四个目的格。这次还不写入。',target:key('ENT')}
+    if (m.load===null) {
+      if (m.directFrequency && p.com.selected!==2) return {title:'先选 COM2 待用',help:'按 COM 小旋钮，核对青框在第二台。MIC 1 保持发话。',target:explain('COM')}
+      return {title:m.directFrequency?'装入 COM2 待用':'打开 Load Frequency',
+        help:'按右屏 ENT，先看 COM 待用栏。若出现 Load Frequency，再选 COM2 Standby 确认。',target:key('ENT')}
+    }
     if (m.load!==3) return {title:'选 COM2 待用',help:'向上拖 FMS 小旋钮'+(m.load===2?'一':'两')+'格，选 COM2 Standby。Active 是现用，误选可短按 CLR。',target:key('FMS')}
     return {title:'按 ENT 确认',help:'核对 COM2 Standby，按右屏 ENT。只应改变右上角下排右栏。',target:key('ENT')}
   }
@@ -86,7 +90,7 @@ export function mfdTransition(scene:MfdScene,round:GroundRound,before:Panel,afte
   const a=before.mfdPage,b=after.mfdPage
   if (scene==='map-start') return before.controls.Backup && !backup && b.page==='map'?{...reset,restored:true}:round
   const source=mfdLoad(before,after,input)
-  if (source) return source.load===3 && source.id===mapAirport(scene)?{...reset,frequency:'loaded'}:reset
+  if (source) return source.radio===2 && source.standby && source.id===mapAirport(scene)?{...reset,frequency:'loaded'}:reset
   if (before.controls.COM!==after.controls.COM || before.com.active1!==after.com.active1 ||
     before.com.active2!==after.com.active2 || before.com.standby2!==after.com.standby2) return reset
   if (input && round.message) round={...round,message:undefined}

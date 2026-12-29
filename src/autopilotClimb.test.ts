@@ -451,3 +451,16 @@ test.each([119,120,129,130,150])('FLC 下降至 %i kt 后改 VS 爬升，只建�
   read(15)
   expect(step().complete).toBe(true)
 })
+
+test('FLC 参考越过目标后，带练用当前 KT 纠错，可换屏按 NOSE UP 或 DN',()=>{
+  const {step,s,read,values}=flight('climb-alt')
+  const key=(key:AfcsInput['key'],screen:AfcsInput['screen'])=>s.send({type:'AFCS',key,screen})
+  key('FLC','mfd')
+  expect(step().help).toContain('FLC 参考 105 kt')
+  for (let i=0;i<3;i++) key('NOSE −','mfd')
+  expect(step().help).toContain('108 kt')
+  expect(step().target?.mark).toBe('NOSE +')
+  key('NOSE +','display')
+  read(32)
+  expect(values()[0]).toContain('107 KT')
+})

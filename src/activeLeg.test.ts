@@ -256,7 +256,11 @@ for (const scene of ['fpl','fpl-alt'] as const) test(scene+' 插入后误选第�
     }
     expect(step().target?.mark).toBe('FMS')
     key('outer',count===3?1:-1)
-    if (screen==='display') {
+    if (screen==='display' || alt) {
+      if (alt && screen==='mfd') {
+        key('actLeg')
+        expect(p().plan.mfd?.activate).toBeUndefined()
+      }
       expect(step().target?.mark).toBe('MENU');key('menu')
       expect(step().target?.mark).toBe('ENT');key('ent')
     } else {

@@ -257,7 +257,7 @@ function Softkeys({p,send,blind}:Operate & {blind?:boolean}) {
         if (name==='NRST') return <button key={i} disabled={pfd!=='on'} aria-pressed={!!p.nearest.list}
           onClick={()=>send(pfdKey(x.page,i+1))}>NRST</button>
         if (!name || x.page==='home' && i!==7 && i!==8 || name==='Alerts' || name==='VFR') return null
-        return <button key={i} disabled={!ready || name==='Ident' && x.mode==='STBY' || name==='BKSP' && !x.draft} aria-pressed={['STBY','ON','ALT'].includes(name)?name===x.mode:undefined}
+        return <button key={i} disabled={!ready || name==='Ident' && (x.mode==='STBY' || x.page==='code') || name==='BKSP' && !x.draft} aria-pressed={['STBY','ON','ALT'].includes(name)?name===x.mode:undefined}
           onClick={()=>send(pfdKey(x.page,i+1))}>{name}</button>
       })}
     </div>}
@@ -302,7 +302,7 @@ function RightKeys({p,send,blind}:Operate & {blind?:boolean}) {
       <button className="cursor-key" disabled={!!proc} aria-pressed={plan?.cursor??draft?.cursor??!!m.cursor} onClick={()=>f('push')}>FMS PUSH CRSR</button>
       <button aria-label="右屏 FPL" disabled={!!proc || !!draft || !canOpenDirect(p,'mfd')} aria-pressed={!!plan} onClick={()=>f('fpl')}>FPL</button>
       <button aria-label="右屏 PROC" disabled={!!draft || !!plan || !canOpenDirect(p,'mfd')} aria-pressed={!!proc} onClick={()=>f('proc')}>PROC</button>
-      {plan && <button disabled={!canActivate(p.plan,plan)} onClick={()=>f('actLeg')}>ACT Leg</button>}
+      {plan && <button disabled={p.mfdPage.menuOnlyLeg || !canActivate(p.plan,plan)} onClick={()=>f('actLeg')}>ACT Leg</button>}
       {!proc && !plan && !draft && (m.page==='airports'?<>
         <button disabled={!enabled} aria-pressed={enabled && m.cursor==='apt'} onClick={()=>f('apt')}>APT</button>
         <button disabled={!enabled} aria-pressed={enabled && m.cursor==='freq'} onClick={()=>f('freq')}>FREQ</button>
@@ -424,7 +424,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
   const proc=isProcScene(start)
   const avionicsTopic=proc?'proc':leg?'leg':plan?'fpl':waypoint?'waypoint':direct?'direct':eis?'eis':cdi?'cdi':altitude?'altimeter':right?'map':'nearest'
   const nav=start==='nav'
-  const xpdr=start==='xpdr'
+  const xpdr=start.startsWith('xpdr')
   const audio=start==='monitor' || start==='transmit'
   const alternate=start.endsWith('-alt')
   const first=start.startsWith('com1')
@@ -515,7 +515,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
           <button aria-pressed={xpdr} onClick={()=>reset('xpdr')}>XPDR 应答机</button>
         </div>
         <div className="row">
-          {xpdr?<span>主屏 · 底部软键</span>:nav?<span>导航源 · {readings(p).pfd==='on'?sources[p.navSource]:'—'}</span>:audio?<button className="text" onClick={()=>reset('transmit',p)}>改用 COM2</button>:
+          {xpdr?<button className="text" onClick={()=>reset(alternate?'xpdr':'xpdr-alt')}>{alternate?'练习延时登记':'练习第四位立即登记'}</button>:nav?<span>导航源 · {readings(p).pfd==='on'?sources[p.navSource]:'—'}</span>:audio?<button className="text" onClick={()=>reset('transmit',p)}>改用 COM2</button>:
             <button className="text" onClick={()=>reset(first?alternate?'com1':'com1-alt':alternate?'com2':'com2-alt')}>换组初值</button>}
           <button className="text" onClick={()=>{select();onQuiet(!quiet)}}>{quiet?'显示提示':'关闭提示'}</button>
         </div>

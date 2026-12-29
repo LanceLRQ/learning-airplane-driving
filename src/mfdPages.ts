@@ -5,6 +5,8 @@ import { airports, type FmsInput } from './pfdNearest'
 export type MfdPage={
   page:'startup'|'map'|'airports'|'intersections'
   startup:boolean
+  directFrequency?:boolean
+  menuOnlyLeg?:boolean
   outer:number
   inner:number
   airport:number
@@ -38,10 +40,17 @@ export function mfdStatus(m:MfdPage) {
   return 'MAP · '+detailLabel(m.detail)
 }
 
+function frequencyTarget(p:Panel) {
+  const m=p.mfdPage
+  if (m.page!=='airports' || m.cursor!=='freq' || m.menu!==null) return null
+  return m.load ?? (m.directFrequency?p.com.selected*2-1:null)
+}
+
 export function mfdLoad(before:Panel,after:Panel,input?:Command) {
-  const {load,airport}=before.mfdPage
-  if (input?.type==='FMS' && input.screen==='mfd' && input.action==='ent' && load!==null && after.mfdPage.load===null)
-    return {...airports(before.nearest)[airport],load}
+  if (input?.type!=='FMS' || input.screen!=='mfd' || input.action!=='ent' || before.mfdPage===after.mfdPage ||
+      after.mfdPage.load!==null || before.plan.mfd || before.direct.mfd || before.proc.mfd) return
+  const load=frequencyTarget(before)
+  if (load!==null) return {...airports(before.nearest)[before.mfdPage.airport],radio:load<2?1:2,standby:load%2===1}
 }
 
 // 光标关闭时只在课堂收录的 MAP 和 NRST 之间换组。弹窗独占右侧旋钮与确认键。
@@ -59,15 +68,17 @@ export function operateMfd(p:Panel,{action,steps}:FmsInput):Panel {
     if (m.page==='map' && action==='detail') return declutter()
     if (m.page==='airports' && (action==='apt' || action==='freq')) return update({cursor:action})
   }
-  if (m.load!==null) {
-    if (turn) return update({load:next(m.load,3)})
+  // A 组需要确认四格中的目的格。B 组的 ENT 直接写入当前选中台的待用栏。
+  const load=action==='ent'?frequencyTarget(p):m.load
+  if (load!==null) {
+    if (turn) return update({load:next(load,3)})
     if (action==='clr') return update({load:null})
     if (action==='push') return update(clear)
     if (action!=='ent') return p
     const result=update({load:null})
     const {frequency}=airports(p.nearest)[m.airport]
-    if (m.load===1) return {...result,controls:{...p.controls,COM:frequency}}
-    const key=m.load===0?'active1':m.load===2?'active2':'standby2'
+    if (load===1) return {...result,controls:{...p.controls,COM:frequency}}
+    const key=load===0?'active1':load===2?'active2':'standby2'
     return {...result,com:{...p.com,[key]:frequency}}
   }
   if (m.menu!==null) {

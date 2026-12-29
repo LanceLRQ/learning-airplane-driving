@@ -1,3 +1,4 @@
+import { registeredCode } from './transponder'
 import { radioTargets as targets } from './groundProgress'
 import type { Pick, Screen } from './assessment'
 import { comPair, comVolume, initialPanel, mhz, navMHz, navPair, navVolume, readings, type Command, type Panel } from './panel'
@@ -38,7 +39,7 @@ export function radioPanel(id:RadioPaper,drill?:Target) {
   if (id==='comB') Object.assign(p.controls,{COM:121850,Mic1:0,Mic2:1,Listen1:0,Listen2:1})
   if (id==='navA') p.controls.NAV=11220
   if (id==='navB') Object.assign(p.nav,{active2:11395,standby2:11225})
-  if (id==='xpdrB') Object.assign(p.xpdr,{code:'4520',mode:'ALT'})
+  if (id==='xpdrB') Object.assign(p.xpdr,{code:'4520',mode:'ALT',immediate:true})
   const card=cards[id]
   if (card.kind==='com' && drill==='ptt') {
     if (card.radio===1) p.com.active1=120825
@@ -65,7 +66,7 @@ export function radioTransition(round:RadioRound,a:Panel,b:Panel,at:number,input
   const r=readings(b)
   if (r.pfd!=='on' || r.mfd!=='on') return reset
   if (card.kind==='xpdr') {
-    if (!input && a.xpdr.draft.length===4 && b.xpdr.page==='home') return {...reset,programmed:at}
+    if (registeredCode(a.xpdr,b.xpdr,input)) return {...reset,programmed:at}
     if (a.xpdr.mode!==b.xpdr.mode || a.xpdr.page!=='code' && b.xpdr.page==='code')
       return {...reset,programmed:round.programmed}
     return round
@@ -146,7 +147,7 @@ export function assessRadio(round:RadioRound,p:Panel,duration:number) {
     const {mode,code,page}=p.xpdr
     if (drill==='read' && (code!==card.code || mode!==card.mode || page==='code'))
       fail('read','预设代码或模式已改变，请重置本题。')
-    if (code!==card.code || page==='code' || round.programmed===undefined) fail('code','有效码 '+code+'，目标 '+card.code+'。'+(page==='code'?'还在编辑，请等四位生效。':'请重新输入四位。'))
+    if (code!==card.code || page==='code' || round.programmed===undefined) fail('code','有效码 '+code+'，目标 '+card.code+'。'+(page==='code'?'核对四位草稿，等它登记为有效码。':'请重新输入四位。'))
     if (mode!==card.mode) fail('mode','当前是 '+mode+'，需选择 '+card.mode+'。')
     if (pick?.row!==11 || pick.screen!=='display' || pick.value!==code+' '+mode)
       fail('read','还没有当前代码和模式的主屏读数。点左屏右下角 XPDR 一栏。',pick?.at ?? stale)

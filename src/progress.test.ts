@@ -413,3 +413,14 @@ test('地面旧档补空 AFCS，拒绝把巡航样例当作上一课起点',()=>
   stored.set(key,JSON.stringify({...data,starts:{2:pilot}}))
   expect(readProgress().warning).toContain('仅本次')
 })
+
+test('旧校表存档可恢复。新存档保留进入标准气压前的当地设定',()=>{
+  const checkpoint=cold()
+  checkpoint.p.controls.Baro=2992
+  Object.assign(checkpoint.p.altimeter,{standard:true,previous:3001})
+  const data=finishLesson(emptyProgress(),1,checkpoint)
+  expect(writeProgress(data)).toBe('')
+  expect(readProgress().data.starts[2]?.p.altimeter.previous).toBe(3001)
+  stored.set(key,JSON.stringify(data,(name,value)=>name==='previous'?undefined:value))
+  expect(readProgress().data.starts[2]?.p.altimeter).toMatchObject({standard:true,previous:2992})
+})

@@ -625,17 +625,17 @@ export default function Cockpit(props:Props) {
         <dt>起动</dt><dd>在 BOTH 按住，松开回位</dd>
         <dt>备用电池</dt><dd>单击切换，Shift 加按住测试</dd>
         <dt>旋钮与推拉杆</dt><dd>上下拖动，选油器左右拖动</dd>
-        <dt>COM 通信</dt><dd>点小旋钮选台，上下拖外圈调整数、内圈调小数，短按 ↔ 换频</dd>
+        <dt>COM 通信</dt><dd>点小旋钮选台，外圈调整数、内圈调小数。本网页用 25 kHz。游戏先看 Channel Spacing（25 或 8.33 kHz）。核对待用，短按 ↔ 换频</dd>
         <dt>NAV 导航</dt><dd>左待用，右现用。选音频板 NAV 1 或 NAV 2，再按左上角 VOL 监听识别音</dd>
         <dt>发动机与油量</dt><dd>在发动机栏读转速、流量和分箱指示。按 Engine、System 核对累计量，Back 返回</dd>
-        <dt>右屏与地图</dt><dd>FMS 外圈换组，内圈翻页，按中心开光标。按 FREQ、ENT 选目的格，ENT 确认。长按 CLR 回地图。拖 RANGE 缩放，按下后拖动平移，再按回中</dd>
+        <dt>右屏与地图</dt><dd>退出光标，FMS 外圈到 NRST，内圈找 Nearest Airports。选目标台，在 FREQ 按 ENT 读待用。若出现 Load Frequency，选目标格再确认。长按 CLR 回地图。拖 RANGE 缩放，按下后拖动平移，再按回中</dd>
         <dt>列表直飞</dt><dd>选中 NRST 机场标识，按 D→。第一次 ENT 停在 Activate?，再按一次激活。CLR 关窗。D→、MENU、ENT 取消已激活的直飞</dd>
         <dt>输入航点</dt><dd>按 D→，FMS 外圈选栏，内圈上拖选字，外圈移位。点中心开关光标，按 ENT 核对，再按 ENT 激活</dd>
         <dt>程序辨认</dt><dd>按 PROC，转 FMS 选 Select Approach，ENT 逐项确认。Load? 装入，外圈选 Activate? 可同时激活</dd>
-        <dt>恢复航段</dt><dd>按 D→、MENU、ENT 取消直飞。FPL 高亮航段终点，按右屏 ACT Leg 或 MENU、ENT，核对后按 ENT 激活或 CLR 放弃</dd>
+        <dt>恢复航段</dt><dd>按 D→、MENU、ENT 取消直飞。FPL 高亮航段终点，若 ACT Leg 可用则按下，也可按 MENU 选 Activate Leg。核对两端，ENT 激活或 CLR 放弃</dd>
         <dt>飞行计划</dt><dd>按 FPL，右屏再按 FMS 中心。外圈选行，内圈下拖选候选，ENT 插在该行前。选航点按 CLR 后，ENT 删除或 CLR 放弃</dd>
         <dt>左屏查频</dt><dd>按 NRST，上下拖 FMS 选频率，点中心切换光标。ENT 装入待用，CLR 返回</dd>
-        <dt>XPDR 应答机</dt><dd>按主屏下沿第 8 键，再按 Code。数字 0 至 7 与 BKSP 随页面出现</dd>
+        <dt>XPDR 应答机</dt><dd>按主屏下沿第 8 键，再按 Code。输入第四位先读有效码，仍在编辑则等登记。若已到模式页直接选模式</dd>
         <dt>监听与发话</dt><dd>MIC 选发话台，COM 加听。按住驾驶盘 PTT 或聚焦右栏 PTT 按住空格，松开结束。</dd>
         <dt>驾驶盘与脚蹬</dt><dd>拖动驾驶盘，按住脚蹬或脚刹</dd>
         <dt>操作分区</dt><dd>点击右栏分区名切换，点定位查看</dd>

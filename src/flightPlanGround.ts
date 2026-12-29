@@ -33,7 +33,7 @@ export function planRowStep(screen:Screen,i:number,id:string):GroundStep {
       point:[(screen==='display'?0:346)+(770-512)*211/1024,(384-planY(i))*158/768-100,-619]}}
 }
 
-export function selectLegStep(screen:Screen,w:PlanWindow,row:number,id:string):GroundStep {
+export function selectLegStep(screen:Screen,w:PlanWindow,row:number,id:string,menuOnly=false):GroundStep {
   const button=(mark:string,title:string,help:string):GroundStep=>({title,help,target:navigationKey(screen,mark)})
   if (w.modified || w.entry || w.remove) return button('CLR','回到计划列表','短按 CLR 放弃当前操作，重新核对行号。')
   if (w.activate) {
@@ -45,7 +45,7 @@ export function selectLegStep(screen:Screen,w:PlanWindow,row:number,id:string):G
   if (!w.cursor) return button('FMS','打开计划光标','点右下角 FMS 中心 PUSH CRSR。')
   if (w.row!==row) return {title:'高亮终点 '+id,help:'向'+(w.row<row?'上':'下')+'拖 FMS 外圈 '+Math.abs(w.row-row)+' 格，每格约 9 像素。青色高亮只选行。',
     target:{...navigationKey(screen,'FMS'),point:[screen==='display'?119:465,-180,-605]}}
-  return screen==='mfd'?button('ACT Leg','选择至 '+id+' 的航段','按右屏下沿第 10 键 ACT Leg，或按 MENU 选 Activate Leg，再按 ENT。'):
+  return screen==='mfd' && !menuOnly?button('ACT Leg','选择至 '+id+' 的航段','可用时按 ACT Leg。若灰显，按 MENU 选 Activate Leg，再按 ENT。两处都不可用时核对终点行，游戏中可跳过。'):
     button('MENU','打开选段菜单','按 D→ 旁的 MENU，核对 Activate Leg。')
 }
 
@@ -80,7 +80,7 @@ export function planStep(scene:PlanScene,round:GroundRound,p:Panel):GroundStep {
   const {cursor,row,entry,remove,modified}=w
   if (modified) return button('ENT','核对另一屏的修改','按 ENT 回列表，重新确认行号和标识。')
   // 三点顺序没变，保留已读的行。先让学员选回第一段，再继续取样。
-  if (phase==='inserted' && round.picks.length<4 && plan.leg!==1) return selectLegStep(screen,w,1,via)
+  if (phase==='inserted' && round.picks.length<4 && plan.leg!==1) return selectLegStep(screen,w,1,via,mfdPage.menuOnlyLeg)
   const deleting=phase?1:prefix
   const extra=!phase && prefix<ids.length
   const mustDelete=!read && (extra || !!phase)

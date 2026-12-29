@@ -23,7 +23,7 @@ export function operateLeg(p:Panel,{screen,action,steps}:FmsInput,w:PlanWindow):
   if (!activate) {
     if (!canActivate(plan,w)) return {}
     if (action==='menu') return show('menu')
-    return screen==='mfd'?show('confirm'):{}
+    return screen==='mfd' && !p.mfdPage.menuOnlyLeg?show('confirm'):{}
   }
   if (action==='clr' || activate==='menu' && action==='menu') return show()
   if (activate!=='menu' && (action==='outer' || action==='inner')) {

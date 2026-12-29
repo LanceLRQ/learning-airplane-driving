@@ -306,7 +306,7 @@ Tab 聚焦画布后，方括号逐个瞄准，Enter 操作，Home 回正。CDU �
 
 ## 指引与接通
 
-在 `/#/cockpit` 右栏点「自动驾驶带练」→「指引与接通」。两屏左边框的 HDG 旋钮下方，第一排左键是 AP，右键是 FD。点「找位置」可移近查看。也能用 Tab 选右栏的左框或右框按键，用 Enter 操作。读回时聚焦左座视区，方向键转头，按住 Shift 微调准星，再按 Enter。
+在 `/#/cockpit` 右栏点「自动驾驶带练」→「指引与接通」。本网页两屏都可操作 AP、FD，示例键位在 HDG 旋钮下方。游戏中在有 AP 键组的屏框找键，回左屏读模式栏。点「找位置」可移近查看。也能用 Tab 选右栏的左框或右框按键，用 Enter 操作。读回时聚焦左座视区，方向键转头，按住 Shift 微调准星，再按 Enter。
 
 先在左屏 GPS 下方的黑色模式栏逐一点击三处。左右两侧的绿字表示当前模式。左区 ROL 保持滚转，右区 PIT 保持俯仰。白色 ALTS 是高度截获预位。点两条竖线之间的中央栏核对 AP 状态，空白也可以点。
 
@@ -337,12 +337,12 @@ Tab 聚焦画布后，方括号逐个瞄准，Enter 操作，Home 回正。CDU �
 
 ## 爬降与截获
 
-在 `/#/cockpit` 右栏选「自动驾驶带练」→「爬降与截获」。两组都已接通 AP。先看左屏右侧高度带上方的青色预选 4000 ft，再看中间白字指示高度。左框倒数第二排是 VS 和 FLC，底排 NOSE + 对应 NOSE UP，NOSE − 对应 NOSE DN。
+在 `/#/cockpit` 右栏选「自动驾驶带练」→「爬降与截获」。两组都已接通 AP。先看左屏右侧高度带上方的青色预选 4000 ft，再看中间白字指示高度。网页 AP 键组倒数第二排是 VS 和 FLC，底排 NOSE + 对应 NOSE UP，NOSE − 对应 NOSE DN。
 
 | 换组初值 | 设定纵向目标 | 手调黑色油门 |
 |---|---|---|
-| A 组从 3800 ft 爬升 | 按 VS，垂直速度参考从 0 开始。按 NOSE + 五次，设为 +500 fpm | 从 80% 向上拖到约 95% |
-| B 组从 4200 ft 下降 | 按 FLC，空速参考从 105 kt 开始。按 NOSE − 两次，设为 107 kt | 从 80% 向下拖到约 60% |
+| A 组从 3800 ft 爬升 | 按 VS，垂直速度参考从 0 开始。调 NOSE UP / DN，读到 VS +500 fpm | 从 80% 向上拖到约 95% |
+| B 组从 4200 ft 下降 | 按 FLC，空速参考从 105 kt 开始。调 NOSE UP / DN，读到 FLC 107 kt | 从 80% 向下拖到约 60% |
 
 1. 先点左屏顶部绿色模式和目标，再点相邻的白色 ALTS。VS 看英尺每分，FLC 看节。若方向按反，用另一键调回。只开 FD 时样例不跟随，按 AP 恢复。
 2. 按表中方向拖动红色混合比左边的黑色油门，回到 G1000 观察。动力条件不合适时可能仍停在预位。切换到绿色 ALTS 时可点「暂停练习」核对。继续后先点绿色 ALTS 和高度参考，再点右边白色 ALT。
@@ -351,13 +351,13 @@ Tab 聚焦画布后，方括号逐个瞄准，Enter 操作，Home 回正。CDU �
 
 如果改过气压，指示高度可能无法达到 4000 ft。从 FLC 切到 VS 时空速较高，95% 油门可能不够，可按提示把黑色油门推到底。若提示满油门也无法爬升或高度超出范围，点「重新开始」恢复本组初值。
 
-依据 Garmin G1000 NXi Cessna NAV III 190-02177-03 Rev. A 第 7 节的[纵向模式和调整范围](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=430)、[自动截获与保持](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=432)及[VS 与 FLC](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=433)。NOSE + 在 PIT 下抬头 0.5°，VS 加 100 fpm，FLC 减 1 kt。NOSE − 反向调整。PIT 范围 −15° 到 +20°，VS 范围 −2000 到 +1500 fpm，C172 FLC 范围 70 到 150 kt。
+依据 Garmin G1000 NXi Cessna NAV III 190-02177-03 Rev. A 第 7 节的[纵向模式和调整范围](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=430)、[自动截获与保持](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=432)及[VS 与 FLC](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=433)。本网页 NOSE + 在 PIT 下抬头 0.5°，VS 加 100 fpm，FLC 减 1 kt。NOSE − 反向调整。游戏中先看当前模式，按一次后比较 FPM 或 KT 的变化，再选方向。PIT 范围 −15° 到 +20°，VS 范围 −2000 到 +1500 fpm，C172 FLC 范围 70 到 150 kt。
 
 课堂采用合成的动力和速度趋势，压力高度限制在 3000 至 5000 ft。接近预选 100 ft 内演示截获，进入截获后指示高度与预选相差不足 50 ft 时转入保持。省略提示闪烁，不模拟完整飞行动力学。油门示例、切换时间、截获起点、键组布局未经同构建 MSFS 2024 核实，不计分。仅供模拟学习。
 
 ## 导航与进近
 
-在 `/#/cockpit` 右栏选「自动驾驶带练」→「导航与进近」。两组开始时 AP 已接通，HDG 和 ALT 生效。两屏左框第三排左键 NAV 选择横向跟随，下一排左键 APR 选择进近。左上 NAV 旋钮调电台，灯光排 NAV 开关管航行灯。
+在 `/#/cockpit` 右栏选「自动驾驶带练」→「导航与进近」。两组开始时 AP 已接通，HDG 和 ALT 生效。网页 AP 键组第三排左键 NAV 选择横向跟随，下一排左键 APR 选择进近。左上 NAV 旋钮调电台，灯光排 NAV 开关管航行灯。
 
 ### A 组 · 已有航线，谁在控制横向？
 
@@ -454,7 +454,7 @@ A 组若错过提示，按屏框 AP 重新接通，再试两次红键。屏框 A
 1. **记住原引导**。点左屏顶部中央的 SIMC → ABC。按 D→，下拖 FMS 内圈一格打开候选，上拖一格选 SIMB。按 ENT 核对 Activate?，再按 ENT。右屏品红线从飞机连向 SIMB，原计划仍在。
 2. **比较关窗与取消**。按 D→ 再短按 CLR，点左屏顶栏仍有效的 D→ SIMB。再按 D→ 和旁边的 MENU，核对 Cancel Direct-To NAV，按 ENT 取消。B 组开始和取消后都点 NO LEG，完成后可换回 A 组。
 3. **找最近航段**。按 FPL，按顺序点三行标识，再点左屏顶栏的 ABC → MABIX。机位距第一段约 6.35 NM，距第二段约 2.36 NM。虽然 ABC 比 MABIX 近，恢复的第二段却以 MABIX 为终点。顶栏 BRG 表示从机位看向目标的方位，罗盘上的 GPS 航道沿该段方向。
-4. **按终点选段**。右屏先按 FMS 中心打开光标，左屏可直接选行。转外圈高亮 ABC。右屏按下沿第 10 键 ACT Leg，或在任一屏按 MENU，核对 Activate Leg 后按 ENT。看到 Activate? 先按 CLR 放弃，或转 FMS 高亮 Cancel 再按 ENT。重试时看清 SIMC → ABC 后按 ENT 激活，点左屏顶栏核对。若看到 Remove?，按 CLR 保留航点。另一屏改过计划时，先按 ENT 回列表，再重新选段。
+4. **按终点选段**。右屏先按 FMS 中心打开光标，左屏可直接选行。转外圈高亮 ABC。可用时按右屏 ACT Leg。若灰显，按 MENU 找 Activate Leg，核对后按 ENT。网页的「新建计划」组演示这种菜单入口。若两路均不可用，先核对是否高亮有效终点，游戏中仍不可用就跳过。看到 Activate? 先按 CLR 放弃，或转 FMS 高亮 Cancel 再按 ENT。重试时看清 SIMC → ABC 后按 ENT 激活，点左屏顶栏核对。若看到 Remove?，按 CLR 保留航点。另一屏改过计划时，先按 ENT 回列表，再重新选段。
 
 键盘可在「飞行仪表」里操作，聚焦左座视区后用方向键瞄准、Shift 微调、Enter 读回。离线伴学 `/companion/#g1000` 可按段核对。游戏中用本局可用的三个点和一个计划外机场。
 
@@ -492,8 +492,8 @@ A 组若错过提示，按屏框 AP 重新接通，再试两次红键。屏框 A
 
 在 `/#/cockpit` 打开「航电带练」→「右屏与地图」。A 组查 SIMB，B 组查 SIMC，两组都装入 COM2 待用。保留 COM1 发话、COM1 两栏与 COM2 现用。伴学 `/companion/#g1000` 可离线复看。
 
-1. **找机场**。右屏右下角的 FMS 有两圈。上拖外圈一格，从 MAP 换到 NRST 组。内圈在最近机场和交叉点两页间切换。回到 Nearest Airports，点旋钮中心 PUSH CRSR 或下沿第 5 键 APT 开光标。上拖内圈向下选机场，每格约 9 像素，按 ENT 也可前进一行。
-2. **选目的格**。按右屏下沿第 7 键 FREQ，或转外圈进入频率栏。也可按 MENU，转 FMS 选 Select Frequency Window 再按 ENT。核对高亮频率后按 ENT，弹出 Load Frequency。转 FMS 选择 COM1 或 COM2、现用 Active 或待用 Standby。试选 COM1 Active，短按 CLR 取消，核对电台未变。再次进入，选 COM2 Standby，再按 ENT 写入。点右上角下排右栏数字读回，VOL 遮挡时先等数字恢复。
+1. **找机场**。右屏右下角的 FMS 有两圈。关闭光标后转外圈到 NRST，再转内圈找 Nearest Airports。网页只收录 MAP 和 NRST 两组。点旋钮中心 PUSH CRSR 或下沿第 5 键 APT 开光标。上拖内圈向下选机场，每格约 9 像素，按 ENT 也可前进一行。
+2. **核对待用栏**。按右屏下沿第 7 键 FREQ，或转外圈进入频率栏。也可按 MENU，转 FMS 选 Select Frequency Window 再按 ENT。按 COM 小旋钮选 COM2，核对 FREQ 高亮频率后按 ENT。A 组弹出 Load Frequency，转 FMS 选 COM2 Standby，再按 ENT 确认。选错格时可短按 CLR 放弃。B 组直接写入所选台待用栏。核对原现用和 COM1 两栏。点右上角下排右栏数字读回，VOL 遮挡时先等数字恢复。
 3. **返回与平移**。点 FMS 中心关闭光标，按住右屏 CLR 约一秒再松开可从任意子页回地图。上下拖 RANGE 改量程，右下角 NM 表示海里。点 RANGE 中心 PUSH PAN，再往任一方向拖旋钮平移，观察指针距机位的距离和方位。再点 RANGE 回中。机位始终固定。
 4. **调整图层**。按 MENU，选 Declutter 后按 ENT。也可按屏底第 10 键 Detail。每次由 All 到 -3、-2、-1，再回 All。课堂地图逐档简化道路、空域与交叉点、机场符号。蓝圈表示机场，三角表示交叉点。
 
@@ -503,11 +503,13 @@ A 组若错过提示，按屏框 AP 重新接通，再试两次红键。屏框 A
 
 依据 Garmin G1000 NXi Cessna NAV III，软件 2501.11 起。见 190-02178-03 Rev. A [双屏装载](https://static.garmin.com/pumac/190-02178-03_a.pdf#page=51)与[地图指针](https://static.garmin.com/pumac/190-02178-03_a.pdf#page=56)，190-02177-03 Rev. A [启动](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=28)、[页面组](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=46)、[装载窗口](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=143)、[地图细节](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=190)及[最近机场页](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=200)。仅收录课堂页面与虚构点位，无真实数据库。键位、手势、按压时长、复电与告警行为尚未在同构建游戏核实，不计分。
 
+微软公开的 G1000 NXi V2 快照中，最近机场频率栏按 ENT 会向选中电台写入待用频率。B 组演示这条路径，同构建游戏仍待核对。[Working Title 快照 366be505 · 频率栏](https://github.com/microsoft/msfs-avionics-mirror/blob/366be5056166c639a2189e09e5af7143174fd910/src/workingtitle-instruments-g1000/html_ui/MFD/Components/UI/Nearest/Airports/FrequenciesGroup.tsx#L101-L109)
+
 ## 气压与高度
 
 在 `/#/cockpit` 的「航电带练」选「气压与高度」。机位和静压固定，双屏已就绪，备用高度表单独设压。打开 `/companion/#g1000` 可离线复看分段参考。
 
-1. **标准气压与单位**。按左屏下沿第 4 键 PFD Opt → ALT Units → HPA，观察高度带下方的单位变化。按 Back 返回上层，按 STD Baro 设标准气压，自动返回首页。点 STD 旁的数字读回。标准气压为 29.92 inHg，按整百帕显示 1013 hPa。再按 PFD Opt → ALT Units → IN，按两次 Back。仅切换单位不会改变指示高度。
+1. **标准气压与单位**。在左屏按 PFD Opt → STD Baro，点高度带下方的 STD BARO 读回标准状态。再按 PFD Opt → STD Baro 恢复原设定。用 PFD Opt → ALT Units 选 HPA，逐层 Back 回首页，点气压窗读当地气压和单位。再改选 IN 并回首页，与备用表对照。仅切换单位不会改变指示高度。
 2. **先调主表**。向上拖右框 CRS / BARO 大外圈左缘可调高气压，向下调低。每格约 9 像素。内圈调航道。A 组主表调到 29.96 inHg，B 组调到 29.86 inHg。点高度带中间的黑窗，飞机仍在原地，只有主表的指示变了。
 3. **再调备用表**。点「更多视角」→「备用高度表」。三只圆表中最右一只的左下旋钮控制右边小窗。调到与主表同压，再点表盘核对。短针读千位，长针一圈 1000 ft，每小格 20 ft。B 组从正值降到零以下，课堂标记 NEG 亮出，长针退到零左边一格，读作 −20 ft。备用空速表和姿态仪只对照位置与用途。ALT STATIC 仅演示拉钮行程。
 4. **分开读当前和目标**。回到 G1000。拖左框 HDG 把青色游标转到 002°，B 组转到 358°。正北显示 360°。点 HDG 旋钮中心与当前航向同步。左下 ALT 外圈右缘调千英尺，内圈调百英尺，预选 2700 ft，B 组预选 2300 ft。先点中间白字，再点顶部青字。预选不会改变机头朝向或高度。
@@ -515,6 +517,8 @@ A 组若错过提示，按屏框 AP 重新接通，再试两次红键。屏框 A
 键盘在「飞行仪表」分区用 Tab 和 Enter 选软键、转旋钮或按 HDG。同一视区用方向键移动准星，按住 Shift 微调，按 Enter 取样。误选 NRST 时再按一次收起，误进 XPDR 用 Back 返回。左屏无电或自检时不能设表取样，备用表仍可独立调整和读回。失电清除本轮证据，复电后重新核对。
 
 依据 Garmin G1000 NXi Cessna NAV III 190-02178-03 Rev. A，软件 2501.11 起，见[气压与预选高度](https://static.garmin.com/pumac/190-02178-03_a.pdf#page=27)、[航向同步](https://static.garmin.com/pumac/190-02178-03_a.pdf#page=29)和 [C172S NAV III 独立设表](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=133)。课堂限于 28.00 至 31.00 inHg，按[近地每 1 inHg 约 1000 ft](https://www.faa.gov/air_traffic/publications/media/aip_basic_w_amd_1_dtd_12_31_20.pdf#page=559)估算。示例压力、子页键位、负值提示、按压手势和复电行为未在同构建 MSFS 2024 核实，不计分。只作模拟学习。
+
+标准气压的显示与恢复参考微软公开的 G1000 NXi V2 快照。[Working Title 快照 366be505 · 标准气压](https://github.com/microsoft/msfs-avionics-mirror/blob/366be5056166c639a2189e09e5af7143174fd910/src/workingtitle-instruments-g1000/html_ui/PFD/Components/FlightInstruments/Altimeter.tsx#L491-L502)
 
 ## 导航源
 
@@ -554,7 +558,7 @@ A 组若错过提示，按屏框 AP 重新接通，再试两次红键。屏框 A
 读屏后可直接进 `/#/cockpit`，点「无线电带练」。两屏共用一组电台。右上角 COM1 在上，COM2 在下。每行左边是现用，右边是待用。青框与双箭头指向调谐行，现用频率的绿色表示发话台。初始发话台为 COM1，按 MIC 可切换。
 
 1. **单台换回**。找到右屏框上方 VOL 下的双箭头，短按一次，COM1 的 121.700 应到左边，原来的 118.300 到右边。再短按一次，依次点选上排现用、待用数字。
-2. **双台调谐**。点右侧 COM 小旋钮中心 PUSH 1–2，青框移到第二行。拖旋钮左缘的外圈向上一格，119.800 变为 120.800。再拖内圈向上一格到 120.825。此时左栏仍是 123.450。短按双箭头，再点下排现用 120.825 和待用 123.450。两屏都可核对。
+2. **双台调谐**。点右侧 COM 小旋钮中心 PUSH 1–2，青框移到第二行。本网页内圈间隔固定为 25 kHz。转外圈和内圈，把下排待用从 119.800 调到 120.825。游戏中先核对 Channel Spacing 采用 25 还是 8.33 kHz，再按本局目标调谐。此时左栏仍是 123.450。短按双箭头，再点下排现用 120.825 和待用 123.450。两屏都可核对。
 3. **换组练习**。点「换组初值」后，COM1 为 124.850 和 120.600，COM2 待用为 121.850。关闭提示，试着向下调。键盘可在「通信与导航」用 Tab 选按钮，按空格或 Enter 操作。核对时聚焦左座视区，用方向键和 Shift 微调准星，按 Enter 选数字。
 
 如果调错第一台，先看青框在哪一行。选回 COM1，恢复现用和待用值，再调第二台。COM2 出现红叉时，核对 BAT 和 BUS 2，等右屏自检结束再读。断电时保留频率，之前取到的读数作废。点「找位置」只移动视角并标记实物，点「回正」可退回全景。
@@ -589,12 +593,14 @@ A 组若错过提示，按屏框 AP 重新接通，再试两次红键。屏框 A
 
 1. 左座主屏 PFD 下方有十二个黑键，功能取决于屏幕下沿相邻的文字。按第 8 键 XPDR 打开应答机菜单，再按同一键 Code 开始录码。
 2. 第 1 至 8 键对应数字 0 至 7。依次按 0、4、2、1，前导零不能省略。青色 Code 显示正在输入的数字，白色 XPDR 仍显示有效码 1200。按第 10 键 BKSP 退格，第 11 键 Back 返回上一级并放弃本次编辑。
-3. 半截输入停顿 10 秒会取消，四位输完后等 5 秒，核对白色有效码变为 0421。再按 XPDR。第 3 至 5 键分别是 STBY 待机、ON 开机、ALT 加报高度。选 ALT，地面示例中 ON 和 ALT 都显示白色。
-4. 第 9 键 Ident 用于按要求短时突出识别，待机时不可用。按下后返回顶层并显示 IDENT 18 秒。点左屏右下角白色 XPDR 栏读回代码和模式，IDENT 消失后仍可读回。
+3. 本网页半截输入停顿约 10 秒会取消。第四位输完，先核对有效码与当前软键。延时组约 5 秒后登记并回首页，此时再按 XPDR。立即登记组第四位即生效并回到模式页，可直接选模式。第 3 至 5 键分别是 STBY 待机、ON 开机、ALT 加报高度。选 ALT，地面示例中 ON 和 ALT 都显示白色。
+4. 退出编辑并核对有效码后，按要求使用 Ident。待机和编辑时不可用。按下后返回顶层并显示 IDENT 18 秒。点左屏右下角白色 XPDR 栏读回代码和模式，IDENT 消失后仍可读回。
 
 键盘可在「通信与导航」分区聚焦主屏软键，按 Enter 或空格操作。进入 Code 后可直接按数字 0 至 7 和 Backspace。读回时聚焦左座视区，用方向键和 Shift 微调准星，再按 Enter。暂停时模拟计时停止，回放不重复取证。失去 BUS 2 后编辑和临时识别取消，复电后等自检完成，课堂保留原有效码并回到待机。
 
 依据 Garmin G1000 NXi Cessna NAV III，软件 2501.11 起，190-02177-03 Rev. A [图 4-21 与模式、代码及识别](https://static.garmin.com/pumac/190-02177-03_a.pdf#page=156)，190-02178-03 Rev. A [速查手册第 29 页](https://static.garmin.com/pumac/190-02178-03_a.pdf#page=53)与[软键表](https://static.garmin.com/pumac/190-02178-03_a.pdf#page=228)。应答机练习不含 VFR 和 FMS 录码。左屏 FMS 的用法见[左屏查频](#左屏查频)。时长用于演示，游戏版本、断电保留和实际交互差异未核实，不按操作速度评分。
+
+立即登记组参考微软公开的 G1000 NXi V2 快照中的软键输入行为。[Working Title 快照 366be505 · 第四位登记](https://github.com/microsoft/msfs-avionics-mirror/blob/366be5056166c639a2189e09e5af7143174fd910/src/workingtitle-instruments-g1000/html_ui/PFD/Components/Overlays/Transponder.tsx#L205-L222)
 
 ## 航电考核
 

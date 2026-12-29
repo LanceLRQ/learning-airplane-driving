@@ -57,7 +57,7 @@ export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,in
     }
     if (input.screen==='mfd') {
       const source=mfdLoad(before,after,input)
-      const title=source?source.id+' 装入 COM'+(source.load<2?1:2)+(source.load%2?' 待用':' 现用'):'MFD · '+input.action.toUpperCase()
+      const title=source?source.id+' 装入 COM'+source.radio+(source.standby?' 待用':' 现用'):'MFD · '+input.action.toUpperCase()
       return [...list,{at,title,detail:source?mhz(source.frequency)+' MHz':mfdStatus(after.mfdPage),lesson:5,important:false,snapshot:after}]
     }
     const airport=loadedAirport(before,after,input)

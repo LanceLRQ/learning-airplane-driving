@@ -33,7 +33,7 @@ export const practiceGroups:Record<Exclude<Section,'cold'|'integrated'>,Practice
     {scene:'monitor',title:'监听与发话',devices:['音频面板','驾驶盘通话键','左座通话键','右座通话键','通信音量','一号发话台','监听第一台','监听第二台']},
     {scene:'transmit',title:'改用 COM2',devices:['二号发话台']},
     {scene:'nav',title:'NAV 识别',devices:['导航换频','导航待用频率','导航音量','监听导航一台','监听导航二台']},
-    {scene:'xpdr',title:'XPDR 应答机',devices:['屏幕软键']}
+    {scene:'xpdr',alternate:'xpdr-alt',choices:['延时登记','第四位立即登记'],title:'XPDR 应答机',devices:['屏幕软键']}
   ],
   avionics:[
     {scene:'nearest',alternate:'nearest-alt',choices:['SIMB · COM2','SIMC · COM1'],title:'左屏查频',devices:['最近机场','主飞行显示器','确认','清除']},

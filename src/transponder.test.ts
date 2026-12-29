@@ -40,6 +40,8 @@ test('相邻数字重置 10 秒时钟，待机禁止识别，ON 和 ALT 识别�
   tape.step(1)
   expect(x()).toMatchObject({code:'1200',draft:'',page:'home'})
   press(8,4,8,1,9)
+  expect(x()).toMatchObject({mode:'ON',ident:0,page:'code',draft:'0'})
+  press(11,9)
   expect(x()).toMatchObject({mode:'ON',ident:180,page:'home',draft:''})
   tape.step(179)
   expect(x().ident).toBe(1)
@@ -95,4 +97,39 @@ test('带练纠错后以实际识别事件和主屏有效读数收尾，识别�
   expect(round.picks[0].value).toContain('0421')
   bus(0)
   expect(round.picks).toHaveLength(0)
+})
+
+test('第四位立即生效的样例停在模式页，错码重输后直接选择 ALT',()=>{
+  const {p,press,tape,x}=cockpit()
+  tape.reset('xpdr-alt')
+  let round:GroundRound={scene:'xpdr-alt',picks:[]}
+  tape.listen((_,a,b,input)=>{round=groundTransition(round,a,b,input)})
+  press(8,8,1,5,3,8)
+  expect(x()).toMatchObject({code:'0427',page:'mode',draft:''})
+  expect(groundStep(round,p()).target?.mark).toBe('Code')
+  press(8,1,5,3,2)
+  expect(groundStep(round,p()).target?.mark).toBe('ALT')
+  press(5,9)
+  round=groundRead(round,p(),'display',11,0)
+  expect(groundStep(round,p()).complete).toBe(true)
+})
+
+test.each(['xpdr','xpdr-alt'] as const)('%s 复电后保留的代码必须重新登记，单选模式和 Ident 不构成证据',scene=>{
+  const {p,tape,press,bus}=cockpit()
+  tape.reset(scene)
+  let round:GroundRound={scene,picks:[]}
+  tape.listen((_,a,b,input)=>{round=groundTransition(round,a,b,input)})
+  const read=()=>{round=groundRead(round,p(),'display',11,tape.elapsed())}
+  function register() {
+    press(8,8,1,5,3,2)
+    if (scene==='xpdr') {tape.step(50);press(8)}
+  }
+  register();press(5,9);read()
+  expect(groundStep(round,p()).complete).toBe(true)
+  bus(0);bus(1);tape.step(24)
+  press(8,5,9);read()
+  expect(round.picks).toHaveLength(0)
+  expect(groundStep(round,p()).target?.mark).toBe('XPDR')
+  register();press(5,9);read()
+  expect(groundStep(round,p()).complete).toBe(true)
 })

@@ -52,14 +52,14 @@ export function pilotStep(scene:PilotScene,round:GroundRound,p:Panel):GroundStep
   }
   const {ap,fd,lateral,vertical}=p.afcs!
   const n=round.picks.length
-  const disconnect=key('AP','断开自动驾驶','按左框 HDG 旋钮下方的 AP。断开后琥珀 AP 短暂闪烁，指引仍在。接通时按 FD 无法关闭指引。')
+  const disconnect=key('AP','断开自动驾驶','在有 AP 键组的屏框按 AP，回左屏读模式。断开后琥珀 AP 短暂闪烁，指引仍在。接通时按 FD 无法关闭指引。')
   if (n>=3 && round.fdTrial!=='cycled') {
     if (ap) return disconnect
     if (fd) return key('FD','单独关闭飞行指引','已由你操纵。按 AP 右侧的 FD，观察品红指引杆和模式栏。')
   }
   if (!fd) return key('FD','打开飞行指引','按 FD 恢复指引杆和两轴模式。只有中央绿色 AP 表示自动驾驶接通。')
   const needAp=n<3?scene==='pilot-alt':scene==='pilot'
-  if (needAp!==ap) return ap?disconnect:key('AP','接通自动驾驶','按左框 AP，检查中央是否出现绿色 AP。品红指引杆只给姿态参考。')
+  if (needAp!==ap) return ap?disconnect:key('AP','接通自动驾驶','在有 AP 键组的屏框按 AP，检查左屏中央是否出现绿色 AP。品红指引杆只给姿态参考。')
   if (p.afcs?.alert) return key('AP DISC','确认断开提示','按左握把红键或等琥珀 AP 消隐，再核对中央空白。')
   if (n===6) return {complete:true,title:'指引与接通完成',help:ap?'中央绿色 AP 表示自动驾驶已接通。再按 AP 可断开，指引仍在。':'中央空白，操纵交还给你。两轴模式和指引杆仍可见。'}
   const current=round.picks.slice(n<3?0:3)
@@ -259,10 +259,10 @@ function climbStep(scene:ClimbScene,round:GroundRound,p:Panel,backup:boolean):Gr
     if (n===3) return read(33,'点保持预位','点右端白色 ALT，保持尚未生效。')
   } else {
     if ((4000-indicated)*(up?1:-1)<=0) return missed
-    if (vertical!==mode) return key(mode,up?'选择 VS 爬升':'选择 FLC 下降',up?'目标 4000 ft。按左框倒数第二排 VS，先看垂直速度参考，单位是英尺每分。':'目标 4000 ft。按左框倒数第二排 FLC，先看空速参考，单位是节。')
+    if (vertical!==mode) return key(mode,up?'选择 VS 爬升':'选择 FLC 下降',up?'目标 4000 ft。按 AP 键组中的 VS，先看垂直速度参考，单位是英尺每分。':'目标 4000 ft。按 AP 键组中的 FLC，先看空速参考，单位是节。')
     if (reference!==goal) {
       const nose=up===(goal>reference)?'NOSE +':'NOSE −'
-      return key(nose,up?'设 +500 fpm':'设 107 kt','当前 '+reference+(up?' fpm。NOSE + 加 100，− 减 100。':' kt。NOSE + 减 1，− 加 1。')+'按底排 '+nose+'。')
+      return key(nose,up?'设 +500 fpm':'设 107 kt','当前 '+mode+' 参考 '+reference+(up?' fpm':' kt')+'。本网页按 '+nose+(nose==='NOSE +'?'（NOSE UP）':'（NOSE DN）')+'。每次核对参考值是否朝 '+goal+(up?' fpm':' kt')+' 变化。')
     }
     if (!n) return read(32,'点纵向模式与目标','点左屏顶部绿色 '+(up?'VS +500 FPM，核对垂直速度。':'FLC 107 KT，核对空速。'))
     if (n===1) return read(33,'点高度截获预位','点紧邻绿字的白色 ALTS。只有实际接近目标才会截获。')
@@ -317,7 +317,7 @@ function trackStep(round:GroundRound,p:Panel):GroundStep {
     if (n<4) {
       if (lateral!=='HDG') return key('HDG','恢复 HDG','按 HDG 模式键，先观察跟随航向时的预位。')
       if (dots!==1.5) return {title:'选偏差 1.5 格',help:'在课堂条件中切回 1.5 格，观察大偏差时的等待。'}
-      if (mode!=='NAV') return key('NAV','按 NAV 预位','点左框 HDG 模式键下方的 NAV。观察 GPS 白字和 HDG 绿字。')
+      if (mode!=='NAV') return key('NAV','按 NAV 预位','点 AP 键组中 HDG 下方的 NAV。观察 GPS 白字和 HDG 绿字。')
       if (n===2) return read(30,'点横向生效模式','点左区绿色 HDG。当前仍跟随所选航向。')
       return read(36,'点横向预位','点 HDG 左侧白色 GPS。等多久都不会改变本组给定的偏差。')
     }
@@ -335,7 +335,7 @@ function trackStep(round:GroundRound,p:Panel):GroundStep {
   if (n===2) return source('点读进近来源','点罗盘右侧 GPS。先核对来源，再选择进近模式。')
   if (n<7 && path==='on') return {title:'先看等待条件',help:'选「路径在上」，让垂直偏差离开中心。漏读可再次按 ALT 和 APR。'}
   if (vertical!=='ALT' && vertical!=='GP') return key('ALT','恢复 ALT','按 ALT 保持当前高度，再按 APR 预位。')
-  if (mode!=='APR') return key('APR','按 APR 选择进近','点左框 NAV 下方的 APR。NAV 只选横向，APR 还可预位 GP。')
+  if (mode!=='APR') return key('APR','按 APR 选择进近','点 AP 键组中 NAV 下方的 APR。NAV 只选横向，APR 还可预位 GP。')
   if (lateral!=='GPS' || dots===2) return {title:'选偏差 0.5 格',help:'先截获横向，横向满偏时不能截获 GP。'}
   if (n===3) return read(30,'点进近横向模式','点左区绿色 GPS，确认横向已经截获。')
   if (n===4) return read(32,'点纵向生效模式','点右区绿色 ALT。横向已截获，纵向仍保持高度。')

@@ -17,7 +17,7 @@ const readPower:Step={
   check:'有横线或红叉就暂停。若显示的是飞行姿态而非地图，先查 DISPLAY BACKUP 备份显示。'
 }
 
-const frequency='120.825 MHz 是课堂示例。在本局机场资料里找能收到播报的天气频率。'
+const frequency='120.825 MHz 是课堂示例。先查本局 Channel Spacing（25 或 8.33 kHz），再查可用的天气频率。'
 const listen:Step={
   spot:'monitor2',mark:'COM 2 / MIC 1',title:'加听第二台',position:'两屏之间的音频板，第二排右键 COM 2。左键是 MIC 2。',
   action:'保留 MIC 1 发话。COM 2 没亮才按一下。松开发话键 PTT，选中各行检查 VOL 音量。',
@@ -34,7 +34,7 @@ const swap:Step={
   check:'交换错行先在原行换回。若显示 VOL，等频率重现再核对，别反复按。'
 }
 const readRoute:Step={
-  spot:'navMode',mark:'NAV / GPS / AP',title:'选导航模式并复读',position:'找屏框 HDG 下方的 NAV 模式键，避开左上调台旋钮。',
+  spot:'navMode',mark:'NAV / GPS / AP',title:'选导航模式并复读',position:'找装有 AP 键组的屏框，在 HDG 下方找 NAV，避开左上调台旋钮。',
   action:'确认来源为 GPS、航段有效，仍是 HDG 且没有预位时按 NAV。在左屏上方依次看左栏和中央。',
   why:'HDG 跟随航向游标。NAV 选择按当前来源跟踪，白字仅表示等待截获。',
   feedback:'罗盘来源仍为 GPS。左栏绿色 GPS 表示已跟随，中央绿色 AP 才说明自动驾驶仍接通。',
@@ -55,10 +55,10 @@ function altitude(up:boolean):Guide {
         feedback:up?'当前约 3800 ft，预选 4000 ft，仍在 PIT。':'预选 4000 ft，ALT 仍保持 4200 ft。',
         check:'若青字和白字相同，先换有高度差的样例。按 ALT 键会选高度保持。'},
       {spot:'vsMode',mark:'VS / NOSE '+(up?'+':'−'),title:'设置垂直速度',position:'屏框 APR 下方是 VS，下一排是 NOSE 加减键。',
-        action:'按 VS，认清初始参考。用 NOSE '+(up?'+（UP）调高':'−（DN）调低')+'到 '+rate+' FPM。留意空速和动力。',
+        action:'在有 AP 键组的屏框按 VS，回左屏读 FPM 参考。用 NOSE '+(up?'+（UP）调高':'−（DN）调低')+'到 '+rate+' FPM。留意空速和动力。',
         why:'VS 按每分钟英尺数给出垂直指令。油门仍需手动管理。',
         feedback:'读青色目标、绿色 VS '+rate+' FPM 和白色 ALTS，复核中央 AP。看高度趋势是否'+(up?'向上。':'向下。'),
-        check:'方向反了就核对正负。已进入绿色 ALTS 或 ALT，回到原空中样例重看截获前的 VS，别把保持当作爬降。'}
+        check:'方向反了就核对模式和单位。NOSE UP/DN 在 FLC 调空速参考（KT），先按一次读变化，再决定方向。已进入绿色 ALTS 或 ALT，回到原空中样例重看截获前的 VS，别把保持当作爬降。'}
     ]
   }
 }

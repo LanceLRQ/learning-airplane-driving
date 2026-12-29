@@ -30,9 +30,9 @@ const checks=[
   },{
     title:'COM 换频',scene:'com2',device:'通信换频',mark:'COM ↔',
     start:'双屏就绪。COM2 现用 123.450，待用 119.800 MHz。',
-    counter:['按 COM 小旋钮选下排，外圈和内圈各加一格。','下排左 123.450，右 120.825。目标还在待用栏。'],
+    counter:['用 COM 小旋钮选下排，调右侧待用栏，直到显示 120.825。网页间隔为 25 kHz。','下排左 123.450，右 120.825。目标还在待用栏。'],
     success:['调好待用后，短按 COM 双箭头。','下排左 120.825，右 123.450。COM1 现用仍为 118.300。'],
-    verify:'换成本局有效频率。先只调待用，再短按交换。拍下选中行、频率间隔和两栏变化。另查 MIC、监听、RX 与音量，排除自动调频。',
+    verify:'先看本局 Channel Spacing（25 或 8.33 kHz），换成本局有效频率。先只调待用，再短按交换。拍下选中行、频率间隔和两栏变化。另查 MIC、监听、RX 与音量，排除自动调频。',
     source:{url:garmin+'141',label:'Garmin G1000 NXi Cessna NAV III · 190-02177-03 Rev. A · PDF 141–142 / 印刷 121–122'}
   },{
     title:'取消临时直飞',scene:'leg',device:'页面菜单',mark:'D→ · MENU',

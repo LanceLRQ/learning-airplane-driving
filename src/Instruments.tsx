@@ -181,7 +181,7 @@ function frame(g: CanvasRenderingContext2D, page: Page, d: Data, main:boolean) {
     const x = i * 1024 / keys.length
     if (i) line(x, 721, x, 768, 2, grey)
     const engineKey=menu!=='home' || key==='Engine'
-    const enabled=key==='ACT Leg'?d.plan.mfd && canActivate(d.plan,d.plan.mfd):engineKey?d.engineKey[screen]:!main && d.mfdPageKeys && (key==='FREQ' || key==='APT' || key==='Detail') || main && (key==='CDI' || key==='NRST' || key==='PFD Opt' || (d.keys==='units' || d.keys==='options') && !!key && key!=='Alerts') || main && d.xpdr && (key==='XPDR' || key==='Code' || key==='Back' || key==='Ident' && d.mode!=='STBY' ||
+    const enabled=key==='ACT Leg'?!d.mfdPage.menuOnlyLeg && d.plan.mfd && canActivate(d.plan,d.plan.mfd):engineKey?d.engineKey[screen]:!main && d.mfdPageKeys && (key==='FREQ' || key==='APT' || key==='Detail') || main && (key==='CDI' || key==='NRST' || key==='PFD Opt' || (d.keys==='units' || d.keys==='options') && !!key && key!=='Alerts') || main && d.xpdr && (key==='XPDR' || key==='Code' || key==='Back' || key==='Ident' && d.mode!=='STBY' && d.keys!=='code' ||
       d.keys==='mode' && ['STBY','ON','ALT'].includes(key) || d.keys==='code' && (i<8 || key==='BKSP'))
     if (key==='NRST' && main && d.nearest.list) box(x+2,723,81,43,'#265a6c')
     if (!main && enabled && key===m.cursor?.toUpperCase()) box(x+2,723,81,43,'#265a6c')
@@ -410,11 +410,7 @@ function flight(g: CanvasRenderingContext2D, left: number, d: Data, c: Panel['co
   box(left+18, 447, 120, 38)
   box(828, 447, 130, 38)
   label('TAS '+d.tas+' KT',left+78,467,d.tas?19:24)
-  label(d.baro+' '+d.unit,893,467,25,cyan)
-  if (d.standard) {
-    box(757,447,71,38)
-    label('STD',792,467,25,cyan)
-  }
+  label(d.standard?'STD BARO':d.baro+' '+d.unit,893,467,25,cyan)
 
   // 航道和偏差杆随罗盘转动，GPS 无活动航段时不绘制航道。
   g.save()
@@ -786,7 +782,7 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
   useLayoutEffect(() => {
     frame(display.g, page, d, main)
     display.map.needsUpdate = true
-  }, [display, page, main, d.tas, d.actualHeading, menu, draft, d.plan.points, d.plan.leg, d.plan.approach, d.gps.faf, d.direct.active, d.engineKey.display, d.engineKey.mfd, d.mfdPageKeys, right?.page, right?.cursor, right?.detail, !!nearest?.list, d.keys, d.unit, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navSource, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
+  }, [display, page, main, d.tas, d.actualHeading, menu, draft, d.plan.points, d.plan.leg, d.plan.approach, d.gps.faf, d.direct.active, d.engineKey.display, d.engineKey.mfd, d.mfdPageKeys, right?.page, right?.menuOnlyLeg, right?.cursor, right?.detail, !!nearest?.list, d.keys, d.unit, d.mode, d.xpdr, d.nav, d.nav2, d.navActive, d.nav2Active, d.navSource, d.navTuning, d.id1, d.id2, d.station1, d.station2, d.com, d.comActive, d.com2, d.com2Active, d.tuning, d.mic, d.signal1, d.signal2, d.secondary])
   useLayoutEffect(() => {
     if (page !== 'map' && page!=='startup') return
     rightPage(display.g,d)

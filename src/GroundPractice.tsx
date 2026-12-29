@@ -48,7 +48,7 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
   const proc=isProcScene(scene)
   const nearest=!proc && !leg && !plan && !waypoint && !direct && !eis && avionics && !right && !altitude && !cdi?nearestTarget(scene):null
   const audio=round.scene==='monitor' || round.scene==='transmit'
-  const xpdr=round.scene==='xpdr'
+  const xpdr=round.scene.startsWith('xpdr')
   const nav=round.scene==='nav'
   const independent=(radio || avionics) && quiet && !step?.complete
   const history=useRef<HTMLDivElement>(null)
@@ -90,17 +90,17 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
       <summary>{disconnect?'怎样区分两种断开？':track?'怎样判断已经跟随？':climb?'NOSE 双键调什么？':hold?'怎样比较预选与保持？':'谁在控制？'}</summary>
       {disconnect && <p>手动断开后，琥珀 AP 短暂闪烁，提示音先停。默认指引失效时，红白 AP 和告警音持续到确认，指引杆消失。静音时仍可看颜色与两轴模式。</p>}
       {track && <>
-        <p>左框第三排 NAV 选择横向跟随，下一排 APR 可同时预位 GP。横向看左区，纵向看右区。白字等待，绿字生效。</p>
+        <p>网页 AP 键组第三排 NAV 选择横向跟随，下一排 APR 可同时预位 GP。横向看左区，纵向看右区。白字等待，绿字生效。</p>
         <p>格数、信号与航段是课堂条件。首点后切到 FAF12。SUSP 表示暂停航点排序。左屏 CDI、PROC、ENT、FPL 也可在「飞行仪表」操作。</p>
       </>}
       {climb && <>
-        <p>左框底排 NOSE + 抬头，NOSE − 低头。VS 每次加减 100 fpm，FLC 反向调 1 kt。PIT 每次调 0.5°，范围 −15° 到 +20°。</p>
+        <p>先读左屏生效模式和参考单位。网页中 NOSE UP（+）使 VS 增 100 fpm、FLC 减 1 kt。NOSE DN（−）方向相反。游戏中按一下，核对参考值朝目标变化，再决定下一次输入。</p>
         {pfd==='on' && p.afcs?.fd && p.afcs.vertical==='PIT' && <p>PIT 俯仰参考 · {p.afcs.reference}°</p>}
         <p>白字预位，绿字生效。油门需手调，课堂只演示给定动力下的趋势。切换太快可暂停观察，漏读可重新开始。</p>
       </>}
-      {hold && <p>读回依次列出预选、当前值和模式。两框第二排是 HDG、ALT 模式键。用下方「飞行仪表」也能转旋钮和同步。</p>}
+      {hold && <p>读回依次列出预选、当前值和模式。网页 AP 键组第二排是 HDG、ALT 模式键。用下方「飞行仪表」也能转旋钮和同步。</p>}
       <p>FD 给出姿态建议。只有模式栏中央出现绿色 AP 才表示接通。按 AP 可断开，指引仍在。断开后按 FD 可以关闭指引。</p>
-      <p>两屏左框 HDG 旋钮下方是 AP 和 FD。也可用上方按键。聚焦视区，方向键转头，Shift 微调，Enter 读回。</p>
+      <p>在装有 AP 键组的屏框找 AP 和 FD，再回左屏读模式。网页两边均可操作。也可用上方按键。聚焦视区，方向键转头，Shift 微调，Enter 读回。</p>
       <p>仅演示固定仪表条件。屏框布局、按键分配和告警时序待游戏核对。</p>
     </details>}
   </div>
@@ -153,7 +153,7 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
       <summary>关窗、取消直飞和选段</summary>
       <p>{legTask(scene)}</p>
       <p>D→ 窗口按 CLR 只关窗。取消直飞用 D→、MENU、ENT。若有活动计划，核对最近航段和右屏品红线。</p>
-      <p>FPL 选终点，右屏先按 FMS 中心。按 MENU、ENT 或右屏第 10 键 ACT Leg，看到 Activate? 后按 CLR 放弃或 ENT 确认。若看到 Remove?，按 CLR 保留航点。</p>
+      <p>FPL 选终点，右屏先按 FMS 中心。按 MENU、ENT 或右屏第 10 键 ACT Leg，看到 Activate? 后按 CLR 放弃或 ENT 确认。若 ACT Leg 灰显，在有效终点尝试 MENU → Activate Leg。若两路都不可用，游戏中跳过该项。Remove? 是删除，按 CLR 保留航点。</p>
       <p>键盘在「飞行仪表」选按键。在左座视区用方向键瞄准，Shift 微调，Enter 读回。</p>
       <a href="/companion/#g1000" target="_blank" rel="noopener">打开 G1000 读屏伴学</a>
     </details>}
@@ -204,7 +204,7 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
     {right && !quiet && <details>
       <summary>{right==='map-start'?'启动、告警与恢复':'选频、返回与地图符号'}</summary>
       {right!=='map-start' && <>
-        <p>FMS 在右屏右下角。外圈换组，内圈翻页，点中心开关光标。光标打开后，内圈选机场，外圈切换 APT 和 FREQ 栏。ENT 先打开窗口，转 FMS 选现用 Active 或待用 Standby，ENT 写入。短按 CLR 取消，长按回地图。</p>
+        <p>FMS 在右屏右下角。外圈换组，内圈翻页，点中心开关光标。光标打开后，内圈选机场，外圈切换 APT 和 FREQ 栏。先选目标 COM，FREQ 上按 ENT，读右上待用栏。A 组弹出 Load Frequency，选目的格再按 ENT，短按 CLR 可取消。B 组直接装入选中台的待用栏。长按 CLR 回地图。</p>
         <p>RANGE 上下拖缩放，点按进入指针，再拖平移，再点回中。圈旁 NM 是海里。蓝圈是机场，三角是交叉点。按 Detail 从 All 逐档隐藏道路、空域与机场，再恢复全部。</p>
       </>}
       <p>启动页仅在「右屏启动」练习出现。ENT 进入地图。断开 BUS 2 会中断编辑，复电后等自检。左屏 LOW VOLTS 表示低电压，STBY BATT 表示备用电池放电。告警随实际状态显示。</p>
@@ -230,12 +230,12 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
     {xpdr && !quiet && <details>
       <summary>应答机有什么用</summary>
       <p>四位码帮助管制区分飞机。STBY 待机，ON 模拟应答，ALT 加报高度。Ident 让目标短时突出。这里仅演示屏幕反馈。</p>
-      <p>软键只用 0 至 7。青色 Code 还在编辑，白色 XPDR 才是有效码。输入停顿或按 Back 放弃编辑时，原码保留。</p>
+      <p>软键只用 0 至 7。青色 Code 还在编辑，白色 XPDR 才是有效码。网页一组延时登记并回首页，另一组第四位立即登记并回模式页。看有效码与软键，再选所需模式。</p>
     </details>}
     {radio && !nav && !xpdr && !quiet && !audio && <details>
       <summary>怎样读频率和操作旋钮</summary>
       <p>右上角每行左边是现用，右边是待用。按 COM 小旋钮选行，青框内的待用值可以改。绿色表示发话台。两屏显示同一组数据。</p>
-      <p>外圈调整数，内圈调小数。上下拖动约 9 像素走一格，向上加。课堂固定 25 kHz，短按双箭头交换两栏，不实际收发。</p>
+      <p>外圈调整数，内圈调小数。上下拖动约 9 像素走一格，向上加。本网页固定 25 kHz。游戏先看 Channel Spacing（25 或 8.33 kHz），按待用读数调到目标，再短按双箭头交换。</p>
       <a href="/companion/#g1000" target="_blank" rel="noopener">练习 G1000 读屏</a>
     </details>}
     {engine && <details>

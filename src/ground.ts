@@ -47,6 +47,8 @@ export type GroundRound = {
   directReopened?:Partial<Record<Screen,boolean>>
   courseAction?:'turned'|'centered'
   headingSynced?:boolean
+  xpdrRegistered?:boolean
+  localBaro?:number
   frequency?:'loaded'|'swapped'
   mapPhase?:'zoomed'|'centered'|'done'
   navFind?:0|1|2

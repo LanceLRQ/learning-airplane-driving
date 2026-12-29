@@ -86,7 +86,9 @@ function validPanel(p:unknown):p is Panel {
   const eis=p.eis
   if (!record(eis,3) || eis.sample!==null || eis.display!=='home' || eis.mfd!=='home') return false
   const a=p.altimeter
-  if (!record(a,4) || a.sample!==null || a.menu!==null || a.unit!=='IN' && a.unit!=='HPA' ||
+  if (record(a,4) && !('previous' in a)) a.previous=2992
+  if (!record(a,5) || typeof a.previous!=='number' || !Number.isFinite(a.previous) || a.previous<2800 || a.previous>3100 ||
+    a.sample!==null || a.menu!==null || a.unit!=='IN' && a.unit!=='HPA' ||
     typeof a.standard!=='boolean' || a.standard && (!record(p.controls,controls.length) || p.controls.Baro!==2992)) return false
   const m=p.mfdPage
   if (!record(m,Object.keys(defaultMfd).length) || Object.entries(defaultMfd).some(([key,value])=>m[key]!==value)) return false

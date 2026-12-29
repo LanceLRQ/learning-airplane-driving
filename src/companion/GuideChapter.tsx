@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
+import GuidePhotoViewer from './GuidePhotoViewer'
+import { guidePhoto } from './guidePhotos'
 import './a320Guide.css'
 
 type Segment={id:string;title:string;goal:string;steps:[string,string,string,string,string][]}
@@ -28,19 +30,23 @@ export default function GuideChapter({model,chapters,chapter,step,done,checked,t
     {chapter.steps.map(([id,operation,feedback,principle,recovery],i)=>{
       const entry=control(id)
       const open=i+1===step && !closed
+      const photo=open && guidePhoto(model,chapter.id,i+1,id)
       return <details className="guide-step" key={chapter.id+i} open={open}>
         <summary onClick={e=>{
           e.preventDefault()
           if(i+1===step) return collapse(!closed)
           location.hash=prefix+chapter.id+'/'+(i+1)
         }}><span>{i+1}</span><strong>{entry.label}</strong>{entry.name}<ChevronRight/></summary>
-        <dl>
-          <dt>位置</dt><dd>{entry.position}</dd>
-          <dt>操作</dt><dd>{operation}</dd>
-          <dt>看哪里</dt><dd>{feedback}</dd>
-          <dt>原理</dt><dd>{principle}</dd>
-          <dt>没反应</dt><dd>{recovery}</dd>
-        </dl>
+        <div className={photo?'guide-illustrated':undefined}>
+          {photo && <GuidePhotoViewer photo={photo} label={entry.label}/>}
+          <dl>
+            <dt>位置</dt><dd>{entry.position}</dd>
+            <dt>操作</dt><dd>{operation}</dd>
+            <dt>看哪里</dt><dd>{feedback}</dd>
+            <dt>原理</dt><dd>{principle}</dd>
+            <dt>没反应</dt><dd>{recovery}</dd>
+          </dl>
+        </div>
         <a href={'#'+prefix+chapter.id+'/'+step+'/'+entry.id}>查 {entry.label}<ChevronRight/></a>
       </details>
     })}

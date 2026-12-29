@@ -50,3 +50,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+左座课堂 · 客机伴学图解
+air-a320-*.webp 和 air-737-*.webp 由本项目原创三维座舱与教学状态渲染，采用 GPL-3.0-only。
+图中窗外环境与座舱沿用原工程资源，参见 art/a320/SOURCES.md、art/737/SOURCES.md。
+机长位取景为 1520 × 962。外电图源为地面电源练习，另用侧台和机载平板视角标示设备位置。
+所有图像仅作网页课堂示意。游戏版本、地勤菜单和显示时序以实际游戏为准。

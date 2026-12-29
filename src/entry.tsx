@@ -11,11 +11,14 @@ import { readProgress } from './progress'
 import { CockpitDisplay } from './CockpitDisplay'
 import './screen.css'
 import Academy from './Academy'
+import { locateRoute } from './locateTraining'
 
+const LocateTrainingDeck=lazy(()=>import('./LocateTrainingDeck'))
 const MaxDeck=lazy(()=>import('./airliners/737/Deck'))
 const A320Deck=lazy(()=>import('./airliners/a320/Deck'))
 const Cockpit = lazy(()=>import('./main'))
 const titles = {
+  locate:'控件定位训练 · 左座课堂',
   max:'737 MAX 8 地面供电 · 左座课堂',
   a320:'A320neo 上电对照 · 左座课堂',path:'学习路线 · 左座课堂',home:'学习首页 · 左座课堂',basics:'航空基础 · 左座课堂',courses:'课程中心 · 左座课堂',
   hangar:'飞机机库 · 左座课堂',cockpit:'左座课堂 · Cessna 172 G1000'
@@ -69,10 +72,11 @@ function Entry() {
   const scroll = useRef<Partial<Record<keyof typeof titles,number>>>({})
   const practice=practiceRoute(hash),drill=drillRoute(hash),diagnostic=diagnosticRoute(hash)
   const turnaround=hash===turnaroundHash
+  const locate=locateRoute(hash)
   const reviewId=/^#\/cockpit\/review\/([a-f0-9-]{36})(?:\/step\/\d+)?$/.exec(hash)?.[1]
   const airTask=airlinerTaskRoute(hash),coldTask=coldTaskRoute(hash),paperTask=c172ExamRoute(hash),avionicsDrill=avionicsDrillRoute(hash)
   const c172Task=coldTask||paperTask||avionicsDrill||reviewId||practice||drill||diagnostic||turnaround
-  const page=airTask?(airTask.aircraft==='737'?'max':'a320'):c172Task?'cockpit':pageFor(hash)
+  const page=locate?'locate':airTask?(airTask.aircraft==='737'?'max':'a320'):c172Task?'cockpit':pageFor(hash)
 
   useLayoutEffect(()=>{
     history.scrollRestoration = 'manual'
@@ -129,6 +133,11 @@ function Entry() {
     setRoute({hash:next,index})
   }
 
+  if(page==='locate') return <CockpitBoundary key={hash}>
+    <Suspense fallback={<div className="placeholder" role="status">正在加载定位训练</div>}>
+      <LocateTrainingDeck {...locate!}/>
+    </Suspense>
+  </CockpitBoundary>
   if (page==='max') return <CockpitBoundary key="737">
     <Suspense fallback={<div className="placeholder" role="status">正在加载 737 MAX 8 座舱</div>}>
       <CockpitDisplay aircraft="737"><AirlinerTaskContext.Provider value={airTask}><MaxDeck key={airTask?hash:undefined} subject={subject}/></AirlinerTaskContext.Provider></CockpitDisplay>

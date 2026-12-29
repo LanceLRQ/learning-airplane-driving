@@ -1,0 +1,16 @@
+@import './airliners/cockpit.css';
+
+.locate-deck header nav a[aria-current=page] { color:var(--accent) }
+.locate-rail label { display:flex; align-items:center; justify-content:space-between; color:var(--grey) }
+.locate-question { display:grid; gap:8px; padding-block:18px; border-block:1px solid var(--line) }
+.locate-question h2 { font-size:19px }
+.locate-question .locate-region { font-size:13px; color:var(--accent) }
+.locate-c172 section:focus-visible .air-aim { display:block }
+.locate-c172 footer .tools { flex-wrap:wrap }
+.locate-c172 footer .text[aria-pressed=true] { color:var(--accent) }
+@media(max-width:700px) {
+  .locate-deck header { padding-inline:10px; grid-template-columns:auto 1fr auto; gap:8px }
+  .locate-deck header nav { display:flex; justify-content:center; gap:10px; font-size:12px }
+  .locate-deck header .brand { font-size:13px }
+  .locate-c172 footer .tools { gap:6px }
+}

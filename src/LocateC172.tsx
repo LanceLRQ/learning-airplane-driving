@@ -1,0 +1,56 @@
+import { useRef, useState } from 'react'
+import { Canvas } from '@react-three/fiber'
+import { AgXToneMapping, PCFShadowMap } from 'three'
+import { Cabin } from './Cabin'
+import { renderScale, useCockpitDisplay } from './CockpitDisplay'
+import { Lighting } from './Lighting'
+import { Seat, useSeat, viewNames } from './Seat'
+import { initialPanel } from './panel'
+import { controls } from './parts'
+import { c172Hit } from './locateInputs'
+import type { LocateSceneProps } from './LocateTrainingDeck'
+
+const viewKeys=['home','power','display','mfd','engine'] as const
+const noop=()=>{}
+const inspectInput=controls(noop)
+const knobs={}
+
+export default function LocateC172({question,action,accept,locked}:LocateSceneProps) {
+  const [p,setPanel]=useState(()=>initialPanel('powered'))
+  const [previous,setPrevious]=useState(question)
+  const [yoke,showYoke]=useState(true)
+  const center=useRef<(()=>void)|null>(null),pin=useRef<HTMLDivElement>(null)
+  const seat=useSeat()
+  const {quality,light}=useCockpitDisplay(),night=light==='night'
+  if(previous!==question) {
+    setPrevious(question)
+    setPanel(initialPanel('powered'))
+  }
+  return <div className="viewport locate-c172">
+    <section aria-label="左座视区" {...seat.bind} onKeyDown={e=>{
+      if(e.key==='Enter' && !e.repeat && e.target===e.currentTarget) {e.preventDefault();center.current?.()}
+    }}>
+      <Canvas shadows="percentage" dpr={renderScale[quality].dpr} frameloop="demand"
+        gl={{antialias:true,powerPreference:'high-performance'}} camera={{position:[0,0,0],near:.007,far:30,fov:58}}
+        onCreated={({gl})=>{
+          gl.toneMapping=AgXToneMapping
+          gl.toneMappingExposure=1.12
+          gl.shadowMap.type=PCFShadowMap
+          gl.shadowMap.autoUpdate=false
+        }} fallback={<div className="placeholder">需要启用 WebGL 2。</div>}>
+        <Lighting night={night} p={p}/>
+        <Seat pose={seat.pose}/>
+        <Cabin p={p} night={night} yoke={yoke} knobs={knobs} look={seat.look}
+          ready={noop} hover={noop} input={inspectInput} guiding={false} pin={pin} recorded={false}
+          locked={locked} center={center} inspect={device=>{
+            const result=c172Hit(p,device,action)
+            setPanel(result.state)
+            accept(result)
+          }}/>
+      </Canvas>
+      <span aria-hidden="true" className="air-aim"/>
+    </section>
+    <footer><div className="tools">{viewKeys.map(id=><button className="text" key={id}
+      aria-pressed={seat.view===id} onClick={()=>seat.focus(id)}>{viewNames[id]}</button>)}<button className="text" onClick={()=>showYoke(!yoke)}>{yoke?'隐藏驾驶盘':'显示驾驶盘'}</button></div></footer>
+  </div>
+}

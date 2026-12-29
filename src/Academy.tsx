@@ -217,6 +217,9 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog}:Props) {
       {Object.entries(sections).map(([id,name])=><a key={id} href={id==='cold'?'#/courses':'#/courses/'+id}
         aria-current={section===id?'page':undefined}>{name}</a>)}
     </nav>
+    <nav className="ac-sections" aria-label="控件定位训练"><strong>控件定位训练</strong>
+      <a href="#/locate-training/c172">C172 G1000</a><a href="#/locate-training/a320">A320neo</a><a href="#/locate-training/737">737 MAX 8</a>
+    </nav>
     <div className="ac-directory">
     {integrated ? <div className="ac-combined">
       {feature}

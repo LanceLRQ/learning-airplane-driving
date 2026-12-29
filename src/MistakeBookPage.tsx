@@ -28,7 +28,7 @@ export default function MistakeBookPage({aircraft}:{aircraft:Aircraft}) {
   return <section className="ac-wrap ac-courses mistake-book">
     <a className="ac-more mistake-back" href="#/"><ArrowLeft/>学习首页</a>
     <div className="ac-heading"><h1>座舱操作错题本</h1>
-      <p className="ac-note">按本机保留的独立考卷整理。同机型同卷独立通过后，错项移入已解决。</p>
+      <p className="ac-note">来自本机独立考卷和控件定位训练。独立通过同卷或同一定位目标后移入已解决。</p>
     </div>
     <div className="mistake-filters">
       <label>机型<select value={aircraft} onChange={e=>{location.hash='/courses/mistakes/'+e.target.value}}>
@@ -52,14 +52,14 @@ export default function MistakeBookPage({aircraft}:{aircraft:Aircraft}) {
       <p>{item.reason}</p>
       <p className="mistake-principle">{item.principle??'现有记录无法还原具体原理，可重做原题核对。'}</p>
       <div className="mistake-record">
-        <time dateTime={new Date(item.date).toISOString()}>最近错卷 · {new Date(item.date).toLocaleString('zh-CN')}</time>
+        <time dateTime={new Date(item.date).toISOString()}>最近出错 · {new Date(item.date).toLocaleString('zh-CN')}</time>
         {item.resolvedAt!==undefined&&<time>独立通过 · {new Date(item.resolvedAt).toLocaleString('zh-CN')}</time>}
-        {item.reviewHref?<a href={item.reviewHref}>原题记录<ChevronRight/></a>:
+        {item.source==='location'?<span>定位练习记录</span>:item.reviewHref?<a href={item.reviewHref}>原题记录<ChevronRight/></a>:
           <details><summary>原题记录</summary><p>{item.paperTitle} · 未通过 · 用时 {timeLabel(item.duration??0)}</p>
             <p>{item.summary?.join('、')||'未记录具体错项'}。原卷仅保存成绩摘要。</p></details>}
       </div>
       <div className="mistake-links">
-        {item.locateHref?<a href={item.locateHref}><Box/>{item.locateLabel??'三维定位'}</a>:<span>缺少三维位置证据</span>}
+        {item.source==='location'?null:item.locateHref?<a href={item.locateHref}><Box/>{item.locateLabel??'三维定位'}</a>:<span>缺少三维位置证据</span>}
         {item.practiceHref?<a href={item.practiceHref}>{item.practiceLabel??'针对补练'}<ChevronRight/></a>:<span>缺少对应补练</span>}
         <a href={item.retryHref}><RotateCcw/>原题无提示重做</a>
       </div>

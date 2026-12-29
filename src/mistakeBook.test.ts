@@ -137,3 +137,17 @@ it('地面卷不同阶段的未读回分开记录',async()=>{
   expect(items.filter(m=>m.category==='未确认').map(m=>m.reviewHref)).toEqual(
     ['second','first'].map(name=>'#/cockpit/a320/review/ground-A/'+encodeURIComponent(key+name)))
 })
+
+it('定位失误与考卷分开，练习纠正仍保留，独立找到目标才结清',async()=>{
+  const match={aircraft:'737',target:'tiller'}
+  const history=[{...match,level:'familiar',correct:true,at:200},{...match,level:'beginner',correct:false,at:110}]
+  const key=prefix+'locate-training:737'
+  setup({[key]:history})
+  const {items}=await readMistakeBook('737')
+  expect(items).toHaveLength(1)
+  expect(items[0]).toMatchObject({category:'位置',resolved:false,practiceHref:'#/locate-training/737/tiller',
+    retryHref:'#/locate-training/737/tiller/independent'})
+  expect((await readMistakeBook('a320')).items).toHaveLength(0)
+  setup({[key]:[{...match,level:'independent',correct:true,at:300},...history]})
+  expect((await readMistakeBook('737')).items[0]).toMatchObject({resolved:true,resolvedAt:300})
+})

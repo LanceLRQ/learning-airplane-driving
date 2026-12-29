@@ -1,4 +1,5 @@
 import { openCockpit } from './openCockpit'
+import { selectAircraft } from './homeStudy'
 import { graduationRoute } from './graduation'
 import { Component, lazy, Suspense, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -47,8 +48,8 @@ class CockpitBoundary extends Component<{children:ReactNode}> {
 }
 
 function pageFor(hash:string) {
-  if (/^#\/cockpit\/737(?:\/(exam|plan|nav|disconnect|lookup\/[a-zA-Z0-9-]+(?:\?q=[^/]+)?))?$/.test(hash)) return 'max'
-  if (/^#\/cockpit\/a320(?:\/(exam|plan|nav|disconnect|lookup\/[a-zA-Z0-9-]+(?:\?q=[^/]+)?))?$/.test(hash)) return 'a320'
+  if (/^#\/cockpit\/737(?:\/(walk|exam|plan|nav|disconnect|lookup\/[a-zA-Z0-9-]+(?:\?q=[^/]+)?))?$/.test(hash)) return 'max'
+  if (/^#\/cockpit\/a320(?:\/(walk|exam|plan|nav|disconnect|lookup\/[a-zA-Z0-9-]+(?:\?q=[^/]+)?))?$/.test(hash)) return 'a320'
   if (hash==='#/path' || graduationRoute(hash) || routePractice(hash)) return 'path'
   if (hash==='#/basics' || chapters.some(topic=>hash==='#/basics/'+topic)) return 'basics'
   if (hash==='#/cockpit' || /^#\/cockpit\/locate\/[^/]+$/.test(hash)) return 'cockpit'
@@ -122,14 +123,18 @@ function Entry() {
   const compare=hash.startsWith('#/hangar/compare')
   const lookupId=/^#\/cockpit\/(?:a320|737)\/lookup\/([a-zA-Z0-9-]+)(?:\?q=[^/]+)?$/.exec(hash)?.[1]
   const lookupTerm=lookupId?new URLSearchParams(hash.split('?')[1]).get('q')??undefined:undefined
-  const subject=lookupId?undefined:airTask?(airTask.group==='review'?'exam':airTask.group):hash.split('/')[3]
+  const walk=hash.endsWith('/walk')
+  const subject=lookupId||walk?undefined:airTask?(airTask.group==='review'?'exam':airTask.group):hash.split('/')[3]
   const airliner=page==='max'||page==='a320'
   const subjectTitle=airTask&&airTask.group!=='review'&&airTask.group!=='exam'?lessonNames[airTask.group]:subject==='exam'?'独立重做':subject==='plan'?'航电输入':subject==='nav'?'模式确认':'断开'
   const mistakes=hash.startsWith('#/courses/mistakes')
   const topic=mistakes || reference || compare || airliner || hash==='#/courses/history' || page==='basics' || page==='path'?hash:''
   useLayoutEffect(()=>{
-    document.title=mistakes?'座舱操作错题本 · 左座课堂':compare?'空客与波音对照 · 左座课堂':airliner&&subject?
-      (page==='max'?'737 MAX 8':'A320neo')+' '+subjectTitle+' · 左座课堂':reference?reference+' 座舱面板索引 · 左座课堂':graduationRoute(hash)?'复习与毕业考核 · 左座课堂':routePractice(hash)?'知识练习 · 左座课堂':titles[page]
+    // 在异步加载毕业页之前同步机型，避免在恢复预览打开后才改写偏好。
+    const graduate=graduationRoute(hash)
+    if (graduate) selectAircraft(graduate)
+    document.title=mistakes?'座舱操作错题本 · 左座课堂':compare?'空客与波音对照 · 左座课堂':airliner&&walk?(page==='max'?'737 MAX 8':'A320neo')+' 认识座舱 · 左座课堂':airliner&&subject?
+      (page==='max'?'737 MAX 8':'A320neo')+' '+subjectTitle+' · 左座课堂':reference?reference+' 座舱面板索引 · 左座课堂':graduate?'复习与毕业考核 · 左座课堂':routePractice(hash)?'知识练习 · 左座课堂':titles[page]
     window.scrollTo(0,topic?0:scroll.current[page] ?? 0)
   },[page,topic])
 
@@ -152,12 +157,12 @@ function Entry() {
   </CockpitBoundary>
   if (page==='max') return <CockpitBoundary key="737">
     <Suspense fallback={<div className="placeholder" role="status">正在加载 737 MAX 8 座舱</div>}>
-      <CockpitDisplay aircraft="737"><AirlinerTaskContext.Provider value={airTask}><MaxDeck key={airTask||lookupId?hash:undefined} subject={subject} lookupId={lookupId} lookupTerm={lookupTerm}/></AirlinerTaskContext.Provider></CockpitDisplay>
+      <CockpitDisplay aircraft="737"><AirlinerTaskContext.Provider value={airTask}><MaxDeck key={airTask||lookupId||walk?hash:undefined} startWalk={walk} subject={subject} lookupId={lookupId} lookupTerm={lookupTerm}/></AirlinerTaskContext.Provider></CockpitDisplay>
     </Suspense>
   </CockpitBoundary>
   if (page==='a320') return <CockpitBoundary key="a320">
     <Suspense fallback={<div className="placeholder" role="status">正在加载 A320neo 座舱</div>}>
-      <CockpitDisplay aircraft="a320"><AirlinerTaskContext.Provider value={airTask}><A320Deck key={airTask||lookupId?hash:undefined} subject={subject} lookupId={lookupId} lookupTerm={lookupTerm}/></AirlinerTaskContext.Provider></CockpitDisplay>
+      <CockpitDisplay aircraft="a320"><AirlinerTaskContext.Provider value={airTask}><A320Deck key={airTask||lookupId||walk?hash:undefined} startWalk={walk} subject={subject} lookupId={lookupId} lookupTerm={lookupTerm}/></AirlinerTaskContext.Provider></CockpitDisplay>
     </Suspense>
   </CockpitBoundary>
   if (page!=='cockpit') return <Academy avionicsLog={avionicsLog} log={log} radioLog={radioLog} page={page} hash={hash} {...storage} book={book} setBook={setBook} launch={launch}/>

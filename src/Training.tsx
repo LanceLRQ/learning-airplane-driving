@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import { PanelControls } from './Controls'
 import { KnowledgeCard, Narration } from './Briefing'
-import { cue, type Guidance } from './coach'
+import { cue, modes, recommendGuidance, type Guidance } from './coach'
 import { questions, topics, type Pick as Reading, type Topic } from './assessment'
 import { lessonTitles, type Goal, type Lesson } from './lessons'
 import { timeLabel, type Moment } from './timeline'
@@ -25,7 +25,8 @@ type Props = {
   close:()=>void
   records:()=>void
   home:()=>void
-  locate:(move:boolean,demo?:boolean)=>void
+  locate:(move:boolean,level:number)=>void
+  level:number
   guidance:Guidance
   onGuidance:(value:Guidance)=>void
   quiet:boolean
@@ -67,14 +68,10 @@ function Evidence({study,topic}:{study:Study;topic:Topic}) {
   </div>
 }
 
-function Coach({goal,study,locate,home,guidance,aircraft,quiet}:PickProps & {goal:Goal}) {
-  const [level,setLevel] = useState(guidance==='全程指引'?3:guidance==='提示区域'?2:0)
+function Coach({goal,study,locate,home,level,aircraft,quiet}:PickProps & {goal:Goal}) {
   const demo=cue(goal,aircraft.p)
-  const text=goal.title+'。'+goal.why+(level?goal.hints[level-1]:'')
-  function hint() {
-    if (level===2) locate(false)
-    setLevel(level+1)
-  }
+  const hint=level===4 ? demo?.label : goal.hints[level-1]
+  const text=goal.title+'。'+goal.why+(hint ?? '')
   return <div className="coach">
     <div className="goal" aria-live="polite">
       <h2>{goal.title}</h2>
@@ -88,41 +85,37 @@ function Coach({goal,study,locate,home,guidance,aircraft,quiet}:PickProps & {goa
     {goal.kind==='confirm' && <button className="primary" onClick={study.mark}>已核对<ArrowRight/></button>}
     {goal.kind!=='done' && <>
       {level>0 && <div className="coach-hint" role="status">
-        <span className="eyebrow">{['原理','区域','位置'][level-1]} · {level} / 3</span>
-        <p>{goal.hints[level-1]}</p>
+        <div className="row">
+          <span className="eyebrow">{['原理','区域','位置','示范'][level-1]} · {level} / {demo?4:3}</span>
+          <button className="text" onClick={()=>locate(false,level-1)}><CircleMinus/>减少提示</button>
+        </div>
+        <p>{hint}</p>
         {level===3 && goal.target && <div className="cue-tools">
-          <button className="text" onClick={()=>locate(true)}><Crosshair/>靠近查看</button>
-          {demo && <button className="text" onClick={()=>locate(true,true)}><MousePointerClick/>看示范</button>}
+          <button className="text" onClick={()=>locate(true,3)}><Crosshair/>靠近查看</button>
+          {demo && <button className="text" onClick={()=>locate(true,4)}><MousePointerClick/>看示范</button>}
         </div>}
       </div>}
-      {level<3 && <button className="text help-link" onClick={hint}>
-        <CircleHelp/>{level===0 ? '需要帮助' : level===1 ? '提示所在区域' : '标出具体位置'}
+      {level<3 && <button className="text help-link" onClick={()=>locate(false,level+1)}>
+        <CircleHelp/>{level===0 ? '需要帮助' : level===1 ? '提示所在区域' : goal.target ? '标出具体位置' : '查看操作'}
       </button>}
     </>}
   </div>
 }
-type PickProps = Pick<Props,'study'|'locate'|'home'|'guidance'|'aircraft'|'quiet'>
+type PickProps = Pick<Props,'study'|'locate'|'home'|'level'|'aircraft'|'quiet'>
 
 function Orientation({study}:{study:Study}) {
   const found = study.run?.identified
+  const first=!study.coach.skip && !study.data.completed && !study.run?.exercise
+  const step=study.goal?.id
   return <>
+    {first && (step==='1-pfd' || step==='1-selector') && <div className="gestures">
+      <span>{step==='1-pfd'?'左键单击点选，右键拖动转头。':'俯身时右键向下拖，用滚轮靠近。也可点「中央台」。'}</span>
+      <button className="text" onClick={()=>study.updateCoach({skip:true})}>跳过介绍</button>
+    </div>}
     {found && <div className="identified" aria-live="polite">
       <div className="row">已辨认<span>{found.length} / 5</span></div>
       {found.map(d=><div key={d.mark} className="inline">
         <CircleCheck/>{d.name}<small>{d.mark}</small>
-      </div>)}
-    </div>}
-    {study.goal?.kind==='find' && <div className="gestures">
-      {['点选','转头','俯身'].map((name,i)=><div key={name}>
-        <svg viewBox="0 0 36 38" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-          <rect x="8" y="3" width="20" height="32" rx="10"/>
-          <path d="M8 17H28M18 3V17"/>
-          {i<2 ? <path fill="var(--accent)" stroke="none" transform={i ? 'translate(36 0) scale(-1 1)' : undefined}
-            d="M10 15V13A8 8 0 0 1 16 5.25V15Z"/> :
-            <path stroke="var(--accent)" strokeWidth="2.6" strokeLinecap="round" d="M18 8V13"/>}
-        </svg>
-        <strong>{name}</strong>
-        <span>{['左键单击','右键拖动','滚轮或双指'][i]}</span>
       </div>)}
     </div>}
   </>
@@ -237,7 +230,7 @@ function Review({study,aircraft,ready}:PickReview) {
 }
 type PickReview = {study:Study;aircraft:Props['aircraft'];ready:boolean}
 
-export function Training({principle,panelMode,hidden,locked,study,aircraft,ready,group,onGroup,close,home,records,locate,guidance,onGuidance,quiet}:Props) {
+export function Training({principle,panelMode,hidden,locked,study,aircraft,ready,group,onGroup,close,home,records,locate,guidance,level,onGuidance,quiet}:Props) {
   const {run,goal,exam,warning,request} = study
   const [controls,setControls] = useState(false)
   const scroll = useRef<HTMLDivElement>(null)
@@ -266,13 +259,14 @@ export function Training({principle,panelMode,hidden,locked,study,aircraft,ready
         lesson==='exam' ? <Exam study={study}/> : goal && <>
           <div className="course-count">
             <span className="eyebrow">第 0{lesson} 课 · {lessonTitles[lesson]}</span>
-            <div>{[1,2,3,4,5].map(i=><i key={i} className={i<=lesson?'filled':''}/>)}</div>
+            {goal.kind!=='done' && <small>建议{recommendGuidance(lesson,study.data,study.coach.repeated)}</small>}
           </div>
+          {study.coachWarning && !warning && <p className="warn" role="status">{study.coachWarning}</p>}
           {goal.kind!=='done' && <div role="group" aria-label="引导方式" className="guidance">
-            {(['按需求助','提示区域','全程指引'] as const).map(mode=><button key={mode}
+            {modes.map(mode=><button key={mode}
               aria-pressed={guidance===mode} onClick={()=>onGuidance(mode)}>{mode}</button>)}
           </div>}
-          <Coach key={goal.id+guidance} goal={goal} guidance={guidance} study={study}
+          <Coach key={goal.id+guidance} goal={goal} level={level} study={study}
             aircraft={aircraft} quiet={quiet} locate={locate} home={home}/>
           {goal.kind!=='done' && <KnowledgeCard device={goal.target} panel={aircraft.p}/>}
           {lesson===1 && <Orientation study={study}/>}

@@ -141,7 +141,7 @@ function StudyLanding(props:Props) {
       {cold?<><button onClick={()=>launch('free')}><Gauge/>通电座舱</button>
         <a href="#/hangar/c172/3d"><Box/>整机结构</a>
         <a href="/companion/#atlas"><Search/>控件图鉴</a></>:
-        <><a href={base}><Gauge/>认识座舱</a><a href={'#/hangar/'+aircraft+'/reference'}><BookOpen/>查看面板</a>
+        <><a href={base+'/walk'}><Gauge/>认识座舱</a><a href={'#/hangar/'+aircraft+'/reference'}><BookOpen/>查看面板</a>
           <a href="#/hangar/compare"><Box/>两机对照</a></>}
       <a href="#/basics"><BookOpen/>航空基础课</a>
     </>:<>
@@ -285,7 +285,7 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,act
     {options??<>
     <div className="ac-course-nav">
       <nav className="ac-sections" aria-label="座舱课程">
-        {Object.entries(sections).map(([id,name])=><a key={id} href={id==='cold'?'#/courses':'#/courses/'+id}
+        {Object.entries(sections).map(([id,name])=><a key={id} href={'#/courses/'+id}
           aria-current={section===id?'page':undefined}>{name}</a>)}
       </nav>
       <nav className="ac-sections" aria-label="控件定位训练"><strong>控件定位训练</strong>
@@ -446,7 +446,7 @@ function Hangar({hash,launch}:Props) {
         </dl>
         {available ? <div className="ac-actions">
           <button className="ac-action" onClick={()=>launch('free')}><Gauge/>进入座舱</button>
-          <a href="#/courses" className="ac-outline"><BookOpen/>查看课程</a>
+          <a href="#/courses/cold" className="ac-outline"><BookOpen/>查看课程</a>
         </div> : selected.id==='a320' ? <div className="ac-actions">
           <a className="ac-action" href="#/cockpit/a320"><Gauge/>顶板上电</a>
           <a className="ac-outline" href="#/hangar/a320/reference"><BookOpen/>座舱面板索引</a>
@@ -503,7 +503,7 @@ function Logbook({data,warning,book,log,radioLog,avionicsLog}:Props) {
       <p>最近答对 {stats.correct} / {stats.total} 题 · 待复习 {stats.wrong} 题</p>
       <a className="ac-more" href="#/path">查看学习路线和答题记录<ArrowRight/></a>
     </div>
-    <a className="ac-more" href={'#/courses/mistakes/'+readAircraft()}><BookOpen/>座舱操作错题本<ChevronRight/></a>
+    <a className="ac-more" href="#/courses/mistakes"><BookOpen/>座舱操作错题本<ChevronRight/></a>
     <BackupLauncher/>
     <h3>最近考核</h3>
     {data.attempts.length===0 && <p>还没有交卷记录。交卷后可在这里回看最近十次的结果和错项。</p>}

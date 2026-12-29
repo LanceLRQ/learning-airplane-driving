@@ -1,9 +1,9 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { initialPanel } from './panel'
 import { details, explain } from './guide'
 import { goalFor } from './lessons'
 import { emptyChecks } from './assessment'
-import { cue, fuelPath, knowledge } from './coach'
+import { coachKey, cue, defaults, fuelPath, knowledge, readCoach, recommendGuidance, writeCoach } from './coach'
 
 test('演示辨认和供电时只读，方向依据当前开关位置',()=>{
   const p=initialPanel('cold')
@@ -74,4 +74,42 @@ test('冷舱核对同一备用开关，ARM 应单击，TEST 仅需松手',()=>{
   expect(cue(standby(),p)?.gesture).toBe('tap')
   p.controls.Standby=-1
   expect(cue(standby(),p)?.gesture).toBe('release')
+})
+
+test('五课分别按初学、已完成、已重练建议引导，通过独立考核后建议按需求助',()=>{
+  for(const lesson of [1,2,3,4,5] as const) {
+    expect(recommendGuidance(lesson,{completed:lesson-1,passed:0},[])).toBe('全程指引')
+    expect(recommendGuidance(lesson,{completed:lesson,passed:0},[])).toBe('提示区域')
+    expect(recommendGuidance(lesson,{completed:lesson,passed:0},[lesson])).toBe('按需求助')
+    expect(recommendGuidance(lesson,{completed:lesson,passed:1},[])).toBe('按需求助')
+  }
+  expect(recommendGuidance(2,{completed:2,passed:0},[1])).toBe('提示区域')
+})
+
+test('引导偏好独立读取，异常值和旧档缺项都回到按需求助',()=>{
+  const saved={mode:'提示区域',repeated:[1,3],skip:true,knob:false}
+  let raw:string|null=JSON.stringify(saved)
+  vi.stubGlobal('localStorage',{getItem:(key:string)=>key===coachKey?raw:null})
+  try {
+    expect(readCoach()).toEqual(saved)
+    for (raw of [null,'{','null',JSON.stringify({...saved,mode:'错误'}),JSON.stringify({...saved,repeated:[6]})])
+      expect(readCoach()).toEqual(defaults)
+  } finally {vi.unstubAllGlobals()}
+})
+
+test('先打开的旧页跳过介绍或碰到旋钮时，保留另一页新选的引导和清除结果',()=>{
+  let raw:string|null=null
+  vi.stubGlobal('localStorage',{
+    getItem:()=>raw,setItem:(_:string,value:string)=>{raw=value},removeItem:()=>{raw=null}
+  })
+  try {
+    const old=readCoach()
+    const updated={...old,mode:'全程指引' as const}
+    expect(writeCoach(updated,old)).toBe('')
+    expect(writeCoach({...old,skip:true},old)).toContain('仅本次有效')
+    expect(readCoach()).toEqual(updated)
+    expect(writeCoach(undefined,updated)).toBe('')
+    expect(writeCoach({...updated,knob:true},updated)).toContain('仅本次有效')
+    expect(raw).toBeNull()
+  } finally {vi.unstubAllGlobals()}
 })

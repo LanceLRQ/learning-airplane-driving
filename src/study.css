@@ -44,10 +44,10 @@ section:focus-visible .reticle::before {
 .coach-hint .text, .next-action .text { color:var(--accent); margin-top:6px; height:32px }
 .study .coach-feedback { padding-left:12px; border-left:2px solid var(--accent) }
 .study .help-link { margin-top:14px; font-size:14px; color:var(--accent) }
-.gestures, .identified { margin-top:26px; padding-top:22px; border-top:1px solid var(--line); color:var(--grey) }
-.gestures { display:grid; grid-template-columns:repeat(3,1fr); text-align:center; font-size:12px }
-.gestures svg { width:34px; height:36px }
-.gestures strong { display:block; margin:5px 0 2px; font-size:14px; color:var(--ink); font-weight:500 }
+.course-count small { color:var(--sub); font-size:12px }
+.gestures { display:flex; gap:12px; align-items:center; color:var(--grey); font-size:13px; line-height:1.6 }
+.gestures button { white-space:nowrap; margin-left:auto }
+.identified { margin-top:26px; padding-top:22px; border-top:1px solid var(--line); color:var(--grey) }
 .identified .row { margin-bottom:9px; font-size:12px; color:var(--sub) }
 .identified .inline { min-height:34px }
 .identified small { color:var(--sub); margin-left:auto; letter-spacing:.05em }
@@ -83,6 +83,7 @@ section:focus-visible .reticle::before {
 .decision h2 { margin-top:8px; font-size:23px }
 .decision .row { margin-top:27px; gap:36px }
 .decision .primary { max-width:60% }
+.segments .decision .primary { color:var(--side); background:var(--ink) }
 .ok { color:#84d7b6 }
 .warn, .study p.warn { color:var(--accent) }
 .study .settings > p.warn { font-size:12px; margin:0 0 14px }

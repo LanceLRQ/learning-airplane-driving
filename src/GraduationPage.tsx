@@ -4,7 +4,7 @@ import { readAbilityMap, type CurrentC172 } from './abilityMap'
 import { coldPractice, paperPractice } from './courseRoutes'
 import { readSession } from './companion/session'
 import { beginGraduation, readGraduation } from './graduation'
-import { aircraftNames, selectAircraft, type Aircraft } from './homeStudy'
+import { aircraftNames, type Aircraft } from './homeStudy'
 import { readMistakeBook, type Mistake } from './mistakeBook'
 import { suggestPractice } from './recommendation'
 import { reviewPlan } from './reviewPlan'
@@ -17,7 +17,6 @@ export default function GraduationPage({aircraft,book,data,log,radioLog,avionics
   const [report,setReport]=useState(()=>readGraduation(aircraft))
   const [study,setStudy]=useState<Study>()
   const heading=useRef<HTMLHeadingElement>(null)
-  useEffect(()=>{selectAircraft(aircraft)},[aircraft])
   useEffect(()=>{
     let revision=0
     async function load(disk=false) {

@@ -2,6 +2,7 @@ import { recordGraduation } from './graduation'
 import { clearTaskBookmark, c172ExamRoute, coldTaskRoute, examHash, saveTaskBookmark } from './taskBookmark'
 import { coldPractice } from './courseRoutes'
 import { lessonTitles } from './courses'
+import { defaults, readCoach, writeCoach, type CoachSettings } from './coach'
 import { useState } from 'react'
 import { useCockpitDisplay } from './CockpitDisplay'
 import { assess,capture,emptyChecks,invalidate,observe,
@@ -52,6 +53,8 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   const [decision,setDecision] = useState<{action:Action;onCancel?:()=>void}>()
   const pending = decision?.action
   const [question,setQuestion] = useState<Topic>()
+  const [coach,setCoach]=useState(readCoach)
+  const [coachWarning,setCoachWarning]=useState('')
   const [picked,setPicked] = useState('')
   const [frame,setFrame] = useState<Moment>()
   const exam = run?.lesson==='exam' && !run.result
@@ -59,6 +62,12 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     ? goalFor(run.lesson,p,run.checks,run.marks,run.answers) : undefined
   const topic = exam ? question : goal?.topic
   const answer = topic && run?.answers[topic]
+
+  function updateCoach(change?:Partial<CoachSettings>) {
+    const next=change?{...coach,...change}:defaults
+    setCoach(next)
+    setCoachWarning(writeCoach(change?next:undefined,coach))
+  }
 
   function save(next:Progress,source=storage) {
     setStorage({data:next,warning:source.warning || writeProgress(next,source.data)})
@@ -229,6 +238,8 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
       if (goal?.kind!=='done') return
       const next = finishLesson(data,run.lesson,{p,checks:run.checks})
       if (next===data) return
+      if (run.lesson<=data.completed && !coach.repeated.includes(run.lesson))
+        updateCoach({repeated:[...coach.repeated,run.lesson]})
       save(next)
       const nextTask=run.lesson===5?'exam':next.current
       saveTaskBookmark('c172','#/cockpit/c172/cold/'+nextTask,nextTask==='exam'?'冷舱独立考核':lessonTitles[nextTask])
@@ -261,6 +272,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
       if (!message) {
         clearTaskBookmark('c172',href=>!!coldTaskRoute(href)||href.startsWith('#/cockpit/drill/cold/'))
         clearDisplay()
+        updateCoach()
         if (run || round || radio || avionics) start('free')
       }
     } else if (pending==='retry') {
@@ -299,7 +311,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   function discard() {
     if (run && topic) setRun({...run,answers:{...run.answers,[topic]:undefined}})
   }
-  return {avionics,avionicsLog,startAvionics,takeAvionics,clearAvionics,
+  return {coach,updateCoach,coachWarning,avionics,avionicsLog,startAvionics,takeAvionics,clearAvionics,
     radio,setRadio,radioLog,startRadio,takeRadio,clearRadio,round,log,startGround,readGround,chooseGround,clearGround,run,data,warning,save,exam,goal,topic,answer,read,choose,discard,setQuestion,frame,setFrame,
     mark,find,picked,finish,pending,switchWarning,request,practice,repeatLesson,confirm,cancel}
 }

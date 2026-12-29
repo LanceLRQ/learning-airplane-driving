@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { ChevronDown, Keyboard, Pause, Play, Square, X } from 'lucide-react'
+import { GuideButton } from './StudyDialogs'
 import { PanelControls } from './Controls'
 import { details, explain, type Device } from './guide'
 import type { Control } from './panel'
@@ -119,12 +120,12 @@ export function Turnaround({principle,run,submit,review,recordWarning,aircraft,s
         </div>
         {!guided && <p className="quiet">打开提示后本轮转为带练，保留现场，不计独立成绩。</p>}
         <div className="segments">
-          <button disabled={disabled} aria-expanded={help} onClick={()=>{
+          <GuideButton guided={guided} open={help} disabled={disabled} toggle={()=>{
             if (!guided) {markGuided();run.act({type:'guide'})}
             if (help) principle.close()
             setHelp(!help)
             locate()
-          }}>{help?'关闭提示':guided?'显示提示':'打开带练'}</button>
+          }}/>
           <button disabled={disabled || !!warning} onClick={save}>保存现场</button>
           {saved && <button disabled={disabled} onClick={restore}>恢复现场</button>}
         </div>

@@ -8,7 +8,13 @@
 .cue-tools { display: flex; gap: 20px }
 .cue-tools button, .explain-options button { white-space: nowrap }
 .cue-tools .text { gap: 5px }
-.coach .coach-hint { margin-top: 10px }
+.coach .coach-hint { margin-top: 10px; padding-top: 8px }
+.coach .coach-hint .row button { margin: 0; font-size: 13px; color: var(--grey) }
+.knob-tip {
+  position: absolute; top: 14px; left: 14px; border-radius: 6px; padding: 3px 4px 3px 14px;
+  background: #141516ed; color: var(--ink); pointer-events: none; font-size: 14px;
+}
+.knob-tip button { pointer-events: auto }
 .coach .coach-hint p { margin-top: 5px }
 .knowledge { margin: 16px 0; border: 1px solid var(--line); border-radius: 8px }
 .explain-options { display: flex; justify-content: space-evenly; gap: 3px; padding: 3px }

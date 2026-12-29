@@ -44,11 +44,11 @@ function click(ctx:AudioContext) {
   sound.start()
 }
 
-export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;lookupId?:string;lookupTerm?:string}) {
+export default function Deck({subject,lookupId,lookupTerm,startWalk}:{subject?:string;startWalk:boolean;lookupId?:string;lookupTerm?:string}) {
   const task=useAirlinerTask()
   const [snap,send]=useMachine(powerLesson,{input:task?.group==='power'?task.question as PowerStart:'available'})
   const r=snap.context
-  const [walk,explore]=useState(false)
+  const [walk,explore]=useState(startWalk)
   const [systems,studySystems]=useState<'ground'|'engines'|'avionics'|'modes'>()
   const [sample,setSample]=useState<'start'|'pumps'|FlightTopic>()
   const [aim,focus]=useState<View>()
@@ -71,7 +71,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
   const [note,setNote]=useState('')
   const [message,feedback]=useState('')
   const turn=useRef<HTMLDialogElement>(null)
-  const openTablet=useRef(false)
+  const requested=useRef<'lookup'|'tablet'|'guide'>('lookup')
   const seen=r.history.at(-1)
   const state=replay===undefined?r.state:r.history[replay].state
   const lights=powerIndications(state)
@@ -128,9 +128,9 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
   function choose(id?:string,view?:View) {
     setReading(id?{id,view:view??locatePart(id)?.view}:undefined)
   }
-  function search(tablet=false) {
+  function request(help:typeof requested.current) {
     if(!guide) {
-      openTablet.current=tablet
+      requested.current=help
       return turn.current?.showModal()
     }
     inspect(true)
@@ -246,7 +246,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
   return <div className={'app air-deck'+(night?' night':'')} onKeyDown={e=>{
     if(e.key==='Escape' && lookup) inspect(false)
   }}>
-    {header(lookup,lookup?()=>inspect(false):()=>search())}
+    {header(lookup,lookup?()=>inspect(false):()=>request('lookup'))}
     <main>
       <Cockpit lookup={lookup} label="A320neo 三维座舱" views={walk?walkViews:panelViews} aim={aim} night={night} targets={walk?walkTargets:targets} hit={hit}
         dial={walk&&!lookup?fcuDials(demoHit,ring):undefined}>
@@ -275,7 +275,11 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
             <select aria-label="起始条件" value={r.start} onChange={e=>reset(e.target.value as PowerStart)}>
               {(Object.keys(cases) as PowerStart[]).map(k=><option key={k} value={k}>{cases[k]}</option>)}
             </select>
-            <button onClick={()=>{reset(r.start);setGuide(!guide)}}>{guide?'无提示重做':'重新带练'}</button>
+            <button onClick={()=>{
+              if(!guide && !passed) return request('guide')
+              reset(r.start)
+              setGuide(!guide)
+            }}>{guide?'无提示重做':'重新带练'}</button>
           </div>
           {energy.panel}
           {replay!==undefined?<div className="air-replay">
@@ -317,21 +321,22 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
             <p>固定机位。仅三个电源键可按，地勤仅切换机外条件。亮度正常，PFD 冻结自检，SD 预选简化 ELEC。示例数值、切源和灯态供课堂对照，游戏待核，不计游戏成绩。</p>
           </details>
           {canReview?<a href={tabletUrl} target="_blank" rel="noopener">平板速查 · EXT PWR</a>:
-            <button onClick={()=>search(true)}>平板速查 · EXT PWR</button>}
+            <button onClick={()=>request('tablet')}>平板速查 · EXT PWR</button>}
           <small>固定情景 · 仅供模拟学习{note?'　'+note:''}</small>
         </div>}
       </aside>
     </main>
     <dialog ref={turn} aria-label="转为带练">
-      <h2>查阅后转为带练？</h2>
+      <h2>转为带练？</h2>
       <p>保留当前操作和读数，本轮不计作无提示重做。</p>
       <div className="row">
         <button onClick={()=>turn.current?.close()}>继续重做</button>
         <button className="primary" onClick={()=>{
           turn.current?.close()
           setGuide(true)
-          if(openTablet.current) window.open(tabletUrl,'_blank','noopener')
-          else {inspect(true);choose(undefined)}
+          if(requested.current==='tablet') window.open(tabletUrl,'_blank','noopener')
+          else if(requested.current==='lookup') {inspect(true);choose(undefined)}
+          else review(undefined)
         }}>转为带练</button>
       </div>
     </dialog>

@@ -45,11 +45,11 @@ function contact(ctx:AudioContext) {
   sound.start()
 }
 
-export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;lookupId?:string;lookupTerm?:string}) {
+export default function Deck({subject,lookupId,lookupTerm,startWalk}:{subject?:string;startWalk:boolean;lookupId?:string;lookupTerm?:string}) {
   const task=useAirlinerTask()
   const [snap,send]=useMachine(powerLesson,{input:task?.group==='power'?task.question as PowerStart:'available'})
   const r=snap.context
-  const [motion,setMotion]=useState<Motion>()
+  const [motion,setMotion]=useState<Motion|undefined>(startWalk?{}:undefined)
   const [action,setAction]=useState<Direction>()
   const [pulse,animate]=useState<Pulse>()
   const [selection,select]=useState<{part:ReturnType<typeof pickPart>;message:string}>()

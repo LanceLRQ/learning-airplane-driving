@@ -1,4 +1,5 @@
 import { validProgress } from './progress'
+import { coachKey, decodeCoach } from './coach'
 import { validGroundLog, validRadioLog, validAvionicsLog } from './groundProgress'
 import { studyKey, validAnswers } from './studyBook'
 import { lessonQuestions, validTaskBookmark } from './taskBookmark'
@@ -33,6 +34,7 @@ allow(prefix+'c172-avionics:v1','C172',raw=>validAvionicsLog(JSON.parse(raw)))
 allow('c172.turnaround.v1','C172',async raw=>(await import('./turnaround').catch(unavailable)).decodeTurnaround(raw))
 allow(studyKey,'航空基础',raw=>validAnswers(JSON.parse(raw)))
 allow(prefix+'home-aircraft','偏好',oneOf('c172','a320','737'))
+allow(coachKey,'偏好',decodeCoach)
 allow('companion.offline.pack.v1','偏好',isPack)
 
 for(const model of ['c172','a320','737'] as const) {

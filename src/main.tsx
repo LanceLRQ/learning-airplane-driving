@@ -16,7 +16,7 @@ import {
   ArrowLeft, ArrowUp, MousePointerClick, Hand, Pointer, Undo2, BookOpen, ChevronDown, CircleHelp, Expand, Eye, EyeOff, Minus, PanelRightOpen, Plus,
   RotateCcw, ScanSearch, Shrink, Volume2, VolumeX, X
 } from 'lucide-react'
-import { cue, knowledge, type Guidance } from './coach'
+import { cue, knowledge } from './coach'
 import { groups, items } from './catalog'
 import { radioFeedback, controlValue, explain, findDevices, resolveDevice, type Device } from './guide'
 import { capability, deviceId } from './devices'
@@ -144,8 +144,12 @@ export default function Cockpit(props:Props) {
   const [ground,setGround] = useState<GroundRound>()
   const [radioQuiet,setRadioQuiet] = useState(false)
   const [records,setRecords] = useState(false)
-  const [marker,setMarker] = useState<{id:string;demo:boolean}>()
-  const [guidance,setGuidance] = useState<Guidance>('按需求助')
+  const [marker,setMarker] = useState<string>()
+  const {mode:guidance}=study.coach
+  const [stepHint,setStepHint]=useState<number>()
+  const level=stepHint ?? (guidance==='全程指引'?3:guidance==='提示区域'?2:0)
+  const [knobTip,setKnobTip]=useState(false)
+  useLayoutEffect(()=>setStepHint(undefined),[goal?.id,run?.id])
   const center = useRef<(()=>void) | null>(null)
   const find = goal?.kind==='find'
   const assess = !!study.topic || !!avionics && !review || !!radio && !review || !!round && !review && (!round.drill || round.drill==='reading')
@@ -233,7 +237,7 @@ export default function Cockpit(props:Props) {
       const {paper,drill}=examRound
       return props.bookmark(drill?'#/cockpit/drill/'+paper+'/'+drill:examHash('c172',paper))
     }
-    if (run) return props.bookmark('#/cockpit/c172/cold/'+run.lesson)
+    if (run && (run.lesson==='exam'||props.coldTask)) return props.bookmark('#/cockpit/c172/cold/'+run.lesson)
     if (turn) return props.bookmark(turnaroundHash)
     if (diagnostic) return props.bookmark(diagnosticHash(diagnostic.id))
     props.bookmark(ground?practiceHash(ground.scene):'#/cockpit')
@@ -244,15 +248,15 @@ export default function Cockpit(props:Props) {
   const [selected,setDevice] = useState<Device>()
   const [inspecting,setInspecting] = useState(false)
   const [cardView,setCardView] = useState<{origin:PracticeView;previous?:PracticeView;meter?:Device}>()
-  const following = !!goal && guidance==='全程指引'
-  const showMarker = marker && marker.id===goal?.id
+  const showMarker = !!goal && level>=3
+  const following = showMarker && guidance==='全程指引'
   const hint = ground && !playing ? groundStep(ground,p) : undefined
   const navFind=ground?.navFind
   const drill=round?.drill && round.drill!=='reading' ? explain(round.drill) : undefined
   const practiceTarget=drill ?? hint?.target
-  const showHint = practiceTarget && marker?.id===(round?.drill ?? hint?.title)
-  const target = goal && (showMarker || following) ? goal.target : showHint ? practiceTarget : cardView?.meter ?? selected
-  const action = goal && showMarker && marker.demo ? cue(goal,p) : undefined
+  const showHint = practiceTarget && marker && marker===(round?.drill ?? hint?.title)
+  const target = showMarker ? goal.target : showHint ? practiceTarget : cardView?.meter ?? selected
+  const action = showMarker && level===4 ? cue(goal,p) : undefined
   const device = !closeup && target && !(playing && target.readout) ? resolveDevice(target,p) : undefined
   // DOM 先于三维帧切到下一步，旧帧不能把新目标标在上一个控件上。
   const pin = useMemo(()=>createRef<HTMLDivElement>(),[goal?.id,device?.mark])
@@ -300,6 +304,7 @@ export default function Cockpit(props:Props) {
   }, [])
 
   const operate = useCallback((event:Command) => {
+    setKnobTip(false)
     send(event)
     if (event.type==='DISC' || event.type==='AFCS' || event.type==='EIS' || event.type==='XPDR' || event.type==='FMS' || event.type==='PFD' || event.type==='CRS' || event.type==='HDG') {
       setDevice(undefined)
@@ -418,6 +423,7 @@ export default function Cockpit(props:Props) {
     input.cancel()
     aircraft.reset(start,checkpoint)
     setKnobs({})
+    setKnobTip(false)
     setTurn(undefined)
     setHistoryView(undefined)
     setSubmitted(undefined)
@@ -447,11 +453,11 @@ export default function Cockpit(props:Props) {
     setHover(undefined)
     seat.focus(isMfdScene(start) || start==='proc' || start==='fpl-alt' || start==='direct-alt' || start==='waypoint-alt'?'mfd':start==='monitor' || start==='transmit'?'center':radioStart?'display':start==='configuration'?'engine':start==='lights'?'power':start==='mfd-boot'?'mfd':start==='standby'?'display':'home')
   }
-  function locate(move:boolean,demo=false) {
-    if (!goal?.target) return
-    setMarker({id:goal.id,demo})
+  function locate(move:boolean,next:number) {
+    setStepHint(next)
+    if (!move || !goal?.target) return
     const {view} = resolveDevice(goal.target,p)
-    if (move && view) focus(view,true)
+    if (view) focus(view,true)
   }
   function locatePractice() {
     if (round?.drill==='reading') return focus(round.paper==='stop' || round.paper==='reserve'?'display':'mfd')
@@ -459,7 +465,7 @@ export default function Cockpit(props:Props) {
     if (!practiceTarget?.view || !id) return
     inspect(false)
     setDevice(undefined)
-    setMarker({id,demo:false})
+    setMarker(id)
     const control=practiceTarget.controls?.[0]
     if ((drill || ground?.scene==='configuration' || ground && (isRadioScene(ground.scene) || isAvionicsScene(ground.scene))) && control) setGroup(groups.findIndex(g=>g.ids.includes(control)))
     if (!control && ground && isAvionicsScene(ground.scene) && practiceTarget.view==='display') setGroup(isProcScene(ground.scene) || isLegScene(ground.scene) || isPlanScene(ground.scene) || isDirectScene(ground.scene) || isWaypointScene(ground.scene) || isEisScene(ground.scene) || isAltimeterScene(ground.scene) || isCdiScene(ground.scene)?7:8)
@@ -506,6 +512,7 @@ export default function Cockpit(props:Props) {
     window.addEventListener('keydown',escape)
     return ()=>window.removeEventListener('keydown',escape)
   },[cardView,closeup,immersive,immersivePanel])
+  const teachKnob=!closeup && !hideHelp && !review && !immersive && !inspecting && !radioQuiet && !study.coach.skip && !measuring && !playing
   const current = !historyView && !turn && !diagnostic && !isCdiScene(aircraft.start) && !p.altimeter.sample && !exam && !review && !find && !assess && (acted ?? hover)
   const label = current && (typeof current==='object' ? radioFeedback(current,p) :
     items[current].name+' · '+items[current].mark+'  '+controlValue(current,p))
@@ -643,11 +650,19 @@ export default function Cockpit(props:Props) {
                       {...ground,message:(d?'这是'+d.name+'。':'')+'再看一下铭牌和位置。'})
                   }:undefined}
                   recognize={active || diagnostic || turn ? undefined : d=>{setMarker(undefined);setDevice(d);setActed(undefined);setHover(undefined);setSidebar(true)}}
+                  firstKnob={teachKnob && !study.coach.knob ? ()=>{
+                    study.updateCoach({knob:true})
+                    setKnobTip(true)
+                  } : undefined}
                   pin={pin} knob={knob} hover={setHover} locked={!!closeup || playing || paused || review || goal?.kind==='home' || goal?.kind==='done'}/>
                 {measuring && <Probe done={done}/>}
               </CockpitCanvas>
           </LoadBoundary>
           <span ref={knob} className="knob-layer" hidden aria-hidden="true"/>
+          {teachKnob && knobTip && <div className="knob-tip inline">
+            按住左键上下拖动，就能转动旋钮。
+            <button className="tool" aria-label="跳过旋钮介绍" onClick={()=>setKnobTip(false)}><X/></button>
+          </div>}
           {device && <div key={(goal?.id ?? '')+device.mark} ref={pin} className={goal || showHint || diagnostic?.hint?'pin teaching':'pin'} aria-hidden="true" hidden>
             <span>{action?.label ?? (goal || showHint || diagnostic?.hint?device.mark:device.no)}</span>
             {action && <i className={'gesture '+action.gesture}>
@@ -728,7 +743,7 @@ export default function Cockpit(props:Props) {
         </select>}
         group={group} onGroup={setGroup} close={()=>{if(goal) returnTo.current=ask;showPanel(false)}} home={home}
         records={()=>setRecords(true)} locate={locate}
-        guidance={guidance} onGuidance={v=>{setManual(false);setGuidance(v);setMarker(undefined)}}
+        guidance={guidance} level={level} onGuidance={mode=>{setManual(false);study.updateCoach({mode});setStepHint(undefined)}}
         quiet={!ready || paused || records || !!study.pending || !panelOpen || !!closeup}/>}
       {sidebar && round && <GroundExam principle={principle.panel} study={study} round={round} aircraft={aircraft} ready={ready} locate={locatePractice}
         group={group} onGroup={setGroup} close={()=>setSidebar(false)}/>}

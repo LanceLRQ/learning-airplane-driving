@@ -29,6 +29,7 @@ describe('本机文件备份',()=>{
     const store=new Store(),target=new Store()
     const entries:[string,string][]=[
       [home,'737'],[quality,'high'],[prefix+'c172-g1000:v1',JSON.stringify(emptyProgress())],
+      [prefix+'c172-coach:v1',JSON.stringify({mode:'全程指引',repeated:[1,3],skip:true,knob:false})],
       [ground,'{ "total":0, "passed":0, "attempts":[] }'],[prefix+'knowledge:v1','{}'],
       [prefix+'locate-training:737',JSON.stringify([{aircraft:'737',target:'meters',level:'independent',correct:true,at:3}])],
       [prefix+'graduation:v1:c172',JSON.stringify({id:uuid,variant:'A',started:10})],
@@ -79,6 +80,7 @@ describe('本机文件备份',()=>{
     ['陌生键','arbitrary','42'],['同前缀伪造键',prefix+'737:power:nowhere:solo','passed'],
     ['未知伴学章节',prefix+'737:companion:foreign','1'],['未知分项',prefix+'graduation:v1:737:cdiA','{}'],
     ['损坏标量',home,'max'],['未知进度版本',prefix+'c172-g1000:v2','{}'],['坏档',ground,'{}'],
+    ['无效重练课次',prefix+'c172-coach:v1','{"mode":"提示区域","repeated":[6],"skip":true,"knob":false}'],
     ['错误定位记录',prefix+'locate-training:c172','[{}]'],['未知任务',prefix+'companion:c172-g1000:flight:what:v1','{}'],
     ['有效格式但本课没有这项疑问',prefix+'companion:c172-g1000:flight:setup:v1','{"mode":"review","issue":"wrong-issue","night":false}'],
     ['损坏毕业分数',prefix+'graduation:v1:c172:stop',JSON.stringify({id:uuid,date:10,passed:'yes',detail:''})],

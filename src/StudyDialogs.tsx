@@ -21,6 +21,25 @@ function useDialog() {
   return ref
 }
 
+export function GuideButton({guided,open,disabled,toggle}:{
+  guided:boolean;open:boolean;disabled:boolean;toggle:()=>void
+}) {
+  const dialog=useRef<HTMLDialogElement>(null)
+  return <>
+    <button disabled={disabled} aria-expanded={open} onClick={()=>guided?toggle():dialog.current?.showModal()}>
+      {open?'关闭提示':guided?'显示提示':'打开带练'}
+    </button>
+    <dialog className="decision" ref={dialog} aria-label="转为带练">
+      <h2>转为带练？</h2>
+      <p>保留当前操作和读数。本轮不计独立成绩，关闭提示也不会恢复独立资格。</p>
+      <div className="row">
+        <button className="text" onClick={()=>dialog.current?.close()}>取消</button>
+        <button className="primary" disabled={disabled} onClick={()=>{dialog.current?.close();toggle()}}>转为带练</button>
+      </div>
+    </dialog>
+  </>
+}
+
 export function Confirm({study,ready}:{study:Study;ready:boolean}) {
   const {pending,run,round,radio,avionics,confirm,cancel} = study
   const [task,setTask]=useState<AvionicsPaper>(avionics?.paper ?? 'freqA')

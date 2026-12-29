@@ -1,10 +1,46 @@
 import { controlValue, resolveDevice, type Device } from './guide'
 import { capture } from './assessment'
 import type { Goal } from './lessons'
+import { lessons, type Lesson } from './courses'
+import type { Progress } from './progress'
 import { readings, type Panel } from './panel'
 export { fuelPath } from './fuelPath'
 
-export type Guidance='按需求助'|'提示区域'|'全程指引'
+export const modes=['按需求助','提示区域','全程指引'] as const
+export type Guidance=typeof modes[number]
+export const coachKey='learning-airplane-driving:c172-coach:v1'
+export type CoachSettings={mode:Guidance;repeated:Lesson[];skip:boolean;knob:boolean}
+export const defaults:CoachSettings={mode:'按需求助',repeated:[],skip:false,knob:false}
+
+export function decodeCoach(raw:string):CoachSettings|undefined {
+  const value=JSON.parse(raw)
+  if (modes.includes(value?.mode) && typeof value.skip==='boolean' && typeof value.knob==='boolean' &&
+    Array.isArray(value.repeated) && value.repeated.every((n:unknown)=>lessons.some(lesson=>lesson===n)))
+    return value
+}
+
+export function readCoach():CoachSettings {
+  try {
+    const raw=localStorage.getItem(coachKey)
+    return raw ? decodeCoach(raw) ?? defaults : defaults
+  } catch {return defaults}
+}
+
+export function writeCoach(next:CoachSettings|undefined,base:CoachSettings) {
+  try {
+    if (!next) localStorage.removeItem(coachKey)
+    else if (JSON.stringify(readCoach())!==JSON.stringify(base))
+      return '其他页面已更改引导偏好，本页选择仅本次有效。'
+    else localStorage.setItem(coachKey,JSON.stringify(next))
+    return ''
+  } catch {return '引导偏好仅本次有效。'}
+}
+
+export function recommendGuidance(lesson:Lesson,data:Pick<Progress,'completed'|'passed'>,repeated:Lesson[]):Guidance {
+  if (data.passed || repeated.includes(lesson)) return '按需求助'
+  return lesson<=data.completed ? '提示区域' : '全程指引'
+}
+
 export type Cue={gesture:'tap'|'hold'|'release'|'up'|'down'|'left'|'right'|'check'|'back';label:string}
 
 // 这里只解释网页输入。展示动作不会向座舱发送任何命令。

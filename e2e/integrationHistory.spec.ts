@@ -95,7 +95,7 @@ test('两个标签交卷和清理，保留游戏核对、旧成绩与单独保�
   await expect(history.getByText(/独立交卷 0 次/)).toBeVisible()
   await open(page);await open(tab)
   await tap(page,'保存现场')
-  await tap(tab,'打开带练')
+  await tap(tab,'打开带练');await tap(tab,'转为带练')
   await submit(page);await submit(tab)
   await expect(history.getByRole('link',{name:'回看现场'})).toHaveCount(2)
   await expect(history.getByText(/独立交卷 1 次 · 通过 0 次/)).toBeVisible()
@@ -119,7 +119,7 @@ test('两个标签交卷和清理，保留游戏核对、旧成绩与单独保�
 test('提示先说明，未交卷重开不记成绩。损坏原文受保护，禁存时本轮仍可回看',async({page})=>{
   await open(page,'diagnostics/route-b')
   await expect(page.getByText(/本轮转为带练/)).toBeVisible()
-  await tap(page,'打开带练');await tap(page,'重新开始')
+  await tap(page,'打开带练');await tap(page,'转为带练');await tap(page,'重新开始')
   await page.goto('/#/courses/history')
   await expect(page.getByText(/独立交卷 0 次/)).toBeVisible()
   const key='c172.integration.v1:bad'

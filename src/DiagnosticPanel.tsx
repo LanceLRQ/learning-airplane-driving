@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { ChevronDown, Keyboard, Pause, Play, RefreshCw, Square, X } from 'lucide-react'
+import { GuideButton } from './StudyDialogs'
 import { PanelControls, PilotControls } from './Controls'
 import { pilotPowerStep } from './autopilotGround'
 import { diagnosticGroups, type DiagnosticId } from './courseRoutes'
@@ -82,7 +83,7 @@ export function Diagnostics({principle,round,drill,result,submit,review,aircraft
       {!guided && <p className="quiet">打开提示后本轮转为带练，保留现场，不计独立成绩。</p>}
       <div className="segments">
         {switches && <button aria-pressed={inspecting} disabled={disabled} onClick={inspect}>{inspecting?'取消指认':'指认开关'}</button>}
-        <button aria-expanded={!!round.hint} disabled={disabled} onClick={hint}>{round.hint?'关闭提示':guided?'显示提示':'打开带练'}</button>
+        <GuideButton guided={!!guided} open={!!round.hint} disabled={disabled} toggle={hint}/>
       </div>
       {round.hint && !playing && <div className="coach-hint">
         <p>{question.help}</p>

@@ -38,6 +38,7 @@ type Props = {
   read?:(screen:'display'|'mfd',row:number)=>void
   center?:RefObject<(()=>void) | null>
   knob?:RefObject<HTMLSpanElement | null>
+  firstKnob?:()=>void
   pin:RefObject<HTMLDivElement | null>
 }
 
@@ -153,7 +154,7 @@ function AudioLights({p}:{p:Panel}) {
     </mesh>:null)
 }
 
-export function Cabin({ p, night, yoke, look, input, hover, ready, locked, recorded, knobs, device, guiding, inspect, recognize, readStandby, read, center, knob, pin }: Props) {
+export function Cabin({ p, night, yoke, look, input, hover, ready, locked, recorded, knobs, device, guiding, inspect, recognize, readStandby, read, center, knob, firstKnob, pin }: Props) {
   const { scene } = useGLTF('/c172/cockpit.glb', false, false)
   const { root, m, keycap, lights, cloned, reflection, updateGlass, altimeter, disposeMaterials } = useMemo(() => prepare(scene), [scene])
   const { quality } = useCockpitDisplay()
@@ -374,6 +375,9 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, recor
     if (e.buttons) return
     const hit = !locked ? identify(e.object,e.point) : undefined
     const id = hit?.id
+    if (firstKnob && !blocked && (fmsDial(e.object.name) || id && hit.node.name!=='Button' &&
+      ((items[id].scale?.[2] ?? 0)>=1 || id.startsWith('Dim') || id.endsWith('Volume') || id==='YokeMapKnob')))
+      firstKnob()
     showLayer(e,hit?.node)
     if (read && !locked && (screenNodes.includes(e.object.name) || standbyFace(e.point))) {
       canvas.style.cursor = 'crosshair'

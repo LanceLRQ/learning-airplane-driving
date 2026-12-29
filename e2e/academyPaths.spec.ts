@@ -53,3 +53,28 @@ test('旧摘要只提供可用补练，航电任务比旧错项更新时优先�
   await expect(current.getByRole('link',{name:/补练/})).toHaveAttribute('href','#/cockpit/drill/charge/Alt')
   await expect(current).not.toContainText('回看现场')
 })
+
+test('切换机型立即查看错题本，C172 机库与专项仍能打开指定冷舱课', async({page})=>{
+  await page.goto('/#/courses')
+  await page.getByRole('radio',{name:'737 MAX 8'}).check()
+  await page.getByRole('button',{name:'学习记录'}).click()
+  await page.getByRole('dialog',{name:'学习记录'}).getByRole('link',{name:'座舱操作错题本'}).click()
+  await expect(page.getByRole('combobox',{name:'机型',exact:true})).toHaveValue('737')
+  await page.goto('/#/hangar/c172')
+  await page.getByRole('link',{name:'查看课程'}).click()
+  await expect(page.getByRole('navigation',{name:'小课和考核'})).toBeVisible()
+  await page.goto('/#/courses/ground')
+  await page.getByRole('link',{name:'冷舱',exact:true}).click()
+  await expect(page.getByRole('navigation',{name:'小课和考核'})).toBeVisible()
+})
+
+for(const [id,name] of [['737','737 MAX 8'],['a320','A320neo']]) {
+  test(name+' 自由探索直接认识座舱，不写入供电课书签',async({page})=>{
+    await page.goto('/')
+    await page.getByRole('radio',{name}).check()
+    await page.getByRole('group',{name:'学习方式'}).getByText('自由探索').click()
+    await page.getByRole('link',{name:'认识座舱'}).click()
+    await expect(page.getByRole('heading',{name:'认识座舱'})).toBeVisible({timeout:15000})
+    expect(await page.evaluate(id=>localStorage.getItem('learning-airplane-driving:task:v1:'+id),id)).toBeNull()
+  })
+}

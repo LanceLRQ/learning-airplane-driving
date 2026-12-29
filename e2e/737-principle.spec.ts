@@ -96,6 +96,30 @@ test('隔离阀修复只让右发开始预转，原理开关与定位不会替�
   await expect(point('DUCT PRESS')).toContainText('L 0 / R 36 PSI')
 })
 
+test('内屏地图保留原课整屏记录，但不能在原理中代读双发、油量或压力',async({page})=>{
+  const {click,hit,read}=await cockpit(page,'learn/engines/right')
+  await click('看工作原理')
+  for(const [topic,mfd,left,right] of [
+    ['气源与启动','ENG','机长内屏 · 双发','ENG · OIL PRESS'],
+    ['燃油与液压','SYS','FUEL QTY','SYS · HYD PRESS']
+  ]) {
+    await click(topic)
+    await click('机长内屏')
+    await page.mouse.click(460,535)
+    await expect(page.locator('.air-result')).toContainText('机长内屏')
+    await expect(read).toHaveCount(0)
+    await hit(left)
+    await expect(read).toContainText('实物点读 · '+left)
+    await hit('MFD · '+mfd)
+    await click('副驾驶内屏')
+    await page.mouse.click(1060,525)
+    await expect(page.locator('.air-result')).toContainText('副驾驶内屏')
+    await expect(read).toContainText('实物点读 · '+left)
+    await hit(right)
+    await expect(read).toContainText('实物点读 · '+right)
+  }
+})
+
 test('油泵低压与 SYS 取证分开，换页、复电、自检后均需重新点读',async({page})=>{
   const {click,point,hit,read}=await cockpit(page,'learn/systems/pumps')
   await click('看工作原理')

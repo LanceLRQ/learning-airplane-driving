@@ -12,6 +12,7 @@ import { timeLabel } from './timeLabel'
 import type { Study } from './useTraining'
 
 type Props={
+  principle?:React.ReactNode
   study:Study
   round:AvionicsRound
   aircraft:ReturnType<typeof useAircraft>
@@ -66,7 +67,7 @@ function Review({study,round,aircraft,ready}:Props) {
 }
 
 export function AvionicsExam(props:Props) {
-  const {study,round,aircraft,ready,group,onGroup,close}=props
+  const {principle,study,round,aircraft,ready,group,onGroup,close}=props
   const {paper,drill,result,moments}=round
   const {request,avionicsLog,startAvionics}=study
   const disabled=!ready || aircraft.paused
@@ -87,6 +88,7 @@ export function AvionicsExam(props:Props) {
       <button className="tool" aria-label="收起侧栏" onClick={close}><X/></button>
     </div>
     <div className="settings" key={paper+(result?'review':drill ?? 'exam')}>
+      {principle}
       {avionicsLog.warning && <p className="warn" role="status">{avionicsLog.warning}</p>}
       <h2>{avionicsExams[paper]} 组</h2>
       {!(reference && drill) && <p>{avionicsGoal(paper)}</p>}

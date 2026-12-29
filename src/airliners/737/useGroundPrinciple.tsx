@@ -2,7 +2,7 @@ import { useLayoutEffect } from 'react'
 import { Principle, usePrinciple } from '../../Principle'
 import type { View } from '../Cockpit'
 import { aimAt } from './cockpit'
-import { groundPath, type GroundState, type GroundTopic } from './groundPrinciple'
+import { groundPath, groundPoint, type GroundState, type GroundTopic } from './groundPrinciple'
 
 export const fixedGroundStarts={
   right:'双发与关车 · 2 号未转',packs:'地面系统 · 右侧空调',pumps:'地面系统 · 油量与泵压',generator:'地面系统 · 气电交接'
@@ -38,7 +38,15 @@ export function useGroundPrinciple({state,start,frame,initial,enter,lookup,card,
   const path=state&&guide.topic&&groundPath(state,guide.topic,start==='packs')
   const topic=lookup?card&&options.find(t=>cards[t].includes(card)):subject(start)
   const panel=state&&(path?
-    <Principle guide={guide} path={path} focus={id=>focus(aimAt(id))}
+    <Principle guide={guide} path={path} focus={({id,area})=>{
+      const view=aimAt(id)
+      if(area) {
+        // 仅将原理准星移到 307 × 230 mm 内屏对应区域的中心。
+        const [left,top,right,bottom]=area
+        view.offset=[((left+right)/2/1024-.5)*.307,(.5-(top+bottom)/2/768)*.230,0]
+      }
+      focus(view)
+    }}
       visible={guide.sample?.source===path.source}
       starts={frame===undefined?starts?.map(({id,label,select})=>({label,select:()=>{
         select()
@@ -53,8 +61,8 @@ export function useGroundPrinciple({state,start,frame,initial,enter,lookup,card,
       if(lookup) exitCard()
       guide.open(topic)
     }}>看工作原理</button>)
-  function read(id:string) {
-    if(path&&frame===undefined&&path.nodes.some(n=>n.id===id&&n.readable)) guide.read(path,id,path.source)
+  function read(id:string,uv?:{x:number;y:number}) {
+    if(path&&frame===undefined&&groundPoint(path,id,uv)) guide.read(path,id,path.source)
   }
   return {panel,read,close:guide.close}
 }

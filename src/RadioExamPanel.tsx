@@ -9,6 +9,7 @@ import { timeLabel } from './timeLabel'
 import type { Study } from './useTraining'
 
 type Props={
+  principle?:React.ReactNode
   study:Study
   round:RadioRound
   aircraft:ReturnType<typeof useAircraft>
@@ -18,7 +19,7 @@ type Props={
   close:()=>void
 }
 
-export function RadioExam({study,round,aircraft,ready,group,onGroup,close}:Props) {
+export function RadioExam({principle,study,round,aircraft,ready,group,onGroup,close}:Props) {
   const {paper,drill,result,pick,choice,tx}=round
   const {p,send,session}=aircraft
   const {startRadio,request,radioLog}=study
@@ -45,6 +46,7 @@ export function RadioExam({study,round,aircraft,ready,group,onGroup,close}:Props
       <button className="tool" aria-label="收起侧栏" onClick={close}><X/></button>
     </div>
     <div className="settings" key={paper+(result?'review':drill ?? 'exam')}>
+      {principle}
       {radioLog.warning && <p className="warn" role="status">{radioLog.warning}</p>}
       <h2>{radioExams[paper]} 组</h2>
       <p>{radioGoal(paper)}</p>

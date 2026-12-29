@@ -1,3 +1,5 @@
+import { useFlightPrinciple } from './FlightPrinciple'
+import type { FlightTopic } from './flightPath'
 import { currentReading } from './reading'
 import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
@@ -27,10 +29,11 @@ const read=['efb','mcdu','pfd','nd','rmp','rmp-stby','xpdr']
 const rotary=['rmp-outer','rmp-inner','xpdr-switch1']
 type Help='lookup'|'tablet'|'guide'|'replay'
 
-export default function AvionicsDeck({night,header,play,back,subject}:ComponentProps<typeof SystemsDeck>&{subject?:string}) {
+export default function AvionicsDeck({night,header,play,back,subject,flightSample}:ComponentProps<typeof SystemsDeck>&{subject?:string;flightSample?:FlightTopic}) {
   const task=useAirlinerTask()
   const [topic,start]=task?.group==='avionics'?task.question.split('-'):[]
-  const [snap,send]=useMachine(avionicsLesson,{input:{start:(start??'A') as AvionicsStart,topic:(topic??(subject==='plan'?'route':'init')) as Exercise}})
+  const sample=flightSample==='route'||flightSample==='radio'?flightSample:undefined
+  const [snap,send]=useMachine(avionicsLesson,{input:{start:(sample?'B':start??'A') as AvionicsStart,topic:(sample??topic??(subject==='plan'?'route':'init')) as Exercise}})
   const r=snap.context
   useLessonBookmark('a320','avionics',r.topic+'-'+r.start,r.complete,exercises)
   const item=exercises[r.topic],pending=nextAvionicsCheck(r)
@@ -51,6 +54,14 @@ export default function AvionicsDeck({night,header,play,back,subject}:ComponentP
   const record=replay===undefined?undefined:r.history[replay]
   const state=record?.state??r.state
   const power=useMemo(()=>systemPower(state),[state])
+  const trace=useFlightPrinciple({
+    state,enabled:guide,replay,focus,initial:sample,exitCard:()=>inspect(false),
+    suggested:r.topic==='radio'||r.topic==='code'?'radio':'route',
+    starts:[
+      {label:'A · 冷舱',select:()=>reset(r.topic,'A')},
+      {label:'B · 已通电',select:()=>reset(r.topic,'B')}
+    ]
+  })
   const last=record?.event??r.history.at(-1)?.event
   const previous=r.history[(replay??r.history.length-1)-1]?.state
   const selected=last?.type==='touch'?resolvePart(last.id):undefined
@@ -70,6 +81,7 @@ export default function AvionicsDeck({night,header,play,back,subject}:ComponentP
   },[key,r.complete,guide])
 
   function reset(topic=r.topic,start=r.start) {
+    trace.close()
     send({type:'reset',topic,start})
     setHint(0)
     pause(false)
@@ -103,6 +115,7 @@ export default function AvionicsDeck({night,header,play,back,subject}:ComponentP
   function hit(name:string) {
     const part=resolvePart(name)
     if(lookup) return choose(part)
+    if(!paused) trace.read(name)
     if(paused||record) return
     if(part?.lamp) return say(part.lamp)
     if(!part || !keyLabels[part.node] || name.endsWith('Label') || name.endsWith('Light') ||
@@ -137,7 +150,7 @@ export default function AvionicsDeck({night,header,play,back,subject}:ComponentP
       </Cockpit>
       <aside><div className="air-rail">
         {lookup?<><div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>回到练习</button><span>只读 · 已暂停</span></div>
-          <Lookup picked={card?.id} cockpit={{view:card?.view,focus,status:currentReading(card?.id,power,state)}}
+          <Lookup principle={trace.card(card?.id)} picked={card?.id} cockpit={{view:card?.view,focus,status:currentReading(card?.id,power,state)}}
             choose={(id,term)=>choose(id?{id,view:locatePart(id,term)?.view}:undefined)}/>
         </>:<>
           <div className="row"><button onClick={back}><ArrowLeft/>上电对照</button>
@@ -145,13 +158,14 @@ export default function AvionicsDeck({night,header,play,back,subject}:ComponentP
           <div className="row"><h1>航电输入</h1>
             {!record && <button onClick={()=>pause(!paused)}>{paused?'继续练习':'暂停'}</button>}</div>
           <div className="row">
-            <select aria-label="航电任务" value={r.topic} onChange={e=>reset(e.target.value as Exercise)}>
+            <select aria-label="航电任务" value={r.topic} onChange={e=>trace.confirmChange() && reset(e.target.value as Exercise)}>
               {(Object.keys(exercises) as Exercise[]).map(k=><option key={k} value={k}>{exercises[k].title}</option>)}
             </select>
-            <select aria-label="航电起点" value={r.start} onChange={e=>reset(r.topic,e.target.value as AvionicsStart)}>
+            <select aria-label="航电起点" value={r.start} onChange={e=>trace.confirmChange() && reset(r.topic,e.target.value as AvionicsStart)}>
               <option value="A">A　冷舱</option><option value="B">B　已通电</option>
             </select>
           </div>
+          {trace.panel}
           {record?<div className="air-replay">
             <h2>回放 · 第 {replay!+1} 步</h2>
             <p>{record.event.type==='touch'?feedback(record.event.id,state,previous):'读回 · '+record.event.choice}</p>

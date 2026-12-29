@@ -4,7 +4,7 @@ import './principle.css'
 
 type Node<T>={id:string;label:string;detail:string;state:'on'|'wait'|'off';target:T}
 export type PrinciplePath<T>={question:string;nodes:Node<T>[];note:string}
-type Sample={id:string;source?:string;nodes:Node<unknown>[];previous?:Node<unknown>[]}
+type Sample={id:string;source?:string;nodes:Node<unknown>[];previous?:Node<unknown>[];expired?:boolean}
 
 // 只保留本次打开期间的点读。定位、预测和观察都不向课堂发送动作。
 export function usePrinciple<K extends string>() {
@@ -15,6 +15,7 @@ export function usePrinciple<K extends string>() {
     topic,sample,session,
     open(value:K) { setTopic(value);setSample(undefined);restart(i=>i+1) },
     close() { setTopic(undefined);setSample(undefined) },
+    expire() { setSample(last=>last && !last.expired?{...last,expired:true}:last) },
     read(path:PrinciplePath<unknown>,id:string,source?:string) {
       if (topic && path.nodes.some(n=>n.id===id))
         setSample(last=>({id,source,nodes:path.nodes,previous:last?.nodes}))
@@ -40,11 +41,10 @@ function Trace<T>({guide,path,focus,starts,visible=true,children}:Props<T>) {
   const {sample}=guide
   const current=path.nodes.find(n=>n.id===sample?.id)
   const last=sample?.nodes.find(n=>n.id===sample.id)
-  const changed=(a:Node<unknown>,b?:Node<unknown>)=>b && (a.state!==b.state || a.detail!==b.detail)
-  // 换页或失电后，即使同一数值再次出现，也要在实物上重新点读。
-  const [expired,expire]=useState<Sample>()
-  const stale=sample && (expired===sample || !current || !visible || changed(current,last))
-  useLayoutEffect(()=>{if (stale) expire(sample)},[stale,sample])
+  const changed=(a:Node<unknown>,b?:Node<unknown>)=>b && (a.label!==b.label || a.state!==b.state || a.detail!==b.detail)
+  // 失效标记随点读保存。查卡会卸载这个面板，回来后仍需在实物上复读。
+  const stale=sample && (sample.expired || !current || !visible || changed(current,last))
+  useLayoutEffect(()=>{if (stale && !sample.expired) guide.expire()},[stale,sample])
   const before=stale ? sample.nodes : sample?.previous ?? initial
   const prior=before.find(n=>n.id===current?.id)
   return <div role="region" className="principle" aria-label="工作原理">

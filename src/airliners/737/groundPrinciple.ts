@@ -7,13 +7,25 @@ import { systemReading } from './systemsLesson'
 
 export type GroundTopic='power'|'air'|'pumps'
 export type GroundState=PowerState|Systems|Engines
-type Point=PrinciplePath<string>['nodes'][number] & {readable:boolean}
+// 内屏按 instruments.ts 的 1024 × 768 画面划区，同一块屏的地图和相邻行不代读。
+type Area=[left:number,top:number,right:number,bottom:number]
+type Point=PrinciplePath<{id:string;area?:Area}>['nodes'][number] & {readable:boolean}
+
+export function groundPoint(path:ReturnType<typeof groundPath>,id:string,uv?:{x:number;y:number}) {
+  const point=path.nodes.find(n=>n.id===id)
+  if(!point?.readable) return
+  if(!point.target.area) return id
+  if(!uv) return
+  const [left,top,right,bottom]=point.target.area
+  const x=uv.x*1024,y=uv.y*768
+  if(x>=left&&x<right&&y>=top&&y<bottom) return id
+}
 
 // 控件显示档位，只有亮度可判读的灯窗、表针和当前页的仪表才接受实物点读。
 export function groundPath(state:GroundState,topic:GroundTopic,temperature=false) {
   const nodes:Point[]=[]
-  function add(id:string,label:string,detail:string,status:Point['state'],readable=false) {
-    nodes.push({id,label,detail,target:id,state:status,readable})
+  function add(id:string,label:string,detail:string,status:Point['state'],readable=false,area?:Area) {
+    nodes.push({id,label,detail,target:{id,area},state:status,readable})
   }
   const s='apu' in state?state:undefined
   const i=s&&systemIndications(s)
@@ -70,10 +82,10 @@ export function groundPath(state:GroundState,topic:GroundTopic,temperature=false
         add('start-'+(j+1),'启动手柄 '+(j+1),idle?'IDLE':'CUTOFF',idle?'on':'off')
       }
       const primary=engineReading(engines,'nd')
-      add('nd','机长内屏 · 双发',primary??screen,primary?'on':'off',!!primary)
+      add('nd','机长内屏 · 双发',primary??screen,primary?'on':'off',!!primary,[518,0,1024,550])
       const oil=engines.eng&&engineReading(engines,'right-nd')
       add('mfd-eng','MFD · ENG',engines.eng?'已选页':'未选页',engines.eng?'on':'off')
-      add('right-nd','ENG · OIL PRESS',oil||(i.readable?'请在 MFD 选 ENG':screen),oil?'on':'off',!!oil)
+      add('right-nd','ENG · OIL PRESS',oil||(i.readable?'请在 MFD 选 ENG':screen),oil?'on':'off',!!oil,[0,302,506,724])
     }
     const pressure=!i.duct?'管压不可读，不能当作零压。':!i.duct[0]&&!i.duct[1]?'左右管均无压。':
       !i.duct[0]?'左管无压，右管有压不能代替左侧供气。':!i.duct[1]?'右管无压，左管有压不能代替右侧供气。':'双侧有压，仍需核实启动请求与发动机响应。'
@@ -89,11 +101,11 @@ export function groundPath(state:GroundState,topic:GroundTopic,temperature=false
   }
   for(const id of [...mainPumps,'fuel-ctr-1','fuel-ctr-2'] as const) pump(id,id+'Low')
   const qty=systemReading(s,'nd',i)
-  add('nd','FUEL QTY',qty??screen,qty?'on':'off',!!qty)
+  add('nd','FUEL QTY',qty??screen,qty?'on':'off',!!qty,[518,566,1024,730])
   for(const j of [0,1,2,3] as const) pump(`hyd-${j}`,'hyd-low-'+j)
   add('mfd-sys','MFD · SYS',s.sys?'已选页':'未选页',s.sys?'on':'off')
   const hyd=systemReading(s,'right-nd',i)
-  add('right-nd','SYS · HYD PRESS',hyd??(i.readable?'请在 MFD 选 SYS':screen),hyd?'on':'off',!!hyd)
+  add('right-nd','SYS · HYD PRESS',hyd??(i.readable?'请在 MFD 选 SYS':screen),hyd?'on':'off',!!hyd,[0,210,506,278])
   return {nodes,question:'泵开关在 ON，就有压力吗？',
     note:(i.source?'当前交流来源为 '+i.source+'。':'交流未接入，电泵没有供电。')+'逐泵核对低压灯，再看 A / B 系统压力。中央箱油量是固定样本，不能推算实际可用油量。'}
 }

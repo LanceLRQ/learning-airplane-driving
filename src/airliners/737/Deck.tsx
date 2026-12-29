@@ -12,6 +12,8 @@ import { Model } from './Model'
 import { dragSwitch, groundHold, headingDial } from './direct'
 import { directions, move, type Direction, type Motion, type Pulse } from './motion'
 import Lookup from './Lookup'
+import { avionicsCards } from './useAvionicsPrinciple'
+import type { AvionicsTopic } from './avionicsPrinciple'
 import { useGroundPrinciple, fixedGroundStarts, type GroundSample } from './useGroundPrinciple'
 import ModesDeck from './ModesDeck'
 import ExamDeck from './ExamDeck'
@@ -59,6 +61,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
   }
   const [course,setCourse]=useState<'systems'|'engines'|'avionics'|'modes'>()
   const [sample,setSample]=useState<GroundSample>()
+  const [avionicsSample,setAvionicsSample]=useState<AvionicsTopic>()
   const night=useCockpitDisplay().light==='night'
   const [sound,setSound]=useState(false)
   const audio=useRef<AudioContext|null>(null)
@@ -98,6 +101,17 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
       return false
     }
   })
+  const topic=guide&&replay===undefined&&reading&&avionicsCards[reading.id]
+  const avionicsEntry=topic&&<button className="principle-entry" onClick={()=>{
+    const title={radio:'航电输入 · 待用与现用',route:'航电输入 · 更正下一点',nav:'MCP 与模式 · 等待与跟随',cmd:'MCP 与模式 · 只断自动驾驶'}[topic]
+    if(!window.confirm('离开当前练习，切换到「'+title+'」固定起点？')) return
+    setMotion(undefined)
+    setAction(undefined)
+    animate(undefined)
+    inspect(false)
+    setAvionicsSample(topic)
+    setCourse(topic==='radio'||topic==='route'?'avionics':'modes')
+  }}>看工作原理</button>
   const s=powerIndications(state)
   const passed=powerComplete(r)
   useLessonBookmark('737','power',r.start,passed,cases,undefined,(!subject||subject==='power')&&!course&&!motion&&!lookup)
@@ -241,7 +255,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
   }
   if(course) {
     const Course=course==='modes'?ModesDeck:course==='avionics'?AvionicsDeck:course==='engines'?EnginesDeck:SystemsDeck
-    return <Course night={night} sample={sample} radio={sound?audio.current:null} header={header} back={()=>{setCourse(undefined);setSample(undefined)}}
+    return <Course night={night} sample={sample} avionicsSample={avionicsSample} radio={sound?audio.current:null} header={header} back={()=>{setCourse(undefined);setSample(undefined);setAvionicsSample(undefined)}}
       play={()=>{if(sound&&audio.current) contact(audio.current)}}/>
   }
 
@@ -261,7 +275,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
         {lookup?<>
           <div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>回到练习</button><span>只读 · 已暂停</span></div>
           {reading?.side && <p>{reading.side}</p>}
-          <Lookup principle={trace.panel} id={reading?.id} cockpit={{view:reading?.view,focus,covered:reading?.id==='bat'&&!(motion?motion['bat-guard']:state.guardOpen),
+          <Lookup principle={avionicsEntry||trace.panel} id={reading?.id} cockpit={{view:reading?.view,focus,covered:reading?.id==='bat'&&!(motion?motion['bat-guard']:state.guardOpen),
             status:motion?'固定受电示意，只演示机构行程':currentReading(reading?.id,state)}}
             choose={choose}/>
         </>:motion?<>

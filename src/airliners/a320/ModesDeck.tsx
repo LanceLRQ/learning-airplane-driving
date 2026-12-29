@@ -1,3 +1,5 @@
+import { headingAction, useFlightPrinciple } from './FlightPrinciple'
+import type { FlightTopic } from './flightPath'
 import { currentReading } from './reading'
 import { useCockpitDisplay } from '../../CockpitDisplay'
 import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
@@ -31,7 +33,7 @@ const targets=Object.values(modeViews)
 const actions=['left','right','push','pull'] as const
 type Help='lookup'|'tablet'|'guide'|'replay'
 
-export default function ModesDeck({night,header,play,back,subject}:ComponentProps<typeof SystemsDeck>&{subject?:string}) {
+export default function ModesDeck({night,header,play,back,subject,flightSample}:ComponentProps<typeof SystemsDeck>&{subject?:string;flightSample?:FlightTopic}) {
   const taskRoute=useAirlinerTask()
   const [topic,variant]=taskRoute?.group==='modes'?taskRoute.question.split('-'):[]
   const [snap,send]=useMachine(modeLesson,{input:{topic:(topic??(subject==='disconnect'?'manual':'track')) as ModeTopic,variant:(variant??'A') as ModeVariant}})
@@ -55,6 +57,15 @@ export default function ModesDeck({night,header,play,back,subject}:ComponentProp
   const record=replay===undefined?undefined:r.history[replay]
   const state=record?.state??r.state
   const power=useMemo(()=>systemPower(state),[state])
+  const trace=useFlightPrinciple({
+    state,enabled:guide,replay,focus,initial:flightSample,suggested:'track',exitCard:()=>inspect(false),stop:()=>run(false),
+    views:modeViews,motion:headingAction(r.history,record?replay!+1:r.history.length),
+    starts:[
+      {label:'航向交汇 A · 242°',select:()=>reset('track','A')},
+      {label:'航向交汇 B · 118°',select:()=>reset('track','B')},
+      {label:'仅指引 · AP 断开',select:()=>reset('manual',r.variant)}
+    ]
+  })
   const last=r.history.at(-1)
   const key='learning-airplane-driving:a320:modes:'+r.topic+':'+r.variant+':'
   useEffect(()=>{
@@ -88,6 +99,7 @@ export default function ModesDeck({night,header,play,back,subject}:ComponentProp
   },[running,state,send,interrupted])
 
   function reset(topic=r.topic,variant=r.variant) {
+    trace.close()
     send({type:'reset',topic,variant})
     run(false)
     pause(false)
@@ -117,6 +129,7 @@ export default function ModesDeck({night,header,play,back,subject}:ComponentProp
       else choose(part)
       return
     }
+    if(!paused && !interrupted && area) trace.read(area,uv)
     if(paused || record || interrupted || dialog.current?.open) return
     run(false)
     setHint(0)
@@ -161,7 +174,7 @@ export default function ModesDeck({night,header,play,back,subject}:ComponentProp
       </Cockpit>
       <aside><div className="air-rail">
         {lookup?<><div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>回到练习</button><span>只读 · 已暂停</span></div>
-          <Lookup picked={card?.id} cockpit={{view:card?.view,focus,status:currentReading(card?.id,power,state)}}
+          <Lookup principle={trace.card(card?.id)} picked={card?.id} cockpit={{view:card?.view,focus,status:currentReading(card?.id,power,state)}}
             choose={(id,term)=>choose(id?{id,view:locatePart(id,term)?.view}:undefined)}/>
         </>:<>
           <div className="row"><button onClick={back}><ArrowLeft/>上电对照</button>
@@ -169,13 +182,14 @@ export default function ModesDeck({night,header,play,back,subject}:ComponentProp
           <div className="row"><h1>FCU 与模式</h1>
             {!record && <button onClick={()=>{run(false);pause(!paused)}}>{paused?'继续练习':'暂停'}</button>}</div>
           <div className="row">
-            <select aria-label="模式任务" value={r.topic} onChange={e=>reset(e.target.value as ModeTopic)}>
+            <select aria-label="模式任务" value={r.topic} onChange={e=>trace.confirmChange() && reset(e.target.value as ModeTopic)}>
               {(Object.keys(modeTopics) as ModeTopic[]).map(k=><option key={k} value={k}>{modeTopics[k].title}</option>)}
             </select>
-            <select aria-label="模式起点" value={r.variant} onChange={e=>reset(r.topic,e.target.value as ModeVariant)}>
+            <select aria-label="模式起点" value={r.variant} onChange={e=>trace.confirmChange() && reset(r.topic,e.target.value as ModeVariant)}>
               <option value="A">A　8 000 ft</option><option value="B">B　9 000 ft</option>
             </select>
           </div>
+          {trace.panel}
           {record?<div className="air-replay">
             <h2>回放 · 第 {replay!+1} 步</h2><p>{modeDescription(record)}</p>
             <div className="row">

@@ -16,7 +16,7 @@ const hints:{text:string;targets:(Control|number)[]}[]=[
 ]
 
 type Props={
-  principle?:React.ReactNode
+  principle:{panel:React.ReactNode;close:()=>void}
   submit:()=>void
   review:()=>void
   recordWarning?:string
@@ -85,7 +85,7 @@ export function Turnaround({principle,run,submit,review,recordWarning,aircraft,s
       <button className="tool" aria-label="收起侧栏" onClick={close}><X/></button>
     </div>
     <div className="settings" ref={panel}>
-      {principle}
+      {(help || result) && principle.panel}
       <div className="course-count">
         <span className="eyebrow">{mode} · {stage+1} / {groundFlow.length}</span>
         <div>{groundFlow.map((s,i)=><i key={s.id} className={i<=stage?'filled':''}/>)}</div>
@@ -121,6 +121,7 @@ export function Turnaround({principle,run,submit,review,recordWarning,aircraft,s
         <div className="segments">
           <button disabled={disabled} aria-expanded={help} onClick={()=>{
             if (!guided) {markGuided();run.act({type:'guide'})}
+            if (help) principle.close()
             setHelp(!help)
             locate()
           }}>{help?'关闭提示':guided?'显示提示':'打开带练'}</button>

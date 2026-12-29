@@ -172,20 +172,20 @@ function GroundDeck({sample,night,header,play,back,r,change,operate,answer}:Less
       node==='right-nd'&&state.sys?'hyd-display':node==='right-nd'&&motors?.eng?'engine':id
     read(item?{id:display,view:aimAt(node),side:[side,label!==item.label?label:''].filter(Boolean).join(' · ')}:undefined)
   }
-  function touch(id:EngineAction,step=direction) {
+  function touch(id:EngineAction,step=direction,uv?:{x:number;y:number}) {
     if(paused||record||lookup) return
     groundEffect(play,animate,id,state,step)
     say('')
     setHint(0)
-    trace.read(id)
+    trace.read(id,uv)
     operate(id,step)
   }
-  function hit(name:string) {
+  function hit(name:string,uv?:{x:number;y:number}) {
     if(busy) return
     if(lookup) return card(name)
     if(paused||record) return
     const id=engines?engineAction(name):systemAction(name)
-    if(id) return touch(id,name==='grd-on'?'forward':direction)
+    if(id) return touch(id,name==='grd-on'?'forward':direction,uv)
     say((pickPart(name).label||'此处')+' · 仅辨认')
   }
   const result=message||(complete?'核对通过':r.answer!==undefined?'尚未吻合，请重新核对操作和读数。':last?feedback(last):'')

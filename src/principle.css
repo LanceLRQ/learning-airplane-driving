@@ -43,3 +43,4 @@
 .air-rail .principle [role=group] { display:flex; gap:3px; padding:3px; background:var(--raised); border-radius:7px }
 .air-rail .principle [role=group] button { flex:1; font-size:13px; min-height:36px; color:var(--grey); border-radius:5px }
 .air-rail .principle [role=group] button[aria-pressed=true] { background:#393a3e; color:var(--accent); font-weight:600 }
+.principle .principle-topics { display:grid; grid-template-columns:1fr 1fr; margin:0 }

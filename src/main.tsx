@@ -470,7 +470,9 @@ export default function Cockpit(props:Props) {
 
   const principle=useC172Principle({
     p:state,start:aircraft.start,device:selected ?? goal?.target,frame,
-    enabled:sidebar && !hideHelp && !immersive && !measuring && !(radioQuiet && (isPilotScene(aircraft.start) || isRadioScene(aircraft.start) || isAvionicsScene(aircraft.start))) && !find && navFind===undefined,
+    enabled:sidebar && !hideHelp && !immersive && !measuring && !find && navFind===undefined &&
+      (review || !diagnostic || !!diagnostic.hint) &&
+      !(ground && radioQuiet && (isPilotScene(ground.scene) || isRadioScene(ground.scene) || isAvionicsScene(ground.scene))),
     replay:playing,review,exitCard:()=>{closeCard();setDevice(undefined)},focus,
     reset:active || historyView || diagnostic || turn || playing ? undefined : reset
   })
@@ -649,9 +651,9 @@ export default function Cockpit(props:Props) {
       {sidebar && round && <GroundExam principle={principle.panel} study={study} round={round} aircraft={aircraft} ready={ready} locate={locatePractice}
         group={group} onGroup={setGroup} close={()=>setSidebar(false)}/>}
       <div className="radio-dock" inert={holdView}>
-        {sidebar && avionics && <AvionicsExam study={study} round={avionics} aircraft={aircraft} ready={ready}
+        {sidebar && avionics && <AvionicsExam principle={principle.panel} study={study} round={avionics} aircraft={aircraft} ready={ready}
           group={group} onGroup={setGroup} close={()=>setSidebar(false)}/>}
-        {sidebar && radio && <RadioExam study={study} round={radio} aircraft={aircraft} ready={ready}
+        {sidebar && radio && <RadioExam principle={principle.panel} study={study} round={radio} aircraft={aircraft} ready={ready}
           group={group} onGroup={setGroup} close={()=>setSidebar(false)}/>}
         {sidebar && historyView && <IntegrationReview principle={principle.panel} {...historyView}
           move={i=>showHistory(historyView.review,i)} practice={()=>repeat(true)} retry={()=>repeat(false)}/>}
@@ -660,7 +662,7 @@ export default function Cockpit(props:Props) {
           locate={select} hint={()=>{setDevice(undefined);short.act({type:'guide'})}}
           inspecting={inspecting} inspect={()=>inspect(!inspecting)} group={group} onGroup={setGroup}
           close={()=>{setDevice(undefined);setInspecting(false);setSidebar(false)}}/>}
-        {sidebar && !historyView && turn && <Turnaround principle={principle.panel} run={turn} submit={submit} review={()=>showHistory()}
+        {sidebar && !historyView && turn && <Turnaround principle={principle} run={turn} submit={submit} review={()=>showHistory()}
           recordWarning={submitted?.warning} aircraft={aircraft} start={startTurn} group={group} onGroup={setGroup}
           locate={select} close={()=>{setDevice(undefined);setSidebar(false)}}/>}
         {sidebar && !active && !historyView && !turn && !diagnostic && <Controls principle={principle.panel} aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>{

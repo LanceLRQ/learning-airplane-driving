@@ -1,3 +1,4 @@
+import { headingAction, useFlightPrinciple } from './FlightPrinciple'
 import { useEnergyPrinciple } from './EnergyPrinciple'
 import { currentReading } from './reading'
 import { graduationHash, readGraduation, recordGraduation } from '../../graduation'
@@ -112,6 +113,11 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
   const energy=useEnergyPrinciple({
     state,enabled:review && r.type==='ground',replay:cursor,focus,exitCard:()=>inspect(false),suggested:'power'
   })
+  const flight=useFlightPrinciple({
+    state,enabled:review && (mode||radio),replay:cursor,focus,exitCard:()=>inspect(false),views:mode?modeViews:undefined,
+    suggested:mode?'track':id==='avionics-B'?'route':'radio',motion:mode && review?headingAction(frames,cursor||frames.length):undefined
+  })
+  const trace=mode||radio?flight:energy
   const live=selected?.accepted===true?r.passed?'读回已记录，可以交卷。':'本段已核对。':
     selected?.accepted===false?'尚未吻合，请重新核对。':selected?describe(selected,frames.at(-2),legacy):''
   useEffect(()=>{
@@ -148,6 +154,8 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
   },[id,review,readingKey])
 
   function reset(next:ExamId,mode:ExamEntry['kind']='solo',list:ExamAction[]=[],review=false,historical=false) {
+    energy.close()
+    flight.close()
     setLegacy(historical)
     setReadingKey(undefined)
     setId(next)
@@ -210,7 +218,7 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
     const part=resolvePart(name)
     const area=mode && readModeArea(name,uv)
     if(lookup) return choose(area?subject(area):part)
-    if(review) return energy.read(target(name,false)??name,uv)
+    if(review) return trace.read(area || (target(name,false)??name),uv)
     if(frozen||dialog.current?.open||clear.current?.open) return
     if(area) return mark({id:area})
     if(part?.lamp) return say(part.lamp)
@@ -263,14 +271,14 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
       </Cockpit>
       <aside><div className="air-rail air-exam" ref={rail}>
         {lookup?<><div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>{review?'回到复盘':'回到练习'}</button><span>只读 · 已暂停</span></div>
-          <Lookup principle={energy.card(card?.id)} picked={card?.id} cockpit={{view:card?.view,focus,status:currentReading(card?.id,power,state)}}
+          <Lookup principle={trace.card(card?.id)} picked={card?.id} cockpit={{view:card?.view,focus,status:currentReading(card?.id,power,state)}}
             choose={(id,term)=>choose(id?{id,view:locatePart(id,term)?.view}:undefined)}/>
         </>:<>
           <div className="row"><button onClick={back}><ArrowLeft/>上电对照</button>
             {!review && <button aria-label="重置本题" onClick={()=>reset(id,kind)}><RotateCcw/>重置</button>}</div>
           <div className="row"><h1>{review?'交卷复盘':kind==='solo'?'独立重做':kinds[kind]}</h1>
             {!review && <button onClick={()=>{run(false);pause(!paused)}}>{paused?'继续练习':'暂停'}</button>}</div>
-          <select aria-label="考核情景" value={id} onChange={e=>reset(e.target.value as ExamId)}>
+          <select aria-label="考核情景" value={id} onChange={e=>flight.confirmChange() && reset(e.target.value as ExamId)}>
             {cases.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}
           </select>
           {(warning||log.warning) && <p role="alert">{warning||log.warning}</p>}
@@ -298,7 +306,7 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
               {selected.fixedAt && <button className="exam-event" onClick={()=>jump(selected.fixedAt!)}>查看修正时刻<ChevronRight/></button>}
             </>}
             <p>{instruments(state)}</p>
-            {energy.panel}
+            {trace.panel}
             <div className="row">
               {part?.view && <button onClick={()=>focus({...part.view!})}>{submitted && r.pending?'定位待改处':'定位实物'}</button>}
               {screen && <button onClick={()=>focus({...screen.view!})}>对应屏幕</button>}

@@ -48,7 +48,8 @@ export function energyPath(s:State,topic:EnergyTopic):PrinciplePath<string> {
     nodes.push({id,label:'SD · '+id,target:'sd',state:selected?ready?'on':'wait':'off',
       detail:selected?detail:p.sd && p.sd!=='SELF TEST'?'当前 '+p.sd+' 页，按 ECAM 的 '+id+' 键核对':unavailable})
   }
-  const source='bus1' in p && p.bus1!==p.bus2?'AC 1 · '+p.bus1+' / AC 2 · '+p.bus2:'AC 1 / 2 · '+p.source
+  const source=('bus1' in p && p.bus1!==p.bus2?'AC 1 · '+p.bus1+' / AC 2 · '+p.bus2:'AC 1 / 2 · '+p.source)+
+    ' · BAT 1 / 2 '+(s.bat1?'AUTO':'OFF')+' / '+(s.bat2?'AUTO':'OFF')
   if(topic==='power'||!('ac' in p)||!('page' in s)) {
     nodes.push({id:'external-read',label:'EXT PWR 铭牌',target:'external-read',state:p.external==='ON'?'on':p.external?'wait':'off',
       detail:p.external==='ON'?'ON · 已选用':p.external?'AVAIL · 可用，尚未选用':'灯灭 · 外电不可用'})

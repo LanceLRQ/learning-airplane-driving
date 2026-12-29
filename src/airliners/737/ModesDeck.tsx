@@ -9,6 +9,8 @@ import { pickPart } from './cockpit'
 import { Model } from './Model'
 import { headingDial } from './direct'
 import Lookup from './Lookup'
+import { useAvionicsPrinciple } from './useAvionicsPrinciple'
+import type { AvionicsTopic } from './avionicsPrinciple'
 import type { Pulse } from './motion'
 import { modeNodes, modeReading, type ModeAction, type ModeStart, type ModeStep } from './modes'
 import { modeCases, modeLesson, modesComplete, nextModeCheck, type ModeRound } from './modeLesson'
@@ -17,7 +19,7 @@ import { systemPower } from './systems'
 
 type Props={
   night:boolean;header:(active:boolean,toggle:()=>void)=>ReactNode;play:()=>void;back:()=>void
-  radio?:AudioContext|null
+  radio?:AudioContext|null;avionicsSample?:AvionicsTopic
 }
 export const targets=modeNodes.map(modeView)
 const directions={back:'左转 / DN',forward:'右转 / UP',read:'点读'}
@@ -63,9 +65,9 @@ export function useAlert(radio:Props['radio'],alert:boolean) {
   },[radio,alert,interrupted])
 }
 
-export default function ModesDeck({night,header,play,back,radio,subject}:Props&{subject?:string}) {
+export default function ModesDeck({night,header,play,back,radio,subject,avionicsSample}:Props&{subject?:string}) {
   const task=useAirlinerTask()
-  const [snapshot,send]=useMachine(modeLesson,{input:task?.group==='modes'?task.question as ModeStart:subject==='disconnect'?'ap':subject==='nav'?'nav':'manual'})
+  const [snapshot,send]=useMachine(modeLesson,{input:task?.group==='modes'?task.question as ModeStart:subject==='disconnect'||avionicsSample==='cmd'?'ap':subject==='nav'||avionicsSample==='nav'?'nav':'manual'})
   const r=snapshot.context
   const item=modeCases[r.start]
   const [aim,focus]=useState<View>()
@@ -83,6 +85,11 @@ export default function ModesDeck({night,header,play,back,radio,subject}:Props&{
   const recorded=useRef<ModeRound>(undefined)
   const record=replay===undefined?undefined:r.history[replay]
   const s=record?.state??r.state
+  const trace=useAvionicsPrinciple({
+    state:guide?s:undefined,start:r.start,frame:replay,initial:avionicsSample,
+    lookup,card:reading?.id,exitCard:()=>inspect(false),focus,
+    starts:Object.entries(modeCases).filter(([id])=>id!=='vertical').map(([id,c])=>({id,label:c.title,select:()=>reset(id as ModeStart)}))
+  })
   const paused=r.state.paused
   const display=useMemo(()=>record||lookup?{...s,paused:true}:s,[s,lookup,record])
   const p=s.systems
@@ -110,6 +117,7 @@ export default function ModesDeck({night,header,play,back,radio,subject}:Props&{
   },[complete,guide,key,r])
 
   function reset(start:ModeStart) {
+    trace.close()
     send({type:'reset',start})
     animate(undefined)
     setDirection(undefined)
@@ -126,14 +134,15 @@ export default function ModesDeck({night,header,play,back,radio,subject}:Props&{
     const {node,id,item,side,label}=pickPart(name)
     read(item?{id:node==='pfd'?'fma':id,view:modeView(node),side:[side,label!==item.label?label:''].filter(Boolean).join(' · ')}:undefined)
   }
-  function touch(id:ModeAction,step?:ModeStep) {
+  function touch(id:ModeAction,step?:ModeStep,u?:number) {
     if(paused&&id!=='pause'||record||lookup||turn.current?.open) return
     modeEffect(play,animate,id,step)
     say('')
     setHint(0)
+    trace.read(id,step,u)
     send({type:'touch',id,step})
   }
-  function hit(name:string) {
+  function hit(name:string,uv?:{x:number}) {
     if(lookup) return card(name)
     if(paused||record) return
     const id=modeAction(name)
@@ -144,7 +153,7 @@ export default function ModesDeck({night,header,play,back,radio,subject}:Props&{
       return say((label||'此处')+' · 仅辨认')
     }
     const dial=['heading','course','right-course','altitude','speed','vs'].includes(id)
-    touch(id,direction==='read'||dial?direction:undefined)
+    touch(id,direction==='read'||dial?direction:undefined,uv?.x)
   }
   const result=message||(complete?'核对通过':r.answer!==undefined?'尚未吻合，请重新核对操作和读数。':last?feedback(last):'')
   const target=record?.id&&modeAction(record.id)
@@ -162,7 +171,7 @@ export default function ModesDeck({night,header,play,back,radio,subject}:Props&{
         {lookup?<>
           <div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>回到练习</button><span>只读 · 已暂停</span></div>
           {reading?.side&&<p>{reading.side}</p>}
-          <Lookup id={reading?.id} cockpit={{view:reading?.view,focus,covered:reading?.id==='bat'&&!power.guardOpen,
+          <Lookup principle={trace.panel} id={reading?.id} cockpit={{view:reading?.view,focus,covered:reading?.id==='bat'&&!power.guardOpen,
             status:currentReading(reading?.id,power,p,display)}}
             choose={(id,term)=>read(id?{id,view:modeLocation(id,term)}:undefined)}/>
         </>:<>
@@ -171,7 +180,9 @@ export default function ModesDeck({night,header,play,back,radio,subject}:Props&{
           <div className="row"><h1>MCP 与模式</h1>
             {!record&&<button onClick={()=>touch('pause')}>{paused?'继续练习':'暂停'}</button>}</div>
           <div className="row">
-            <select value={r.start} aria-label="模式情景" onChange={e=>reset(e.target.value as ModeStart)}>
+            <select value={r.start} aria-label="模式情景" onChange={e=>{
+              if(!trace.open||window.confirm('切换情景将清除当前操作和点读，继续吗？')) reset(e.target.value as ModeStart)
+            }}>
               {Object.entries(modeCases).map(([id,c])=><option key={id} value={id}>{c.title}</option>)}
             </select>
             {!record&&<button onClick={()=>{
@@ -180,6 +191,7 @@ export default function ModesDeck({night,header,play,back,radio,subject}:Props&{
               setGuide(false)
             }}>{guide?'无提示重做':'重新带练'}</button>}
           </div>
+          {trace.panel}
           {record?<div className="air-replay">
             <h2>回放 · 第 {replay!+1} 步</h2>
             <p>{record.id?feedback(record):'作答 · '+item.choices[record.choice!]}</p>

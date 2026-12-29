@@ -1,3 +1,5 @@
+import { flightCard } from './FlightPrinciple'
+import type { FlightTopic } from './flightPath'
 import { useEnergyPrinciple } from './EnergyPrinciple'
 import { controls } from './index'
 import { currentReading } from './reading'
@@ -48,7 +50,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
   const r=snap.context
   const [walk,explore]=useState(false)
   const [systems,studySystems]=useState<'ground'|'engines'|'avionics'|'modes'>()
-  const [sample,setSample]=useState<'start'|'pumps'>()
+  const [sample,setSample]=useState<'start'|'pumps'|FlightTopic>()
   const [aim,focus]=useState<View>()
   const [motion,move]=useState<Motion>(rest)
   const [action,setAction]=useState<Action>()
@@ -105,6 +107,14 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
       return false
     }
   })
+  function enterFlight(topic:FlightTopic) {
+    const label=topic==='track'?'航向交汇 A':topic==='radio'?'RMP 换频 B':'临时航路 B'
+    if(!window.confirm('离开当前练习，切换到「'+label+'」固定起点？')) return
+    explore(false)
+    inspect(false)
+    setSample(topic)
+    studySystems(topic==='track'?'modes':'avionics')
+  }
   function reset(start:PowerStart) {
     energy.close()
     send({type:'reset',start})
@@ -230,7 +240,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
   }
   if(systems) {
     const Lesson=systems==='modes'?ModesDeck:systems==='avionics'?AvionicsDeck:systems==='ground'?SystemsDeck:EnginesDeck
-    return <Lesson night={night} header={header} sample={sample}
+    return <Lesson night={night} header={header} {...(sample==='start'||sample==='pumps'?{sample}:{flightSample:sample})}
       play={()=>{if(sound && audio.current) click(audio.current)}} back={()=>{studySystems(undefined);setSample(undefined)}}/>
   }
   return <div className={'app air-deck'+(night?' night':'')} onKeyDown={e=>{
@@ -248,7 +258,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
           <div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>回到练习</button><span>只读 · 已暂停</span></div>
           {(picked==='right-pfd'||picked==='right-nd') &&
             <p>副驾驶侧 {picked==='right-pfd'?'PFD':'ND'}，仅作位置参照。</p>}
-          <Lookup principle={energy.card(picked)} picked={picked} cockpit={{view:located,focus,status:walk?'固定受电示意，只演示机构行程':currentReading(picked,state)}}
+          <Lookup principle={energy.card(picked)??(guide && replay===undefined && flightCard(picked,enterFlight))} picked={picked} cockpit={{view:located,focus,status:walk?'固定受电示意，只演示机构行程':currentReading(picked,state)}}
             choose={(id,term)=>choose(id,id?locatePart(id,term)?.view:undefined)}/>
         </div>:walk?<Walk hit={part} message={demo} action={action} setAction={setAction} focus={focus} reset={resetWalk}
           inspect={(id,view)=>{choose(id,view);inspect(true)}} back={()=>{explore(false);resetWalk()}}/>:<div className="air-rail">

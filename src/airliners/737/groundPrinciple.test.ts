@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { initialEngines, operateEngines } from './engines'
 import { initialPower, operatePower } from './power'
 import { initialSystems, operateSystems } from './systems'
-import { groundPath } from './groundPrinciple'
+import { groundPath, groundPoint } from './groundPrinciple'
 
 function node(path:ReturnType<typeof groundPath>,id:string) {
   return path.nodes.find(n=>n.id===id)!
@@ -87,4 +87,28 @@ test('泵开关、低压灯、固定油量与 SYS 页各自取证，ENG 不能�
   const eng=operateEngines(operateEngines(initialEngines('running'),'mfd-sys'),'mfd-eng')
   expect(node(groundPath(eng,'pumps'),'right-nd').readable).toBe(false)
   expect(node(groundPath(eng,'air'),'right-nd').detail).toContain('OIL PRESS')
+})
+
+test('内屏原理读点只认当前仪表区域，地图、邻行和缺失坐标均不能代读',()=>{
+  const right=initialEngines('right')
+  const air=groundPath(operateEngines(right,'mfd-eng'),'air')
+  const pumps=groundPath(operateEngines(right,'mfd-sys'),'pumps')
+  const uv=(x:number,y:number)=>({x:x/1024,y:y/768})
+  for(const path of [air,pumps]) {
+    expect(groundPoint(path,'nd')).toBeUndefined()
+    expect(groundPoint(path,'right-nd')).toBeUndefined()
+    expect(groundPoint(path,'nd',uv(250,380))).toBeUndefined()
+    expect(groundPoint(path,'right-nd',uv(760,380))).toBeUndefined()
+  }
+  expect(groundPoint(air,'nd',uv(880,408))).toBe('nd')
+  expect(groundPoint(air,'nd',uv(766,691))).toBeUndefined()
+  expect(groundPoint(pumps,'nd',uv(766,691))).toBe('nd')
+  expect(groundPoint(pumps,'nd',uv(654,522))).toBeUndefined()
+  expect(groundPoint(air,'right-nd',uv(121,432))).toBe('right-nd')
+  expect(groundPoint(air,'right-nd',uv(121,242))).toBeUndefined()
+  expect(groundPoint(pumps,'right-nd',uv(400,254))).toBe('right-nd')
+  expect(groundPoint(pumps,'right-nd',uv(400,193))).toBeUndefined()
+  expect(groundPoint(pumps,'right-nd',uv(251,346))).toBeUndefined()
+  expect(groundPoint(groundPath(right,'air'),'right-nd',uv(121,432))).toBeUndefined()
+  expect(groundPoint(air,'duct-press')).toBe('duct-press')
 })

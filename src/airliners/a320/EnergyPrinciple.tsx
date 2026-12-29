@@ -3,7 +3,7 @@ import { Principle, usePrinciple } from '../../Principle'
 import type { View } from '../Cockpit'
 import { isEngines } from './engines'
 import { energyPath, energyPoint, energyTopics, energyView, type EnergyTopic } from './energyPath'
-import type { PowerState } from './power'
+import { powerIndications, type PowerState } from './power'
 import type { Systems } from './systems'
 
 type Props={
@@ -44,12 +44,15 @@ export function useEnergyPrinciple({state,enabled,replay,initial,suggested,focus
     const topic=id==='sd'||id==='ecam'?suggested:cards[id]
     if(topic && (replay===undefined || 'page' in state || topic==='power')) return entry(topic)
   }
+  // 上电课两种来源的 PFD 都停在 SELF TEST，换源后仍须重新点读。
+  const supply='page' in state?undefined:powerIndications(state).source ?? undefined
   function read(id:string,uv?:{x:number;y:number}) {
     if(!path) return
     const point=energyPoint(state,id,uv)
-    if(point) guide.read(path,point)
+    if(point) guide.read(path,point,point==='pfd'?supply:undefined)
   }
-  const panel=enabled && (path?<Principle guide={guide} path={path} focus={id=>focus(energyView(id))}
+  const panel=enabled && (path?<Principle guide={guide} path={path}
+    visible={guide.sample?.id!=='pfd' || guide.sample.source===supply} focus={id=>focus(energyView(id))}
     starts={replay===undefined?starts?.map(item=>({label:item.label,select:()=>{
       item.select()
       guide.open(item.topic??guide.topic!)

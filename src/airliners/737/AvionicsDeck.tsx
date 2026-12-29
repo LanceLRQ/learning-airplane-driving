@@ -9,6 +9,8 @@ import { pickPart } from './cockpit'
 import { Model } from './Model'
 import { dragSwitch, groundHold } from './direct'
 import Lookup from './Lookup'
+import { useAvionicsPrinciple } from './useAvionicsPrinciple'
+import type { AvionicsTopic } from './avionicsPrinciple'
 import type { Pulse } from './motion'
 import { avionicsReading, atcModes, trainingFixes, type AvionicsAction, type AvionicsStart, type AvionicsStep } from './avionics'
 import { avionicsCases, avionicsComplete, avionicsLesson, nextAvionicsCheck, type AvionicsRound } from './avionicsLesson'
@@ -17,7 +19,7 @@ import { systemIndications, systemPower } from './systems'
 
 type Props={
   night:boolean;header:(active:boolean,toggle:()=>void)=>ReactNode;play:()=>void;back:()=>void
-  radio?:AudioContext|null
+  radio?:AudioContext|null;avionicsSample?:AvionicsTopic
 }
 export const targets=avionicsNodes.map(avionicsView)
 const directions={back:'左转',forward:'右转',read:'点读'}
@@ -78,9 +80,9 @@ export function useRadioSample(radio:Props['radio'],signal:ReturnType<typeof rad
   },[radio,signal?.caption,signal?.volume,interrupted])
 }
 
-export default function AvionicsDeck({night,header,play,back,radio}:Props) {
+export default function AvionicsDeck({night,header,play,back,radio,avionicsSample}:Props) {
   const task=useAirlinerTask()
-  const [snapshot,send]=useMachine(avionicsLesson,{input:task?.group==='avionics'?task.question as AvionicsStart:'A'})
+  const [snapshot,send]=useMachine(avionicsLesson,{input:task?.group==='avionics'?task.question as AvionicsStart:avionicsSample==='radio'?'radio-A':avionicsSample==='route'?'B':'A'})
   const r=snapshot.context
   const item=avionicsCases[r.start]
   const [aim,focus]=useState<View>()
@@ -99,6 +101,11 @@ export default function AvionicsDeck({night,header,play,back,radio}:Props) {
   const recorded=useRef<AvionicsRound>(undefined)
   const record=replay===undefined?undefined:r.history[replay]
   const s=record?.state??r.state
+  const trace=useAvionicsPrinciple({
+    state:guide?s:undefined,start:r.start,frame:replay,initial:avionicsSample,
+    lookup,card:reading?.id,exitCard:()=>inspect(false),focus,
+    starts:Object.entries(avionicsCases).filter(([id])=>!id.startsWith('atc-')).map(([id,c])=>({id,label:c.title,select:()=>reset(id as AvionicsStart)}))
+  })
   const p=s.systems
   const power=useMemo(()=>systemPower(p),[p])
   const motion=useMemo(()=>avionicsMotion(s),[p,s.coarse,s.fine,s.volume,s.mode,s.unit])
@@ -125,6 +132,7 @@ export default function AvionicsDeck({night,header,play,back,radio}:Props) {
   },[complete,guide,key,r])
 
   function reset(start:AvionicsStart) {
+    trace.close()
     send({type:'reset',start})
     animate(undefined)
     setDirection(undefined)
@@ -143,20 +151,21 @@ export default function AvionicsDeck({night,header,play,back,radio}:Props) {
     const related=node==='lsk-6l'&&s.page==='LEGS'&&s.pendingChange?'erase':id
     read(item?{id:related,view:avionicsView(node),side:[side,label!==item.label?label:''].filter(Boolean).join(' · ')}:undefined)
   }
-  function touch(id:AvionicsAction,step?:AvionicsStep) {
+  function touch(id:AvionicsAction,step?:AvionicsStep,u?:number) {
     if(paused||record||lookup||turn.current?.open) return
     avionicsEffect(play,animate,id,step)
     say('')
     setHint(0)
+    trace.read(id,step,u)
     send({type:'touch',id,step})
   }
-  function hit(name:string) {
+  function hit(name:string,uv?:{x:number}) {
     if(lookup) return card(name)
     if(paused||record) return
     const id=avionicsAction(name)
     if(!id) return say((pickPart(name).label||'此处')+' · 仅辨认')
     const dial=id==='audio-1'||id==='xpdr-mode'||id==='xpdr-select'||id==='rtp-coarse'||id==='rtp-fine'||id==='grd-pwr'
-    touch(id,direction==='read'?'read':name==='grd-on'?'forward':dial?direction:undefined)
+    touch(id,direction==='read'?'read':name==='grd-on'?'forward':dial?direction:undefined,uv?.x)
   }
   const result=message||(complete?'核对通过':r.answer!==undefined?'尚未吻合，请重新核对操作和读数。':last?feedback(last):'')
   const target=record?.id&&avionicsNodes.includes(record.id)?record.id:undefined
@@ -181,7 +190,7 @@ export default function AvionicsDeck({night,header,play,back,radio}:Props) {
         {lookup?<>
           <div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>回到练习</button><span>只读 · 已暂停</span></div>
           {reading?.side&&<p>{reading.side}</p>}
-          <Lookup id={reading?.id} cockpit={{view:reading?.view,focus,covered:reading?.id==='bat'&&!power.guardOpen,
+          <Lookup principle={trace.panel} id={reading?.id} cockpit={{view:reading?.view,focus,covered:reading?.id==='bat'&&!power.guardOpen,
             status:currentReading(reading?.id,power,p)}}
             choose={(id,term)=>read(id?{id,view:avionicsLocation(id,term)}:undefined)}/>
         </>:<>
@@ -190,7 +199,9 @@ export default function AvionicsDeck({night,header,play,back,radio}:Props) {
           <div className="row"><h1>航电输入</h1>
             {!record&&<button onClick={()=>pause(!paused)}>{paused?'继续练习':'暂停'}</button>}</div>
           <div className="row">
-            <select value={r.start} aria-label="航电情景" onChange={e=>reset(e.target.value as AvionicsStart)}>
+            <select value={r.start} aria-label="航电情景" onChange={e=>{
+              if(!trace.open||window.confirm('切换情景将清除当前操作和点读，继续吗？')) reset(e.target.value as AvionicsStart)
+            }}>
               {Object.entries(avionicsCases).map(([id,c])=><option key={id} value={id}>{c.title}</option>)}
             </select>
             {!record&&<button onClick={()=>{
@@ -199,6 +210,7 @@ export default function AvionicsDeck({night,header,play,back,radio}:Props) {
               setGuide(false)
             }}>{guide?'无提示重做':'重新带练'}</button>}
           </div>
+          {trace.panel}
           {record?<div className="air-replay">
             <h2>回放 · 第 {replay!+1} 步</h2>
             <p>{record.id?feedback(record):'作答 · '+item.choices[record.choice!]}</p>

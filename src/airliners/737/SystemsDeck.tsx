@@ -6,6 +6,7 @@ import { ArrowLeft, ChevronRight, Crosshair, RotateCcw } from 'lucide-react'
 import Cockpit, { type View } from '../Cockpit'
 import { aimAt, closeViews, locatePart, pickPart } from './cockpit'
 import { Model } from './Model'
+import { dragSwitch, groundHold } from './direct'
 import Lookup from './Lookup'
 import type { Pulse } from './motion'
 import { engineAction, engineFeedback, engineMotion, engineNodes } from './enginePanel'
@@ -189,7 +190,9 @@ function GroundDeck({night,header,play,back,r,change,operate,answer}:Lesson) {
   }}>
     {header(lookup,()=>lookup?inspect(false):help(()=>{read(undefined);inspect(true)}))}
     <main>
-      <Cockpit label="737 MAX 8 三维座舱" busy={busy} lookup={lookup} views={engines?engineViews:views} aim={aim} targets={engines?engineTargets:targets} hit={hit} night={night}>
+      <Cockpit label="737 MAX 8 三维座舱" busy={busy} lookup={lookup} views={engines?engineViews:views} aim={aim} targets={engines?engineTargets:targets} hit={hit} night={night}
+        hold={paused||record||lookup||busy?undefined:name=>groundHold(name,animate,hit,direction)}
+        drag={paused||record||lookup||busy?undefined:name=>dragSwitch(name,state,touch,engines?touch:undefined)}>
         <Model step={paused||record||lookup?undefined:r.history.length} onPose={busy?()=>setApplied(revision):undefined}
           state={power} systems={state} motion={motion} pulse={record?undefined:pulse} night={night}/>
       </Cockpit>
@@ -259,9 +262,9 @@ function GroundDeck({night,header,play,back,r,change,operate,answer}:Lesson) {
               {j+1}　{id?engineLabels[id]:'作答 · '+item.choices[choice!]}<ChevronRight/></button>)}
           </details>
           <details><summary>操作与课堂范围</summary>
-            <p>拖动转头，滚轮或双指变焦。点击切换或先选方向再点杆帽。自动时点 APU 启动，再点停止。瞬时拨杆默认向 ON。三档件可先选方向移一档。</p>
+            <p>拖动转头，滚轮或双指变焦。点击切换或先选方向再点杆帽。自动时点 APU 启动，再点停止。按住 GRD PWR 的 ON 或 OFF，松开回中。三档件可先选方向移一档。</p>
             <p>Tab 到画布，方括号键逐个瞄准，Enter 操作，Home 回正，方向键转头。启动、冷却和显示自检后点「推进模拟」。仅在机上点读才记录。</p>
-            {engines?<p>自动点启动旋钮切换 GRD 与 OFF，点同侧手柄切换 CUTOFF 与 IDLE。预转、升温和停转各有固定画面，点「推进模拟」继续。脚蹬条件已备，防撞灯只演示开关。仅供网页练习，数值、时序和游戏交互待核。</p>:
+            {engines?<p>启动旋钮下拖至 GRD，上拖至 OFF。同侧手柄上提至 IDLE，下拉至 CUTOFF，也可直接点按切换。预转、升温和停转各有固定画面，点「推进模拟」继续。脚蹬条件已备，防撞灯只演示开关。仅供网页练习，数值、时序和游戏交互待核。</p>:
               <p>双发停机，APU 直流供油条件已备。仪表、自检、跨供和动作使用固定样例，游戏待核，不计游戏成绩。</p>}
           </details>
           <div className="row"><button onClick={()=>help(()=>window.open('/companion/#737/'+item.tablet,'_blank','noopener'))}>平板速查</button></div>

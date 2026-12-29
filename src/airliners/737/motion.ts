@@ -1,7 +1,7 @@
 // 认识座舱的局部机构状态。只在此视图生效，不向供电课程或系统发送控制事件。
 export type Motion=Record<string,number>
 export type Direction='back'|'forward'|'press'
-export type Pulse={node:string;sign:number}
+export type Pulse={node:string;sign:number;held?:boolean}
 export const directions={back:'左转 / 退',forward:'右转 / 进',press:'按下'}
 const gates:Record<string,string>={'bat':'bat-guard','standby-switch':'standby-power','bus-switch':'bus-transfer'}
 const settings:Record<string,[number,string[]]>={

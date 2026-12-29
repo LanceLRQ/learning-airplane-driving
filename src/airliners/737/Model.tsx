@@ -17,11 +17,11 @@ import { boeingMechanisms } from './pose'
 import { displayGlass, legendLight } from './surfaces'
 import { systemIndications, type Systems } from './systems'
 
-type Props={step:number|undefined;onPose?:()=>void;state:PowerState; night:boolean; stroke?:{on:boolean}; motion?:Motion; pulse?:Pulse; systems?:Systems|Engines; avionics?:Avionics; modes?:Modes}
+type Props={step:number|undefined;onPose?:()=>void;state:PowerState; night:boolean; motion?:Motion; pulse?:Pulse; systems?:Systems|Engines; avionics?:Avionics; modes?:Modes}
 type Part=Mesh<BufferGeometry,MeshStandardMaterial>
 const alarms:string[]=modeNodes.filter(id=>id.includes('reset-'))
 
-export function Model({step,onPose,state,night,stroke,motion,pulse,systems,avionics,modes}:Props) {
+export function Model({step,onPose,state,night,motion,pulse,systems,avionics,modes}:Props) {
   const {scene}=useGLTF('/737/cockpit.glb',false,false)
   const {gl,invalidate}=useThree()
   const {light,quality,interrupted}=useCockpitDisplay()
@@ -134,14 +134,14 @@ export function Model({step,onPose,state,night,stroke,motion,pulse,systems,avion
 
   const travel=useMechanics(step,!!motion&&!systems)
   useLayoutEffect(()=>{
-    pose({state,systems,motion,pulse,stroke},travel)
+    pose({state,systems,motion,pulse},travel)
     meshes['duct-left'].rotation.z=-(i?.duct?.[0]??0)*Math.PI/60
     meshes['duct-right'].rotation.z=-(i?.duct?.[1]??0)*Math.PI/60
     meshes['air-temp-needle'].rotation.z=-(i?.temperature??0)*2.6*Math.PI/180
     meshes['park-light'].material.emissive.setHex(motion?.['parking-brake']&&(systems?state.battery:s.pfd)?0xff1000:0)
     gl.shadowMap.needsUpdate=true
     invalidate()
-  },[step,state,s,i,systems,motion,pulse,stroke,gl,meshes,pose,travel,invalidate])
+  },[step,state,s,i,systems,motion,pulse,gl,meshes,pose,travel,invalidate])
   // 视区在 R3F 提交新情景的实际杆位后才能重新接受操作。
   useLayoutEffect(()=>onPose?.(),[onPose])
   // 地面演示保留原预选窗。空中固定样本另读机型的目标与实际值。

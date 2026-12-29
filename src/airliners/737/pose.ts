@@ -4,12 +4,12 @@ import type { PowerState } from './power'
 import type { Systems } from './systems'
 import type { Motion, Pulse } from './motion'
 
-type Pose={state:PowerState;systems?:Systems;motion?:Motion;pulse?:Pulse;stroke?:{on:boolean}}
+type Pose={state:PowerState;systems?:Systems;motion?:Motion;pulse?:Pulse}
 
 export function boeingMechanisms(meshes:Record<string,Mesh>) {
   const rest=Object.fromEntries(Object.entries(meshes).map(([name,mesh])=>[name,mesh.position.clone()]))
-  let last:Pose['stroke']|Pulse
-  return ({state,systems,motion,pulse,stroke}:Pose,move:Move)=>{
+  let last:Pulse|undefined
+  return ({state,systems,motion,pulse}:Pose,move:Move)=>{
     const at=(key:string)=>motion?.[key]??0
     const x=(key:string,angle:number,ms?:number,peak?:number)=>move(key,angle,v=>meshes[key].rotation.x=v,ms,peak)
     const z=(key:string,angle:number)=>move(key,angle,v=>meshes[key].rotation.z=v)
@@ -69,9 +69,10 @@ export function boeingMechanisms(meshes:Record<string,Mesh>) {
 
     // 状态刷新不会重按。APU START 从当前位置下拨后弹回机型决定的 ON 或 OFF。
     if(motion&&'grd-pwr' in motion) x('grd-pwr',at('grd-pwr')*.43)
-    const trigger=pulse??stroke
-    const hit=trigger!==last?pulse??(stroke&&{node:'grd-pwr',sign:stroke.on?1:-1}):undefined
-    last=trigger
+    // 持续按住的杆帽只走去程，释放时直接回中，不再重播一次瞬拨。
+    if(pulse?.held||last?.held) x('grd-pwr',pulse?.held?pulse.sign*.43:0)
+    const hit=pulse!==last&&!pulse?.held&&!last?.held?pulse:undefined
+    last=pulse
     const on=systems?['on','starting','running'].includes(systems.apu):state.apuRunning
     x('apu',on?.37:0,255,hit?.node==='apu'?.74:undefined)
     if(!hit||hit.node==='apu') return

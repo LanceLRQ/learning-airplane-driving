@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react
 import { ArrowLeft, ChevronRight, RotateCcw } from 'lucide-react'
 import Cockpit, { type View } from '../Cockpit'
 import { Model } from './Model'
+import { dragSwitch, groundHold, headingDial } from './direct'
 import Lookup from './Lookup'
 import { aimAt, locatePart, pickPart } from './cockpit'
 import type { Pulse } from './motion'
@@ -221,7 +222,10 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
   }}>
     {header(lookup,lookup?()=>inspect(false):()=>request('lookup'))}
     <main>
-      <Cockpit label="737 MAX 8 三维座舱" views={layout.views} targets={layout.targets} aim={aim} hit={hit} lookup={lookup} night={night}>
+      <Cockpit label="737 MAX 8 三维座舱" views={layout.views} targets={layout.targets} aim={aim} hit={hit} lookup={lookup} night={night}
+        hold={frozen||modes||direction==='read'?undefined:name=>groundHold(name,animate,hit,direction)}
+        drag={frozen||modes||direction==='read'?undefined:name=>dragSwitch(name,systems,touch,engines?touch:undefined)}
+        dial={frozen||!modes||direction==='read'?undefined:name=>headingDial(name,touch)}>
         <Model step={frozen?undefined:actions.length}
           key={r.type} state={power} systems={systems} avionics={avionics} modes={modes&&frozen?{...modes,paused:true}:modes}
           night={night} motion={motion} pulse={frozen?undefined:pulse}/>
@@ -324,8 +328,9 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
           </details>
           <details><summary>操作与课堂范围</summary>
             <p>操作开关，点读显示和灯窗，再回答本段问题。最后交卷复盘。方向键转头，方括号瞄准，Enter 操作，滚轮或双指滚动变焦。</p>
+            {!modes&&<p>上下拖动 BAT 护盖或拨杆。按住 GRD PWR 的 ON 或 OFF，松开回中。</p>}
             {avionics&&<p>点机长 CDU 后输入字符，Shift 加 1–6 选左行，退格清除。点应答机码窗后输入 0 至 7。拨杆和旋钮用「点读」核对位置。</p>}
-            {modes&&<p>本题逐幅推进。用「点读」查闪灯，切回「自动」再按灯确认。</p>}
+            {modes&&<p>按住 HEADING 内钮上下拖动或滚动，一格 1°。本题逐幅推进。用「点读」查闪灯，切回「自动」再按灯确认。</p>}
             <p>固定样本与虚构数据。只核实网页课堂，游戏差异待核。记录保存在当前浏览器。</p>
           </details>
         </>}

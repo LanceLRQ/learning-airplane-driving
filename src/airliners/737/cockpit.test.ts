@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { GLTFLoader } from 'three-stdlib'
-import { type Mesh, MeshStandardMaterial, Raycaster, Vector3 } from 'three'
+import { Mesh, MeshStandardMaterial, Raycaster, Vector3 } from 'three'
 import { expect, test } from 'vitest'
 import { move } from './motion'
+import { mechanics } from '../../mechanics'
+import { boeingMechanisms } from './pose'
+import { initialPower } from './power'
 import { detour } from '../eyePath'
 import { aimAt, closeViews, locatePart, pickPart, walkTargets } from './cockpit'
 import { modeNodes } from './modes'
@@ -155,6 +158,36 @@ test('整舱实际网格中，准星先击中目标或遮挡它的护盖，不�
     scene.getObjectByName(node)!.rotation.x=angle
     scene.updateMatrixWorld(true)
     expect.soft(hit(aimAt(node)),node+' 变位后').toBe(node)
+  }
+  // 观察护盖两侧边缘和实际杆头。合盖时杆头被挡，翻开后才可直接抓住。
+  const meshes:Record<string,Mesh>={}
+  scene.traverse(obj=>{if(obj instanceof Mesh) meshes[obj.name]=obj})
+  const pose=boeingMechanisms(meshes),drive=mechanics()
+  const state=initialPower('apu')
+  drive.begin(0)
+  pose({state},drive.move)
+  scene.updateMatrixWorld(true)
+  for(const x of [-.0085,.0085])
+    expect(hit({...aimAt('bat-guard'),offset:[x,-.016,.014]})).toBe('bat-guard')
+  const cap={...aimAt('bat'),offset:[0,0,.016] as [number,number,number]}
+  expect(hit(cap)).toBe('bat-guard')
+  state.guardOpen=true
+  pose({state},drive.move)
+  scene.updateMatrixWorld(true)
+  expect(hit(cap)).toBe('bat')
+  for(const sign of [1,-1]) {
+    drive.begin(1)
+    const pulse={node:'grd-pwr',sign,held:true}
+    pose({state,pulse},drive.move)
+    drive.frame(400)
+    pose({state,pulse},drive.move)
+    drive.frame(400)
+    expect(meshes['grd-pwr'].rotation.x).toBeCloseTo(.43*sign)
+    pose({state,pulse:{node:'grd-pwr',sign}},drive.move)
+    drive.frame(95)
+    expect(Math.abs(meshes['grd-pwr'].rotation.x)).toBeLessThan(.2)
+    drive.frame(400)
+    expect(meshes['grd-pwr'].rotation.x).toBe(0)
   }
   for(const [guard,node] of [['bus-transfer','bus-switch'],['standby-power','standby-switch']]) {
     scene.getObjectByName(guard)!.rotation.y=-1.75

@@ -22,6 +22,7 @@ type Props={
   targets:(string|View)[]
   hit:(name:string,uv?:Vector2)=>void
   dial?:(name:string)=>Dial|undefined
+  drag?:(name:string)=>((step:1|-1)=>void)|undefined
   hold?:(name:string)=>((released:boolean)=>void)|undefined
   lookup:boolean
   aim?:View
@@ -30,7 +31,7 @@ type Props={
 type SeatProps=Pick<Props,'label'|'lookup'> & {
   interactive:boolean
   show:(spot?:Spot)=>void
-  shot:{current:Pick<Props,'targets'|'hit'|'hold'|'dial'> & {view:View;spot?:Spot;sync?:()=>void;index:number;previous?:()=>void;save?:()=>void}}
+  shot:{current:Pick<Props,'targets'|'hit'|'hold'|'dial'|'drag'> & {view:View;spot?:Spot;sync?:()=>void;index:number;previous?:()=>void;save?:()=>void}}
   zoom:{current:((delta:number)=>void)|null}
   home:()=>void
 }
@@ -243,12 +244,14 @@ function Seat({label,shot,home,zoom,lookup,interactive,show}:SeatProps) {
       const scale=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1
       magnify(MathUtils.clamp(e.deltaY*scale*.002,-.23,.23))
     }
+    let lever:ReturnType<NonNullable<Props['drag']>>
     let origin=''
     let drag:PointerEvent|undefined
     const orientation=camera.quaternion.clone()
     let rotating=false
     let stationary=false
     function cancel() {
+      lever=undefined
       grip=undefined
       release(false)
       if(drag) stop()
@@ -275,11 +278,12 @@ function Seat({label,shot,home,zoom,lookup,interactive,show}:SeatProps) {
       origin=name
       held=shot.current.hold?.(name)
       if(!held && !lookup && shot.current.dial?.(name)) grip={steps:0,wheel:knobWheel()}
+      if(!held && !grip && !lookup) lever=shot.current.drag?.(name)
     }
     function move(e:PointerEvent) {
       if(!drag) return hover(e)
       if(drag.pointerId!==e.pointerId) return
-      if(held || grip) {
+      if(held || grip || lever) {
         const r=canvas.getBoundingClientRect()
         if(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom) return blur()
       }
@@ -293,7 +297,7 @@ function Seat({label,shot,home,zoom,lookup,interactive,show}:SeatProps) {
         grip.steps=steps
         return
       }
-      if(held) {stationary=false;return}
+      if(held || lever) {stationary=false;return}
       if(rotating) camera.quaternion.copy(orientation)
       rotating=true
       const start=camera.quaternion.clone()
@@ -316,7 +320,11 @@ function Seat({label,shot,home,zoom,lookup,interactive,show}:SeatProps) {
           if(name===origin || dial && dial.label===shot.current.dial?.(name)?.label)
             shot.current.hit(origin,first?.uv)
         }
+      } else if(lever && e.button===0) {
+        const up=drag.clientY-e.clientY
+        if(Math.abs(up)>=9 && Math.abs(up)>Math.abs(e.clientX-drag.clientX)) lever(up>0?1:-1)
       } else release(false)
+      lever=undefined
       grip=undefined
       drag=undefined
       rotating=false
@@ -416,7 +424,7 @@ function Seat({label,shot,home,zoom,lookup,interactive,show}:SeatProps) {
   return null
 }
 
-export default function Cockpit({label,busy,views,night,targets,hit,hold,dial,children,lookup,aim}:Props) {
+export default function Cockpit({label,busy,views,night,targets,hit,hold,dial,drag,children,lookup,aim}:Props) {
   // R3F 独立提交。按键的目标序列与动作必须和外层已经显示的模式同时切换。
   const [spot,show]=useState<Spot>()
   const control=spot && dial?.(spot.name)
@@ -424,18 +432,19 @@ export default function Cockpit({label,busy,views,night,targets,hit,hold,dial,ch
     show(undefined)
     from.closest('section')?.querySelector('canvas')?.focus({preventScroll:true})
   }
-  const shot=useRef<SeatProps['shot']['current']>({view:views.回正,hit,hold,dial,targets,index:-1})
+  const shot=useRef<SeatProps['shot']['current']>({view:views.回正,hit,hold,dial,drag,targets,index:-1})
   useLayoutEffect(()=>{
     const current=shot.current
     current.spot=spot
     current.hit=hit
     current.hold=hold
     current.dial=dial
+    current.drag=drag
     if(current.targets!==targets) {
       current.targets=targets
       current.index=-1
     }
-  },[hit,hold,dial,targets,spot])
+  },[hit,hold,dial,drag,targets,spot])
   const focus=useCallback((view:View)=>{
     show(undefined)
     shot.current.save?.()
@@ -464,7 +473,7 @@ export default function Cockpit({label,busy,views,night,targets,hit,hold,dial,ch
             gl.shadowMap.type=PCFShadowMap
             gl.shadowMap.autoUpdate=false
           }} fallback={<div className="placeholder">需要启用 WebGL 2。</div>}>
-          <Seat show={show} interactive={!!dial||!!hold} lookup={lookup} label={label} shot={shot} zoom={zoom} home={()=>focus(views.回正)}/>
+          <Seat show={show} interactive={!!dial||!!hold||!!drag} lookup={lookup} label={label} shot={shot} zoom={zoom} home={()=>focus(views.回正)}/>
           {children}
           {measuring && <Probe done={done}/>}
         </CockpitCanvas>

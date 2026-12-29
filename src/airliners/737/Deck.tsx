@@ -9,6 +9,7 @@ import Cockpit, { type View } from '../Cockpit'
 import { aimAt, closeViews, locatePart, panelViews, pickPart, powerTargets, walkTargets } from './cockpit'
 import { answers, initialPower, powerComplete, powerIndications, powerLesson, type PowerStart, type Touch } from './power'
 import { Model } from './Model'
+import { dragSwitch, groundHold, headingDial } from './direct'
 import { directions, move, type Direction, type Motion, type Pulse } from './motion'
 import Lookup from './Lookup'
 import ModesDeck from './ModesDeck'
@@ -47,11 +48,11 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
   const r=snap.context
   const [motion,setMotion]=useState<Motion>()
   const [action,setAction]=useState<Direction>()
-  const [pulse,setPulse]=useState<Pulse>()
+  const [pulse,animate]=useState<Pulse>()
   const [selection,select]=useState<{part:ReturnType<typeof pickPart>;message:string}>()
   function resetMotion() {
     setMotion({})
-    setPulse(undefined)
+    animate(undefined)
     setAction(undefined)
     select(undefined)
   }
@@ -64,7 +65,6 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
   const [reading,read]=useState<{id:string;view?:View;side?:string}|undefined>(()=>
     lookupId&&controls.some(c=>c.id===lookupId)?{id:lookupId,view:locatePart(lookupId,lookupTerm)}:undefined)
   const [message,feedback]=useState('')
-  const [stroke,animate]=useState<{on:boolean}>()
   const [guide,setGuide]=useState(true)
   const [hint,setHint]=useState(false)
   const [replay,review]=useState<number>()
@@ -117,13 +117,15 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
   function touch(id:Touch) {
     if(lookup || replay!==undefined) return
     if(id==='grd-pwr'||id==='grd-off'||id==='bat'||id==='bat-guard') {
-      if(id==='grd-pwr'||id==='grd-off') animate({on:id==='grd-pwr'})
+      if(id==='grd-pwr'||id==='grd-off') animate({node:'grd-pwr',sign:id==='grd-pwr'?1:-1})
       if(sound && audio.current) contact(audio.current)
     }
     feedback('')
     send({type:'touch',id})
   }
-  function hit(name:string,fromHistory=false) {
+  // 一次移动事件可跨多格。下一格基于前一格的结果，不能等画面提交才更新。
+  let position=motion
+  function hit(name:string,fromHistory=false,step=action) {
     const part=pickPart(name)
     const {node,id,item,touch:powerAction,side}=part
     if(lookup || fromHistory) {
@@ -132,11 +134,12 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
       return
     }
     if(replay!==undefined) return
-    if(motion) {
-      const result=move(motion,node,action)
-      setMotion(result.state)
-      setPulse(result.pulse?{node:result.pulse,sign:result.sign??1}:undefined)
-      if(sound&&audio.current&&(result.pulse||result.state!==motion)) contact(audio.current)
+    if(position) {
+      const result=move(position,node,step)
+      if(sound&&audio.current&&(result.pulse||result.state!==position)) contact(audio.current)
+      position=result.state
+      setMotion(position)
+      animate(result.pulse?{node:result.pulse,sign:result.sign??1}:undefined)
       select({part,message:[side,part.label,result.message].filter(Boolean).join(' · ')})
       return
     }
@@ -144,6 +147,17 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
     feedback(item?[side,part.label,'此处仅辨认'].filter(Boolean).join(' · '):'该处仅作位置参照。')
   }
 
+  function drag(name:string) {
+    if(!motion) return dragSwitch(name,state,touch)
+    const power={battery:!motion.bat,guardOpen:!!motion['bat-guard']}
+    // 试拨按机构行程记正负，系统课按上拨 / 下拨记方向。
+    function trial(id:string,step:'back'|'forward') {
+      const reversed=step==='back'?'forward':'back'
+      hit(id,false,id.startsWith('eng-')?step:reversed)
+    }
+    return dragSwitch(name,power,trial,trial)
+  }
+  const frozen=lookup||replay!==undefined
   const steps=[
     [state.battery && !state.guardOpen,'BAT 接通并合盖','点电表下方翻起的黑色护盖。合盖将开关带至 ON。可先单独拨 BAT 再合盖。'],
     [r.available,'点读地面电源可用灯',s.available?'点 GRD PWR 正上方的蓝色 GRD POWER AVAILABLE。':'可用灯灭。先请求地勤接入 GPU，再点读灯窗。'],
@@ -209,9 +223,12 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
   }}>
     {header(lookup,search)}
     <main>
-      <Cockpit label="737 MAX 8 三维座舱" lookup={lookup} views={panelViews} aim={aim} targets={motion?walkTargets:powerTargets} hit={name=>hit(name)} night={night}>
-        <Model step={lookup||replay!==undefined?undefined:motion?Number(!!selection):r.history.length}
-          state={motion?supplied:state} motion={motion} pulse={pulse} night={night} stroke={!motion&&replay===undefined?stroke:undefined}/>
+      <Cockpit label="737 MAX 8 三维座舱" lookup={lookup} views={panelViews} aim={aim} targets={motion?walkTargets:powerTargets} hit={name=>hit(name)} night={night}
+        hold={frozen||action==='press'?undefined:name=>groundHold(name,animate,hit,action)}
+        drag={frozen?undefined:drag}
+        dial={frozen||!motion?undefined:name=>headingDial(name,(id,step)=>hit(id,false,step))}>
+        <Model step={frozen?undefined:motion?Number(!!selection):r.history.length}
+          state={motion?supplied:state} motion={motion} pulse={frozen?undefined:pulse} night={night}/>
       </Cockpit>
       <aside><div className="air-rail">
         {lookup?<>
@@ -222,7 +239,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
             choose={choose}/>
         </>:motion?<>
           <div className="row">
-            <button onClick={()=>{setMotion(undefined);setPulse(undefined);focus({...panelViews.回正})}}><ArrowLeft/>地面供电</button>
+            <button onClick={()=>{setMotion(undefined);animate(undefined);setAction(undefined);focus({...panelViews.回正})}}><ArrowLeft/>地面供电</button>
             <button onClick={resetMotion}><RotateCcw/>还原机构</button>
           </div>
           <h1>认识座舱</h1>
@@ -247,13 +264,13 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
               <button onClick={()=>{hit(selection.part.node,true);inspect(true)}}>查阅说明</button>
             </div>
           </div>}
-          <p>抬头找两枚 ENGINE START，向左转到 GRD。再低头看推力杆后下方，把同侧启动手柄从 CUTOFF 移到 IDLE。</p>
+          <p>下拖 ENGINE START 左转至 GRD。低头看推力杆后下方，上提同侧启动手柄至 IDLE。</p>
           <details><summary>键盘与触控板</summary>
-            <p>拖动转头，双指滚动变焦。Tab 到画布，方括号键依次瞄准两枚选择器、两根手柄和常用控件，Enter 操作，Home 回正。</p>
+            <p>拖动转头，双指滚动变焦。按住 HEADING 内钮上下拖动或滚动调节。Tab 到画布，方括号键依次瞄准两枚选择器、两根手柄和常用控件，Enter 操作，Home 回正。</p>
           </details>
           <small>固定受电画面，仅演示机构、预选窗与照明。发动机和航电系统不随试拨运行，供电题保留原状。游戏待核。</small>
         </>:<>
-          {replay===undefined&&<div className="row max-courses"><button onClick={()=>help(()=>{animate(undefined);resetMotion()})}>认识座舱<ChevronRight/></button>
+          {replay===undefined&&<div className="row max-courses"><button onClick={()=>help(resetMotion)}>认识座舱<ChevronRight/></button>
             <button onClick={()=>help(()=>{animate(undefined);setCourse('systems')})}>地面系统<ChevronRight/></button>
             <button onClick={()=>help(()=>{animate(undefined);setCourse('engines')})}>双发与关车<ChevronRight/></button>
             <button onClick={()=>help(()=>{animate(undefined);setCourse('avionics')})}>航电输入<ChevronRight/></button>
@@ -301,7 +318,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
           </details>
           <details>
             <summary>操作与课堂范围</summary>
-            <p>拖动转头，滚轮或双指滚动变焦。点 GRD PWR 杆帽或 ON 向下拨，点 OFF 向上拨。</p>
+            <p>拖动转头，滚轮或双指滚动变焦。上下拖动 BAT 护盖或拨杆。按住 GRD PWR 杆帽或 ON 向下拨，按住 OFF 向上拨，松开回中。</p>
             <p>Tab 到画布，方向键转头，Shift 微调，Home 回正。方括号键依次瞄准护盖、接入杆、可用灯、左灯、右灯、机长主屏、APU 离线灯、BAT、外电 OFF、电表和左右来源灯，Enter 操作。</p>
             <p>固定机位，量测位预选 BAT 与 GRD PWR。指示与显示为课堂示例，未演示分侧跨供和自检过程。仅外电拨杆、BAT 及其护盖可操纵。游戏待核。</p>
           </details>

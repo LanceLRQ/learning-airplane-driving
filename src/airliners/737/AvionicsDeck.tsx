@@ -7,6 +7,7 @@ import { ArrowLeft, ChevronRight, Crosshair, RotateCcw } from 'lucide-react'
 import Cockpit, { type View } from '../Cockpit'
 import { pickPart } from './cockpit'
 import { Model } from './Model'
+import { dragSwitch, groundHold } from './direct'
 import Lookup from './Lookup'
 import type { Pulse } from './motion'
 import { avionicsReading, atcModes, trainingFixes, type AvionicsAction, type AvionicsStart, type AvionicsStep } from './avionics'
@@ -170,7 +171,9 @@ export default function AvionicsDeck({night,header,play,back,radio}:Props) {
   }}>
     {header(lookup,()=>lookup?inspect(false):help(()=>{read(undefined);inspect(true)}))}
     <main>
-      <Cockpit label="737 MAX 8 三维座舱" lookup={lookup} views={avionicsViews} aim={aim} targets={targets} hit={hit} night={night}>
+      <Cockpit label="737 MAX 8 三维座舱" lookup={lookup} views={avionicsViews} aim={aim} targets={targets} hit={hit} night={night}
+        hold={paused||record||lookup||direction==='read'?undefined:name=>groundHold(name,animate,hit,direction)}
+        drag={paused||record||lookup||direction==='read'?undefined:name=>dragSwitch(name,power,touch)}>
         <Model step={paused||record||lookup?undefined:r.history.length}
           state={power} systems={p} avionics={s} motion={motion} pulse={record?undefined:pulse} night={night}/>
       </Cockpit>
@@ -237,7 +240,7 @@ export default function AvionicsDeck({night,header,play,back,radio}:Props) {
               {j+1}　{id?label(id)+(step?' · '+directions[step]:''):'作答 · '+item.choices[choice!]}<ChevronRight/></button>)}
           </details>
           <details><summary>操作与课堂范围</summary>
-            <p>拖动转头，双指或滚轮变焦。点屏或灯窗读回。读旋钮、拨杆时先选「点读」，再选「自动」恢复操作。「左转」也可向 OFF 拨外电。</p>
+            <p>拖动转头，双指或滚轮变焦。点屏或灯窗读回。读旋钮、拨杆时先选「点读」，再选「自动」恢复操作。按住 GRD PWR 的 ON 或 OFF，松开回中。「左转」也可向 OFF 拨外电。</p>
             <p>Tab 聚焦画布，方括号依次瞄准，Enter 操作，Home 回正。{atc?'数字 0 至 7 输入 ATC，退格改码。':'字母数字输入 CDU，退格为 CLR，Shift 加主键盘 1 至 6 按左行键，PageUp / PageDown 打开 RTE / LEGS。'}</p>
             <p>本地航点 {trainingFixes.join('、')}。机长侧可改前三行。仅 VHF 2 有试音，ATC 方式为 {atcModes.join('、')}。固定样例，游戏交互待核。</p>
           </details>

@@ -7,6 +7,7 @@ import { ArrowLeft, ChevronRight, Crosshair, RotateCcw } from 'lucide-react'
 import Cockpit, { type View } from '../Cockpit'
 import { pickPart } from './cockpit'
 import { Model } from './Model'
+import { headingDial } from './direct'
 import Lookup from './Lookup'
 import type { Pulse } from './motion'
 import { modeNodes, modeReading, type ModeAction, type ModeStart, type ModeStep } from './modes'
@@ -152,7 +153,8 @@ export default function ModesDeck({night,header,play,back,radio,subject}:Props&{
   }}>
     {header(lookup,()=>lookup?inspect(false):help(()=>{read(undefined);inspect(true)}))}
     <main>
-      <Cockpit label="737 MAX 8 三维座舱" lookup={lookup} views={modeViews} aim={aim} targets={targets} hit={hit} night={night}>
+      <Cockpit label="737 MAX 8 三维座舱" lookup={lookup} views={modeViews} aim={aim} targets={targets} hit={hit} night={night}
+        dial={paused||record||lookup||direction==='read'?undefined:name=>headingDial(name,touch)}>
         <Model step={paused||record||lookup?undefined:r.history.length}
           state={power} systems={p} modes={display} motion={motion} pulse={record?undefined:pulse} night={night}/>
       </Cockpit>
@@ -218,7 +220,7 @@ export default function ModesDeck({night,header,play,back,radio,subject}:Props&{
               {j+1}　{id?label(id)+(step?' · '+directions[step]:''):'作答 · '+item.choices[choice!]}<ChevronRight/></button>)}
           </details>
           <details><summary>操作与课堂范围</summary>
-            <p>拖动转头，双指或滚轮变焦。点屏和窗只读数。点拨杆切换位置，旋钮默认增加。先选「点读」查灯，选「自动」按灯确认。</p>
+            <p>拖动转头，双指或滚轮变焦。点屏和窗只读数。点拨杆切换位置，旋钮默认增加。按住 HEADING 内钮上下拖动或滚动，一格 1°。先选「点读」查灯，选「自动」按灯确认。</p>
             <p>Tab 聚焦画布，方括号逐件瞄准，Enter 操作，Home 回正。每次推进一个样本，转头和等待不会改变仪表。</p>
             <p>双发已供电，不接入游戏。仅练单通道，接通样本需已有横向和纵向指令。预位、截获和告警是课堂示意。复杂模式只辨认，游戏待核。</p>
           </details>

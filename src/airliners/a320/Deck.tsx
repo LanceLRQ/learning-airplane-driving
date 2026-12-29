@@ -1,3 +1,5 @@
+import { controls } from './index'
+import { currentReading } from './reading'
 import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
 import { useEffect, useRef, useState } from 'react'
 import { useMachine } from '@xstate/react'
@@ -38,7 +40,7 @@ function click(ctx:AudioContext) {
   sound.start()
 }
 
-export default function Deck({subject}:{subject?:string}) {
+export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;lookupId?:string;lookupTerm?:string}) {
   const task=useAirlinerTask()
   const [snap,send]=useMachine(powerLesson,{input:task?.group==='power'?task.question as PowerStart:'available'})
   const r=snap.context
@@ -54,8 +56,9 @@ export default function Deck({subject}:{subject?:string}) {
   const audio=useRef<AudioContext|null>(null)
   const [guide,setGuide]=useState(true)
   const [hint,setHint]=useState(false)
-  const [lookup,inspect]=useState(false)
-  const [reading,setReading]=useState<{id:string;view?:View}>()
+  const [lookup,inspect]=useState(!!lookupId)
+  const [reading,setReading]=useState<{id:string;view?:View}|undefined>(()=>
+    lookupId&&controls.some(c=>c.id===lookupId)?{id:lookupId,view:locatePart(lookupId,lookupTerm)?.view}:undefined)
   const picked=reading?.id,located=reading?.view
   const [press,animate]=useState<{id:Touch}>()
   const [replay,review]=useState<number>()
@@ -67,7 +70,7 @@ export default function Deck({subject}:{subject?:string}) {
   const state=replay===undefined?r.state:r.history[replay].state
   const lights=powerIndications(state)
   const passed=powerComplete(r)
-  useLessonBookmark('a320','power',r.start,passed,cases,undefined,(!subject||subject==='power')&&!systems&&!walk)
+  useLessonBookmark('a320','power',r.start,passed,cases,undefined,(!subject||subject==='power')&&!systems&&!walk&&!lookup)
   const canReview=guide || passed
   const apu=r.start==='apu'
   const restore=apu && !state.externalAvailable?'点「请求 GPU」恢复外电可用，再点读 EXT PWR 铭牌。':
@@ -223,8 +226,8 @@ export default function Deck({subject}:{subject?:string}) {
           <div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>回到练习</button><span>只读 · 已暂停</span></div>
           {(picked==='right-pfd'||picked==='right-nd') &&
             <p>副驾驶侧 {picked==='right-pfd'?'PFD':'ND'}，仅作位置参照。</p>}
-          {located && <button className="text" onClick={()=>focus({...located})}>定位实物</button>}
-          <Lookup picked={picked} choose={(id,term)=>choose(id,id?locatePart(id,term)?.view:undefined)}/>
+          <Lookup picked={picked} cockpit={{view:located,focus,status:walk?'固定受电示意，只演示机构行程':currentReading(picked,state)}}
+            choose={(id,term)=>choose(id,id?locatePart(id,term)?.view:undefined)}/>
         </div>:walk?<Walk hit={part} message={demo} action={action} setAction={setAction} focus={focus} reset={resetWalk}
           inspect={(id,view)=>{choose(id,view);inspect(true)}} back={()=>{explore(false);resetWalk()}}/>:<div className="air-rail">
           <div className="row"><h1>上电对照</h1><button aria-label="重置本题" onClick={()=>reset(r.start)}><RotateCcw/>重置</button></div>

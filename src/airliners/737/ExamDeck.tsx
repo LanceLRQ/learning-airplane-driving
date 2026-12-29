@@ -1,3 +1,4 @@
+import { currentReading } from './reading'
 import { graduationHash, readGraduation, recordGraduation } from '../../graduation'
 import { airlinerReviewHash, examHash, firstReviewStep, saveTaskBookmark } from '../../taskBookmark'
 import { useAirlinerTask } from '../useLessonBookmark'
@@ -228,8 +229,9 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
       <aside><div className="air-rail air-exam" ref={rail}>
         {lookup?<><div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>{review?'回到复盘':'回到练习'}</button><span>只读 · 已暂停</span></div>
           {card?.side&&<p>{card.side}</p>}
-          {card?.view&&<button className="text" onClick={()=>focus(card.view)}>定位实物</button>}
-          <Lookup id={card?.id} choose={(id,term)=>choose(id?{id,view:layout.locate(id,term)}:undefined)}/>
+          <Lookup id={card?.id} cockpit={{view:card?.view,focus,covered:card?.id==='bat'&&!power.guardOpen,
+            status:currentReading(card?.id,power,systems,modes)}}
+            choose={(id,term)=>choose(id?{id,view:layout.locate(id,term)}:undefined)}/>
         </>:<>
           <div className="row"><button onClick={back}><ArrowLeft/>地面供电</button>
             {!review&&<button aria-label="重置本题" onClick={()=>reset(id,kind)}><RotateCcw/>重置</button>}</div>

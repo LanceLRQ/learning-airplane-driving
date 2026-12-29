@@ -1,8 +1,11 @@
+import { locatePart } from './cockpit'
+import { FavoriteFilter, useFavorites, FavoriteButton } from '../../FavoriteControls'
+import { ReadingActions, ReadingDetails, ReadingMap, type ReadingView } from '../ReadingActions'
 import { ClassroomFilter } from '../../ClassroomFilter'
 import { classroomLabel, classroomNotes, type ClassroomLevel } from '../../classroom'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, ChevronRight, RotateCcw, Search, TabletSmartphone } from 'lucide-react'
-import { findControls, zones, type Control, type Zone } from './index'
+import { controls, findControls, normalize, zones, type Control, type Zone } from './index'
 
 // 原创方位图。驾驶盘与机长外侧屏对齐，备用仪表夹在两块内侧屏之间。
 function Locator({zone}:{zone:Zone}) {
@@ -38,26 +41,30 @@ function Locator({zone}:{zone:Zone}) {
   </svg>
 }
 
-export function ControlReading({item}:{item:Control}) {
+export function ControlReading({item,choose,cockpit,term}:{item:Control;term?:string;choose?:(id:string)=>void;cockpit?:ReadingView}) {
   const area=zones[item.zone]
   return <>
     <div className="ac-reading-head">
       <div><span>{area.name}</span><h2>{item.label}</h2><strong>{item.name}</strong></div>
-      <Locator zone={item.zone}/>
+      <ReadingMap><Locator zone={item.zone}/></ReadingMap>
     </div>
-    <p className="ac-readback" lang="en">{item.english}</p>
-    <dl>
-      <dt>从左座找</dt><dd>{area.view}。{item.position}</dd>
-      <dt>网页课堂 · {classroomLabel(item.classroom)}</dt><dd>{item.classroomNote??classroomNotes[item.classroom]}</dd>
-      <dt>资料用途 · {item.scope}</dt><dd>{item.note}</dd>
-      <dt>地面供电课堂</dt><dd>{item.practice??'本题仅供查阅。'}</dd>
-      {item.systems&&<><dt>地面系统</dt><dd>{item.systems}</dd></>}
-      {item.engines&&<><dt>双发与关车</dt><dd>{item.engines}</dd></>}
-      {item.avionics&&<><dt>航电输入</dt><dd>{item.avionics}</dd></>}
-      {item.modes&&<><dt>MCP 与模式</dt><dd>{item.modes}</dd></>}
-      {item.mechanism&&<><dt>认识座舱</dt><dd>{item.mechanism}</dd></>}
-      <dt>游戏待核</dt><dd>{item.verify}</dd>
-    </dl>
+    <FavoriteButton aircraft="737" id={item.id}/>
+    {choose&&<ReadingActions aircraft="737" id={item.id} term={term} controls={controls} choose={choose} cockpit={cockpit}/>}
+    <ReadingDetails compact={!!cockpit}>
+      <p className="ac-readback" lang="en">{item.english}</p>
+      <dl>
+        <dt>从左座找</dt><dd>{area.view}。{item.position}</dd>
+        <dt>网页课堂 · {classroomLabel(item.classroom)}</dt><dd>{item.classroomNote??classroomNotes[item.classroom]}</dd>
+        <dt>资料用途 · {item.scope}</dt><dd>{item.note}</dd>
+        <dt>地面供电课堂</dt><dd>{item.practice??'本题仅供查阅。'}</dd>
+        {item.systems&&<><dt>地面系统</dt><dd>{item.systems}</dd></>}
+        {item.engines&&<><dt>双发与关车</dt><dd>{item.engines}</dd></>}
+        {item.avionics&&<><dt>航电输入</dt><dd>{item.avionics}</dd></>}
+        {item.modes&&<><dt>MCP 与模式</dt><dd>{item.modes}</dd></>}
+        {item.mechanism&&<><dt>认识座舱</dt><dd>{item.mechanism}</dd></>}
+        <dt>游戏待核</dt><dd>{item.verify}</dd>
+      </dl>
+    </ReadingDetails>
     <div className="ac-citations">
       <strong>737 MAX 8 · 原文定位</strong>
       <div>{item.sources.map(s=><a key={s.title} href={s.url} target="_blank" rel="noreferrer">{s.title}<ArrowUpRight/></a>)}</div>
@@ -68,6 +75,8 @@ export function ControlReading({item}:{item:Control}) {
 type Tablet={item?:Control;related?:string[];choose:(item?:Control)=>void;onRead:(item?:Control)=>void}
 
 export default function Reference({tablet}:{tablet?:Tablet}) {
+  const favorites=useFavorites('737')
+  const [only,setOnly]=useState(false)
   const [query,setQuery]=useState('')
   const [level,setLevel]=useState<ClassroomLevel>()
   const [zone,setZone]=useState<Zone>()
@@ -79,7 +88,7 @@ export default function Reference({tablet}:{tablet?:Tablet}) {
   const choose=tablet?tablet.choose:setLocal
   const [segment,scope]=useState(false)
   const related=tablet?.related
-  const results=findControls(query,zone,level).filter(c=>!related||!segment||related.includes(c.id))
+  const results=findControls(query,zone,level).filter(item=>!only||favorites.has(item.id)).filter(c=>!related||!segment||related.includes(c.id))
   const active=picked ?? results[0]
   const onRead=tablet?.onRead
 
@@ -117,7 +126,7 @@ export default function Reference({tablet}:{tablet?:Tablet}) {
     <div className="ac-ref-body">
       <div className="ac-ref-filter">
         <label><Search/><input ref={search} type="search" aria-label="搜索控件" autoComplete="off"
-          value={query} onChange={e=>filter(e.target.value,zone)} placeholder="搜铭牌或中文，如外电"/></label>
+          value={query} onChange={e=>filter(e.target.value,zone)} placeholder="搜铭牌、外观或现象，如外电"/></label>
         <div className="ac-ref-zones" role="group" aria-label="按区域筛选">
           {related&&<button aria-pressed={segment} onClick={()=>{
             if(!segment && picked && !related.includes(picked.id)) filter(query,zone)
@@ -127,10 +136,11 @@ export default function Reference({tablet}:{tablet?:Tablet}) {
           {(Object.keys(zones) as Zone[]).map(key=><button key={key} aria-pressed={zone===key}
             onClick={()=>filter(query,key)}>{zones[key].name}</button>)}
         </div>
-        <div className="row">
+        <div className="row" style={{flexWrap:'wrap'}}>
           <ClassroomFilter value={level} change={next=>{filter(query,zone);setLevel(next)}}/>
+          <FavoriteFilter active={only} change={active=>{filter(query,zone);setOnly(active)}}/>
           <span role="status">{results.length} 项</span>
-          <button onClick={()=>{scope(false);setLevel(undefined);filter('');search.current?.focus()}}><RotateCcw/>重置筛选</button>
+          <button onClick={()=>{scope(false);setOnly(false);setLevel(undefined);filter('');search.current?.focus()}}><RotateCcw/>重置筛选</button>
         </div>
         <ul key={JSON.stringify([zone,query,level])} aria-label="面板条目">
           {results.map(item=><li key={item.id}>
@@ -143,7 +153,8 @@ export default function Reference({tablet}:{tablet?:Tablet}) {
       {active?<article className="ac-reading" ref={detail} tabIndex={-1} aria-label={active.name}
         onKeyDown={e=>{if (e.key==='Escape') choose(undefined)}}>
         <button className="ac-back-results" onClick={()=>choose(undefined)}><ArrowLeft/>返回结果</button>
-        <ControlReading item={active}/>
+        <ControlReading item={active} term={locatePart(active.id,normalize(query))?.node!==locatePart(active.id)?.node?normalize(query):undefined}
+          choose={tablet?undefined:id=>choose(controls.find(c=>c.id===id))}/>
         {!tablet && <a className="ac-more" href={'/companion/#737/'+active.id} target="_blank" rel="noreferrer">
           <TabletSmartphone/>在平板页打开同一条目</a>}
       </article>:<div className="ac-ref-empty">

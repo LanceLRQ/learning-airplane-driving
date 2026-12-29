@@ -1,6 +1,6 @@
 import { matchesClassroom, type ClassroomLevel } from '../classroom'
 import { coverage, levels } from '../cockpitCoverage'
-import { details, findDevices, type Device } from '../devices'
+import { findDevices, type Device } from '../devices'
 import type { DetailSpot } from './figures'
 
 export type AtlasEntry = typeof coverage[number] & {
@@ -106,30 +106,13 @@ const atlas=coverage.map((entry):AtlasEntry=>{
   return {...entry,position,purpose:descriptions[device.name] ?? device.note,feedback:''}
 })
 
-const candidates=new Map([
-  ['ADF',['自动定向接收机']],['BOTH',['选油器','点火钥匙']],['ARM',['备用电池']],['黑油门',['油门']],
-  ['红钮',['混合比','燃油切断阀']],['油压',['滑油压力','燃油流量']],['电瓶',['主电池','备用电池']],
-  ['大红杆',['混合比']],['大红柄',['混合比']],['红色大手柄',['混合比']],
-  ['混合比手柄',['混合比']],['红色混合比手柄',['混合比']],
-  ['小红钮',['燃油切断阀']],['断油手柄',['燃油切断阀']],['断油阀',['燃油切断阀']],
-  ['主电瓶',['主电池']],['备用电瓶',['备用电池']],['AVIONICS',['航电电源']]
-])
-
 export function searchAtlas(query:string,level?:ClassroomLevel):AtlasEntry[] {
-  const term=query.trim().toUpperCase().replace(/^图\s*(\d{1,2})$/,(_,n:string)=>n.padStart(2,'0'))
+  const term=query.trim().toUpperCase()
   const entries=level?atlas.filter(e=>matchesClassroom(e.classroom,level)):atlas
   if (!term) return entries
   if (term==='可读' || term==='未证实') return entries.filter(e=>matchesClassroom(e.classroom,term))
   if (term==='待核' || term==='游戏待核') return entries.filter(e=>e.game==='游戏待核')
   if (levels.some(level=>level===term)) return entries.filter(e=>e.level===term)
-  const alias=/^红色?的?(那个|把手|手柄|杆|柄|钮|旋钮)?$/.test(term) ? '红钮' : term
-  const priority=candidates.get(alias) ?? []
-  const matches=findDevices(term)
-  const first=priority.flatMap(name=>entries.filter(entry=>entry.device.name===name))
-  const rest=entries.filter(entry=>matches.includes(entry.device) && !first.includes(entry))
-  if (!/^\d\d$/.test(term)) {
-    const rank=({device}:AtlasEntry)=>device.name===term || device.mark===term ? 0 : details.includes(device) ? 1 : 2
-    rest.sort((a,b)=>rank(a)-rank(b))
-  }
-  return [...first,...rest]
+  const byDevice=new Map(entries.map(entry=>[entry.device,entry]))
+  return findDevices(term).flatMap(device=>byDevice.get(device)??[])
 }

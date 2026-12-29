@@ -88,7 +88,7 @@ const trim=panel('b737-aileron-and-rudder-trim-panel','Control Wheel / Rudder Pe
 
 // 分级说明资料可支持哪种观察。查词不含机型状态或操作逻辑。
 export const controls:Control[]=[
-  {id:'grd-pwr',zone:'overhead',label:'GRD PWR',name:'地面电源开关',aliases:'地面电源|外电|外接电源|GPU|Ground Power|外部电源|外电供电',scope:'可操作',classroom:'可操作',
+  {id:'grd-pwr',zone:'overhead',label:'GRD PWR',name:'地面电源开关',aliases:'地面电源|外电|外接电源|GPU|Ground Power|外部电源|外电供电|白色杆帽|白色拨杆|外电开关|外电接不上|外电没反应',scope:'可操作',classroom:'可操作',
     engines:'短停先看可用灯。已连接就保留，未连接且可请求时才请求，向 ON 瞬拨。两侧 GEN OFF BUS 亮而主屏有显示，可继续读停转。结束使用时向 OFF 撤选。',
     systems:'在地勤已连接时向 ON 瞬拨接入，向 OFF 撤选。断电后重接要重新看显示自检。',
     practice:'点杆帽向 ON 瞬拨。点上侧 OFF 字样撤选。松手回中，继续核对供电结果。',
@@ -96,19 +96,19 @@ export const controls:Control[]=[
     note:'外电可用时向 ON 瞬拨，请求接入。松手回中后看两侧 TRANSFER BUS OFF，再低头看用电设备。已有其他电源时，屏幕可能一直亮着。',
     verify:'同一冷舱分别有、无地面电源，记录可用灯、两路供电与屏幕。SU2 修过电瓶关闭时的外电问题，别预设 BAT 必须先开。',
     sources:[bus('GRD PWR Switch'),ground,su2,powerUp]},
-  {id:'ground-available',zone:'overhead',label:'GRD POWER AVAILABLE',name:'地面电源可用灯',aliases:'GPU|外接电源|外电|GRD PWR AVAIL|地面电源|外电供电',scope:'可读',classroom:'可读',
+  {id:'ground-available',zone:'overhead',label:'GRD POWER AVAILABLE',name:'地面电源可用灯',aliases:'GPU|外接电源|外电|GRD PWR AVAIL|地面电源|外电供电|蓝色可用灯|蓝灯|外电灯|外电可用灯|外电不亮|外电接不上',scope:'可读',classroom:'可读',
     systems:'蓝灯亮表示可选。切换到 APU 供电后，只要地勤仍连接，此灯仍亮。',
     practice:'点灯窗读回。本题接入后蓝字仍亮，机外撤源才灭。',
     position:'顶板地面电源拨杆旁的小灯窗。',english:'Available power may still be off the buses.',
     note:'灯亮提示外部来源可用。要确认已带载，还需对照选用来源、汇流条指示和设备。机外有电源车也不能替舱内作答。',
     verify:'保持起点不变，分别记录叫车、接线、接入前后灯窗与设备，核对灯是否保持。',sources:[bus('GRD POWER AVAILABLE Light'),ground,powerUp]},
-  {id:'bat',zone:'overhead',label:'BAT',name:'电瓶开关',aliases:'电池|Battery|护盖',scope:'可操作',classroom:'可操作',
+  {id:'bat',zone:'overhead',label:'BAT',name:'电瓶开关',aliases:'电池|Battery|护盖|电瓶拨杆|电瓶杆',scope:'可操作',classroom:'可操作',
     systems:'固定样例的 APU 启动需 BAT 供电，已有外电时关闭 BAT 不会撤选外电。',
     practice:'开盖后点拨杆切换 ON 和 OFF。直流样例读数见上方 DC VOLTS。',
     position:'电表区带护盖的拨杆，与量测选择器分开。',english:'Check the battery switch and the DC indication.',
     note:'电瓶有电时，分开观察护盖、拨杆和直流读数。电瓶供电不能证明地面交流电已接入。',
     verify:'在没有外电和已有外电的两种起点核对开盖方式、开关位置和亮起的设备。',sources:[panel('b737-ac-dc-metering-panel','BAT Switch'),powerUp,su2]},
-  {id:'bat-guard',zone:'overhead',label:'BAT GUARD',name:'电瓶护盖',aliases:'电池盖|电瓶开关护盖|护盖|Battery Guard',scope:'可操作',classroom:'可操作',
+  {id:'bat-guard',zone:'overhead',label:'BAT GUARD',name:'电瓶护盖',aliases:'电池盖|电瓶开关护盖|护盖|Battery Guard|黑色护盖|黑色翻盖',scope:'可操作',classroom:'可操作',
     systems:'上拨开盖，BAT 保持原位。下拨合盖，带动 BAT 至 ON。自动时点护盖切换。',
     mechanism:'点黑色翻盖后再拨 BAT。试拨画面始终由外电供电。',
     position:'前顶板电表下方，BAT 拨杆外侧的黑色翻盖。BAT GUARD 是检索名，面板印 BAT。',english:'Closing the guard selects ON. Lifting it leaves the switch in place.',
@@ -121,20 +121,20 @@ export const controls:Control[]=[
     position:'两侧发电机驱动保护开关之间的带盖选择器。',english:'Read the switch position and the standby power light.',
     note:'AUTO 允许按供电条件切换。对照现有电源和 STANDBY PWR OFF 指示，护盖位置本身不能证明有电。',
     verify:'核对带盖件的交互和同一档位下更换供电来源后的灯窗。',sources:[panel('b737-generator-drive-and-standby-power-panel','STANDBY POWER'),powerUp]},
-  {id:'meters',zone:'overhead',label:'AC / DC',name:'交流与直流电表',aliases:'AC|DC|电压|电流|频率|AC Meters Selector|GRD PWR 表位',scope:'可操作',classroom:'可读',
+  {id:'meters',zone:'overhead',label:'AC / DC',name:'交流与直流电表',aliases:'AC|DC|电压|电流|频率|AC Meters Selector|GRD PWR 表位|外电电压|电表无显示|电表不亮',scope:'可操作',classroom:'可读',
     classroomNote:'点读固定 BAT、GRD PWR 表位，不能换表位。',
     systems:'固定表位 BAT 与 GRD PWR。AC 显示 115 V 是外电插口样例值，不能证明已接入。',
     practice:'点电表读数。固定选择 BAT 与 GRD PWR，数值仅供比较。',
     position:'前顶板左半，BAT 附近两枚量测旋钮和上方表窗。',english:'Select the source to measure, then read its units.',
     note:'电表受电后分别看电压、电流或频率。AC 转至 GRD PWR 是换量测对象，能读到电压也不能证明它在供电。',
     verify:'只转量测旋钮，核对目标、电表单位和汇流条状态是否分别变化。',sources:[panel('b737-ac-dc-metering-panel','AC / DC Meters Selector')]},
-  {id:'transfer-bus',zone:'overhead',label:'TRANSFER BUS OFF',name:'转换汇流条断电指示',aliases:'母线|汇流排|供电|外电供电',scope:'可读',classroom:'可读',
+  {id:'transfer-bus',zone:'overhead',label:'TRANSFER BUS OFF',name:'转换汇流条断电指示',aliases:'母线|汇流排|供电|外电供电|左TRANSFER BUS OFF|右TRANSFER BUS OFF|实际供电|断电灯',scope:'可读',classroom:'可读',
     systems:'本题 BUS TRANSFER 固定 AUTO。只选用一侧 APU GEN 时，另一侧也能受电。分侧点读两盏转换汇流条灯。',
     practice:'分别点左右上排的灯窗。仅在指示电路受电时解释灯态。',
     position:'发电机开关上方的左右两组灯窗。',english:'Check the left and right transfer buses separately.',
     note:'指示系统有电时，分侧找未受电的转换汇流条。还要看来源与用电设备。全舱断电时灯灭无法证明有电。',
     verify:'对比无来源、首次供电与换源三个画面，分别核对两侧灯和屏幕。',sources:[bus('TRANSFER BUS OFF Lights'),su2]},
-  {id:'source-off',zone:'overhead',label:'SOURCE OFF',name:'供电来源指示',aliases:'电源未选|电源选择|外电供电',scope:'可读',classroom:'可读',
+  {id:'source-off',zone:'overhead',label:'SOURCE OFF',name:'供电来源指示',aliases:'电源未选|电源选择|外电供电|左SOURCE OFF|右SOURCE OFF|实际供电',scope:'可读',classroom:'可读',
     systems:'右侧未选来源时，即使左侧跨供，右 SOURCE OFF 仍亮。对比同侧上一排 TRANSFER BUS OFF。',
     practice:'只读。本题两路同时选用或解除供电，未演示跨供。',
     position:'电源区两组 TRANSFER BUS OFF 下方。',english:'Which source is selected on each side?',
@@ -157,7 +157,7 @@ export const controls:Control[]=[
     note:'启动初期滑油压力可能尚未建立。灯灭后还要看发电机离线灯和供电状态。',
     systems:'START 请求受理后琥珀灯亮，推进到启动完成的样例后熄灭。失去指示电源时不能取证。',
     verify:'对照本局启动前后灯窗和告警次序，不考启动时长。',sources:[panel('b737-apu-switch-and-lights','APU LOW OIL PRESSURE Light'),update]},
-  {id:'apu-gen',zone:'overhead',label:'APU GEN',name:'辅助动力发电机接入',aliases:'辅助发电|APU 发电',scope:'可操作',classroom:'可操作',
+  {id:'apu-gen',zone:'overhead',label:'APU GEN',name:'辅助动力发电机接入',aliases:'辅助发电|APU 发电|左APU GEN|右APU GEN|左侧APU GEN|右侧APU GEN',scope:'可操作',classroom:'可操作',
     engines:'向 ON 瞬拨内侧杆。发电接入不会建立管压，换成两侧发动机发电后，可用的 APU GEN OFF BUS 会亮。',
     systems:'内侧两杆共用一台发电机。点杆帽向 ON 瞬拨，选「上拨 / 左转」再点可向 OFF 瞬拨。本题先选一侧即可跨供两路，另一侧仍须核对来源。',
     mechanism:'点内侧两根杆帽，看它们分别回中。试拨不会改变示例的供电来源。',
@@ -182,7 +182,7 @@ export const controls:Control[]=[
     position:'电源区最外侧两枚发电机拨杆与各自的灯。',english:'Match each generator to its engine and bus.',
     note:'同侧发动机稳定且发电机可用时，分侧请求接入。核对 GEN OFF BUS、汇流条供电与负载。屏幕常亮时也可能已换源。',
     verify:'保留一种替代供电，对照两侧发动机和发电机状态，记录是否自动切换。',sources:[bus('Generator Switches'),device(157,'2.24-11-01.1'),device(161,'2.24-28-01.1'),phase('09 After Start')]},
-  {id:'apu-bleed',zone:'overhead',label:'APU BLEED',name:'辅助动力装置引气',aliases:'APU 引气|引气|BLEED|气源',scope:'可操作',classroom:'可操作',
+  {id:'apu-bleed',zone:'overhead',label:'APU BLEED',name:'辅助动力装置引气',aliases:'APU 引气|引气|BLEED|气源|没有引气|启动没气',scope:'可操作',classroom:'可操作',
     engines:'本题 APU 从左管送气。若右管没有压力，还要核实隔离阀。发动机供气后退出 APU BLEED，再看双针。',
     systems:'APU 已可用时选 ON，观察左管压力。右管还取决于隔离阀。开关预先放在 ON 不代表已经有气。',
     position:'右半顶板气源区下方，两侧发动机引气开关之间。',english:'Read duct pressure on the side that needs air.',
@@ -199,7 +199,7 @@ export const controls:Control[]=[
     position:'右侧引气面板，在发动机与 APU 引气控制附近。',english:'Check the bleed sources and isolation valve together.',
     note:'指示有电时，对照 APU 引气阀、发动机引气选择和隔离阀。灯名本身不能证明两侧已有足够管压。',
     verify:'记录本机已有灯光与气路配置，具体点亮条件另核。',sources:[bleed('DUAL BLEED Light'),forward]},
-  {id:'duct',zone:'overhead',label:'DUCT PRESS',name:'引气管道压力',aliases:'管压|DUCT PRESSURE',scope:'可读',classroom:'可读',
+  {id:'duct',zone:'overhead',label:'DUCT PRESS',name:'引气管道压力',aliases:'管压|DUCT PRESSURE|双针表|双针管压表|启动没气|管压为零',scope:'可读',classroom:'可读',
     engines:'点玻璃读 L、R 两针。只有目标侧有气，GRD 才会带动本题预转。管压不能代替核心转速。',
     systems:'本题机载引气由左侧来。点玻璃读 L、R 两针。隔离阀关时右针在零位，仪表失电不取证。',
     position:'右半顶板气源区的双针仪表。',english:'Trace each pointer to its own duct.',
@@ -305,7 +305,7 @@ export const controls:Control[]=[
     position:'前顶板右侧的增压面板。',english:'Keep cabin pressure settings separate from the MCP altitude.',
     note:'增压面板受电后读两个高度窗，分别关联飞行和着陆。自动驾驶目标高度另在遮光板。',
     verify:'对照初始增压窗与 MCP 目标窗，核实预设值来源。',sources:[panel('b737-cabin-pressurization-panel','FLT ALT / LAND ALT'),su1]},
-  {id:'engine-start',zone:'overhead',label:'ENGINE START 1 / 2',name:'发动机启动选择器',aliases:'ENG START|GRD|OFF|CONT|FLT|启动旋钮|起动选择器|Bowed Rotor Motoring|ENGINE START 2',scope:'可操作',classroom:'可操作',
+  {id:'engine-start',zone:'overhead',label:'ENGINE START 1 / 2',name:'发动机启动选择器',aliases:'ENG START|GRD|OFF|CONT|FLT|启动旋钮|起动选择器|Bowed Rotor Motoring|ENGINE START 2|一号启动选择器|二号启动选择器|ENGINE START 1|启动没反应',scope:'可操作',classroom:'可操作',
     engines:'自动方式点对应旋钮至 GRD，或选择左转再点。本题有电且同侧有气时，出现 START VALVE OPEN，N2 上升。稳定后选择器脱开至 OFF，发动机仍在转。仅使用 GRD 和 OFF。',
     mechanism:'在顶板左转一档到 GRD，右转回 OFF。两枚选择器独立，试转不启动发动机。',
     position:'前顶板靠风挡，两枚旋钮左 1 右 2。',english:'Check the start valve and N2 on the selected side.',
@@ -320,14 +320,14 @@ export const controls:Control[]=[
     position:'两座前方各一对横置大屏，从左至右是机长外侧、机长内侧、副驾内侧、副驾外侧。',english:'Count the four display units, then identify the content on each one.',
     note:'有电且完成自检后，逐块辨认飞行、导航和发动机内容。显示格式可变，两块内屏间还有较小的备用仪表。',
     verify:'比较冷舱、供电后和切换显示后的四块画面，分别记亮度与内容。',sources:[boeing,main,device(302,'2.31-62-01.1'),display]},
-  {id:'pfd',zone:'displays',label:'PFD',name:'主飞行显示',aliases:'Primary Flight Display|主屏|姿态|速度带|高度带|外电供电',scope:'可读',classroom:'可读',
+  {id:'pfd',zone:'displays',label:'PFD',name:'主飞行显示',aliases:'Primary Flight Display|主屏|姿态|速度带|高度带|外电供电|黑屏|屏幕不亮|屏幕自检|机长外屏',scope:'可读',classroom:'可读',
     modes:'点机长外屏读当前航向、速度、高度和升降率。洋红色目标随 MCP 更新，白色实际值由固定样本给出。点屏只读当前画面。',
     systems:'本题首次获得主交流电后显示自检。推进模拟再点读机长外屏。再次失电会清除原读数。',
     practice:'点机长外侧显示面读回。受电后为固定教学画面。副驾驶侧不替代机长侧。',
     position:'先看驾驶盘正前方的机长外侧屏，找姿态和两侧刻度带。',english:'Read attitude, airspeed and altitude on the primary flight display.',
     note:'画面和数据有效时，中央看姿态，左右读速度与高度。上方模式栏和当前高度是两处证据。',
     verify:'对照屏幕自检、有效读数和调换显示格式后的主飞行画面。',sources:[{title:'波音 · 737 MAX Flight Deck Displays',url:'https://www.boeing.com/commercial/737max/737-max-update/737-max-software-updates'},display,su4]},
-  {id:'fma',zone:'displays',label:'FMA',name:'飞行模式显示栏',aliases:'Flight Mode Annunciator|模式栏|预位|AFDS|自动飞行状态|截获|ALT ACQ|高度截获|Flight Mode Annunciations',scope:'可读',classroom:'可读',
+  {id:'fma',zone:'displays',label:'FMA',name:'飞行模式显示栏',aliases:'Flight Mode Annunciator|模式栏|预位|AFDS|自动飞行状态|截获|ALT ACQ|高度截获|Flight Mode Annunciations|横向引导|横向模式|航向没变|航线不跟随',scope:'可读',classroom:'可读',
     modes:'从左至右读自动油门、横向、纵向。课堂左上白色 ARM 表示自动油门预位，横向下行白色 LNAV 等待切入，转入横向上行才表示跟随。姿态区顶部另读 FD 或 CMD，指引杆与接通状态分开看。字样、颜色按课堂样例。',
     position:'机长 PFD 上沿，靠近姿态显示的顶部。',english:'Read autothrottle, roll and pitch, then check who is flying.',
     note:'主屏有效时依次读自动油门、横向和纵向，区分正在生效与等待条件的模式。另看 AFDS 的控制状态，指引杆不能证明自动驾驶已接通。',
@@ -391,7 +391,7 @@ export const controls:Control[]=[
     position:'MCP 两端各有一组航道窗与选择旋钮。',english:'Read course and heading from separate windows.',
     note:'面板有电时转动对应侧旋钮，读回航道窗。与导航台和显示配合核对，航向另看 HEADING。',
     verify:'保持航向目标不动，比较航道窗、导航指示和左右侧别。',sources:[windows,mcp('18–25')]},
-  {id:'heading',zone:'glareshield',label:'HEADING',name:'航向预选',aliases:'HDG|航向旋钮|航向窗|航向角度选择|坡度角选择|BANK ANGLE',scope:'可操作',classroom:'可操作',
+  {id:'heading',zone:'glareshield',label:'HEADING',name:'航向预选',aliases:'HDG|航向旋钮|航向窗|航向角度选择|坡度角选择|BANK ANGLE|航向没变|改变航向|调航向',scope:'可操作',classroom:'可操作',
     modes:'内钮每格 1°。比较 HEADING 窗、主屏洋红航向标记和白色实际值。即使选到 090°，手飞样本的航向仍可保持 088°。外圈坡度限制只辨认。',
     mechanism:'转内侧旋钮读 HEADING 预选窗，外圈另属 BANK ANGLE。点窗玻璃不会改变数值。',
     position:'MCP 中段，HDG SEL 附近的数字窗和旋钮。',english:'Set a heading and check the selected heading marker.',
@@ -534,7 +534,7 @@ export const controls:Control[]=[
     position:'前电子台两部 CDU 之间，另找附近的制动压力表。',english:'Keep the selected autobrake setting separate from brake pressure.',
     note:'指示有电时，分看选择档与解除提示。液压制动压力另读，驻车刹车也另有手柄。',
     verify:'对照初始档位、压力和供电，保留本局预设。',sources:[front,panel('b737-antiskid-autobrake-switch-lights','AUTO BRAKE'),panel('b737-hydraulic-brake-pressure-indicator','Brake Pressure')]},
-  {id:'start-levers',zone:'pedestal',label:'ENGINE START LEVERS',name:'左右发动机启动手柄',aliases:'ENG START|IDLE|CUTOFF|关车|关断|起动手柄|燃油手柄',scope:'可操作',classroom:'可操作',
+  {id:'start-levers',zone:'pedestal',label:'ENGINE START LEVERS',name:'左右发动机启动手柄',aliases:'ENG START|IDLE|CUTOFF|关车|关断|起动手柄|燃油手柄|一号启动手柄|二号启动手柄|左启动手柄|右启动手柄',scope:'可操作',classroom:'可操作',
     engines:'先读同侧机长内屏。MOTORING 消失、启动活门仍开时拨到 IDLE，观察 FF 与 EGT，再推进看稳定转速。误提早了先回 CUTOFF。短停关断时流量先归零，转速随后回落。',
     mechanism:'在推力座拨动 1 号或 2 号手柄，看它在 CUTOFF 与 IDLE 之间移动。顶板选择器留在原档。',
     position:'双推力手柄后下方的两根小手柄，左 1 右 2。',english:'Match the start lever to fuel flow, EGT and N2 on the same side.',
@@ -686,6 +686,7 @@ export function normalize(text:string) {
 export function findControls(query:string,zone?:Zone,level?:ClassroomLevel) {
   const term=normalize(query)
   const short=/^[A-Z][A-Z0-9]$/.test(term)
+  const area=Object.values(zones).some(z=>z.name===term)
   const exact:Control[]=[], partial:Control[]=[]
   for (const item of controls) {
     if (zone && item.zone!==zone || !matchesClassroom(item.classroom,level)) continue
@@ -693,5 +694,8 @@ export function findControls(query:string,zone?:Zone,level?:ClassroomLevel) {
     if (keys.includes(term)) exact.push(item)
     else if (!short && keys.some(key=>key.includes(term))) partial.push(item)
   }
-  return [...exact,...partial]
+  if(exact.length||partial.length||term.length<3||area) return [...exact,...partial]
+  // 描述性查询再查外观和用途，保留缩写、区域和铭牌的精确结果。
+  return controls.filter(item=>(!zone||item.zone===zone)&&matchesClassroom(item.classroom,level)
+    && [item.position,item.note,item.english].some(text=>normalize(text).includes(term)))
 }

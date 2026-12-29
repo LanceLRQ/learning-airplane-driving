@@ -136,3 +136,14 @@ test('在其他机型毕业页恢复，重新打开后保留备份中的首页�
   await page.goto('/')
   await expect(page.getByRole('radio',{name:'737 MAX 8'})).toBeChecked({timeout:2500})
 })
+
+test('三机收藏从备份恢复，不动本机已存在的考核记录',async({page})=>{
+  await page.goto('/')
+  await page.evaluate(([k,v])=>localStorage.setItem(k,v),[ground,grade])
+  const panel=await openBackup(page)
+  const entries:[string,string][]=[['c172','Alt'],['a320','ext-pwr'],['737','grd-pwr']].map(([model,id])=>[prefix+'favorites:v1:'+model,JSON.stringify([id])])
+  await choose(page,entries)
+  await expect(panel).toContainText('新增 3 项')
+  await Promise.all([page.waitForEvent('load'),panel.getByRole('button',{name:'确认恢复'}).click()])
+  for(const [key,raw] of [...entries,[ground,grade]]) expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBe(raw)
+})

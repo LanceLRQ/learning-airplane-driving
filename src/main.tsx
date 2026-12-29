@@ -212,7 +212,7 @@ export default function Cockpit(props:Props) {
   const [group,setGroup] = useState(0)
   const [selected,setDevice] = useState<Device>()
   const [inspecting,setInspecting] = useState(false)
-  const [master,setMaster] = useState<{origin:PracticeView;previous?:PracticeView;meter?:Device}>()
+  const [cardView,setCardView] = useState<{origin:PracticeView;previous?:PracticeView;meter?:Device}>()
   const following = !!goal && guidance==='全程指引' && sidebar && !immersive
   const showMarker = marker && marker.id===goal?.id
   const hint = ground && !playing ? groundStep(ground,p) : undefined
@@ -220,7 +220,7 @@ export default function Cockpit(props:Props) {
   const drill=round?.drill && round.drill!=='reading' ? explain(round.drill) : undefined
   const practiceTarget=drill ?? hint?.target
   const showHint = practiceTarget && marker?.id===(round?.drill ?? hint?.title)
-  const target = goal && (showMarker || following) ? goal.target : showHint ? practiceTarget : master?.meter ?? selected
+  const target = goal && (showMarker || following) ? goal.target : showHint ? practiceTarget : cardView?.meter ?? selected
   const action = goal && showMarker && marker.demo ? cue(goal,p) : undefined
   const device = target && !(playing && target.readout) ? resolveDevice(target,p) : undefined
   // DOM 先于三维帧切到下一步，旧帧不能把新目标标在上一个控件上。
@@ -283,25 +283,31 @@ export default function Cockpit(props:Props) {
     setActed(undefined)
     setHover(undefined)
   }
-  function closeCard() {
-    if (master) {
-      restoreView(master.origin)
-      setMaster(undefined)
-      setDevice(undefined)
+  function closeCard(keepSelection=false) {
+    if (cardView) {
+      restoreView(cardView.origin)
+      setCardView(undefined)
+      if(!keepSelection || selected?.node==='Alt' || selected?.node==='Bat') setDevice(undefined)
     }
     setInspecting(false)
   }
   function select(device?:Device,hit=false) {
+    if(hit && !device) return
     setMarker(undefined)
     setDevice(device)
     setHover(undefined)
-    if (!active && !diagnostic && !turn && (device?.node==='Alt' || device?.node==='Bat')) {
-      inspect(true)
-      setMaster({origin:master?.origin ?? camera.current,previous:hit ? master?.previous : seat.view==='home' ? undefined : camera.current})
+    if (!device && cardView) return closeCard()
+    const readonly=inspecting || !!props.locate || device?.node==='Alt' || device?.node==='Bat'
+    if (!active && !diagnostic && !turn && device && (readonly || !ground)) {
+      if(readonly) inspect(true)
+      const showYoke=!readonly && device.node?.includes('Yoke')
+      if(showYoke) setYoke(true)
+      const origin=cardView?.origin ?? (showYoke?{...camera.current,yoke:true}:camera.current)
+      setCardView({origin,previous:hit ? cardView?.previous : seat.view==='home' ? undefined : camera.current})
       if (!hit) seat.reset()
       return
     }
-    if (master) setMaster(undefined)
+    if (cardView) closeCard()
     if (hit) return
     if (device?.node?.includes('Yoke')) setYoke(true)
     if (device?.view) seat.focus(resolveDevice(device,p).view!)
@@ -312,7 +318,7 @@ export default function Cockpit(props:Props) {
     if (target) select(target)
   },[props.locate])
   const focus = (view:View) => {
-    if (!master) setDevice(undefined)
+    if (!inspecting) {setDevice(undefined);setCardView(undefined)}
     setHover(undefined)
     seat.focus(view)
     if (panels[view] !== undefined) setGroup(panels[view])
@@ -385,7 +391,7 @@ export default function Cockpit(props:Props) {
     setMarker(undefined)
     setSidebar(true)
     setImmersive(false)
-    setMaster(undefined)
+    setCardView(undefined)
     setInspecting(readOnly)
     setYoke(true)
     setDevice(undefined)
@@ -448,7 +454,7 @@ export default function Cockpit(props:Props) {
     }
     window.addEventListener('keydown',escape)
     return ()=>window.removeEventListener('keydown',escape)
-  },[master])
+  },[cardView])
   const current = !historyView && !turn && !diagnostic && !isCdiScene(aircraft.start) && !p.altimeter.sample && !exam && !review && !find && !assess && (acted ?? hover)
   const label = current && (typeof current==='object' ? radioFeedback(current,p) :
     items[current].name+' · '+items[current].mark+'  '+controlValue(current,p))
@@ -601,7 +607,7 @@ export default function Cockpit(props:Props) {
           </div>
           <div className="tools">
             {!active && !historyView && !turn && !diagnostic && <button className="text identify" aria-pressed={inspecting} disabled={!ready || playing}
-              onClick={()=>master ? closeCard() : inspect(!inspecting)}><ScanSearch/>{inspecting ? '返回操作' : '辨认控件'}</button>}
+              onClick={()=>cardView && inspecting ? closeCard(true) : inspect(!inspecting)}><ScanSearch/>{inspecting ? '返回操作' : '辨认控件'}</button>}
             <div className="zoom">
               <button className="tool" title="后退" aria-label="后退" onClick={()=>seat.lean(-.22)}><Minus/></button>
               <button className="text" onClick={()=>seat.lean(.22)}>前倾<Plus/></button>
@@ -637,15 +643,20 @@ export default function Cockpit(props:Props) {
         {sidebar && !historyView && turn && <Turnaround run={turn} submit={submit} review={()=>showHistory()}
           recordWarning={submitted?.warning} aircraft={aircraft} start={startTurn} group={group} onGroup={setGroup}
           locate={select} close={()=>{setDevice(undefined);setSidebar(false)}}/>}
-        {sidebar && !active && !historyView && !turn && !diagnostic && <Controls aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>seat.focus(view)}
+        {sidebar && !active && !historyView && !turn && !diagnostic && <Controls aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>{
+            if(selected?.node?.includes('Yoke')) setYoke(true)
+            if(cardView) setCardView({...cardView,previous:camera.current})
+            seat.focus(view)
+          }}
           reset={reset} select={select} device={selected && device} inspecting={inspecting}
-          masterCard={master && selected && <MasterCard key={selected.node} device={selected} p={p}
-            close={closeCard} neighbor={d=>select(d,true)} meter={master.meter}
-            back={master.previous && (()=>{restoreView(master.previous);setMaster({origin:master.origin})})}
+          previousView={cardView?.previous && (()=>{restoreView(cardView.previous);setCardView({origin:cardView.origin})})}
+          masterCard={cardView && selected && (selected.node==='Alt' || selected.node==='Bat') ? <MasterCard key={selected.node} device={selected} p={p}
+            close={()=>closeCard()} neighbor={d=>select(d,true)} meter={cardView.meter}
+            back={cardView.previous && (()=>{restoreView(cardView.previous);setCardView({origin:cardView.origin})})}
             show={meter=>{
-              setMaster({...master,previous:master.meter && meter ? master.previous : camera.current,meter})
+              setCardView({...cardView,previous:cardView.meter && meter ? cardView.previous : camera.current,meter})
               seat.focus(meter ? resolveDevice(meter,p).view! : 'power')
-            }}/>}
+            }}/>:undefined}
           ground={ground} hint={hint} locate={locatePractice}
           quiet={radioQuiet} onQuiet={setRadioQuiet}
           onClose={()=>{setMarker(undefined);setDevice(undefined);closeCard();setSidebar(false)}} ready={ready}

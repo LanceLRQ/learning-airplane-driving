@@ -1,0 +1,10 @@
+.air-map { display:grid; grid-template-columns:auto 1fr auto; place-items:center; gap:2px }
+.air-map span:first-child,.air-map span:last-child { grid-column:1/-1 }
+.air-map span { font-size:11px; line-height:1; opacity:.85 }
+.air-reading-actions { margin-block:1em }
+.air-reading-actions .air-reading-state { color:var(--ink); padding-block:.75em; border-block:1px solid var(--line) }
+.air-reading-links { display:flex; flex-wrap:wrap; column-gap:1em; align-items:center }
+.air-reading-links span { color:var(--muted) }
+.air-reading-actions :is(a,button) { display:inline-flex; align-items:center; min-height:40px; color:var(--accent); text-decoration:none; text-align:left }
+.air-reading-actions button:hover,.air-reading-actions a:hover { text-decoration:underline }
+.air-lookup summary { color:var(--accent); padding-block:.6em; cursor:pointer }

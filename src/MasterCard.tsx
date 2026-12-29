@@ -1,9 +1,10 @@
+import { FavoriteButton } from './FavoriteControls'
 import { ArrowLeft, Crosshair, MousePointerClick, X } from 'lucide-react'
 import { useState } from 'react'
 import { capture } from './assessment'
 import { eisWindows } from './eis'
 import { KnowledgeCard } from './Briefing'
-import { details, explain, type Device } from './devices'
+import { details, deviceId, explain, type Device } from './devices'
 import { readings, type Panel } from './panel'
 import './masterCard.css'
 
@@ -60,6 +61,7 @@ export function MasterCard({device,p,meter,show,neighbor,back,close}:Props) {
     </div>}
     {back && <button className="text" onClick={back}><ArrowLeft/>上一个视角</button>}
     {!r.power.essential && <span className="status">已断电</span>}
+    <FavoriteButton aircraft="c172" id={deviceId(device)}/>
     <details>
       <summary>操作与核对</summary>
       <p>{alt?'点红色左片。接通 ALT 会带动右片 BAT，单独断开 ALT 会保留 BAT。':'点红色右片。可单独接通 BAT，断开它时左片 ALT 也会断开。'}</p>

@@ -1,3 +1,5 @@
+import { controls } from './index'
+import { currentReading } from './reading'
 import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
 import { useEffect, useRef, useState } from 'react'
 import { useMachine } from '@xstate/react'
@@ -39,7 +41,7 @@ function contact(ctx:AudioContext) {
   sound.start()
 }
 
-export default function Deck({subject}:{subject?:string}) {
+export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;lookupId?:string;lookupTerm?:string}) {
   const task=useAirlinerTask()
   const [snap,send]=useMachine(powerLesson,{input:task?.group==='power'?task.question as PowerStart:'available'})
   const r=snap.context
@@ -58,8 +60,9 @@ export default function Deck({subject}:{subject?:string}) {
   const [sound,setSound]=useState(false)
   const audio=useRef<AudioContext|null>(null)
   const [aim,focus]=useState<View>()
-  const [lookup,inspect]=useState(false)
-  const [reading,read]=useState<{id:string;view?:View;side?:string}>()
+  const [lookup,inspect]=useState(!!lookupId)
+  const [reading,read]=useState<{id:string;view?:View;side?:string}|undefined>(()=>
+    lookupId&&controls.some(c=>c.id===lookupId)?{id:lookupId,view:locatePart(lookupId,lookupTerm)}:undefined)
   const [message,feedback]=useState('')
   const [stroke,animate]=useState<{on:boolean}>()
   const [guide,setGuide]=useState(true)
@@ -72,7 +75,7 @@ export default function Deck({subject}:{subject?:string}) {
   const state=replay===undefined?r.state:r.history[replay].state
   const s=powerIndications(state)
   const passed=powerComplete(r)
-  useLessonBookmark('737','power',r.start,passed,cases,undefined,(!subject||subject==='power')&&!course&&!motion)
+  useLessonBookmark('737','power',r.start,passed,cases,undefined,(!subject||subject==='power')&&!course&&!motion&&!lookup)
   const apu=r.start==='apu'
   const key='learning-airplane-driving:737:power:'+r.start+':'+(guide?'guided':'solo')
   useEffect(()=>()=>{void audio.current?.close()},[])
@@ -104,8 +107,8 @@ export default function Deck({subject}:{subject?:string}) {
     pending.current=fn
     turn.current?.showModal()
   }
-  function choose(id?:string) {
-    read(id?{id,view:locatePart(id)}:undefined)
+  function choose(id?:string,term?:string) {
+    read(id?{id,view:locatePart(id,term)}:undefined)
   }
   function search() {
     if(lookup) inspect(false)
@@ -214,8 +217,9 @@ export default function Deck({subject}:{subject?:string}) {
         {lookup?<>
           <div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>回到练习</button><span>只读 · 已暂停</span></div>
           {reading?.side && <p>{reading.side}</p>}
-          {reading?.view && <button className="text" onClick={()=>focus({...reading.view!})}>定位实物</button>}
-          <Lookup id={reading?.id} choose={choose}/>
+          <Lookup id={reading?.id} cockpit={{view:reading?.view,focus,covered:reading?.id==='bat'&&!(motion?motion['bat-guard']:state.guardOpen),
+            status:motion?'固定受电示意，只演示机构行程':currentReading(reading?.id,state)}}
+            choose={choose}/>
         </>:motion?<>
           <div className="row">
             <button onClick={()=>{setMotion(undefined);setPulse(undefined);focus({...panelViews.回正})}}><ArrowLeft/>地面供电</button>

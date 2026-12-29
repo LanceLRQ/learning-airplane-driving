@@ -1,3 +1,5 @@
+import { FavoriteButton } from './FavoriteControls'
+import { viewNames } from './seatViews'
 import { isDisconnectScene, isTrackScene, isClimbScene, isHoldScene, isPilotScene } from './autopilot'
 import { isProcScene, procStatus } from './procedures'
 import { canActivate, isLegScene } from './activeLeg'
@@ -19,7 +21,7 @@ import { devicePractice } from './courseRoutes'
 import { LightWatch } from './LightWatch'
 import { ConfigurationWatch, SurfaceWatch } from './ConfigurationWatch'
 import { GroundPractice } from './GroundPractice'
-import { capability, pilotKeys, type Device } from './devices'
+import { capability, deviceId, findDevices, pilotKeys, type Device } from './devices'
 import { controlValue, navStatus } from './guide'
 import { audioKeys, comVolume, comPair, navVolume, navPair, isMfdScene, isAvionicsScene, isRadioScene, readings, type Command, type FmsInput, type Control, type Panel, type Start, type Ground } from './panel'
 import { audioButtons, groups, items, format, momentary } from './catalog'
@@ -31,6 +33,7 @@ type Props = {
   aircraft: ReturnType<typeof useAircraft>
   device?:Device
   masterCard?:ReactNode
+  previousView?:()=>void
   ground?:GroundRound
   hint?:GroundStep
   quiet:boolean
@@ -405,9 +408,14 @@ export function PilotControls({p,send,disabled,start}:Operate & {disabled:boolea
   </>
 }
 
-export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,masterCard,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
+export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,masterCard,previousView,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
   const { p,start,playing,recorded,replay,send } = aircraft
   const related=device && devicePractice(device.name)
+  const id=device && deviceId(device)
+  const neighbors=id && [
+    ['19','21','22','26'],['33','rpm','oil-pressure'],['02','03','Bus1','Bus2'],['FuelPump','19','fuel-flow'],
+    ['volts','amps','Bat','Alt'],['Heading','Altitude','Course']
+  ].find(group=>group.includes(id))
   const pilot=isPilotScene(start)
   const track=p.afcs?.track
   const pilotTopic=isDisconnectScene(start)?'disconnect':isTrackScene(start)?'track':isClimbScene(start)?'climb':isHoldScene(start)?'hold':'pilot'
@@ -551,10 +559,20 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,mast
           <button className="text" onClick={()=>focus(device.view!)}><Crosshair/>{pilot && device.mark==='AP DISC'?'定位 ':''}{device.mark}</button>
           <small className="support">{capability(device,p.afcs)}</small>
         </div>
+        <div className="row">
+          {device.view && <button className="text" aria-label="靠近" onClick={()=>focus(device.view!)}>靠近 · {viewNames[device.view]}</button>}
+          <FavoriteButton aircraft="c172" id={deviceId(device)}/>
+        </div>
+        {previousView && <button className="text" onClick={previousView}>上一个视角</button>}
         <p className="feedback">{device.note}</p>
+        {neighbors && <div className="device-related">
+          {findDevices('').filter(d=>deviceId(d)!==id && neighbors.includes(deviceId(d))).map(d=>
+            <button className="text" key={deviceId(d)} onClick={()=>select(d)}>对照 {d.mark}</button>)}
+        </div>}
         {device.scope && <p className="scope">{device.scope}</p>}
         {related && related.href!==location.hash && <a className="practice-link" href={related.href}>{related.label}</a>}
         <KnowledgeCard described key={device.no+device.mark} device={device} panel={p}/>
+        <small className="scope">{device.no.startsWith('A')?'课堂补充项，原机位置待核。':'C172S NAV III · 修订 2 · 图 7-2 设备组 '+device.no} · 游戏待核</small>
       </div>}
       {inspecting && !device && <p className="feedback">在座舱里点选控件查看说明。按 Esc 返回操作。</p>}
       <PanelControls p={p} send={send} exam={cdi} group={group} onGroup={onGroup} device={device}

@@ -55,13 +55,13 @@ const entries: Entry[] = [
     note:'暖风右侧的黑色拉钮。向下拖动拉出，演示舱外进气开度。',scope:'只演示拉钮行程，不计算气流。' },
   { name:'襟翼手柄',mark:'WING FLAPS',view:'engine',node:'Flaps',point:[-6,0,35],controls:['Flaps'],
     note:'上下移动混合比右边的白柄选择档位，左侧小指针表示实际位置。断电时手柄仍能动，电动机构会停下。' },
-  { name:'混合比',mark:'MIXTURE',aliases:'富油 贫油 红钮 快释 细调',view:'engine',node:'Mixture',point:[0,0,22],controls:['Mixture'],
+  { name:'混合比',mark:'MIXTURE',aliases:'富油 贫油 红钮 快释 细调 调富 红色拉杆',view:'engine',node:'Mixture',point:[0,0,22],controls:['Mixture'],
     note:'黑色油门右边的红色大旋钮。开泵后向上拖动推入，观察 FFLOW。向下拉到底切断供油。',scope:'手册中按端钮快释，顺时针旋入细调。网页合并为推拉，仅区分供油与切断。游戏独立操作待核对。' },
   { name:'手持话筒',mark:'HAND MIC',aliases:'麦克风 手咪',view:'console',point:[204,-493,-522],
     note:'配平轮右侧带卷线的手持话筒，侧面有发话按钮。仅供辨认。' },
-  { name:'燃油切断阀',mark:'FUEL SHUTOFF',aliases:'油路 红钮',view:'console',node:'FuelShutoff',point:[0,0,32],controls:['FuelShutoff'],
+  { name:'燃油切断阀',mark:'FUEL SHUTOFF',aliases:'油路 红钮 地板红钮',view:'console',node:'FuelShutoff',point:[0,0,32],controls:['FuelShutoff'],
     note:'中央台下部的小红钮。拉出关闭供油通路，推入打开。在燃油卡核对通路。下方的白柄另外负责选油。' },
-  { name:'选油器',mark:'FUEL SELECTOR',aliases:'油箱',view:'console',node:'FuelSelector',point:[0,20,-17],controls:['FuelSelector'],
+  { name:'选油器',mark:'FUEL SELECTOR',aliases:'油箱 白色旋柄 地板白柄',view:'console',node:'FuelSelector',point:[0,20,-17],controls:['FuelSelector'],
     note:'两座之间的白色旋柄。左右拖动，对照 LEFT、BOTH 和 RIGHT 核对油箱。',scope:'两侧均有燃油，未计算各箱消耗。' },
   { name:'附件电源',mark:'POWER OUTLET · 12V',aliases:'插座',view:'console',point:[171,-609,-554],
     note:'中央台正面的带盖电源插座。仅供辨认。' },
@@ -69,7 +69,7 @@ const entries: Entry[] = [
     note:'12V 附件插座旁的小圆孔，用来接入外部音源。仅供辨认。' },
   { name:'升降舵配平',mark:'ELEV TRIM',view:'console',point:[126,-498,-530],controls:['TrimWheel'],
     note:'中央台左侧带凹槽的竖轮。上拖向 NOSE DOWN，指针上移，右升降舵后缘的配平片上偏。下拖相反。',scope:'停机时只动配平片，不模拟气流和操纵力。' },
-  { name:'油门',mark:'THROTTLE',aliases:'节流阀 摩擦锁 摩擦环 FRICTION',view:'engine',node:'Throttle',point:[0,0,20],controls:['Throttle'],
+  { name:'油门',mark:'THROTTLE',aliases:'节流阀 摩擦锁 摩擦环 FRICTION 黑色手柄 大黑柄',view:'engine',node:'Throttle',point:[0,0,20],controls:['Throttle'],
     note:'混合比左边的黑色大旋钮。向上拖动推入，发动机运转后可在 RPM 表看到响应。',scope:'手册中基座摩擦环顺时针增加阻力。网页只操作油门推拉，摩擦锁无独立输入，游戏支持待核对。' },
   { name:'复飞按钮',mark:'GA · GO AROUND',view:'engine',point:[138,-375,-615],
     note:'课堂把 GA 放在油门左下，用于辨认飞行指引的复飞模式按钮。',scope:'图 7-2 的引线指向油门左上。游戏中的实体键位置与鼠标操作待核对。' },
@@ -90,13 +90,13 @@ const entries: Entry[] = [
     note:'MASTER 下方四个旋钮。转动后对照开关与断路器、备用仪表、中央台和航电的亮度。航电最低档使用自动亮度。' }
 ]
 
-export type Device = Entry & { no:string }
+export type Device = Entry & { no:string; entryId?:string }
 export const devices:Device[] = entries.map((d,i)=>({...d,no:String(i+1).padStart(2,'0')}))
 
 // 同一图号下的控件沿用面板的名称和标识。坐标跟随活动件，标记随拨杆和手柄移动。
 function part(no:string, id:Control, view:View, point:Device['point'], note:string, node:string=id, aliases?:string): Device {
   const {name,mark} = items[id]
-  return {no,name,mark,view,node,point,controls:[id],note,aliases}
+  return {no,name,mark,view,node,point,controls:[id],note,aliases,entryId:id}
 }
 function key(mark:string, name:string, x:number, y:number, note:string, aliases?:string): Device {
   const side=mark==='SOFTKEY' || mark==='NRST'?'下沿':x<0?'左侧':'右侧'
@@ -130,7 +130,7 @@ const circuits: [number,number,string,string,string][] = [
   [3,6,'AVN 2','第二路航电','主电气母线 2，通往 AVIONICS BUS 2 开关。']
 ]
 export const breakers = circuits.map(([row,col,mark,name,description]):Device=>({
-  no:'31',view:'breakers',point:[-166+(col-1)*19.4,-330-(row-1)*25.6,-613],
+  no:'31',entryId:'breaker-'+row+'-'+col,view:'breakers',point:[-166+(col-1)*19.4,-330-(row-1)*25.6,-613],
   mark,name:name+'断路器',note:'第 '+row+' 排左起第 '+col+' 位。'+description,
   scope:'仅辨认铭牌，未模拟跳闸或复位。'
 }))
@@ -195,17 +195,17 @@ export const details:Device[] = [
   key('ENT','确认',133,-156,'左屏 FMS 上方右键。确认机场标识可查资料，确认频率只装入青框所在台的待用栏。'),
   key('FMS','飞行管理旋钮',126,-180,'左屏右下角双层旋钮。最近机场窗口中，转动内外圈逐格选标识或频率，按中心切换光标。直飞窗内圈选字，外圈移位，城市同名时转内圈核对。','PUSH CRSR 光标 输入航点 同名 IDENT CITY FACILITY'),
   key('SOFTKEY','屏幕软键',25.275,-187,'主屏下沿第 8 键 XPDR 打开应答机菜单，再按 Code 输入四位码。第四位后先读有效码，已回模式页可直接选模式。编辑中可退格或返回。Ident 短时识别。左屏第 11 键可查最近机场。','应答机 XPDR Code IDENT STBY BKSP'),
-  {no:'10',view:'mfd',readout:170,name:'发动机转速',mark:'RPM',aliases:'航电考核 发动机读数 单屏转速',note:'看指针和数字。起动机也能让读数离开零，松开钥匙后再看能否维持。'},
-  {no:'10',view:'mfd',readout:281,name:'燃油流量',mark:'FFLOW · GPH',note:'表示每小时通过的燃油量。与油箱里还剩多少燃油分开看。'},
-  {no:'10',view:'mfd',readout:366,name:'滑油压力',mark:'OIL PRES · PSI',aliases:'油压 机油',note:'这里是压力。下方 OIL TEMP 是温度。System 页改看 Oil PSI。'},
-  {no:'10',view:'mfd',readout:604,name:'母线电压',mark:'M BUS E · VOLTS',note:'左列为主母线，右列为必要母线。观察带转、停转与发电机工作时的差别。'},
-  {no:'10',view:'mfd',readout:680,name:'电池电流',mark:'M BATT S · AMPS',note:'左列为主电池，右列为备用电池。正号表示充电，负号表示放电。'},
+  {no:'10',view:'mfd',readout:170,entryId:'rpm',name:'发动机转速',mark:'RPM',aliases:'航电考核 发动机读数 单屏转速',note:'看指针和数字。起动机也能让读数离开零，松开钥匙后再看能否维持。'},
+  {no:'10',view:'mfd',readout:281,entryId:'fuel-flow',name:'燃油流量',mark:'FFLOW · GPH',note:'表示每小时通过的燃油量。与油箱里还剩多少燃油分开看。'},
+  {no:'10',view:'mfd',readout:366,entryId:'oil-pressure',name:'滑油压力',mark:'OIL PRES · PSI',aliases:'油压 机油',note:'这里是压力。下方 OIL TEMP 是温度。System 页改看 Oil PSI。'},
+  {no:'10',view:'mfd',readout:604,entryId:'volts',name:'母线电压',mark:'M BUS E · VOLTS',note:'左列为主母线，右列为必要母线。观察带转、停转与发电机工作时的差别。'},
+  {no:'10',view:'mfd',readout:680,entryId:'amps',aliases:'充电 放电',name:'电池电流',mark:'M BATT S · AMPS',note:'左列为主电池，右列为备用电池。正号表示充电，负号表示放电。'},
   {no:'A4',view:'home',node:'Yoke',point:[-89.6,71,61.3],name:'自动驾驶断开键',mark:'AP DISC',aliases:'断开自动驾驶',
     note:'左座驾驶盘左握把上的红键。自动驾驶带练中按下可断开 AP，提示闪烁时按下可确认。地面只辨认。',scope:'游戏中按键位置和绑定待核对。'},
   {no:'A4',view:'home',node:'Yoke',point:[-105,71,61],name:'电动配平键',mark:'TRIM',aliases:'配平开关',
     note:'左座驾驶盘左握把上，红键旁的双片开关用于电动配平。课堂请用中央台配平轮观察指针。',scope:'游戏中按键位置和绑定待核对。'},
   ...audioButtons.map(([id,x,y]):Device=>({
-    no:'07',name:items[id].name,mark:items[id].mark,controls:[id],view:'center',point:[x,y,-609.5],
+    no:'07',entryId:id,name:items[id].name,mark:items[id].mark,controls:[id],view:'center',point:[x,y,-609.5],
     note:id.startsWith('Nav')?'音频板右列，按下加听对应的导航电台，再按取消。核对 ID、现用旁的台标与本台音量。不会切换发话台或导航源。':
       id.startsWith('Mic')?'左列选发话台，同时选中同一行的接收。看灯与绿色现用值，按住驾驶盘 PTT 才出现 TX。':
       '右列加听或取消加听。已选发话台保持接收。RX 表示有信号，听不到时检查选台和音量。'
@@ -291,12 +291,38 @@ export function capability(d:Device,pilot:Afcs|null|boolean=true) {
   return d.mark==='AUDIO · DISPLAY BACKUP' || d.controls.some(id=>operation[id]!==first) ? '部分可用' : first
 }
 
+// 在按当前机位和屏幕状态派生副本前固定身份。临时软键、内话键等目录外条目没有收藏入口。
+for(const d of devices) d.entryId=d.no
+for(const d of details) d.entryId??=d.no+':'+d.mark
+
+export function deviceId(d:Device) {
+  return d.entryId??''
+}
+
+const candidates=new Map([
+  ['ADF',['自动定向接收机']],['BOTH',['选油器','点火钥匙']],['ARM',['备用电池']],['黑油门',['油门']],
+  ['红钮',['混合比','燃油切断阀']],['油压',['滑油压力','燃油流量']],['电瓶',['主电池','备用电池']],
+  ['大红杆',['混合比']],['大红柄',['混合比']],['红色大手柄',['混合比']],
+  ['混合比手柄',['混合比']],['红色混合比手柄',['混合比']],
+  ['小红钮',['燃油切断阀']],['断油手柄',['燃油切断阀']],['断油阀',['燃油切断阀']],
+  ['黑屏',['主飞行显示器','多功能显示器','航电汇流条 2']],['右屏不亮',['航电汇流条 2','多功能显示器']],
+  ['副屏不亮',['航电汇流条 2','多功能显示器']],['右屏黑屏',['航电汇流条 2','多功能显示器']],
+  ['带转',['点火钥匙','发动机转速']],['自持',['发动机转速','点火钥匙']],['预注',['电动燃油泵','混合比','燃油流量']],
+  ['主电瓶',['主电池']],['备用电瓶',['备用电池']],['AVIONICS',['航电电源']]
+])
+
 export function findDevices(query:string) {
-  const term = query.trim().toUpperCase()
+  const term=query.trim().toUpperCase().replace(/^图\s*(\d{1,2})$/,(_,n:string)=>n.padStart(2,'0'))
   if (!term || /^\d\d$/.test(term)) return [...devices,...details].filter(d=>!term || d.no===term)
-  return [...details,...devices].filter(d=>[d.no,d.name,d.mark,d.aliases,
+  const alias=/^红色?的?(那个|把手|手柄|杆|柄|钮|旋钮)?$/.test(term) ? '红钮' : term
+  const priority=candidates.get(alias) ?? []
+  const all=[...details,...devices]
+  const first=priority.map(name=>all.find(d=>d.name===name)!)
+  const rest=all.filter(d=>!first.includes(d) && [d.no,d.name,d.mark,d.aliases,
     ...(d.controls ?? []).flatMap(k=>[items[k].name,items[k].mark])]
     .join(' ').toUpperCase().includes(term))
+  const rank=(d:Device)=>d.name===term || d.mark===term ? 0 : 1
+  return [...first,...rest.sort((a,b)=>rank(a)-rank(b))]
 }
 
 export function explain(id:Control) {

@@ -61,5 +61,5 @@ export function modeLocation(id:string,term='') {
   if(id==='disconnect-lights') return modeView(term==='AT灯'?'reset-1':'reset-0')
   if(id==='fma'||id==='pfd') return modeViews.PFD
   if(id==='mcp') return modeViews.MCP
-  return locatePart(id)
+  return locatePart(id,term)
 }

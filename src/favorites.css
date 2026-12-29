@@ -1,0 +1,19 @@
+button.favorite-toggle {
+  display:inline-flex; align-items:center; justify-content:center; gap:5px; white-space:nowrap;
+  padding:6px 10px; min-height:34px; font-size:14px; line-height:1.4;
+  color:inherit; background:transparent; border:1px solid var(--line,#ffffff38); border-radius:7px;
+}
+button.favorite-toggle svg { width:16px; height:16px }
+button.favorite-toggle:is(:hover,[aria-pressed=true]) {
+  color:var(--gold,var(--accent,#ffc16b)); border-color:currentColor;
+}
+button.favorite-toggle[aria-pressed=true] svg { fill:currentColor }
+.favorite-warning { color:var(--gold,var(--accent,#ffc16b)); font-size:13px }
+.atlas-title .favorite-toggle { margin-left:auto }
+.atlas-detail .evidence a { color:var(--gold) }
+.guide .favorite-toggle { margin-left:auto }
+.companion button.favorite-toggle { min-height:44px }
+@media(max-width:759px) {
+  .atlas-title .favorite-toggle { position:absolute; top:4px; right:6px }
+}
+.device-related { display:flex; flex-wrap:wrap; gap:4px 12px }

@@ -1,3 +1,4 @@
+import { currentReading } from './reading'
 import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMachine } from '@xstate/react'
@@ -196,11 +197,12 @@ function GroundDeck({night,header,play,back,r,change,operate,answer}:Lesson) {
         {lookup?<>
           <div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>回到练习</button><span>只读 · 已暂停</span></div>
           {reading?.side&&<p>{reading.side}</p>}
-          {reading?.view&&<button className="text" onClick={()=>focus({...reading.view!})}>定位实物</button>}
-          <Lookup id={reading?.id} choose={(id,term)=>{
-            const sys=id==='mfd'&&(!engines||term?.endsWith('SYS'))
-            read(id?{id,view:sys?views.MFD:locatePart(id)}:undefined)
-          }}/>
+          <Lookup id={reading?.id} cockpit={{view:reading?.view,focus,covered:reading?.id==='bat'&&!power.guardOpen,
+            status:currentReading(reading?.id,power,state)}}
+            choose={(id,term)=>{
+              const sys=id==='mfd'&&(!engines||term?.endsWith('SYS'))
+              read(id?{id,view:sys?views.MFD:locatePart(id,term)}:undefined)
+            }}/>
         </>:<>
           <div className="row"><button onClick={back}><ArrowLeft/>地面供电</button>
             <button aria-label="重置本题" onClick={()=>reset(r.start)}><RotateCcw/>重置</button></div>

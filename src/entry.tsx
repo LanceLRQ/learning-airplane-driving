@@ -47,8 +47,8 @@ class CockpitBoundary extends Component<{children:ReactNode}> {
 }
 
 function pageFor(hash:string) {
-  if (/^#\/cockpit\/737(?:\/(exam|plan|nav|disconnect))?$/.test(hash)) return 'max'
-  if (/^#\/cockpit\/a320(?:\/(exam|plan|nav|disconnect))?$/.test(hash)) return 'a320'
+  if (/^#\/cockpit\/737(?:\/(exam|plan|nav|disconnect|lookup\/[a-zA-Z0-9-]+(?:\?q=[^/]+)?))?$/.test(hash)) return 'max'
+  if (/^#\/cockpit\/a320(?:\/(exam|plan|nav|disconnect|lookup\/[a-zA-Z0-9-]+(?:\?q=[^/]+)?))?$/.test(hash)) return 'a320'
   if (hash==='#/path' || graduationRoute(hash) || routePractice(hash)) return 'path'
   if (hash==='#/basics' || chapters.some(topic=>hash==='#/basics/'+topic)) return 'basics'
   if (hash==='#/cockpit' || /^#\/cockpit\/locate\/[^/]+$/.test(hash)) return 'cockpit'
@@ -120,7 +120,9 @@ function Entry() {
   },[page])
   const reference=hash==='#/hangar/737/reference'?'737 MAX 8':hash==='#/hangar/a320/reference'?'A320neo':''
   const compare=hash.startsWith('#/hangar/compare')
-  const subject=airTask?(airTask.group==='review'?'exam':airTask.group):hash.split('/')[3]
+  const lookupId=/^#\/cockpit\/(?:a320|737)\/lookup\/([a-zA-Z0-9-]+)(?:\?q=[^/]+)?$/.exec(hash)?.[1]
+  const lookupTerm=lookupId?new URLSearchParams(hash.split('?')[1]).get('q')??undefined:undefined
+  const subject=lookupId?undefined:airTask?(airTask.group==='review'?'exam':airTask.group):hash.split('/')[3]
   const airliner=page==='max'||page==='a320'
   const subjectTitle=airTask&&airTask.group!=='review'&&airTask.group!=='exam'?lessonNames[airTask.group]:subject==='exam'?'独立重做':subject==='plan'?'航电输入':subject==='nav'?'模式确认':'断开'
   const mistakes=hash.startsWith('#/courses/mistakes')
@@ -150,12 +152,12 @@ function Entry() {
   </CockpitBoundary>
   if (page==='max') return <CockpitBoundary key="737">
     <Suspense fallback={<div className="placeholder" role="status">正在加载 737 MAX 8 座舱</div>}>
-      <CockpitDisplay aircraft="737"><AirlinerTaskContext.Provider value={airTask}><MaxDeck key={airTask?hash:undefined} subject={subject}/></AirlinerTaskContext.Provider></CockpitDisplay>
+      <CockpitDisplay aircraft="737"><AirlinerTaskContext.Provider value={airTask}><MaxDeck key={airTask||lookupId?hash:undefined} subject={subject} lookupId={lookupId} lookupTerm={lookupTerm}/></AirlinerTaskContext.Provider></CockpitDisplay>
     </Suspense>
   </CockpitBoundary>
   if (page==='a320') return <CockpitBoundary key="a320">
     <Suspense fallback={<div className="placeholder" role="status">正在加载 A320neo 座舱</div>}>
-      <CockpitDisplay aircraft="a320"><AirlinerTaskContext.Provider value={airTask}><A320Deck key={airTask?hash:undefined} subject={subject}/></AirlinerTaskContext.Provider></CockpitDisplay>
+      <CockpitDisplay aircraft="a320"><AirlinerTaskContext.Provider value={airTask}><A320Deck key={airTask||lookupId?hash:undefined} subject={subject} lookupId={lookupId} lookupTerm={lookupTerm}/></AirlinerTaskContext.Provider></CockpitDisplay>
     </Suspense>
   </CockpitBoundary>
   if (page!=='cockpit') return <Academy avionicsLog={avionicsLog} log={log} radioLog={radioLog} page={page} hash={hash} {...storage} book={book} setBook={setBook} launch={launch}/>

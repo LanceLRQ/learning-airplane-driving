@@ -91,6 +91,10 @@ export function locatePart(query:string,term=query) {
   const key=term.normalize('NFKC').toLowerCase().replace(/[\s.-]/g,'')
   const id=item.mirrorOf??item.id
   let node=item.id==='right-approach'?'ls':anchors[id]??id
+  if(id==='ext-pwr' && /铭牌|灯|avail/.test(key)) node='external-read'
+  if((id==='bat-1'||id==='bat-2') && key.includes('电压')) node='voltage-'+id.at(-1)
+  if(id==='fo' && key.endsWith('nd')) node='right-nd'
+  if(id==='idg' && key==='idg2') node='idg-2'
   if(id==='ap' && key==='ap2') node='ap-2'
   if(id==='sidestick' && ['apdisc','ap断开','断开自动驾驶','侧杆红钮'].includes(key)) node='ap-disc'
   if(id==='thrust' && (key.startsWith('a/thrdisc') || key==='自动推力断开')) node=key.endsWith('2')?'disc-2':'disc-1'

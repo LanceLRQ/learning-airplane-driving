@@ -1,3 +1,4 @@
+import { currentReading } from './reading'
 import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { useMachine } from '@xstate/react'
@@ -135,8 +136,8 @@ export default function AvionicsDeck({night,header,play,back,subject}:ComponentP
       </Cockpit>
       <aside><div className="air-rail">
         {lookup?<><div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>回到练习</button><span>只读 · 已暂停</span></div>
-          {card?.view && <button className="text" onClick={()=>focus({...card.view!})}>定位实物</button>}
-          <Lookup picked={card?.id} choose={(id,term)=>choose(id?{id,view:locatePart(id,term)?.view}:undefined)}/>
+          <Lookup picked={card?.id} cockpit={{view:card?.view,focus,status:currentReading(card?.id,power,state)}}
+            choose={(id,term)=>choose(id?{id,view:locatePart(id,term)?.view}:undefined)}/>
         </>:<>
           <div className="row"><button onClick={back}><ArrowLeft/>上电对照</button>
             <button aria-label="重置本题" onClick={()=>reset()}><RotateCcw/>重置</button></div>

@@ -23,7 +23,7 @@ type Props={
   children:ReactNode
 }
 type SeatProps=Pick<Props,'label'|'lookup'> & {
-  shot:{current:Pick<Props,'targets'|'hit'> & {view:View;sync?:()=>void;index:number}}
+  shot:{current:Pick<Props,'targets'|'hit'> & {view:View;sync?:()=>void;index:number;previous?:()=>void;save?:()=>void}}
   zoom:{current:((delta:number)=>void)|null}
   home:()=>void
 }
@@ -86,18 +86,29 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
   useLayoutEffect(()=>{
     if(!lookup) return
     stop()
-    const saved=(moving.current?destination.current:camera).clone()
-    const {view,index}=shot.current
-    const savedLean=lean.current
+    const request=shot.current
+    function capture() {
+      const saved=(moving.current?destination.current:camera).clone()
+      const {view,index}=request
+      const savedLean=lean.current
+      return ()=>{
+        moving.current=false
+        stop()
+        lean.current=savedLean
+        request.index=index
+        request.view=view
+        camera.up.copy(saved.up)
+        settle(camera,saved)
+        invalidate()
+      }
+    }
+    const restore=capture()
+    request.previous=restore
+    request.save=()=>{request.previous=capture()}
     return ()=>{
-      moving.current=false
-      stop()
-      lean.current=savedLean
-      shot.current.index=index
-      shot.current.view=view
-      camera.up.copy(saved.up)
-      settle(camera,saved)
-      invalidate()
+      request.save=undefined
+      request.previous=undefined
+      restore()
     }
   },[lookup,camera,invalidate,shot,stop])
 
@@ -311,6 +322,7 @@ export default function Cockpit({label,busy,views,night,targets,hit,children,loo
     }
   },[hit,targets])
   const focus=useCallback((view:View)=>{
+    shot.current.save?.()
     shot.current.view=view
     shot.current.sync?.()
   },[])
@@ -343,7 +355,8 @@ export default function Cockpit({label,busy,views,night,targets,hit,children,loo
       <span aria-hidden="true" className="air-aim"/>
     </section>
     <footer>
-      <div className="tools">{Object.keys(views).map(name=>
+      <div className="tools">{lookup&&<button className="text" onClick={()=>shot.current.previous?.()}>上个视角</button>}
+        {Object.keys(views).map(name=>
         <button key={name} className="text" onClick={()=>focus(views[name])}>{name}</button>)}</div>
       <div className="inline">
         <button className="tool" aria-label="拉远" onClick={()=>zoom.current?.(.15)}><Minus/></button>

@@ -1,0 +1,92 @@
+import { expect, test } from '@playwright/test'
+
+for(const aircraft of ['a320','737']) {
+  const airbus=aircraft==='a320'
+  const label=airbus?'EXT PWR':'GRD PWR'
+  const target=airbus?'SD':'TRANSFER BUS OFF'
+
+  test(aircraft+' 查外电后对照显示、恢复查阅前机位，实物操作留在原练习',async({page})=>{
+    await page.goto('/#/cockpit/'+aircraft)
+    const canvas=page.locator('canvas[aria-label*="三维座舱"]')
+    await expect(canvas).toBeVisible({timeout:15000})
+    const button=(name:string)=>page.getByRole('button',{name,exact:true})
+    const card=page.getByRole('article')
+    if(airbus) await page.getByLabel('起始条件').selectOption('apu')
+    await button('电源近看').click()
+    await canvas.press(']')
+    await button('辨认控件').click()
+    await page.getByRole('searchbox').fill('外电')
+    await page.locator('.air-item').first().click()
+    await expect(card.getByRole('heading')).toHaveText(label)
+    await expect(card.locator('.air-reading-state')).toContainText(airbus?'绿色 AVAIL':'中位')
+    await button('定位实物').click()
+    await canvas.press('Enter')
+    await expect(card.getByRole('heading')).toHaveText(label)
+    await button('查'+target).click()
+    await expect(card.locator('.air-reading-state')).toContainText(airbus?'APU GEN':'不能判断')
+    await button('定位实物').click()
+    await canvas.press('Enter')
+    await expect(card.getByRole('heading')).toHaveText(target)
+    await button('上个视角').click()
+    await canvas.press('Enter')
+    await expect(card.getByRole('heading')).toHaveText(label)
+    await button('回到练习').click()
+    await expect(page.getByText('操作记录 · 0')).toBeVisible()
+    await canvas.press('Enter')
+    await expect(page.getByRole('status')).toContainText(airbus?'BAT 1':'护盖')
+    await expect(page.getByText('操作记录 · 1')).toBeVisible()
+  })
+
+  test(aircraft+' 从机库反查，游戏检查单没有实物入口',async({page})=>{
+    await page.setViewportSize({width:1280,height:800})
+    await page.goto('/#/hangar/'+aircraft+'/reference')
+    const search=page.getByRole('searchbox')
+    await search.fill('游戏 EFB')
+    const link=page.getByRole('link',{name:'在三维座舱查看'})
+    await expect(link).toHaveCount(0)
+    await search.fill('外电')
+    await expect(link).toHaveAttribute('href','#/cockpit/'+aircraft+'/lookup/'+(airbus?'ext-pwr':'grd-pwr'))
+    await link.click()
+    await expect(page.getByRole('article').getByRole('heading')).toHaveText(label)
+    await expect(page.locator('canvas[aria-label*="三维座舱"]')).toBeVisible({timeout:15000})
+    await expect(page.getByRole('button',{name:'回到练习'})).toBeInViewport()
+    await page.getByRole('button',{name:'定位实物'}).click()
+    await page.getByRole('button',{name:'回到练习'}).click()
+    await expect(page.getByText('操作记录 · 0')).toBeVisible()
+  })
+
+  test(aircraft+' 独立考核仍须先确认转带练，取消不提供查卡和关联提示',async({page})=>{
+    await page.goto('/#/cockpit/'+aircraft+'/exam')
+    await page.getByRole('button',{name:'辨认控件'}).click()
+    await expect(page.getByRole('dialog',{name:'转为带练'})).toBeVisible()
+    await page.getByRole('button',{name:'继续独立'}).click()
+    await expect(page.getByRole('searchbox')).toHaveCount(0)
+    await expect(page.locator('.air-reading-actions')).toHaveCount(0)
+    await expect(page.getByRole('button',{name:'定位实物'})).toHaveCount(0)
+  })
+}
+
+test('737 护盖挡住 BAT 时只看区域，Esc 回到原供电题',async({page})=>{
+  await page.goto('/#/cockpit/737')
+  await page.getByLabel('起始条件').selectOption('apu')
+  await page.getByRole('button',{name:'辨认控件'}).click()
+  await page.getByRole('searchbox').fill('电瓶拨杆')
+  await page.getByRole('button',{name:'BAT · 电瓶开关'}).click()
+  await expect(page.locator('.air-reading-state')).toContainText('护盖遮挡')
+  await expect(page.getByRole('button',{name:'定位实物'})).toHaveCount(0)
+  await page.getByRole('button',{name:'查看所在区域'}).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('操作记录 · 0')).toBeVisible()
+  await expect(page.getByLabel('起始条件')).toHaveValue('apu')
+})
+
+for(const [model,term,card] of [['737','二号启动手柄','start-levers'],['a320','右电压窗','bat-2']]) {
+  test(model+' 机库保留同卡不同实物的细分命中',async({page})=>{
+    await page.goto('/#/hangar/'+model+'/reference')
+    await page.getByRole('searchbox').fill(term)
+    const link=page.getByRole('link',{name:'在三维座舱查看'})
+    await expect(link).toHaveAttribute('href','#/cockpit/'+model+'/lookup/'+card+'?q='+encodeURIComponent(term))
+    await link.click()
+    await expect(page.getByRole('button',{name:'定位实物'})).toBeVisible({timeout:30000})
+  })
+}

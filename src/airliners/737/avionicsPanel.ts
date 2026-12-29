@@ -84,9 +84,9 @@ export function avionicsLocation(id:string,term='') {
       break
     case 'acp':return avionicsView(/MIC|发射|发话/.test(term)?'mic-0':'audio-1')
     case 'erase':return avionicsView('lsk-6l')
-    case 'scratchpad':return avionicsView(term==='DEL'?'cdu-del':'cdu-clr')
+    case 'scratchpad':return avionicsView(term==='DEL'?'cdu-del':term==='CLR'?'cdu-clr':'cdu')
     case 'legs':
       if(term==='NEXTPAGE'||term==='PREVPAGE') return avionicsView(term==='NEXTPAGE'?'cdu-next':'cdu-prev')
   }
-  return locatePart(id)
+  return locatePart(id,term)
 }

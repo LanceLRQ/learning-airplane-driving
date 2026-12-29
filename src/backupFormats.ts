@@ -2,6 +2,7 @@ import { validProgress } from './progress'
 import { validGroundLog, validRadioLog, validAvionicsLog } from './groundProgress'
 import { studyKey, validAnswers } from './studyBook'
 import { lessonQuestions, validTaskBookmark } from './taskBookmark'
+import { decodeFavorites, favoriteKey } from './favorites'
 import { validLocateRecord } from './locateTraining'
 import { graduationPapers } from './graduation'
 import { sessionKey, restoreSession } from './companion/session'
@@ -41,6 +42,19 @@ for(const model of ['c172','a320','737'] as const) {
   allow(display+'quality','偏好',oneOf('performance','standard','high'))
   allow(display+'turn','偏好',oneOf('auto','off'))
   allow(prefix+'task:v1:'+model,group,raw=>validTaskBookmark(model,JSON.parse(raw)))
+  allow(favoriteKey(model),group+' 收藏',async raw=>{
+    const ids=decodeFavorites(raw)
+    if(!ids) return false
+    if(!ids.size) return true
+    if(model==='c172') {
+      const {findDevices,deviceId}=await import('./devices').catch(unavailable)
+      const catalog=new Set(findDevices('').map(deviceId))
+      return [...ids].every(id=>catalog.has(id))
+    }
+    const {controls}=await (model==='a320'?import('./airliners/a320'):import('./airliners/737')).catch(unavailable)
+    const catalog=new Set(controls.map(item=>item.id))
+    return [...ids].every(id=>catalog.has(id))
+  })
   allow(prefix+'locate-training:'+model,group,raw=>{
     const data=JSON.parse(raw)
     return Array.isArray(data) && data.length<=80 && data.every(item=>validLocateRecord(model,item))

@@ -1,30 +1,35 @@
 import { Search, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { Afcs } from './autopilot'
-import { capability, findDevices, type Device } from './devices'
+import { FavoriteFilter, useFavorites } from './FavoriteControls'
+import { capability, deviceId, findDevices, type Device } from './devices'
 
 export function DeviceIndex({select,afcs}:{afcs:Afcs|null;select:(device:Device)=>void}) {
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const [query,setQuery] = useState('')
-  const devices = findDevices(query)
+  const [only,setOnly] = useState(false)
+  const favorites = useFavorites('c172')
+  const devices = findDevices(query).filter(d=>!only || favorites.has(deviceId(d)))
   return <>
     <button className="text" onClick={()=>{
       setQuery('')
+      setOnly(false)
       dialog.current?.showModal()
       input.current?.focus()
     }}><Search/>查找控件</button>
     <dialog className="guide" ref={dialog} aria-label="查找控件">
       <div className="row">
         <h2>查找控件</h2>
+        <FavoriteFilter active={only} change={setOnly}/>
         <button className="tool" onClick={()=>dialog.current?.close()} aria-label="关闭"><X/></button>
       </div>
       <label className="search"><Search/>
         <input type="search" value={query} ref={input} aria-label="设备名称、标识或图号"
-          placeholder="中文名称、英文铭牌或图号" onChange={e=>setQuery(e.currentTarget.value)}/>
+          placeholder="中文、英文、外观、现象或图号" onChange={e=>setQuery(e.currentTarget.value)}/>
       </label>
-      <div className="device-list" key={query}>
-        {!devices.length && <p>没有匹配的设备</p>}
+      <div className="device-list" key={query+only}>
+        {!devices.length && <p>{only && !favorites.size?'还没有收藏的控件':'没有匹配的设备'}</p>}
         {devices.map(d=>
           <button key={d.no+d.name} disabled={!d.view} title={d.view ? d.name : d.note} onClick={()=>{
             dialog.current?.close()

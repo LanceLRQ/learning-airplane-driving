@@ -1,0 +1,230 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { readFile, readdir, writeFile } from 'node:fs/promises'
+import os from 'node:os'
+import { setTimeout as wait } from 'node:timers/promises'
+import { pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
+import { chromium } from '@playwright/test'
+
+const aircraft = {
+  c172: {hash: '#/cockpit', label: 'C172 三维座舱'},
+  a320: {hash: '#/cockpit/a320', label: 'A320neo 三维座舱'},
+  '737': {hash: '#/cockpit/737', label: '737 MAX 8 三维座舱'}
+}
+const order = ['c172', 'a320', '737']
+const desktop = {width: 1920, height: 1080}
+const tablet = {width: 1024, height: 768}
+
+export function configFrom(args) {
+  const {values} = parseArgs({args, options: {
+    quick: {type: 'boolean'}, url: {type: 'string', default: 'http://127.0.0.1:15862'},
+    samples: {type: 'string'}, cycles: {type: 'string'}, 'dwell-seconds': {type: 'string'},
+    output: {type: 'string'}
+  }})
+  const url = new URL(values.url)
+  assert.ok(['127.0.0.1','localhost','[::1]'].includes(url.hostname) && url.protocol === 'http:' &&
+    url.href === url.origin + '/', '请提供本机 HTTP 生产预览根地址')
+  const quick = values.quick ?? false
+  const config = {url: url.origin, quick, samples: Number(values.samples ?? (quick ? 1 : 3)),
+    cycles: Number(values.cycles ?? (quick ? 1 : 3)), dwellSeconds: Number(values['dwell-seconds'] ?? (quick ? 1 : 10)),
+    output: values.output ?? null}
+  for (const n of [config.samples, config.cycles, config.dwellSeconds]) {
+    assert.ok(Number.isSafeInteger(n) && n > 0, '样本数、轮换圈数、驻留秒数必须为正整数')
+  }
+  return config
+}
+
+export function summarize(samples) {
+  const groups = Object.groupBy(samples, sample => sample.scenario)
+  return Object.fromEntries(Object.entries(groups).map(([scenario, rows]) => {
+    const v = rows.map(row => row.readyMs).sort((a,b) => a-b)
+    const n = v.length
+    return [scenario, {count: n, min: v[0], median: (v[Math.floor((n-1)/2)] + v[Math.floor(n/2)]) / 2,
+      p95: v[Math.ceil(.95*n)-1], max: v[n-1]}]
+  }))
+}
+
+async function pageStats(page) {
+  return page.evaluate(() => {
+    const resources = performance.getEntriesByType('resource')
+    const loaded = resources.filter(entry => /\.(glb|gltf|hdr|ktx2)(?:$|\?)/i.test(entry.name))
+    const nav = performance.getEntriesByType('navigation')[0]
+    return {viewport: [innerWidth, innerHeight], dpr: devicePixelRatio,
+      navigation: {domContentLoadedMs: nav.domContentLoadedEventEnd, responseEndMs: nav.responseEnd},
+      firstContentfulPaintMs: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? null,
+      resourceCount: resources.length, transferBytes: resources.reduce((n, entry) => n + entry.transferSize, 0),
+      modelAndEnvironment: loaded.map(r => ({path: new URL(r.name).pathname, durationMs: r.duration,
+        transferBytes: r.transferSize, encodedBytes: r.encodedBodySize}))}
+  })
+}
+
+async function operate(page, plane) {
+  const canvas = page.getByLabel(aircraft[plane].label, {exact: true})
+  await canvas.waitFor()
+  if (plane === 'c172') {
+    await page.getByRole('button', {name: 'BAT', exact: true}).click()
+    await page.getByText('已断电', {exact: true}).waitFor()
+  } else {
+    await canvas.press(']')
+    await canvas.press('Enter')
+    await page.getByText('操作记录 · 1', {exact: true}).waitFor()
+  }
+  return canvas.evaluate(el => {
+    const endMs = performance.now()
+    const gl = el.getContext('webgl2')
+    const info = gl.getExtension('WEBGL_debug_renderer_info')
+    const gpu = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : null
+    return {endMs, gpu, buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight],
+      canvasCss: [el.clientWidth, el.clientHeight]}
+  })
+}
+
+async function companion(page, photos) {
+  await page.getByRole('button', {name: '伴学工具'}).click()
+  await page.getByText('本任务可离线阅读', {exact: true}).waitFor({timeout: 120000})
+  const readyMs = await page.evaluate(() => performance.now())
+  const cached = await page.evaluate(async () => {
+    const paths = new Set()
+    for (const cacheName of await caches.keys()) {
+      for (const request of await (await caches.open(cacheName)).keys()) {
+        const url = new URL(request.url)
+        if (url.origin === location.origin) paths.add(url.pathname)
+      }
+    }
+    return [...paths]
+  })
+  const missing = photos.filter(photo => !cached.includes('/companion/'+photo))
+  assert.deepEqual(missing, [], '全量离线包含缺失图解')
+  await page.context().setOffline(true)
+  await page.reload({waitUntil: 'domcontentloaded'})
+  await page.getByRole('button', {name: '伴学工具'}).click()
+  await page.getByText('本任务可离线阅读', {exact: true}).waitFor()
+  return {readyMs, cachedPaths: cached.length, companionPhotos: photos.length, offlineReload: true}
+}
+
+async function soak(browser, config, record) {
+  const context = await browser.newContext({viewport: desktop, deviceScaleFactor: 1})
+  // 弱引用允许旧 renderer 正常回收，探针只在换机这一个页面安装。
+  await context.addInitScript(() => {
+    const renderers = []
+    window.__THREE_DEVTOOLS__ = new EventTarget()
+    window.__THREE_DEVTOOLS__.addEventListener('observe', event => {
+      if (event.detail.isWebGLRenderer) renderers.push(new WeakRef(event.detail))
+    })
+    window.readRenderers = () => renderers.flatMap(ref => {
+      const r = ref.deref()
+      return r ? [{attached: r.domElement.isConnected, lost: r.getContext().isContextLost(),
+        geometries: r.info.memory.geometries, textures: r.info.memory.textures, programs: r.info.programs?.length ?? 0}] : []
+    })
+  })
+  context.setDefaultTimeout(30000)
+  const page = await context.newPage()
+  page.on('dialog', dialog => dialog.type() === 'confirm' ? dialog.accept() : dialog.dismiss())
+  const session = await context.newCDPSession(page)
+  const snapshots = []
+  const mark = performance.now()
+  async function snapshot(plane, phase, cycle) {
+    const [heap, dom, scene] = await Promise.all([session.send('Runtime.getHeapUsage'),
+      session.send('Memory.getDOMCounters'), page.evaluate(() => ({
+        canvases: document.querySelectorAll('canvas').length, renderers: window.readRenderers()
+      }))])
+    assert.ok(scene.renderers.some(r => r.attached && !r.lost && r.geometries > 0), '未观测到当前三维场景')
+    snapshots.push({plane, phase, cycle, elapsedMs: Math.round(performance.now()-mark),
+      jsHeapUsedBytes: heap.usedSize, jsHeapTotalBytes: heap.totalSize,
+      backingStorageBytes: heap.backingStorageSize ?? null, ...dom, ...scene})
+  }
+  await page.goto(config.url+'/'+aircraft.c172.hash, {waitUntil:'commit'})
+  await operate(page, 'c172')
+  await session.send('HeapProfiler.collectGarbage')
+  await snapshot('c172', 'postGC', 0)
+  let from = 'c172'
+  for (let cycle = 1; cycle <= config.cycles; cycle++) {
+    for (const plane of ['a320','737','c172']) {
+      const startMs = await page.evaluate(hash => {
+        const start = performance.now()
+        location.hash = hash
+        return start
+      }, aircraft[plane].hash)
+      const {endMs, ...scene} = await operate(page, plane)
+      record({scenario: 'switch.'+from+'.'+plane, round: cycle, readyMs: endMs-startMs, ...scene})
+      await snapshot(plane, 'arrival', cycle)
+      await wait(config.dwellSeconds * 1000)
+      await snapshot(plane, 'dwell', cycle)
+      from = plane
+    }
+  }
+  await session.send('HeapProfiler.collectGarbage')
+  await snapshot('c172', 'postGC', config.cycles)
+  await context.close()
+  return snapshots
+}
+
+async function run(config) {
+  // 核对预览来源。随后用新上下文测冷启动，避免预检替浏览器预热。
+  const manifest = await readFile('dist/.vite/manifest.json')
+  const sw = await readFile('dist/companion/sw.js')
+  for (const [path, bytes] of [['/.vite/manifest.json', manifest], ['/companion/sw.js', sw]]) {
+    const response = await fetch(config.url+path)
+    assert.ok(response.ok && Buffer.from(await response.arrayBuffer()).equals(bytes), '预览与本地 dist 不一致 '+path)
+  }
+  const photos = (await readdir('dist/companion')).filter(name => name.endsWith('.webp'))
+  assert.ok(photos.length > 0, '缺少生产版伴学图解')
+  const digest = bytes => createHash('sha256').update(bytes).digest('hex')
+  const git = (...args) => execFileSync('git', args, {encoding:'utf8'}).trim()
+  const browser = await chromium.launch({channel:'chrome'})
+  try {
+    const samples = []
+    const record = row => {
+      assert.ok(Number.isFinite(row.readyMs) && row.readyMs > 0)
+      samples.push(row)
+      console.error(row.scenario, '#'+row.round, Math.round(row.readyMs)+' ms')
+    }
+    const cpu = os.cpus()
+    const environment = {date: new Date().toISOString(), platform: os.platform(), osRelease: os.release(),
+      arch: os.arch(), cpu: cpu[0]?.model, logicalCores: cpu.length, ramBytes: os.totalmem(),
+      node: process.version, chrome: browser.version(), headless: true, desktop, tablet,
+      deviceScaleFactor: 1, network: 'loopback', networkThrottling: false, cpuThrottling: false,
+      gitHead: git('rev-parse','HEAD'), trackedChanges: Boolean(git('status','--porcelain','--untracked-files=no')),
+      manifestSHA256: digest(manifest), workerSHA256: digest(sw)}
+    for (let round=1; round<=config.samples; round++) {
+      const home = await browser.newPage({viewport: desktop, deviceScaleFactor: 1})
+      home.setDefaultTimeout(30000)
+      await home.goto(config.url, {waitUntil:'commit'})
+      await home.getByRole('button', {name:'学习记录',exact:true}).click()
+      await home.getByRole('dialog',{name:'学习记录'}).waitFor()
+      const homeMs = await home.evaluate(() => performance.now())
+      // Chrome 可能在操作已响应后才发布首帧的 Paint Timing 条目。
+      await home.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length > 0)
+      record({scenario:'home',round,readyMs:homeMs,...await pageStats(home)})
+      await home.close()
+      for (const plane of order) {
+        const context = await browser.newContext({viewport:desktop, deviceScaleFactor:1})
+        context.setDefaultTimeout(30000)
+        for (const path of ['cold','warm']) {
+          const page = await context.newPage()
+          await page.goto(config.url+'/'+aircraft[plane].hash, {waitUntil:'commit'})
+          const {endMs, ...scene} = await operate(page, plane)
+          record({scenario:plane+'.'+path,round,readyMs:endMs,...scene,...await pageStats(page)})
+          await page.close()
+        }
+        await context.close()
+      }
+      const page = await browser.newPage({viewport:tablet, deviceScaleFactor:1, hasTouch:true})
+      page.setDefaultTimeout(30000)
+      await page.goto(config.url+'/companion/', {waitUntil:'commit'})
+      record({scenario:'companion.fullOffline',round,...await companion(page, photos)})
+      await page.close()
+    }
+    const snapshots = await soak(browser, config, record)
+    const report = {schemaVersion:1,config,environment,samples,summary:summarize(samples),soak:snapshots}
+    const json = JSON.stringify(report, null, 2)+'\n'
+    if (config.output) await writeFile(config.output,json)
+    else process.stdout.write(json)
+  } finally {
+    await browser.close()
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await run(configFrom(process.argv.slice(2)))

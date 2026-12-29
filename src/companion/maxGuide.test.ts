@@ -39,3 +39,21 @@ test('本段速查同时提供操作件和读回所需的指示器',()=>{
     for(const id of guideLocation('guide/'+chapter.id)!.related) expect(controls.find(c=>c.id===id),id).toBeDefined()
   }
 })
+
+test('两档摘要覆盖 20 段 55 步，保留双发启动条件和关键反馈',()=>{
+  expect(maxGuide).toHaveLength(20)
+  expect(maxGuide.flatMap(item=>item.steps)).toHaveLength(55)
+  for(const {id,compact,checklist} of maxGuide) {
+    for(const summary of [compact,checklist]) {
+      expect(summary,id).toMatch(/[A-Z]{2}/)
+      expect(summary,id).toContain(' · ')
+    }
+    expect(checklist.length,id).toBeLessThan(compact.length)
+  }
+  for(const field of ['compact','checklist'] as const) {
+    const start=maxGuide.find(item=>item.id==='start')![field]
+    expect(start).toMatch(/GRD.*MOTORING.*IDLE.*稳定.*另一侧/)
+    for(const cue of ['管压','CUTOFF','OIL PRESS']) expect(start).toContain(cue)
+    expect(maxGuide.find(item=>item.id==='radio')![field]).toMatch(/灯灭才.*音量/)
+  }
+})

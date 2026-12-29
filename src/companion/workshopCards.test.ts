@@ -10,6 +10,30 @@ test('平板伴学',()=>{
   expect(workshopCardIds().length).toBe(9)
 })
 
+test('八道诊断和六段综合都能按铭牌速读，保留全部 51 步',()=>{
+  const segments=workshopCards.flatMap(c=>c.segments)
+  expect(segments).toHaveLength(14)
+  expect(segments.flatMap(s=>s.steps)).toHaveLength(51)
+  for (const s of segments) {
+    for (const text of [s.compact,s.checklist]) {
+      expect(text,s.target).toMatch(/[A-Z].* · /)
+      expect(text,s.target).not.toMatch(/120\.825|29\.96|SIMB|300 FPM/)
+    }
+    expect(s.checklist.length,s.target).toBeLessThan(s.compact.length)
+  }
+})
+
+test('三档分别保留启动时的连续动作和关车前的停转证据',()=>{
+  const {segment:start}=workshopLocation('workshop/turnaround/start')!
+  const {segment:park}=workshopLocation('workshop/turnaround/park')!
+  for (const text of [start.action+start.observe,start.compact,start.checklist]) {
+    expect(text).toMatch(/拉.*关泵.*START.*松.*推/)
+    expect(text).toMatch(/RPM.*立即.*OIL PRES.*绿.*停/)
+  }
+  for (const text of [park.action+park.observe,park.compact,park.checklist])
+    expect(text).toMatch(/0 RPM.*桨.*停.*关/)
+})
+
 test('八题同名，返回各自原题，整套依次对应六个现场',()=>{
   expect(new Set(workshopCardIds()).size).toBe(9)
   for (const {title,ids} of diagnosticGroups) {

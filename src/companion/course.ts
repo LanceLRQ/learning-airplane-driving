@@ -7,7 +7,7 @@ export type Spot = 'com2'|'com2Swap'|'monitor2'|'navMode'|'vsMode'|'standbyAlt'|
 export type Illustration = {spot:Spot; photos?:Partial<Record<Exclude<Spot,'pair'>,string>>}
 export type Instruction = Illustration & {title:string; action:string; position:string; why:string; feedback:string}
 export type Issue = {id:string; symptom:string; explain:string; next:string; spot:Spot; lesson?:Lesson}
-export type Segment = {name:string; title:string; action:string; observe:string; views:Spot[]; steps:Instruction[]; issues:Issue[]; lesson:Lesson}
+export type Segment = {name:string; title:string; action:string; observe:string; compact:string; checklist:string; views:Spot[]; steps:Instruction[]; issues:Issue[]; lesson:Lesson}
 
 export function reviewLesson(segment:Segment, issueId?:string):Lesson {
   return segment.issues.find(q=>q.id===issueId)?.lesson ?? segment.lesson
@@ -28,7 +28,9 @@ export const segments:Segment[] = [
   {
     name:'冷舱',title:'从停机位准备启动',lesson:2,views:['cold','selector','mix'],
     action:'选双屏版，从停机位进冷舱。锁刹车，关航电，选双油箱，推入断油阀。',
-    observe:'螺旋桨静止，两屏熄灭。黑油门略开，旁边的红色混合比手柄拉到底。',
+    observe:'螺旋桨静止，两屏熄灭。黑油门略开，旁边的红色混合比手柄拉到底。停不稳就不启动。',
+    compact:'G1000 冷舱，锁 PARK BRAKE，未停稳勿启动 · 关 AVIONICS，选 BOTH，推入 FUEL SHUTOFF · 油门略开，MIXTURE 拉到底',
+    checklist:'G1000 冷舱停稳 · PARK BRAKE 锁定，AVIONICS OFF · BOTH，断油阀开 · 油门略开，MIXTURE 切断',
     steps:[
       {spot:'cold',title:'选默认双屏版',
         action:'在 MSFS 2024 自由飞行中选默认 Cessna 172 Skyhawk (G1000)。',
@@ -137,7 +139,9 @@ export const segments:Segment[] = [
   {
     name:'通电',title:'点亮主屏，确认零转速',lesson:3,views:['zero','standby','single'],
     action:'测试备用电池后拨到 ARM。看左屏，确认桨前净空，再接主电源和信标。',
-    observe:'左屏自检结束，转速表 RPM 显示零。两路航电仍关着，右屏还没亮。',
+    observe:'左屏自检结束，转速表 RPM 显示零。两路航电仍关着，右屏还没亮。测试未通过或油量不明就停。',
+    compact:'主电源关，STBY BATT 按住 TEST，绿灯持续亮才拨 ARM · 等自检，桨前净空再开 BAT、ALT 和 BCN · 航电关，RPM 为零，油量不明就停',
+    checklist:'MASTER OFF · STBY BATT 测试通过再 ARM · 桨前净空，BAT、ALT、BCN 开 · RPM 0，两箱有油，不明就停',
     steps:[
       {spot:'standby',photos:{standby:'test-lit'},title:'观察测试灯',
         action:'保持主电源关闭，将 STBY BATT 按在 TEST，按本局检查单观察测试灯，完成后松开。',
@@ -200,8 +204,10 @@ export const segments:Segment[] = [
   },
   {
     name:'启动',title:'点火后马上接上供油',lesson:4,views:['pair','key','mix'],
-    action:'开泵，红杆推到底预注。FFLOW 稳定就拉到底、关泵。钥匙转到 START，点火即松回 BOTH，红杆平顺推到底。',
-    observe:'微调黑油门稳住转速，立即看 OIL PRES 升入绿区。异常就停。',
+    action:'冷机，两手就绪。开泵推红杆预注。FFLOW 稳即拉到底关泵，无流量也拉回关泵并停。桨前净空，转 START，点火即松回 BOTH，同时推入红杆。',
+    observe:'微调黑油门稳住 RPM，立即看 OIL PRES 升入绿区。异常或看不清就停。',
+    compact:'冷机双手就绪，开泵推富 · FFLOW 稳即拉到底关泵，无流量也拉回关泵并停 · 桨前净空，START 点火松回 BOTH 并推富 · RPM 持续，立即看 OIL PRES 入绿，异常就停',
+    checklist:'冷机开泵推富 · FFLOW 稳即拉回关泵，未见流量停 · 桨前净空，START 点火松回 BOTH 并推富 · RPM 持续，立即查 OIL PRES 入绿，异常就停',
     steps:[
       {spot:'pair',title:'先准备两个输入',
         action:'先读完本段。用鼠标转钥匙时，另一手用已绑定的键或轴调富混合比。也可用按键带转，鼠标留在红杆上。',
@@ -271,6 +277,8 @@ export const segments:Segment[] = [
     name:'判读',title:'转速和滑油压力正常吗？',lesson:5,views:['revs','oil'],
     action:'点火后立即在游戏里看转速和滑油压力。这里回看刚才的结果。',
     observe:'松开钥匙后 RPM 仍稳定，OIL PRES 升入绿区。异常或看不清就停。',
+    compact:'回看点火时的读数 · 松匙回 BOTH 后 RPM 持续非零 · OIL PRES 升入绿区，异常或看不清就停',
+    checklist:'松匙后 RPM 持续 · OIL PRES 已入绿区 · 异常或看不清就停',
     steps:[
       {spot:'revs',title:'分清带转和持续运转',
         action:'回想钥匙已松回 BOTH 后，RPM 是否仍维持在稳定的非零值。',
@@ -302,7 +310,9 @@ export const segments:Segment[] = [
   {
     name:'供电',title:'检查充电，接通双屏',lesson:5,views:['power','avionics','two'],
     action:'对照电压、电流和低压告警。供电正常后按需开航行灯，再接两路航电。',
-    observe:'电压升高，电池有充电迹象，无 LOW VOLTS。双屏亮起，发动机栏移到右屏。',
+    observe:'电压升高，电池有充电迹象，无 LOW VOLTS。异常先别接航电。双屏亮起，发动机栏移到右屏。',
+    compact:'读 VOLTS、AMPS，持续放电或报 LOW VOLTS 不接航电 · 正常再按需开 NAV，依次开 BUS 1、BUS 2 · 自检后右屏复读 RPM 和油压',
+    checklist:'VOLTS、AMPS 正常，无 LOW VOLTS · NAV 按需，正常才接 BUS 1、2 · 右屏 RPM、OIL PRES 正常',
     steps:[
       {spot:'power',title:'比较两路电压',
         action:'读 VOLTS 的 M 和 E，与刚接通主电源时比较。',

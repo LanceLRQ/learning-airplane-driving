@@ -1,3 +1,4 @@
+import { QuickRead, useReadingMode } from './ReadingMode'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Eye, ListOrdered, Maximize2, Monitor, Moon, Search, Sun, X } from 'lucide-react'
 import Figure, { Inspection } from './Figure'
@@ -26,6 +27,7 @@ function Reader({place,done,save}:{place:Place;done:string[];save:(done:string[]
   const full=card.segments.length>1
   const checked=done.includes(target)
   const count=card.segments.filter(s=>done.includes(s.target)).length
+  const {mode,picker,notice}=useReadingMode()
   const [expanded,expand]=useState(false)
   const [help,show]=useState<{title:string;step:Step}>()
   const dialog=useRef<HTMLDialogElement>(null)
@@ -76,11 +78,14 @@ function Reader({place,done,save}:{place:Place;done:string[];save:(done:string[]
         </div>
       </div>
       <div className="guide">
-        <div><div className="kicker">{full?card.title:'C172 · G1000'}</div>
-          <h1>{segment.title}</h1></div>
+        <div className="reading-title"><div><div className="kicker">{full?card.title:'C172 · G1000'}</div>
+          <h1>{segment.title}</h1></div>{picker}</div>
+        {notice}
         {segment.replace && <p className="ws-replace"><strong>本局替换</strong> {segment.replace}</p>}
-        <div className="cue"><Monitor/><div><span>在游戏里</span><p>{segment.action}</p></div></div>
-        <div className="cue"><Eye/><div><span>看反馈</span><p>{segment.observe}</p></div></div>
+        {mode==='新手'?<>
+          <div className="cue"><Monitor/><div><span>在游戏里</span><p>{segment.action}</p></div></div>
+          <div className="cue"><Eye/><div><span>看反馈</span><p>{segment.observe}</p></div></div>
+        </>:<QuickRead mode={mode} segment={segment}/>}
         <button className="outlined" ref={toggle} aria-expanded={expanded} aria-label={(expanded?'收起':'展开')+'详细步骤'}
           onClick={()=>expand(!expanded)}><ListOrdered/>{expanded?'收起':'展开'}详细步骤<small>{steps.length}</small></button>
       </div>

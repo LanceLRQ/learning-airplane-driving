@@ -42,3 +42,21 @@ test('按段筛选包括同一步的其他按键、显示和排故参照，所�
   expect(ids('parking')).toEqual(expect.arrayContaining(['eng-1','eng-2','apu-bleed','fuel-pumps']))
   expect(ids('power')).not.toContain('xpdr')
 })
+
+test('两档摘要覆盖 18 段 53 步，保留双发启动条件和关键反馈',()=>{
+  expect(a320Guide).toHaveLength(18)
+  expect(a320Guide.flatMap(item=>item.steps)).toHaveLength(53)
+  for(const {id,compact,checklist} of a320Guide) {
+    for(const summary of [compact,checklist]) {
+      expect(summary,id).toMatch(/[A-Z]{2}/)
+      expect(summary,id).toContain(' · ')
+    }
+    expect(checklist.length,id).toBeLessThan(compact.length)
+  }
+  for(const field of ['compact','checklist'] as const) {
+    const start=a320Guide.find(item=>item.id==='start')![field]
+    for(const cue of ['BLEED','IGN/START','N2','EGT','FF','稳定','ENG']) expect(start).toContain(cue)
+    expect(start).toContain('缺气')
+    expect(a320Guide.find(item=>item.id==='power')![field]).toMatch(/AVAIL.*ELEC/)
+  }
+})

@@ -1,3 +1,4 @@
+import { QuickRead, useReadingMode } from './ReadingMode'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleHelp,
@@ -50,6 +51,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
   const [session,setSession]=useState(initial.session)
   const [warning,setWarning]=useState(initial.warning)
   const [resumed,setResumed]=useState(!linked && initial.session.index>0 && initial.session.screen!=='summary')
+  const {mode,picker,notice}=useReadingMode()
   const [expanded,setExpanded]=useState(false)
   const [sheet,show]=useState<Sheet>()
   const dialog=useRef<HTMLDialogElement>(null)
@@ -182,10 +184,13 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
             </div>
           </div>
           <div className="guide">
-            <div><div className="kicker">0{index+1} / 05　·　{index===2?'连续操作 · 先读完':'C172 G1000'}</div>
-              <h1>{segment.title}</h1></div>
-            <div className="cue"><Monitor/><div><span>在游戏里</span><p><Emphasis text={segment.action}/></p></div></div>
-            <div className="cue"><Eye/><div><span>看反馈</span><p><Emphasis text={segment.observe}/></p></div></div>
+            <div className="reading-title"><div><div className="kicker">0{index+1} / 05　·　{index===2?'连续操作 · 先读完':'C172 G1000'}</div>
+              <h1>{segment.title}</h1></div>{picker}</div>
+            {notice}
+            {mode==='新手'?<>
+              <div className="cue"><Monitor/><div><span>在游戏里</span><p><Emphasis text={segment.action}/></p></div></div>
+              <div className="cue"><Eye/><div><span>看反馈</span><p><Emphasis text={segment.observe}/></p></div></div>
+            </>:<QuickRead mode={mode} segment={segment}/>}
             <div className="guide-actions">
               <button ref={toggle} className="outlined" aria-expanded={expanded} aria-controls={expanded?'steps':undefined} onClick={()=>setExpanded(!expanded)}>
                 <ListOrdered/>{expanded?'收起':'展开'}详细步骤<small>{segment.steps.length}</small>

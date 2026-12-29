@@ -475,3 +475,28 @@ body:has(dialog[open]) { overflow:hidden }
   .workshop.large .ws-note { flex-wrap:wrap }
   .workshop.large .inspect-tools button { font-size:16px }
 }
+
+.reading-title { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.companion select.reading-mode {
+  flex:none; width:auto; min-height:40px; padding:0 8px; background:var(--surface); color:var(--gold);
+  border:1px solid var(--line); border-radius:8px; font:inherit; font-weight:600; font-size:15px; cursor:pointer
+}
+.quick-read { display:grid; gap:.38em; font-size:1.07em; line-height:1.5; overflow-wrap:anywhere }
+.quick-read p { border-left:2px solid var(--mint); padding-left:.7em }
+.guide .quick-read { font-size:clamp(16px,1.55vw,20px) }
+.large .quick-read { font-size:1.1em }
+@media(min-width:970px) and (min-aspect-ratio:5/4) {
+  .lesson:has(.reading-title) { grid-template-columns:minmax(340px,1fr) minmax(0,1.23fr) }
+  .lesson:has(.reading-title)>.guide { grid-column:1; grid-row:1 }
+  .workshop.large .lesson { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) }
+}
+@media(max-width:620px) {
+  .reading-title h1 { font-size:clamp(18px,5.15vw,23px) }
+  .companion select.reading-mode { font-size:14px; padding-inline:5px }
+}
+@media(max-width:600px) and (max-height:749px) {
+  .lesson:has(.captions) .visual { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px }
+  .lesson .visual:has(.captions) .figure { aspect-ratio:1.78 }
+  .lesson .captions,.lesson .captions>div { flex-direction:column; gap:0; margin:0 }
+  .lesson .captions button { width:100% }
+}

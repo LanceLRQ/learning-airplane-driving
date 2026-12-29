@@ -28,7 +28,7 @@ describe('本机文件备份',()=>{
   it('保留原字节、三机独立记录、毕业及伴学；旧版客机不升级评分',async()=>{
     const store=new Store(),target=new Store()
     const entries:[string,string][]=[
-      [home,'737'],[quality,'high'],[prefix+'c172-g1000:v1',JSON.stringify(emptyProgress())],
+      [home,'737'],[quality,'high'],[prefix+'companion:density','熟练'],[prefix+'c172-g1000:v1',JSON.stringify(emptyProgress())],
       [prefix+'c172-coach:v1',JSON.stringify({mode:'全程指引',repeated:[1,3],skip:true,knob:false})],
       [ground,'{ "total":0, "passed":0, "attempts":[] }'],[prefix+'knowledge:v1','{}'],
       [prefix+'locate-training:737',JSON.stringify([{aircraft:'737',target:'meters',level:'independent',correct:true,at:3}])],

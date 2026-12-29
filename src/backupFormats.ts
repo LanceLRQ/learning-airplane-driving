@@ -85,6 +85,7 @@ for(const model of ['c172','a320','737'] as const) {
   allow(checks+'last','伴学',raw=>chapters.some(c=>c.steps.some((_,i)=>raw==='guide/'+c.id+'/'+(i+1))))
 }
 for(const model of ['a320','737','compare']) allow(prefix+'companion:'+model+':reading','偏好',oneOf('','night','large','nightlarge'))
+allow(prefix+'companion:density','偏好',oneOf('新手','熟练','检查单'))
 allow(sessionKey,'伴学',raw=>restoreSession(JSON.parse(raw)))
 allow(workshopKey,'伴学',raw=>!readWorkshop(raw).warning)
 for(const lesson of lessons) allow(flightKey(lesson.id),'伴学',raw=>!readLesson(lesson,raw).warning)

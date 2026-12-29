@@ -11,6 +11,24 @@ test('点火前可从并排图分别切到钥匙和混合比特写',()=>{
   expect(segments[2].views).toEqual(['pair','key','mix'])
 })
 
+test('入门五段的两档摘要保留英文标识和反馈，详情沿用原 47 步',()=>{
+  expect(segments.map(s=>s.steps.length)).toEqual([18,9,10,3,7])
+  for (const s of segments) {
+    for (const text of [s.compact,s.checklist]) expect(text,s.name).toMatch(/[A-Z].* · /)
+    expect(s.checklist.length,s.name).toBeLessThan(s.compact.length)
+  }
+})
+
+test('三档都先结束预注，点火松匙同时推富，当场核对持续转速和油压',()=>{
+  const [,,start,read]=segments
+  for (const text of [start.action+start.observe,start.compact,start.checklist]) {
+    expect(text).toMatch(/FFLOW.*拉.*关泵.*START.*松.*BOTH.*推/)
+    expect(text).toMatch(/RPM.*立即.*OIL PRES.*绿.*停/)
+  }
+  for (const text of [read.action+read.observe,read.compact,read.checklist])
+    expect(text).toMatch(/松.*RPM.*OIL PRES.*绿.*看不清.*停/)
+})
+
 test('启动或判读遇到松手回零都补供油和点火，看不清滑油压力补启动后检查',()=>{
   const [,,start,read] = segments
   expect(start?.issues.map(q=>q.id) ?? []).toContain('rpm-drop')

@@ -1,10 +1,11 @@
+import { QuickRead, useReadingMode } from './ReadingMode'
 import { useEffect, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import GuidePhotoViewer from './GuidePhotoViewer'
 import { guidePhoto } from './guidePhotos'
 import './a320Guide.css'
 
-type Segment={id:string;title:string;goal:string;steps:[string,string,string,string,string][]}
+type Segment={compact:string;checklist:string;id:string;title:string;goal:string;steps:[string,string,string,string,string][]}
 type Props={
   model:'a320'|'737'
   chapters:Segment[];chapter:Segment;step:number
@@ -13,6 +14,7 @@ type Props={
 }
 
 export default function GuideChapter({model,chapters,chapter,step,done,checked,toggle,control}:Props) {
+  const {mode,picker,notice}=useReadingMode()
   const [closed,collapse]=useState(false)
   useEffect(()=>collapse(false),[chapter,step])
   const index=chapters.indexOf(chapter)
@@ -21,12 +23,14 @@ export default function GuideChapter({model,chapters,chapter,step,done,checked,t
   return <section className="air-guide">
     <div className="guide-count">
       <span>游戏自查 · 已确认 {done.length} / {chapters.length}</span>
-      <span>第 {index+1} 段</span>
+      <span>第 {index+1} 段</span>{picker}
     </div>
     <select aria-label="伴学段落" value={chapter.id} onChange={e=>{location.hash=prefix+e.target.value;window.scrollTo(0,0)}}>
       {chapters.map((s,i)=><option key={s.id} value={s.id}>{i+1}　{s.title}{done.includes(s.id)?'　已确认':''}</option>)}
     </select>
+    {notice}
     <p>{chapter.goal}</p>
+    <QuickRead mode={mode} segment={chapter}/>
     {chapter.steps.map(([id,operation,feedback,principle,recovery],i)=>{
       const entry=control(id)
       const open=i+1===step && !closed
@@ -36,7 +40,9 @@ export default function GuideChapter({model,chapters,chapter,step,done,checked,t
           e.preventDefault()
           if(i+1===step) return collapse(!closed)
           location.hash=prefix+chapter.id+'/'+(i+1)
-        }}><span>{i+1}</span><strong>{entry.label}</strong>{entry.name}<ChevronRight/></summary>
+        }}><span>{i+1}</span><strong>{entry.label}</strong>{entry.name}<ChevronRight/>
+          {!open && mode==='新手' && <small>{operation} {feedback}</small>}
+        </summary>
         <div className={photo?'guide-illustrated':undefined}>
           {photo && <GuidePhotoViewer photo={photo} label={entry.label}/>}
           <dl>

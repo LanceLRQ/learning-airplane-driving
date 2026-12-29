@@ -27,3 +27,5 @@
 .max-guide .guide-heading { padding-block:8px }
 .max-guide h1 { font-size:1.35em; line-height:1.4 }
 .max-manual.large .max-guide { font-size:20px }
+.guide-step summary:has(small) { flex-wrap:wrap }
+.guide-step summary small { flex-basis:100%; font-size:1em; line-height:1.55; color:var(--muted); padding:0 0 .4em 1.6em }

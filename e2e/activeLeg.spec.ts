@@ -90,6 +90,10 @@ test('窄屏离线夜读按段勾选，图鉴指向同一枚 ACT Leg 实物',asy
     await part.locator('summary').click()
     await part.getByRole('checkbox').check()
   }
+  const note=book.locator('.source-notes')
+  await note.locator('summary').click()
+  await expect(note).toContainText(/CLR.*MENU/)
+  await expect(book.locator('input:checked')).toHaveCount(3)
   expect(await book.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
   await tab('飞行计划')
   await expect(book.locator('input:checked')).toHaveCount(0)

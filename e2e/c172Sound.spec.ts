@@ -112,6 +112,8 @@ test('失焦、后台、暂停不漏声，恢复只用一份当前声音，退�
   await page.keyboard.down('Space')
   await audible(.02)
   await expect(page.locator('.ground h2')).toHaveText('松开 START')
+  // 录入持续带转的手势，让回放留足采样和主动停止的时长。
+  await page.waitForTimeout(1200)
   await page.keyboard.up('Space')
   await quiet()
   const count=await page.evaluate(()=>(window as Output).taps.length)

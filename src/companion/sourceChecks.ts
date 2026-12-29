@@ -1,0 +1,137 @@
+export type SourceCheck={
+  aircraft:'c172'|'a320'|'737'
+  id:string
+  title:string
+  verified:string
+  scope:string
+  pending:string
+  sources:[kind:'官方手册依据'|'游戏公开资料核实'|'辅助资料',label:string,url:string][]
+}
+
+const garmin='https://static.garmin.com/pumac/190-02177-03_a.pdf#page='
+const mirror='https://github.com/microsoft/msfs-avionics-mirror/blob/366be5056166c639a2189e09e5af7143174fd910/src/workingtitle-instruments-g1000/html_ui/'
+const airbus='https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page='
+const mmel='https://www.boeing.com/content/dam/boeing/boeingdotcom/commercial/mmel/737_MAX_FAA_MMEL_R7a_20261112.pdf#page='
+const su2='https://www.flightsimulator.com/msfs2024-sim-update-2/'
+
+export const sourceChecks:SourceCheck[]=[
+  {aircraft:'c172',id:'mfd-off',title:'双屏供电',
+    verified:'停机时只开 BAT 和 BUS 1，左屏亮、右屏黑。接通 BUS 2，右屏自检后可读 VOLTS。',
+    scope:'自检时间和电流用固定样例，「右屏黑了」两组自检后自动进入地图，另有「右屏启动」课需按右屏 ENT。实机配电图只说明供电路径。',
+    pending:'核对本局右屏启动页、ENT 确认和两屏的电流显示。公开航电代码只代表该次快照。',
+    sources:[
+      ['官方手册依据','实机 Cessna 172S NAV III · 172SPHBUS-02 修订 2 · 图 7-7 · PDF 263 / 印刷 7-49','https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=263'],
+      ['官方手册依据','实机 Garmin G1000 NXi Cessna NAV III · 190-02177-03 Rev. A · 右屏启动确认 · PDF 28–29 / 印刷 8–9',garmin+28],
+      ['辅助资料','微软 MSFS 2024 G1000 V2 · 366be505 · 启动确认 StartupLogo.tsx 第 70–77 行',mirror+'Shared/StartupLogo.tsx#L70-L77']
+    ]},
+  {aircraft:'c172',id:'com2',title:'COM2 换频与监听',
+    verified:'下排右栏是待用，短按 COM ↔ 交换所选行。RX 表示收到信号，还要查 COM 2 监听灯和音量。',
+    scope:'课堂用 25 kHz 和 120.825 MHz 的示例播报，保留 MIC 1 发话。',
+    pending:'先查本局 Channel Spacing 是 25 还是 8.33 kHz，再查自动调频、有效频率和接收效果。',
+    sources:[
+      ['官方手册依据','实机 Garmin G1000 NXi Cessna NAV III · 190-02177-03 Rev. A · 换频与 RX · PDF 141–142 / 印刷 121–122',garmin+141],
+      ['官方手册依据','实机 Garmin G1000 NXi Cessna NAV III · 190-02177-03 Rev. A · 音频板 · PDF 138 / 印刷 118',garmin+138],
+      ['辅助资料','微软 MSFS 2024 G1000 V2 · 366be505 · Channel Spacing 第 30–44 行',mirror+'MFD/Components/UI/SystemSetup/MFDSystemSetupComSpacingGroup.tsx#L30-L44']
+    ]},
+  {aircraft:'c172',id:'leg',title:'取消临时直飞',
+    verified:'CLR 只关窗。按 D→、MENU，选 Cancel Direct-To NAV，再按 ENT。三点计划恢复到最近航段，空计划失去引导。',
+    scope:'航点和机位固定，样例恢复到 ABC → MABIX。手册的最近航段规则适用于仍有活动计划时。',
+    pending:'换成本局有效航点，分别核对有计划和空计划时的确认页、顶栏目标与 FPL 顺序。',
+    sources:[
+      ['官方手册依据','实机 Garmin G1000 NXi Cessna NAV III · 190-02177-03 Rev. A · Cancelling a Direct-to · PDF 217 / 印刷 197',garmin+217]
+    ]},
+  {aircraft:'c172',id:'disconnect',title:'AP 断开与确认',
+    verified:'按驾驶盘 AP DISC，绿色 AP 变为琥珀闪烁。再按一次确认，AP 栏清空，ROL、PIT 和指引保留。',
+    scope:'这是手动断开的空中样例。带练要求用盘上红键，独立题也接受屏框 AP 断开。等待消隐不算主动确认。',
+    pending:'分别试盘上红键、屏框 AP 和绑定输入，对照本局闪烁、提示音与确认后的指引。',
+    sources:[
+      ['官方手册依据','实机 Garmin G1000 NXi Cessna NAV III · 190-02177-03 Rev. A · Disengagement · PDF 451 / 印刷 431',garmin+451]
+    ]},
+  {aircraft:'a320',id:'power',title:'电压窗与外电',
+    verified:'点 BAT 1、2 电压窗只读数。EXT PWR 显示 AVAIL 时外电可选，ON 时已选。到下屏 ELEC 核对来源。',
+    scope:'上电课固定为 26.5 V 和 26.4 V。C 组外电虽可用，仍由 APU GEN 供电。',
+    pending:'V2 手册早于 MSFS 2024。核对本局初始电压、地勤连接、自检和实际供电来源。',
+    sources:[
+      ['官方手册依据','iniBuilds A320neo 旧版 V2 手册 1.0.4 · 顶板灯色 · PDF 18 / 印刷 17',airbus+18],
+      ['官方手册依据','iniBuilds A320neo 旧版 V2 手册 1.0.4 · 电瓶与外电检查 · PDF 101 / 印刷 100',airbus+101]
+    ]},
+  {aircraft:'a320',id:'apu',title:'APU 可用与引气',
+    verified:'APU START 显示 AVAIL 时仍可能没有供气。核对 APU BLEED、下屏 BLEED 管压和上屏备忘，再看同侧 N2。',
+    scope:'课堂分步推进。右发排查只核对带转，补足引气后，原先失败的请求需要关回再试。',
+    pending:'V2 手册只作旧版对照。核对本局引气指示、下屏切页和恢复供气后是否需要重发请求。',
+    sources:[
+      ['官方手册依据','iniBuilds A320neo 旧版 V2 手册 1.0.4 · APU 页与备忘 · PDF 55 / 印刷 54',airbus+55],
+      ['官方手册依据','iniBuilds A320neo 旧版 V2 手册 1.0.4 · AVAIL、APU BLEED 与双发 · PDF 70–71 / 印刷 69–70',airbus+70]
+    ]},
+  {aircraft:'a320',id:'radio',title:'ACP 收发提示',
+    verified:'RMP 旋钮改待用频率，交换后才进入 ACTIVE。ACP 的发射键、接收旋钮和音量各有用途。',
+    scope:'课堂练 RMP 换频。ACP 发射键只演示行程，接收和音量只供辨认，灯色不评分。',
+    pending:'2024 默认机 FAQ 写接收蓝灯，旧版 V2 手册写白灯。请核对本局接收灯色、旋钮动作和音量。',
+    sources:[
+      ['游戏公开资料核实','iniBuilds MSFS 2024 默认 A320neo FAQ · 2024-11-15 · CALL/RECEIVE 接收蓝灯','https://forum.inibuilds.com/topic/24063-how-to-transmitreceive-audio-for-atc-audio-control-panel/'],
+      ['官方手册依据','iniBuilds A320neo 旧版 V2 手册 1.0.4 · 第 8 项接收白灯 · PDF 40 / 印刷 39',airbus+40]
+    ]},
+  {aircraft:'a320',id:'code',title:'ATC 清码与输码',
+    verified:'新题手输前按 ATC CLR 清旧码，再输四位。保留开头的零，另查左上模式旋钮。',
+    scope:'空位用短横线表示。未输完时 CLR 退一位，输满即提交。历史考卷沿用原规则。',
+    pending:'默认机 FAQ 要求手输前清旧码，未写明次数。核对本局退格、提交和 ATC 菜单代填后的码窗。',
+    sources:[
+      ['游戏公开资料核实','iniBuilds MSFS 2024 默认 A320neo FAQ · 2024-11-18 · XPDR / TCAS 首段，手输与代填','https://forum.inibuilds.com/topic/24091-how-to-set-transponder-xpdr-tcas-modes/'],
+      ['官方手册依据','iniBuilds A320neo 旧版 V2 手册 1.0.4 · 应答机面板 · PDF 41 / 印刷 40',airbus+41]
+    ]},
+  {aircraft:'737',id:'power',title:'地勤供电',
+    verified:'GRD POWER AVAILABLE 亮表示可选。瞬拨 GRD PWR 至 ON 后，查两侧 SOURCE OFF、TRANSFER BUS OFF 和机长 PFD。',
+    scope:'有外电时 BAT 关也能接入。上电课省略显示自检，系统课保留。无指示电源时暗灯不能证明已受电。',
+    pending:'SU2 修过 BAT 关时无法接入外电的问题。另查本局机位、地勤服务、起始灯态与亮屏顺序。',
+    sources:[
+      ['游戏公开资料核实','微软 MSFS 2024 SU2 1.4.20.0 · Boeing 737 MAX 8 · GPU 与电瓶关闭',su2],
+      ['辅助资料','FAA 737 MAX MMEL 修订 7a · 仅核外电系统名称 · PDF 166 / 印刷 2.24-41-01.1',mmel+166]
+    ]},
+  {aircraft:'737',id:'start',title:'分侧启动',
+    verified:'本题先确认启动手柄在 CUTOFF。同侧有管压并选 GRD 后，见 START VALVE OPEN 和 N2 上升。预转时 FF 仍为零，按题供油后再查 FF 和 EGT。',
+    scope:'课堂分步显示 MOTORING 和后续读数。排查题只练恢复带转，完整启动另看同侧稳定值。',
+    pending:'微软修订过预转和低温启动。核对本局温度、两侧管压、活门提示和带转过程，勿套用课堂转速。',
+    sources:[
+      ['游戏公开资料核实','微软 MSFS 2024 SU2 1.4.20.0 · Boeing 737 MAX 8 · Bowed Rotor Motoring',su2],
+      ['游戏公开资料核实','微软 MSFS 2024 SU7.2 1.9.24.0 · Aircraft · Bleed Air Starters 低温修复，含 B737','https://www.flightsimulator.com/release-notes-sim-update-7-2-1-9-24-0-now-available/'],
+      ['辅助资料','FAA 737 MAX MMEL 修订 7a · 仅核启动活门提示名称 · PDF 516 / 印刷 2.80-11-01.1',mmel+516]
+    ]},
+  {aircraft:'737',id:'transfer',title:'地面发电交接',
+    verified:'外电交给 APU GEN 后，可用灯仍可亮。双发稳定后逐侧接 GEN 1、2，同侧 GEN OFF BUS 熄灭，主屏可一直亮。',
+    scope:'网页分侧显示来源，两侧转换汇流条共用受电结果。切换时要核对 APU GEN OFF BUS 和各侧发电机灯。',
+    pending:'更新只说明改过发动机发电机接入时的 APU 指示。核对本局混合供电、灯态变化和交接期间的显示。',
+    sources:[
+      ['游戏公开资料核实','微软 MSFS 2024 1.2.7.0 · Boeing 737 MAX 8 · APU GEN 指示修复','https://www.flightsimulator.com/release-notes-1-2-7-0-available-now-msfs-2024/'],
+      ['辅助资料','FAA 737 MAX MMEL 修订 7a · 仅核发电机离线灯名称 · PDF 161–162 / 印刷 2.24-28-01.1、2.24-28-02.1',mmel+161]
+    ]},
+  {aircraft:'737',id:'radio',title:'VHF 2 收听',
+    verified:'在 RTP 核对 VHF 2 的 ACTIVE，再查 ACP 接收灯和音量。接收灯已亮就保留，再按会关闭监听。',
+    scope:'保留 VHF 1 发话，只用两组 VHF 2 频率显示课堂试音文字。设备清单和通用图解只供辨认。',
+    pending:'按本局频道核对接收钮的按压和旋转、音量及收听效果。另查自动调频是否改变现用值。',
+    sources:[
+      ['辅助资料','FAA 737 MAX MMEL 修订 7a · 仅核调谐面板名称 · PDF 113 / 印刷 2.23-12-02.1',mmel+113],
+      ['辅助资料','FAA 737 MAX MMEL 修订 7a · 仅核音频面板名称 · PDF 138 / 印刷 2.23-51-02.1',mmel+138],
+      ['辅助资料','AviationHunt 第三方 B737 图解 · MIC SELECTOR 与 Receiver Switches','https://www.aviationhunt.com/b737-audio-control-panel/']
+    ]}
+]
+
+// 只关联已核对的图鉴控件和伴学段落。两机共用的缩写和章节名不能跨机型匹配。
+const topics:Record<SourceCheck['aircraft'],Record<string,string>>={
+  c172:{
+    Bus2:'mfd-off','05:COM ↔':'com2','05:MENU':'leg','05:D→ · DIRECT-TO':'leg','A4:AP DISC':'disconnect',
+    'workshop/mfd-a':'mfd-off','workshop/mfd-b':'mfd-off','workshop/com2-a':'com2','workshop/com2-b':'com2'
+  },
+  a320:{
+    'bat-1':'power','bat-2':'power','ext-pwr':'power','apu-bleed':'apu','apu-start':'apu',
+    start:'apu',acp:'radio',rmp:'radio',xpdr:'code'
+  },
+  '737':{
+    'ground-available':'power','grd-pwr':'power','engine-start':'start','start-levers':'start',recover:'start',
+    'apu-gen':'transfer',gen:'transfer',apu:'transfer',post:'transfer',acp:'radio',rtp:'radio'
+  }
+}
+
+export function sourceFor(aircraft:SourceCheck['aircraft'],topic:string) {
+  const id=topics[aircraft][topic]??topic
+  return sourceChecks.find(item=>item.aircraft===aircraft && item.id===id)
+}

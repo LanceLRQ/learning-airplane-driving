@@ -1,3 +1,4 @@
+import SourceNotes from '../SourceNotes'
 import { LocateLinks } from '../LocateLinks'
 import { useLayoutEffect, useRef, useState, type MouseEventHandler } from 'react'
 import { ArrowLeft, Box, ChevronRight, Search, X } from 'lucide-react'
@@ -101,6 +102,7 @@ export default function ControlAtlas({initialQuery='',check,switchTopic}:{
         href={'/#/cockpit/locate/'+encodeURIComponent(device.name)}><Box/>在三维座舱定位<small>电脑 · 新窗口</small></a>}
       <LocateLinks aircraft="c172" id={deviceId(device)}/>
       {practice && <a className="atlas-locate" href={'/'+practice.href} target="_blank" rel="noopener">{practice.label}</a>}
+      <SourceNotes aircraft="c172" topic={deviceId(device)}/>
       <p className="atlas-caption">C172 · G1000 · 学院示例 · {shown.game} · 仅供 MSFS 2024 模拟学习</p>
     </article>}
   </div>

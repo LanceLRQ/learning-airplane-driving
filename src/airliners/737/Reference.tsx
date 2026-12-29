@@ -1,3 +1,4 @@
+import SourceNotes from '../../SourceNotes'
 import SendGuide from '../../SendGuide'
 import { LocateLinks } from '../../LocateLinks'
 import { locatePart } from './cockpit'
@@ -69,6 +70,7 @@ export function ControlReading({item,choose,cockpit,term}:{item:Control;term?:st
         <dt>游戏待核</dt><dd>{item.verify}</dd>
       </dl>
     </ReadingDetails>
+    <SourceNotes aircraft="737" topic={item.id}/>
     <div className="ac-citations">
       <strong>737 MAX 8 · 原文定位</strong>
       <div>{item.sources.map(s=><a key={s.title} href={s.url} target="_blank" rel="noreferrer">{s.title}<ArrowUpRight/></a>)}</div>

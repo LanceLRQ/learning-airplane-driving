@@ -1,3 +1,4 @@
+import SourceNotes from '../SourceNotes'
 import { useState, type MouseEventHandler } from 'react'
 import { ArrowRight, BookOpen, ChevronRight, Search } from 'lucide-react'
 import { scopeCounts, verificationCases } from '../cockpitCoverage'
@@ -46,6 +47,7 @@ export default function Coverage({switchTopic}:{switchTopic:MouseEventHandler<HT
           <dt>证据</dt><dd>同一配置分别录下起点、操作、即时反馈、稳定读数及纠正后的画面。四项均无同构建游戏实测，不计分。</dd>
         </dl>
       </details>
+      <SourceNotes aircraft="c172" topic={scene}/>
       <a className="coverage-source" href={source.url} target="_blank" rel="noopener"><BookOpen/>{source.label}</a>
     </article>
     <div className="coverage-summary">

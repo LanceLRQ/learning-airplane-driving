@@ -1,3 +1,4 @@
+import SourceNotes from '../SourceNotes'
 import { QuickRead, useReadingMode } from './ReadingMode'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Eye, ListOrdered, Maximize2, Monitor, Moon, Search, Sun, X } from 'lucide-react'
@@ -125,6 +126,7 @@ function Reader({place,done,save}:{place:Place;done:string[];save:(done:string[]
       </div>
     </footer>
     <GameCheck aircraft="c172" chapter={target}/>
+    <SourceNotes aircraft="c172" topic={target}/>
     <div className="ws-note">
       <span>读数以本局为准。<br/>MSFS 2024 · 游戏待核，自查不计分。</span>
       {full && count>0 && <button onClick={()=>restart.current?.showModal()}>重新开始</button>}

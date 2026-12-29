@@ -1,3 +1,4 @@
+import SourceNotes from './SourceNotes'
 import SendGuide from './SendGuide'
 import { LocateLinks } from './LocateLinks'
 import { FavoriteButton } from './FavoriteControls'
@@ -581,6 +582,7 @@ export function Controls({principle, aircraft,ground,hint,quiet,onQuiet,locate,d
         {device.scope && <p className="scope">{device.scope}</p>}
         {related && related.href!==location.hash && <a className="practice-link" href={related.href}>{related.label}</a>}
         <KnowledgeCard described key={device.no+device.mark} device={device} panel={p}/>
+        <SourceNotes aircraft="c172" topic={deviceId(device)}/>
         <small className="scope">{device.no.startsWith('A')?'课堂补充项，原机位置待核。':'C172S NAV III · 修订 2 · 图 7-2 设备组 '+device.no} · 游戏待核</small>
       </div>}
       {inspecting && !device && <p className="feedback">在座舱里点选控件查看说明。按 Esc 返回操作。</p>}

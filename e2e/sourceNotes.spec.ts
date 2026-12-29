@@ -1,0 +1,73 @@
+import { expect, test } from '@playwright/test'
+
+test('C172 对照四项各自的依据，切换后折叠，不改记录',async({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('/companion/#coverage')
+  const book=page.getByRole('dialog',{name:'控件与游戏对照'})
+  const note=book.locator('.source-notes')
+  await expect(book).toBeVisible()
+  const before=await page.evaluate(()=>JSON.stringify(localStorage))
+  for(const [title,check,source] of [
+    ['地面供电',/BUS 2.*右屏启动.*ENT/,/PDF 28/],
+    ['COM 换频',/COM ↔.*RX.*8.33/,/PDF 141/],
+    ['取消临时直飞',/CLR.*MENU/,/PDF 217/],
+    ['AP 断开',/AP DISC.*屏框 AP/,/PDF 451/]
+  ] as const) {
+    await book.getByRole('button',{name:title,exact:true}).click()
+    await expect(note).not.toHaveAttribute('open')
+    await note.locator('summary').click()
+    await expect(note).toContainText(check)
+    await expect(note.getByRole('link',{name:source})).toBeVisible()
+    await expect(note).toContainText('同版本游戏尚待核实')
+    expect(await book.locator('.topic-page').evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true)
+  }
+  await book.getByRole('link',{name:'查自动驾驶断开键'}).click()
+  const atlas=page.getByRole('dialog',{name:'控件图鉴'})
+  await atlas.getByRole('button',{name:'自动驾驶断开键 · AP DISC'}).click()
+  const card=atlas.locator('.source-notes')
+  await card.locator('summary').click()
+  await expect(card).toContainText('AP DISC')
+  expect(await page.evaluate(()=>JSON.stringify(localStorage))).toBe(before)
+})
+
+test('手机断网大字夜读，三机分段按本题展示依据和简化，不替用户确认',async({page,context})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('/companion/#a320/guide/radio')
+  await page.getByRole('button',{name:'伴学工具'}).click()
+  await expect(page.getByText('本任务可离线阅读')).toBeVisible({timeout:15000})
+  await context.setOffline(true)
+  await page.reload()
+  await page.getByRole('button',{name:'夜读'}).click()
+  await page.getByRole('button',{name:'大字'}).click()
+  for(const [path,cues] of [
+    ['a320/guide/radio',/ACP.*蓝灯.*白灯/],['a320/guide/code',/CLR.*旧码/],
+    ['a320/guide/power',/AVAIL.*ELEC/],['a320/guide/apu',/AVAIL.*BLEED/],
+    ['737/guide/power',/GRD POWER.*BAT/],['737/guide/apu',/APU GEN.*GEN OFF BUS/],
+    ['737/guide/start',/CUTOFF.*GRD.*N2/],['737/guide/radio',/ACTIVE.*接收灯.*音量/],
+    ['workshop/mfd-b',/BUS 2.*ENT/],['workshop/com2-a',/MIC 1.*8.33/]
+  ] as const) {
+    await page.goto('/companion/#'+path)
+    const note=page.locator(path.startsWith('workshop/')?'.source-notes':'.air-guide .source-notes')
+    await note.locator('summary').click()
+    await expect(note).toContainText(cues)
+    await expect(note).toContainText(/网页已验证.*教学简化.*同版本游戏尚待核实/)
+    await expect(note.getByRole('link').first()).toHaveAttribute('href',/^https:/)
+    await expect(note).not.toContainText('游戏实测一致')
+    if(path.startsWith('workshop/')) await expect(page.getByRole('button',{name:'这段已核对'})).toBeVisible()
+    else await expect(page.getByRole('button',{name:'确认本段',exact:true})).toHaveAttribute('aria-pressed','false')
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),path).toBe(0)
+  }
+})
+
+for(const [aircraft,part,title] of [['a320','acp','ACP 收发提示'],['737','acp','VHF 2 收听']]) {
+  test(aircraft+' 伴学卡片和座舱速查使用同一份 ACP 依据',async({page})=>{
+    const note=page.locator('.source-notes')
+    await page.goto('/companion/#'+aircraft+'/'+part)
+    await note.locator('summary').click()
+    await expect(note).toContainText(title)
+    const summary=await note.textContent()
+    await page.goto('/#/cockpit/'+aircraft+'/lookup/'+part)
+    await note.locator('summary').click()
+    expect(await note.textContent()).toBe(summary)
+  })
+}

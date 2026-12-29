@@ -1,3 +1,4 @@
+import SourceNotes from '../../SourceNotes'
 import SendGuide from '../../SendGuide'
 import { LocateLinks } from '../../LocateLinks'
 import { locatePart } from './cockpit'
@@ -76,6 +77,7 @@ export function ControlReading({item,choose,cockpit,term}:{item:Control;term?:st
         {item.difference && <><dt>{item.mirrorOf?'机长侧资料与课例':'复核提示'}</dt><dd>{item.difference}</dd></>}
       </dl>
     </ReadingDetails>
+    <SourceNotes aircraft="a320" topic={item.id}/>
     <div className="ac-citations">
       <strong>iniBuilds · A320neo V2 手册 1.0.4</strong>
       <div>{pages.map(p=><a key={p.pdf} href={p.url} target="_blank" rel="noreferrer">

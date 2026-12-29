@@ -1,3 +1,4 @@
+import SourceNotes from '../SourceNotes'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { adjust, engineCases, engineOptions, engineReading, swap, type Engine, type Flight, type Values } from './g1000'
 import Figure from './Figure'
@@ -277,6 +278,7 @@ export default function ReadG1000({initial}:{initial?:string}) {
         </details>
       </div>
     </div>
+    <SourceNotes aircraft="c172" topic="leg"/>
   </div>
   if (lesson===12) return <div className="g1000" key="fpl">
     {tabs}

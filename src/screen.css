@@ -457,6 +457,10 @@ fieldset:disabled { opacity: .65 }
 .selected h2 { font-size: 18px }
 .selected .feedback { margin-top: 3px; color: var(--grey) }
 .number { font: 500 13px ui-monospace, monospace; color: var(--accent) }
+.knob-layer {
+  position:absolute; pointer-events:none; padding:2px 7px; border-radius:4px;
+  color:var(--accent); background:#121518f2; font-size:13px; font-weight:600; white-space:nowrap;
+}
 .pin {
   position:absolute; width:28px; height:28px; border:1.5px solid #ffcc83; border-radius:50%; transform: translate(-50%,-50%);
   pointer-events:none; box-shadow: 0 1px 5px #121212ba, inset 0 1px 3px #1212128c;

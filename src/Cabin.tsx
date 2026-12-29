@@ -13,7 +13,7 @@ import { radioCell, describeHit, softkey, location, screenNodes, type Device } f
 import { capability, pilotKeys } from './devices'
 import { audioButtons, items } from './catalog'
 import { screenKeys } from './eis'
-import { type controls, type RadioKnobs, afcsKey, fmsDial, fmsKey, keycaps, identify, parts, pfdRightEdge, positionParts, yokeKey } from './parts'
+import { type controls, type RadioKnobs, afcsKey, fmsDial, fmsKey, keycaps, identify, knobLayer, parts, pfdRightEdge, positionParts, yokeKey } from './parts'
 import { standbyAltimeter } from './StandbyAltimeter'
 import { altimeterData } from './altimeter'
 import { Instruments } from './Instruments'
@@ -37,6 +37,7 @@ type Props = {
   recognize?:(device:Device)=>void
   read?:(screen:'display'|'mfd',row:number)=>void
   center?:RefObject<(()=>void) | null>
+  knob?:RefObject<HTMLSpanElement | null>
   pin:RefObject<HTMLDivElement | null>
 }
 
@@ -152,7 +153,7 @@ function AudioLights({p}:{p:Panel}) {
     </mesh>:null)
 }
 
-export function Cabin({ p, night, yoke, look, input, hover, ready, locked, recorded, knobs, device, guiding, inspect, recognize, readStandby, read, center, pin }: Props) {
+export function Cabin({ p, night, yoke, look, input, hover, ready, locked, recorded, knobs, device, guiding, inspect, recognize, readStandby, read, center, knob, pin }: Props) {
   const { scene } = useGLTF('/c172/cockpit.glb', false, false)
   const { root, m, keycap, lights, cloned, reflection, updateGlass, altimeter, disposeMaterials } = useMemo(() => prepare(scene), [scene])
   const { quality } = useCockpitDisplay()
@@ -225,23 +226,64 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, recor
     }
   }, [canvas, ready, disposeMaterials, cloned, m, reflection, altimeter, gl, invalidate])
 
-  useEffect(() => {
-    if (locked) return
-    // 原生捕获保持连续拖动，松手则交给场景判断真实交点，未命中时由失去捕获释放。
-    const release = (e: PointerEvent) => input.cancel(e.pointerId)
-    const cancel = () => input.cancel()
+  const captured=useRef<number>(undefined)
+  const blocked=locked || !!inspect
+  useLayoutEffect(() => {
+    if (blocked) return
+    function cancel() {
+      const id=captured.current
+      captured.current=undefined
+      if (id!==undefined && canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id)
+      input.cancel()
+      if (knob?.current) knob.current.hidden=true
+    }
+    function release(e:PointerEvent) {
+      if (e.pointerId===captured.current) cancel()
+    }
+    function move(e:PointerEvent) {
+      if (e.pointerId!==captured.current) return
+      // 原生捕获会抑制 pointerleave，越界时不能把最后一段距离送给控件。
+      const r=canvas.getBoundingClientRect()
+      if (e.clientX<r.left || e.clientX>=r.right || e.clientY<r.top || e.clientY>=r.bottom) return cancel()
+      input.move(e)
+    }
+    function wheel(e:WheelEvent) {
+      if (!input.wheel(e)) return
+      e.preventDefault()
+      e.stopPropagation()
+    }
     window.addEventListener('blur', cancel)
     window.addEventListener('pointercancel', release)
     canvas.addEventListener('lostpointercapture', release)
-    canvas.addEventListener('pointermove', input.move)
+    canvas.addEventListener('pointerleave', release)
+    canvas.addEventListener('pointermove', move)
+    canvas.addEventListener('wheel',wheel,{passive:false})
     return () => {
       cancel()
       window.removeEventListener('blur', cancel)
       window.removeEventListener('pointercancel', release)
       canvas.removeEventListener('lostpointercapture', release)
-      canvas.removeEventListener('pointermove', input.move)
+      canvas.removeEventListener('pointerleave', release)
+      canvas.removeEventListener('pointermove', move)
+      canvas.removeEventListener('wheel',wheel)
     }
-  }, [canvas,input,locked])
+  }, [canvas,input,blocked,knob])
+
+  function showLayer(e:ThreeEvent<PointerEvent>,node?:Object3D) {
+    const label=knob?.current
+    if (!label) return
+    const layer=!blocked && knobLayer(node)
+    if (!layer) {
+      if (!label.hidden) label.hidden=true
+      return
+    }
+    label.hidden=false
+    const {offsetX,offsetY}=e.nativeEvent
+    label.textContent=layer
+    const gap=canvas.clientHeight*.05
+    label.style.left=(offsetX>canvas.clientWidth-gap-42 ? offsetX-gap-40 : offsetX+gap)+'px'
+    label.style.top=(offsetY>canvas.clientHeight-46 ? offsetY-42 : offsetY+18)+'px'
+  }
 
   const standbyFace=(point:Vector3)=>(p.altimeter.sample || readStandby) &&
     Math.hypot(point.x-.261,point.y+.249)<.033 && Math.abs(point.z+.616)<.001
@@ -317,13 +359,16 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, recor
     if (look.current || locked || e.button !== 0) return
     if (pick(e.object,e.point,true)) return
     canvas.setPointerCapture(e.pointerId)
-    input.down(e,c,comVolume(p),navVolume(p),!!p.mfdPage.pointer,p.altimeter.unit==='HPA')
+    captured.current=e.pointerId
+    const node=input.down(e,c,comVolume(p),navVolume(p),!!p.mfdPage.pointer,p.altimeter.unit==='HPA')
+    showLayer(e,node)
   }
   function move(e: ThreeEvent<PointerEvent>) {
     e.stopPropagation()
     if (e.buttons) return
     const hit = !locked ? identify(e.object,e.point) : undefined
     const id = hit?.id
+    showLayer(e,hit?.node)
     if (read && !locked && (screenNodes.includes(e.object.name) || standbyFace(e.point))) {
       canvas.style.cursor = 'crosshair'
       return
@@ -355,14 +400,23 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, recor
   }
   function up(e: ThreeEvent<PointerEvent>) {
     e.stopPropagation()
-    if (!look.current && !locked) input.up(e)
+    if (look.current || blocked) return
+    input.up(e)
+    if (captured.current===e.pointerId) {
+      captured.current=undefined
+      showLayer(e,identify(e.object,e.point)?.node)
+    }
   }
 
   return <>
     <Bvh firstHitOnly indirect>
       <primitive object={root} dispose={null}
         onPointerDown={down} onPointerMove={move} onPointerUp={up}
-        onPointerOut={() => { canvas.style.cursor = ''; hover() }}/>
+        onPointerOut={() => {
+          canvas.style.cursor = ''
+          if (knob?.current && captured.current===undefined) knob.current.hidden=true
+          hover()
+        }}/>
     </Bvh>
     {device && <Marker root={root} device={device} pin={pin} guiding={guiding}/>}
     <AudioLights p={p}/>

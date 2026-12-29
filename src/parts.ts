@@ -1,4 +1,5 @@
 import { Mesh, type Object3D, type Vector3 } from 'three'
+import { knobWheel } from './knobWheel'
 import { immediate, type Move } from './mechanics'
 import type { AfcsInput } from './autopilot'
 import { turnHpa } from './altimeter'
@@ -271,19 +272,24 @@ export function fmsKey(object:Object3D,point:Vector3) {
 }
 export const fmsDial=(name:string)=>name.endsWith('FMS') || name.endsWith('FMSInner')
 
+export function knobLayer(node?:Object3D) {
+  if (node?.name==='COM') return '外圈'
+  if (node?.name==='COMInner') return '内帽'
+}
+
 export function controls(send: (command: Command) => void) {
-  let drag: (Hit & Binding & {node:Object3D; value:number; held:boolean; moved:boolean; started:number; hpa:boolean}) | undefined
+  let drag: (Hit & Binding & {node:Object3D; value:number; held:boolean; moved:boolean; started:number; hpa:boolean; wheel?:ReturnType<typeof knobWheel>}) | undefined
   let fms:(Hit & {steps:number;moved:boolean;screen:FmsInput['screen'];started:number;pan:boolean;horizontal:number})|undefined
   const turn=(action:FmsInput['action'],steps=1,screen:FmsInput['screen']='display')=>send({type:'FMS',screen,action,steps})
   const set = (id:Control,value:number) => send({type:'SET', id, value})
 
-  function cancel(pointerId?: number) {
+  function release(pointerId?:number, confirmed=false) {
     if (pointerId===undefined || pointerId===fms?.pointerId) fms=undefined
     if (!drag || pointerId !== undefined && drag.pointerId !== pointerId) return
     const { held,id } = drag
     drag = undefined
     if (id==='PttL' || id==='PttR') send({type:'RELEASE',id})
-    else if (held) send({ type:'RELEASE' })
+    else if (held) send(confirmed ? {type:'RELEASE'} : {type:'RELEASE',cause:'interruption'})
   }
 
   function rotate(from:NonNullable<typeof drag>,steps:number) {
@@ -294,7 +300,7 @@ export function controls(send: (command: Command) => void) {
   }
 
   return {
-    cancel,
+    cancel:(pointerId?:number)=>release(pointerId),
     dragging:()=>!!drag || !!fms,
     fms:turn,
     disconnect:()=>send({type:'DISC'}),
@@ -316,10 +322,21 @@ export function controls(send: (command: Command) => void) {
       const start = id === 'Key' && c.Key === 3 && !e.shiftKey
       const test = id === 'Standby' && e.shiftKey
       drag = { ...e, ...hit, hpa, started:performance.now(), value:id==='COM' || id==='NAV'?0:id==='COMVolume'?volume:id==='NAVVolume'?navVol:c[id], held:start || test || momentary(id), moved:false }
+      if (knobLayer(hit.node)) drag.wheel=knobWheel()
       if (start) set('Key',4)
       if (test) set('Standby',-1)
       if (id === 'BrakeL' || id === 'BrakeR' || id==='PttL' || id==='PttR') set(id,1)
       if (id === 'Rudder') set(id,hit.direction!)
+      return hit.node
+    },
+    wheel(e:Pick<WheelEvent,'deltaY'|'deltaMode'|'ctrlKey'|'metaKey'>) {
+      if (!drag?.wheel) return false
+      drag.moved=true
+      if (e.ctrlKey || e.metaKey) return false
+      // 拖动只累计纵向位移，滚轮直接追加相对步数，避免下次拖动抵消精调。
+      const steps=drag.wheel(e)
+      if (steps) send({type:'COM',screen:'display',action:drag.step?'outer':'inner',steps})
+      return true
     },
     move(e: Pick<Hit,'pointerId'|'clientX'|'clientY'>) {
       if (fms && fms.pointerId===e.pointerId) {
@@ -384,7 +401,7 @@ export function controls(send: (command: Command) => void) {
         set(from.id,0)
         return
       }
-      cancel()
+      release(e.pointerId,true)
       const hit=identify(e.object,e.point)
       if (from.held || from.moved || e.button !== 0 || hit?.node !== from.node || hit.id!==from.id ||
         Math.hypot(e.clientX-from.clientX,e.clientY-from.clientY) > 4) return

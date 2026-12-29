@@ -225,11 +225,15 @@ export default function Cockpit(props:Props) {
   const device = target && !(playing && target.readout) ? resolveDevice(target,p) : undefined
   // DOM 先于三维帧切到下一步，旧帧不能把新目标标在上一个控件上。
   const pin = useMemo(()=>createRef<HTMLDivElement>(),[goal?.id,device?.mark])
+  const knob=useRef<HTMLSpanElement>(null)
   const [hover,setHover] = useState<Control>()
   const [acted,setActed] = useState<Control|RadioInput>()
   const help = useRef<HTMLDialogElement>(null)
   const more = useRef<HTMLDivElement>(null)
   const seat = useSeat(interrupted)
+  useLayoutEffect(()=>{
+    if(knob.current) knob.current.hidden=true
+  },[seat.pose])
   const camera=useRef<PracticeView>({view:'home',yoke:true})
   useLayoutEffect(()=>{
     camera.current={view:seat.view,yoke,pose:seat.view==='free' || seat.pose!==views[seat.view]?seat.pose:undefined}
@@ -566,10 +570,11 @@ export default function Cockpit(props:Props) {
                       {...ground,message:(d?'这是'+d.name+'。':'')+'再看一下铭牌和位置。'})
                   }:undefined}
                   recognize={active || diagnostic || turn ? undefined : d=>{setMarker(undefined);setDevice(d);setActed(undefined);setHover(undefined);setSidebar(true)}}
-                  pin={pin} hover={setHover} locked={playing || paused || review || goal?.kind==='home' || goal?.kind==='done'}/>
+                  pin={pin} knob={knob} hover={setHover} locked={playing || paused || review || goal?.kind==='home' || goal?.kind==='done'}/>
                 {measuring && <Probe done={done}/>}
               </CockpitCanvas>
           </LoadBoundary>
+          <span ref={knob} className="knob-layer" hidden aria-hidden="true"/>
           {device && <div key={(goal?.id ?? '')+device.mark} ref={pin} className={goal || showHint || diagnostic?.hint?'pin teaching':'pin'} aria-hidden="true" hidden>
             <span>{action?.label ?? (goal || showHint || diagnostic?.hint?device.mark:device.no)}</span>
             {action && <i className={'gesture '+action.gesture}>

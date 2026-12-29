@@ -144,6 +144,75 @@ test('分层旋钮分别命中，拖过其他网格不误触，松手取消释�
   expect(powered.state().controls.NAV).toBe(11395)
 })
 
+const wheel=(deltaY:number,deltaMode=0)=>({deltaY,deltaMode,ctrlKey:false,metaKey:false})
+
+test('左屏 COM 抓住哪一层就只调哪一层，交替滚动、拖动和松手不补档或换台',async()=>{
+  const {m,c,click,state}=await setup('powered')
+  const outer=hit(m.COM),inner=hit(m.COMInner)
+  expect(c.wheel(wheel(-100))).toBe(false)
+  click(m.COMInner)
+  c.down(outer,state().controls)
+  c.move({...inner,clientY:-9})
+  expect(c.wheel(wheel(-100))).toBe(true)
+  c.move({...inner,clientY:-10})
+  expect(state().com.standby2).toBe(121800)
+  c.move({...inner,clientY:-18})
+  expect(state().com.standby2).toBe(122800)
+  c.wheel(wheel(120))
+  c.move(outer)
+  c.up(outer)
+  expect(state().com.standby2).toBe(119800)
+  c.down(inner,state().controls)
+  c.wheel(wheel(-3,1))
+  c.up(inner)
+  expect(state().com).toMatchObject({selected:2,active2:123450,standby2:119825})
+  expect(state().controls.COM).toBe(121700)
+  expect(c.wheel(wheel(100))).toBe(false)
+})
+
+test('触控板按方向累积且每次抓取重新计数，微滚和浏览器缩放后不触发短按',async()=>{
+  const {m,c,state}=await setup('powered')
+  const inner=hit(m.COMInner)
+  c.down(inner,state().controls)
+  expect(c.wheel({...wheel(100),ctrlKey:true})).toBe(false)
+  expect(c.wheel({...wheel(100),metaKey:true})).toBe(false)
+  c.up(inner)
+  c.down(inner,state().controls)
+  for(let i=0;i<4;i++) expect(c.wheel(wheel(-10))).toBe(true)
+  c.up(inner)
+  c.down(inner,state().controls)
+  c.wheel(wheel(-10))
+  c.wheel(wheel(20))
+  c.wheel(wheel(-30))
+  expect(state().controls.COM).toBe(121700)
+  expect(state().com.selected).toBe(1)
+  c.wheel(wheel(-20))
+  expect(state().controls.COM).toBe(121725)
+  c.cancel(1)
+  expect(c.wheel(wheel(100))).toBe(false)
+  for(const mesh of [m.MfdCOM,m.MfdCOMInner,m.NAV,m.COMVolume]) {
+    c.down(hit(mesh),state().controls)
+    expect(c.wheel(wheel(100))).toBe(false)
+    c.cancel()
+  }
+})
+
+test('START 中断和松手都回位，只有正常松手属于玩家输入',async()=>{
+  const {m}=await setup()
+  const events:unknown[]=[]
+  const input=controls(event=>events.push(event))
+  const e=hit(m.Key)
+  input.down(e,{...initial,Key:3})
+  input.cancel(1)
+  input.up(e)
+  input.down(e,{...initial,Key:3})
+  input.up(e)
+  expect(events).toEqual([
+    {type:'SET',id:'Key',value:4},{type:'RELEASE',cause:'interruption'},
+    {type:'SET',id:'Key',value:4},{type:'RELEASE'}
+  ])
+})
+
 test('钥匙、备用电池测试在移出、释放、取消后回位，Shift 退档', async () => {
   const { m,c,state,click } = await setup()
   for (const value of [1,2,3]) {

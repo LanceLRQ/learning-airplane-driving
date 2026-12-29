@@ -13,6 +13,16 @@ test('快检覆盖完整工作负载，参数覆盖快检，常规档有重复�
   assert.ok(full.samples >= 3 && full.cycles >= 3 && full.dwellSeconds >= 10)
 })
 
+test('缓存对照需显式启用，可与快检、资源检查和重复采样组合', () => {
+  assert.equal(configFrom([]).cache, false)
+  assert.equal(configFrom(['--quick','--check']).cache, false)
+  const config = configFrom(['--cache','--quick','--check','--samples','2'])
+  assert.equal(config.cache, true)
+  assert.equal(config.check, true)
+  assert.equal(config.samples, 2)
+  assert.equal(config.cycles, 1)
+})
+
 test('拒绝不完整和无效参数，拒绝非本机预览', () => {
   for (const args of [['--samples','0'],['--cycles','1.5'],['--dwell-seconds','-1'],['--output'],['--typo'],['--url','https://example.org'],['--url','http://127.0.0.1:15868/companion/']]) {
     assert.throws(() => configFrom(args))
@@ -33,6 +43,17 @@ test('资源断言拒绝首页加载三维、跨机预取与重复下载', () =>
   check('home', [])
   assert.throws(() => check('home', [], 512 * 1024 + 1), /512 KiB/)
   check('c172.cold', [sky, model])
+  const next = {path:'/a320/cockpit.glb',encodedBytes:27_068_748}
+  const change = (round, resources) => checkResourceBudget({
+    scenario:'switch.c172.a320',round,modelAndEnvironment:resources
+  })
+  change(1,[next])
+  change(2,[])
+  assert.throws(() => change(1,[next,sky]), /switch/)
+  assert.throws(() => change(2,[next]), /switch/)
+  check('switch.737.c172', [])
+  check('c172.reload', [{...sky,transferBytes:300}, {...model,transferBytes:0}])
+  assert.throws(() => check('c172.disk.warm', [sky, {...model,transferBytes:0,encodedBytes:21*1024**2}]), /20 MiB/)
   assert.throws(() => check('a320.cold', [sky, {path:'/a320/cockpit.glb',encodedBytes:2**30}]), /模型体积/)
   assert.throws(() => check('c172.warm', [{...sky,encodedBytes:7*1024**2}, model]), /环境贴图体积/)
   assert.throws(() => check('home', [model]), /home/)

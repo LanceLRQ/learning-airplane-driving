@@ -22,7 +22,7 @@ export function configFrom(args) {
   const {values} = parseArgs({args, options: {
     quick: {type: 'boolean'}, check: {type: 'boolean'}, url: {type: 'string', default: 'http://127.0.0.1:15862'},
     samples: {type: 'string'}, cycles: {type: 'string'}, 'dwell-seconds': {type: 'string'},
-    output: {type: 'string'}
+    cache: {type: 'boolean'}, output: {type: 'string'}
   }})
   const url = new URL(values.url)
   assert.ok(['127.0.0.1','localhost','[::1]'].includes(url.hostname) && url.protocol === 'http:' &&
@@ -30,7 +30,7 @@ export function configFrom(args) {
   const quick = values.quick ?? false
   const config = {url: url.origin, quick, check: values.check ?? false, samples: Number(values.samples ?? (quick ? 1 : 3)),
     cycles: Number(values.cycles ?? (quick ? 1 : 3)), dwellSeconds: Number(values['dwell-seconds'] ?? (quick ? 1 : 10)),
-    output: values.output ?? null}
+    cache: values.cache ?? false, output: values.output ?? null}
   for (const n of [config.samples, config.cycles, config.dwellSeconds]) {
     assert.ok(Number.isSafeInteger(n) && n > 0, '样本数、轮换圈数、驻留秒数必须为正整数')
   }
@@ -47,13 +47,17 @@ export function summarize(samples) {
   }))
 }
 
-export function checkResourceBudget({scenario, modelAndEnvironment, scriptBytes}) {
-  const plane = scenario.split('.')[0]
+export function checkResourceBudget({scenario, round, modelAndEnvironment, scriptBytes}) {
+  const [kind,,target] = scenario.split('.')
+  const plane = kind === 'switch' ? target : kind
   if (plane === 'home') {
     assert.ok(scriptBytes > 0 && scriptBytes <= 512 * 1024,
       'home 首屏 JS 解码体积超过 512 KiB 或无法读取：'+scriptBytes)
   }
-  const expected = plane === 'home' ? [] : ['/'+plane+'/cockpit.glb', '/scenery/airfield.hdr']
+  const model = '/'+plane+'/cockpit.glb'
+  // 同一页先载入 C172。首圈只缺两架客机，HDR 和已进过的座舱不应再次请求。
+  const expected = kind === 'switch' ? (round === 1 && plane !== 'c172' ? [model] : [])
+    : plane === 'home' ? [] : [model, '/scenery/airfield.hdr']
   assert.deepEqual(modelAndEnvironment.map(resource => resource.path).sort(), expected.sort(),
     scenario+' 的模型或环境请求与入口不符')
   for (const {path, encodedBytes} of modelAndEnvironment) {
@@ -176,12 +180,15 @@ async function soak(browser, config, record, viewport) {
   for (let cycle = 1; cycle <= config.cycles; cycle++) {
     for (const plane of ['a320','737','c172']) {
       const startMs = await page.evaluate(hash => {
+        performance.clearResourceTimings()
         const start = performance.now()
         location.hash = hash
         return start
       }, aircraft[plane].hash)
       const {endMs, ...scene} = await operate(page, plane)
-      record({scenario: 'switch.'+from+'.'+plane, round: cycle, readyMs: endMs-startMs, ...scene})
+      const {modelAndEnvironment, resourceCount, transferBytes} = await pageStats(page)
+      record({scenario: 'switch.'+from+'.'+plane, round: cycle, readyMs: endMs-startMs, ...scene,
+        resourceCount, transferBytes, modelAndEnvironment})
       await snapshot(plane, 'arrival', cycle)
       await wait(config.dwellSeconds * 1000)
       await snapshot(plane, 'dwell', cycle)
@@ -214,9 +221,36 @@ async function run(config) {
       assert.ok(Number.isFinite(row.readyMs) && row.readyMs > 0)
       if (config.check && row.modelAndEnvironment) checkResourceBudget(row)
       samples.push(row)
-      console.error(row.scenario, '#'+row.round, Math.round(row.readyMs)+' ms')
+      const sizes = config.cache && row.modelAndEnvironment
+        ? row.modelAndEnvironment.map(r => r.path+' '+r.transferBytes+'/'+r.encodedBytes+' B') : []
+      console.error(row.scenario, '#'+row.round, Math.round(row.readyMs)+' ms', ...sizes)
     }
     const viewport = config.check ? regressionDesktop : desktop
+    async function cockpit(plane, round, disk = false) {
+      const context = disk
+        ? await chromium.launchPersistentContext('', {channel:'chrome', viewport, deviceScaleFactor:1})
+        : await browser.newContext({viewport, deviceScaleFactor:1})
+      try {
+        context.setDefaultTimeout(config.check ? 90000 : 30000)
+        const measure = async (page, phase) => {
+          const {endMs, ...scene} = await operate(page, plane)
+          const scenario = plane + (disk ? '.disk.' : '.') + phase
+          record({scenario,round,readyMs:endMs,...scene,...await pageStats(page)})
+        }
+        for (const path of ['cold','warm']) {
+          const page = await context.newPage()
+          await page.goto(config.url+'/'+aircraft[plane].hash, {waitUntil:'commit'})
+          await measure(page, path)
+          if (config.cache && path === 'cold') {
+            await page.reload({waitUntil:'commit'})
+            await measure(page, 'reload')
+          }
+          await page.close()
+        }
+      } finally {
+        await context.close()
+      }
+    }
     const cpu = os.cpus()
     const environment = {date: new Date().toISOString(), platform: os.platform(), osRelease: os.release(),
       arch: os.arch(), cpu: cpu[0]?.model, logicalCores: cpu.length, ramBytes: os.totalmem(),
@@ -236,16 +270,8 @@ async function run(config) {
       record({scenario:'home',round,readyMs:homeMs,...await pageStats(home)})
       await home.close()
       for (const plane of order) {
-        const context = await browser.newContext({viewport, deviceScaleFactor:1})
-        context.setDefaultTimeout(config.check ? 90000 : 30000)
-        for (const path of ['cold','warm']) {
-          const page = await context.newPage()
-          await page.goto(config.url+'/'+aircraft[plane].hash, {waitUntil:'commit'})
-          const {endMs, ...scene} = await operate(page, plane)
-          record({scenario:plane+'.'+path,round,readyMs:endMs,...scene,...await pageStats(page)})
-          await page.close()
-        }
-        await context.close()
+        await cockpit(plane, round)
+        if (config.cache) await cockpit(plane, round, true)
       }
       const page = await browser.newPage({viewport:tablet, deviceScaleFactor:1, hasTouch:true})
       page.setDefaultTimeout(30000)

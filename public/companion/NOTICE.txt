@@ -56,3 +56,14 @@ air-a320-*.webp 和 air-737-*.webp 由本项目原创三维座舱与教学状态
 图中窗外环境与座舱沿用原工程资源，参见 art/a320/SOURCES.md、art/737/SOURCES.md。
 机长位取景为 1520 × 962。外电图源为地面电源练习，另用侧台和机载平板视角标示设备位置。
 所有图像仅作网页课堂示意。游戏版本、地勤菜单和显示时序以实际游戏为准。
+
+A320neo 图源索引
+下列名称对应 air-a320-<名称>.webp。画面由本项目 public/a320/cockpit.glb 和 src/airliners/a320 下列课堂状态生成，取景与标记见 src/companion/a320Photos.ts。
+power.ts 外电练习　roof、left、tablet、off 为冷舱，bats 为电瓶 AUTO、外电可用，elec 为外电供电。
+systems.ts 地面能源　master、apukeys 为 APU 主控 ON，apu 为 APU 可用，gen、aux 为 APU 供电，bleed、air 为引气接通，fuel 为翼泵选用，pump、hyd 为黄电泵建压，lights、labels 为灯光和旅客标志。
+engines.ts 启动准备　head、center、brake、ecam、start 用于定位，pumpkeys 是翼泵选用后的按钮，ground、door、dashboard、fuelcheck 为撤走 GPU 后的供能与门位。
+engines.ts 双发　ign、ignition 为已选择点火、未请求单发启动，right、first 为右侧已选和可用，running、engines 为双发稳定，generator、config、trim、pitch、statuspage 为启动后供电、构型、配平和状态。
+engines.ts 短停及离机　parked 为重新建立 APU 供气，down 为断油后转速尚未归零，idle 为停转后保留 APU，irOff、dark、coldpanel 为离机收尾。
+avionics.ts 航电 A 组　seat、efb、status 为通电后座舱、任务单和数据库，preflight 为底行暂存，init 为写入航班号，temp 为临时离场，erased 为撤销，route 为插入后的导航屏，radio、tuned 为换频前后，xpdr、xcode、answer 为原码、输入新码与选择模式。
+modes.ts 空中仪表 A 组　front、glareshield、pfd、levers、flight 为 NAV 和自动推力工作，course、armedfront、armcourse 为航向 242° 与 NAV 预位，climb 为开放爬升，managed、managedfront 为管理爬升，capture、capturefront 为高度截获，hold 为保持，reference、vsp、level 为参考系、垂直速度与调平。
+modes.ts 速度与接管　selected 为速度窗选择，speed 为选择速度目标，mct、leverMct 为推力杆在 MCT，manualfront、manualfcu 为手动起点，仅保留双侧指引，stick 为侧杆位置，hand 为自动驾驶退出，disc 为随后退出自动推力和机长侧指引。

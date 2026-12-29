@@ -298,3 +298,7 @@ export function findDevices(query:string) {
     ...(d.controls ?? []).flatMap(k=>[items[k].name,items[k].mark])]
     .join(' ').toUpperCase().includes(term))
 }
+
+export function explain(id:Control) {
+  return details.find(d=>d.controls?.includes(id)) ?? devices.find(d=>d.controls?.includes(id))
+}

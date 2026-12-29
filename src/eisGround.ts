@@ -1,7 +1,7 @@
 import type { Screen } from './assessment'
 import { fixedEisRun } from './eis'
 import type { GroundRound, GroundStep } from './ground'
-import { details, explain } from './guide'
+import { details, explain } from './devices'
 import { readings, type Panel } from './panel'
 
 export const eisTask='单屏点左 RPM。恢复双屏，点右 RPM、流量、油压、油温、排气温度、左右油量和工时。切系统页点已用、余量，返回。打开备份，依次点左、右 RPM，再恢复地图。'

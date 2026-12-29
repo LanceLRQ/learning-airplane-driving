@@ -537,3 +537,36 @@
   .max-reference .ac-reading-head { grid-template-columns: minmax(0,1fr) 32% }
   .max-reference .ac-ref-zones { justify-content: flex-start; gap: 0 .8em }
 }
+
+.ac-aircraft-switch {
+  display: inline-flex; width: fit-content; border: 1px solid #697582; border-radius: 7px;
+  background: #101720df; padding: 3px; margin-bottom: clamp(18px,2vw,30px);
+}
+.ac-aircraft-switch label {
+  position: relative; display: grid; place-items: center; padding: 0 1.05em; min-height: 38px;
+  border-radius: 4px; color: #d6dde7; cursor: pointer; font-size: 14px; font-weight: 600;
+}
+.ac-aircraft-switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0 }
+.ac-aircraft-switch label:has(:checked) { background: #e4eaf1; color: #19212b }
+.ac-aircraft-switch label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px }
+.ac-home { max-height: none }
+.ac-home a.ac-action { color: #231909 }
+.ac-jet-tiles { grid-template-columns: repeat(4,minmax(0,1fr)) }
+.ac-related { text-align: right; color: var(--muted); font-size: .88em }
+.ac-home-history {
+  display: flex; align-items: baseline; gap: 12px 24px; flex-wrap: wrap;
+  margin-top: 20px; border-block-start: 1px solid var(--rule); padding-top: 16px;
+}
+.ac-home-history strong, .ac-home-history small { font-size: .88em; color: var(--muted) }
+.ac-home-history small { display: block; margin-top: 5px; line-height: 1.6 }
+@media (max-width: 979px) {
+  .ac-jet-tiles { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .ac-home .ac-wrap { display: block }
+}
+@media (max-width: 740px) {
+  .ac-aircraft-switch { margin-bottom: 16px }
+  .ac-aircraft-switch label { min-height: 40px }
+  .ac-home .ac-has-review { flex-wrap: wrap }
+  .ac-home .ac-has-review .ac-action { flex-basis: 100%; white-space: normal }
+  .ac-related { text-align: left }
+}

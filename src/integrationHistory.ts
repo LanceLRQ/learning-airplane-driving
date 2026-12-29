@@ -2,9 +2,9 @@ import { createActor } from 'xstate'
 import { items } from './catalog'
 import { diagnosticIds, type DiagnosticId } from './courseRoutes'
 import { diagnosticPhase, diagnosticRead, diagnosticTransition, newDiagnostic } from './diagnostics'
-import { controlValue, radioFeedback } from './guide'
+import { controlValue, radioFeedback } from './controlFeedback'
 import { diagnosticPanel, panel, type Panel } from './panel'
-import { validView, type PracticeView } from './Seat'
+import { validView, type PracticeView } from './seatViews'
 import { recorder, type Input } from './session'
 import { beginTurnaround, flowIssues, groundFlow, validInput, type Snapshot } from './turnaround'
 
@@ -224,7 +224,7 @@ export function readReview(key:string) {
 }
 
 export function readHistory() {
-  const attempts:(Attempt & {key:string})[]=[]
+  const attempts:(Attempt & {key:string;issues:string[]})[]=[]
   const sources=new Map<string,string>()
   let warning=''
   try {
@@ -236,7 +236,7 @@ export function readHistory() {
       const review=decodeAttempt(raw)
       if (review) {
         const {id,kind,date,passed,events}=review
-        attempts.push({id,kind,date,passed,events,key:key.slice(historyPrefix.length)})
+        attempts.push({id,kind,date,passed,events,issues:review.issues,key:key.slice(historyPrefix.length)})
       } else warning='部分综合练习记录损坏，已保留原文。'
     }
   } catch {

@@ -2,7 +2,7 @@ import type { Pick, Screen } from './assessment'
 import { format } from './catalog'
 import { cdiCases, cdiData, cdiWindows, cdiX, sources, type CdiScene } from './cdi'
 import type { GroundRound, GroundStep } from './ground'
-import { details, explain } from './guide'
+import { details, explain } from './devices'
 import { navMHz, readings, type Command, type Panel } from './panel'
 import { navTuneStep } from './radioGround'
 

@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useRef, type ReactNode } from 'react'
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight, BookOpen, Box, ChevronRight, CircleCheck, CircleHelp, Gauge, History, LockKeyhole,
   Maximize2, Plane, Play, RotateCcw, Scan, Search, TabletSmartphone, Trophy, X
@@ -9,6 +9,7 @@ import { turnaroundHash, diagnosticGroups, diagnosticHash, courseSection, practi
 import { ColdPractice, GroundHistory, PaperPractice } from './GroundHistory'
 import type { AvionicsLog, GroundLog, RadioLog } from './groundProgress'
 import type { Progress } from './progress'
+import { aircraftNames, airlinerCourses, c172History, loadHomeExams, readAircraft, selectAircraft, type Aircraft, type HomeHistory } from './homeStudy'
 import { timeLabel } from './timeLabel'
 import { topics } from './companion/topics'
 import './academy.css'
@@ -52,36 +53,70 @@ function Launch({data,course,launch}:{data:Progress;course:Course;launch:Props['
 }
 
 function Home({data,launch,log,radioLog,avionicsLog}:Props) {
-  const recent=[...log.data.attempts,...radioLog.data.attempts,...avionicsLog.data.attempts].sort((a,b)=>b.date-a.date)[0]
-  const next = recommended(data)
+  const [aircraft,setAircraft]=useState(readAircraft)
+  const [examState,setExamState]=useState<{aircraft:Aircraft;history:HomeHistory}>()
+  const cold=aircraft==='c172'
+  useEffect(()=>{
+    let active=true
+    function read() {
+      loadHomeExams(aircraft).then(history=>{
+        if(active) setExamState({aircraft,history})
+      }).catch(()=>{
+        if(active) setExamState({aircraft,history:{warning:'未能加载考卷记录。'}})
+      })
+    }
+    read()
+    window.addEventListener('storage',read)
+    return ()=>{active=false;window.removeEventListener('storage',read)}
+  },[aircraft])
+
+  const stored=examState?.aircraft===aircraft?examState.history:{}
+  const history=cold?c172History([...data.attempts.map(item=>({...item,paper:'cold' as const})),
+    ...log.data.attempts,...radioLog.data.attempts,...avionicsLog.data.attempts],stored):stored
+  const {recent,review}=history
+  const next=recommended(data)
+  const courses=cold?[]:airlinerCourses(aircraft)
+  const nextCourse=courses.find(course=>!course.done)
+  const modelName=aircraftNames[aircraft]
+  const base='#/cockpit/'+aircraft
+  const mainTitle=cold?'从冷舱到启动':aircraft==='a320'?'从顶板到主屏':'从供电到模式'
   return <>
-    <div className="ac-stage ac-home">
-      <img className="ac-photo" src="/academy/skyhawk.webp" alt="" fetchPriority="high"/>
+    <div className="ac-stage ac-home" data-aircraft={aircraft}>
+      <img className="ac-photo" src={'/academy/'+(cold?'skyhawk':aircraft)+'.webp'} alt="" fetchPriority="high"/>
       <div className="ac-wrap">
-        <div className="ac-kicker">Cessna 172 Skyhawk <span>·</span> G1000</div>
-        <h1>从冷舱到启动</h1>
-        <p>{next==='exam' ? '已完成五节座舱课，试试不看提示独立启动。'
-          : data.completed ? '第 0'+next+' 课 · '+lessonTitles[next]
-          : '跟教练学启动和读表，再到游戏伴学练本场起落。'}</p>
-        <div className="ac-actions">
-          <Launch data={data} launch={launch} course={next}/>
-          <button className="ac-outline" onClick={()=>launch('free')}><Scan/>自由练习</button>
-          <a className="ac-outline" href="/companion/"><TabletSmartphone/>游戏伴学</a>
+        <fieldset className="ac-aircraft-switch" aria-label="学习机型">
+          {(['c172','a320','737'] as const).map(id=><label key={id}>
+            <input type="radio" name="home-aircraft" checked={aircraft===id}
+              onChange={()=>{selectAircraft(id);setAircraft(id)}}/>
+            {aircraftNames[id]}
+          </label>)}
+        </fieldset>
+        <div className="ac-kicker">{cold?'Cessna 172 Skyhawk · G1000':aircraft==='a320'?'Airbus A320neo':'Boeing 737 MAX 8'}</div>
+        <h1>{mainTitle}</h1>
+        <p>{cold?(next==='exam'?'已完成五节座舱课，试试不看提示独立启动。'
+          :data.completed?'第 0'+next+' 课 · '+lessonTitles[next]
+          :'跟教练学启动和读表，再到游戏伴学练本场起落。')
+          :nextCourse?'下一课 · '+nextCourse.title:'四个入门情景已核对，可进入独立重做。'}</p>
+        <div className={'ac-actions'+(review?.link?' ac-has-review':'')}>
+          {review?.link?<a className="ac-action" href={review.link.href}><RotateCcw/>{review.link.label}</a>
+            :cold?<Launch data={data} launch={launch} course={next}/>
+            :<a className="ac-action" href={nextCourse?.href??base+'/exam'}><Play fill="currentColor"/>{nextCourse?courses.some(c=>c.done)?'继续学习':'开始学习':'独立重做'}</a>}
+          {cold?<button className="ac-outline" onClick={()=>launch('free')}><Scan/>自由练习</button>:
+            <a className="ac-outline" href={'#/hangar/'+aircraft+'/reference'}><BookOpen/>面板索引</a>}
+          <a className="ac-outline" href={cold?'/companion/':'/companion/#'+aircraft}><TabletSmartphone/>游戏伴学</a>
         </div>
-        <a className="ac-airliner" href="#/cockpit/a320">A320neo 座舱<ChevronRight/></a>
-        <a className="ac-airliner" href="#/cockpit/737">737 MAX 8 座舱<ChevronRight/></a>
-        {recent && <div className="ac-recent">最近考核<PaperPractice paper={recent.paper} mistakes={recent.mistakes}/></div>}
       </div>
     </div>
     <div className="ac-wrap ac-path">
       <div className="ac-heading">
-        <h2><a className="path-entry" href="#/path" aria-label="查看完整学习路线">学习路线<ChevronRight/></a></h2>
-        <CourseProgress completed={data.completed}/>
-        <button className="ac-ground" onClick={()=>launch('ground')}><Trophy/>地面考核</button>
-        <a className="ac-more" href="#/courses">全部课程<ArrowRight/></a>
+        <h2>{cold?<a className="path-entry" href="#/path" aria-label="查看完整学习路线">学习路线<ChevronRight/></a>:modelName+' 入门课'}</h2>
+        {cold?<CourseProgress completed={data.completed}/>:<span className="ac-progress">已核对 {courses.filter(course=>course.done).length} / {courses.length} 个情景</span>}
+        {cold?<><button className="ac-ground" onClick={()=>launch('ground')}><Trophy/>地面考核</button>
+          <a className="ac-more" href="#/courses">全部课程<ArrowRight/></a></>:
+          <a className="ac-more" href={base+'/exam'}>独立重做<ArrowRight/></a>}
       </div>
-      <div className="ac-tiles">
-        {courseList.map(id=>{
+      <div className={'ac-tiles'+(cold?'':' ac-jet-tiles')}>
+        {cold?courseList.map(id=>{
           const status = courseStatus(data,id)
           return <a key={id} href={'#/courses/'+id} className={'ac-tile'+(id===next?' is-next':'')}>
             <div className="ac-crop">
@@ -93,8 +128,25 @@ function Home({data,launch,log,radioLog,avionicsLog}:Props) {
                 status==='locked' ? <LockKeyhole aria-label="尚未解锁"/> : <ChevronRight/>}
             </div>
           </a>
-        })}
+        }):courses.map((course,i)=><a key={course.href} href={course.href}
+          className={'ac-tile'+(course===nextCourse?' is-next':'')}>
+          <div className="ac-crop"><img src={course.photo} alt=""/><span>0{i+1}</span></div>
+          <div className="ac-name">{course.title}{course.done?<CircleCheck aria-label="已核对"/>:<ChevronRight/>}</div>
+        </a>)}
       </div>
+      {recent && <div className="ac-home-history">
+        <strong>最近考核</strong>
+        <div>{recent.title} · {recent.kind}{recent.passed?'通过':'未通过'}
+          {review && <small>待复习 · {review.date!==recent.date?review.title+' · ':''}{review.mistakes[0]}</small>}
+        </div>
+        {recent.link && (!review?.link || recent.link.href!==review.link.href) &&
+          <a className="practice-link" href={recent.link.href}>{recent.link.label}</a>}
+      </div>}
+      {history.warning && <p className="ac-note">{history.warning}</p>}
+      {cold && <div className="ac-related">
+        <a className="ac-airliner" href="#/cockpit/a320">A320neo 座舱<ChevronRight/></a>
+        <a className="ac-airliner" href="#/cockpit/737">737 MAX 8 座舱<ChevronRight/></a>
+      </div>}
     </div>
   </>
 }

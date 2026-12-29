@@ -1,6 +1,6 @@
 import { atSetting, items, format } from './catalog'
 import { eisBack } from './eisGround'
-import { details, explain } from './guide'
+import { details, explain } from './devices'
 import type { GroundRound, GroundStep } from './ground'
 import { readings, readyPrime, runupThrottle, supplied, throttleOpen, type Control, type Panel } from './panel'
 

@@ -1,7 +1,7 @@
 import { registeredCode, softkeys } from './transponder'
 import type { Screen } from './assessment'
 import type { GroundRound, GroundStep } from './ground'
-import { details, explain, type Device } from './guide'
+import { details, explain, type Device } from './devices'
 import { comPair, initialPanel, mhz, navMHz, navPair, navVolume, readings, type Command, type Panel, type RadioScene } from './panel'
 
 export function radioStep(scene:RadioScene,round:GroundRound,p:Panel):GroundStep {

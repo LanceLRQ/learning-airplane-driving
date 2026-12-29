@@ -3,7 +3,7 @@ import { modeText, visibleModes } from './autopilot'
 import { firstPlanRow, guidance, planRowLabel, planRows, visiblePlanList } from './flightPlan'
 import { visibleRoute } from './mfdPages'
 import { eisWindows } from './eis'
-import { instrumentData } from './Instruments'
+import { instrumentData } from './instrumentData'
 import { greenOil, lowVoltage, oilBand, readyPrime, readings, supplied, type Panel } from './panel'
 
 export type Topic = 'engine'|'oil'|'power'

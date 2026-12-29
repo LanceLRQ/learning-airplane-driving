@@ -1,7 +1,7 @@
 import { hpa, pressureLabel, altimeterCases, altitudeWindows, altimeterData, bearing, type AltimeterScene } from './altimeter'
 import type { Pick, Screen } from './assessment'
 import type { GroundRound, GroundStep } from './ground'
-import { devices, explain } from './guide'
+import { devices, explain } from './devices'
 import { readings, type Command, type Panel } from './panel'
 import { softkeys } from './transponder'
 

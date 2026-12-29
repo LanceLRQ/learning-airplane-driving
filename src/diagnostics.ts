@@ -5,7 +5,7 @@ import { captureAltitude } from './altimeterGround'
 import { captureCdi } from './cdiGround'
 import type { DiagnosticId } from './courseRoutes'
 import { guidance } from './flightPlan'
-import { instrumentData } from './Instruments'
+import { instrumentData } from './instrumentData'
 import { electrical, readings, type Panel } from './panel'
 export { diagnosticIds } from './courseRoutes'
 

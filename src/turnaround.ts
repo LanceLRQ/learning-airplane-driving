@@ -3,9 +3,9 @@ import { capture, captureCom, emptyChecks, observe, type Checks, type Pick, type
 import { captureAltitude } from './altimeterGround'
 import { atSetting } from './catalog'
 import { shutdownIssue } from './engineGround'
-import { instrumentData } from './Instruments'
+import { instrumentData } from './instrumentData'
 import { greenOil, initial, panel, readings, supplied, type Panel } from './panel'
-import { validView, type PracticeView } from './Seat'
+import { validView, type PracticeView } from './seatViews'
 import { recorder, type Input } from './session'
 
 export const groundFlow=[

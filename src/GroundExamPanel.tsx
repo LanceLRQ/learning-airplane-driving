@@ -1,3 +1,4 @@
+import SendGuide from './SendGuide'
 import { ArrowRight, ChevronDown, Crosshair, Keyboard, Pause, RotateCcw, Send, X } from 'lucide-react'
 import { PanelControls } from './Controls'
 import { Sample } from './Training'
@@ -25,6 +26,7 @@ export function GroundExam({principle,study,round,aircraft,ready,group,onGroup,l
   const {p,send,session}=aircraft
   const {startGround,chooseGround,request}=study
   const task=tasks[paper], name=exams[paper]
+  const issue=result?.issues[0]?.target
   const reading=!drill || drill==='reading'
   const title=result?'地面复盘':drill?'单项补练':'地面考核'
   const trouble=drill && assessGround(round,p,session.elapsed()).issues[0]
@@ -49,6 +51,8 @@ export function GroundExam({principle,study,round,aircraft,ready,group,onGroup,l
           <span className={result.issues.length?'warn':'ok'}>{result.issues.length?'未通过':'通过'}</span>
           <time>{timeLabel(result.duration)}</time>
         </div>
+        <SendGuide aircraft="c172" chapter={{dual:'workshop/mfd-a',reserve:'2',stop:'workshop/turnaround/park',charge:'5'}[paper]}
+          control={issue==='reading'?paper==='stop'?'rpm':'volts':issue}/>
         {result.issues.map(({target,at,kind,detail},i)=><div className="finding" key={target}>
           <h3>{!i && '首次关键错误 · '}{kind}<time>{timeLabel(at)}</time></h3>
           <p>{detail}</p>

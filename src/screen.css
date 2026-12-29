@@ -506,3 +506,5 @@ fieldset:disabled { opacity: .65 }
 @media(max-width:340px) {
   .app header .brand img { display:none }
 }
+button.send-guide { min-height: 34px; color: var(--accent); gap: 6px; font-size: 14px }
+button.send-guide:hover { text-decoration: underline; text-underline-offset: 4px }

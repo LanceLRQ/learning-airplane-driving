@@ -25,7 +25,8 @@ export default function MaxManual({id=''}:{id?:string}) {
       <a href="#"><ArrowLeft/>返回伴学</a>
       <button aria-pressed={large} onClick={()=>setLarge(!large)}>大字</button>
       <button aria-pressed={night} onClick={()=>setNight(!night)}>夜读</button>
-      <Tools index={guide?`737/${id}`:reading?`737/${reading.id}`:'737'} text={text}/>
+      <Tools index={guide?`737/${id}`:reading?`737/${reading.id}`:'737'} text={text}
+        path={chapter?'737 MAX 8 → '+chapter.title+' → 第 '+step+' 步':reading && '737 MAX 8 速查 → '+ reading.label}/>
     </div></header>
     <main>
       <div className="wrap air-handbook max-guide">

@@ -1,3 +1,4 @@
+import SendGuide from '../../SendGuide'
 import { currentReading } from './reading'
 import { useCockpitDisplay } from '../../CockpitDisplay'
 import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
@@ -238,6 +239,8 @@ export default function AvionicsDeck({night,header,play,back,radio,avionicsSampl
               <button disabled={!p.selfTest} onClick={()=>touch('advance')}>推进模拟</button>
             </div>
             <p role="status" className={complete?'air-met':'air-result'}>{result}</p>
+            {complete && <SendGuide aircraft="737" chapter={atc?'code':r.start.startsWith('radio')?'radio':'plan'}
+              control={r.start==='radio-B'?item.tablet:undefined}/>}
             {signal&&<small>{signal.caption} · 音量 {signal.volume}/4</small>}
             <div className="air-question">
               <h2>{item.question}</h2>

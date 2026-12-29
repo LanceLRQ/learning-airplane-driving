@@ -1,3 +1,4 @@
+import SendGuide from '../../SendGuide'
 import { currentReading } from './reading'
 import { useCockpitDisplay } from '../../CockpitDisplay'
 import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
@@ -219,6 +220,7 @@ export default function ModesDeck({night,header,play,back,radio,subject,avionics
               <button onClick={()=>touch('advance')}>推进模拟<ChevronRight/></button>
             </div>
             <p role="status" className={complete?'air-met':'air-result'}>{result}</p>
+            {complete && <SendGuide aircraft="737" chapter={r.start}/>}
             <div className="air-question">
               <h2>{item.question}</h2>
               {item.choices.map((choice,j)=><button key={choice} aria-pressed={r.answer===j}

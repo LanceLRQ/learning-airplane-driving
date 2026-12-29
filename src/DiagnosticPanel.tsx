@@ -1,3 +1,4 @@
+import SendGuide from './SendGuide'
 import { useRef } from 'react'
 import { ChevronDown, Keyboard, Pause, Play, RefreshCw, Square, X } from 'lucide-react'
 import { GuideButton } from './StudyDialogs'
@@ -78,6 +79,7 @@ export function Diagnostics({principle,round,drill,result,submit,review,aircraft
       </div>
       {result ? <>
         <p role="status" className={result.warning?'warn':'ok'}>{result.warning || '已记入综合练习记录'}</p>
+        <SendGuide aircraft="c172" chapter={'workshop/'+id}/>
         <button className="primary" disabled={disabled} onClick={review}>回看现场</button>
         <a className="practice-link" href="#/courses/history">综合练习记录</a>
       </>:<>

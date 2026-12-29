@@ -1,3 +1,4 @@
+import SendGuide from '../../SendGuide'
 import { controls } from './index'
 import { currentReading } from './reading'
 import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
@@ -346,6 +347,7 @@ export default function Deck({subject,lookupId,lookupTerm,startWalk}:{subject?:s
             </div>}
             <div className="row air-ground"><span>机外条件</span><button onClick={()=>touch('gpu')}>{s.available?'撤去 GPU':'请求 GPU'}</button></div>
             <p role="status" className={passed?'air-met':'air-result'}>{describe()}</p>
+            {passed && <SendGuide aircraft="737" chapter="power"/>}
             <div className="air-question">
               <h2>谁在给两路转换汇流条供电？</h2>
               {answers.map(choice=><button key={choice} aria-pressed={r.answer===choice}

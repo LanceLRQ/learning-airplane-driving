@@ -1,3 +1,4 @@
+import SendGuide from '../../SendGuide'
 import { LocateLinks } from '../../LocateLinks'
 import { locatePart } from './cockpit'
 import { FavoriteFilter, useFavorites, FavoriteButton } from '../../FavoriteControls'
@@ -64,6 +65,7 @@ export function ControlReading({item,choose,cockpit,term}:{item:Control;term?:st
     </div>
     <FavoriteButton aircraft="a320" id={item.id}/>
     {choose&&<LocateLinks aircraft="a320" id={item.id}/>}
+    {choose&&<SendGuide aircraft="a320" control={item.id}/>}
     {choose&&<ReadingActions aircraft="a320" id={item.id} term={term} controls={controls} choose={choose} cockpit={cockpit}/>}
     <ReadingDetails compact={!!cockpit}>
       <p className="ac-readback" lang="en">{item.english}</p>

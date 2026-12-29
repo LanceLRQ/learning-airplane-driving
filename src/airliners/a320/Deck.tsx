@@ -1,3 +1,4 @@
+import SendGuide from '../../SendGuide'
 import { flightCard } from './FlightPrinciple'
 import type { FlightTopic } from './flightPath'
 import { useEnergyPrinciple } from './EnergyPrinciple'
@@ -309,6 +310,7 @@ export default function Deck({subject,lookupId,lookupTerm,startWalk}:{subject?:s
               }}>{choice}<ChevronRight/></button>)}
             </div>
             <p role="status" className={passed?'air-met':'air-result'}>{describe()}</p>
+            {passed && <SendGuide aircraft="a320" chapter="power"/>}
           </>}
           <details open={replay!==undefined || undefined}>
             <summary>操作记录 · {r.history.length}</summary>

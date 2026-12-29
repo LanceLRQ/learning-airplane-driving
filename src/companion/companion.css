@@ -156,8 +156,9 @@ footer .back { padding-left:0; font-size:15px; gap:4px }
 .steps ol { list-style:none; padding:0 }
 .steps li {
   display:grid; gap:8px 22px; grid-template-columns:2.1em minmax(0,1fr) 26%;
-  align-items:start; padding:28px 0; border-bottom:1px solid var(--line);
+  align-items:start; padding:28px 0; border-bottom:1px solid var(--line); scroll-margin-top:5rem;
 }
+.steps li:focus { outline:2px solid var(--gold); outline-offset:-2px }
 .steps li:last-child { border-bottom:none }
 .step-number { color:var(--gold); font-size:18px; line-height:1.65; font-weight:600; letter-spacing:.09em }
 .steps h3 { grid-column:2; font-size:21px; font-weight:610; line-height:1.45 }

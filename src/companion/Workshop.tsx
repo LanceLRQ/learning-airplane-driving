@@ -29,7 +29,8 @@ function Reader({place,done,save}:{place:Place;done:string[];save:(done:string[]
   const checked=done.includes(target)
   const count=card.segments.filter(s=>done.includes(s.target)).length
   const {mode,picker,notice}=useReadingMode()
-  const [expanded,expand]=useState(false)
+  const [expanded,expand]=useState(!!place.step)
+  const row=useRef<HTMLLIElement>(null)
   const [help,show]=useState<{title:string;step:Step}>()
   const dialog=useRef<HTMLDialogElement>(null)
   const restart=useRef<HTMLDialogElement>(null)
@@ -43,6 +44,11 @@ function Reader({place,done,save}:{place:Place;done:string[];save:(done:string[]
   },[help])
   useLayoutEffect(()=>{
     if (!expanded) return
+    if (row.current) {
+      row.current.focus({preventScroll:true})
+      row.current.scrollIntoView({block:'start'})
+      return
+    }
     list.current?.focus({preventScroll:true})
     list.current?.scrollIntoView({block:'start'})
   },[expanded])
@@ -97,7 +103,7 @@ function Reader({place,done,save}:{place:Place;done:string[];save:(done:string[]
         <button onClick={()=>{expand(false);toggle.current?.focus({preventScroll:true});window.scrollTo(0,0)}}>回概览</button>
       </div>
       <ol aria-label="本段操作步骤">
-        {steps.map((step,i)=><li key={step.title}>
+        {steps.map((step,i)=><li key={step.title} ref={place.step===i+1?row:undefined} tabIndex={-1}>
           <span className="step-number">{String(i+1).padStart(2,'0')}</span>
           <button className="thumbnail" aria-label={'放大定位图，'+step.title+'，操作与反馈'}
             onClick={()=>show({title:'定位图',step})}><Figure {...step}/><span><Maximize2/></span><small>操作与反馈</small></button>
@@ -165,9 +171,9 @@ export default function Workshop({path}:{path:string}) {
   useLayoutEffect(()=>{
     const title=document.title
     document.title=(segment?.title??'综合伴学')+' · 左座课堂'
-    window.scrollTo(0,0)
+    if (!place?.step) window.scrollTo(0,0)
     return ()=>{document.title=title}
-  },[segment])
+  },[segment,place?.step])
   function save(change:Partial<Progress>) {
     const progress={...record.progress,...change}
     let {raw,warning}=record
@@ -192,12 +198,13 @@ export default function Workshop({path}:{path:string}) {
         <button aria-label="夜读" aria-pressed={night} onClick={()=>save({night:!night})}>
           {night?<Sun/>:<Moon/>}<span>夜读</span>
         </button>
-        <Tools index={place?.target??'workshop'} text={narration}/>
+        <Tools index={place?.step?`${place.target}/step/${place.step}`:place?.target??'workshop'} text={narration}
+          path={place && 'C172 → 综合伴学 → '+place.segment.title+(place.step?' → 第 '+place.step+' 步':'')}/>
       </div>
     </div></header>
     <main className="wrap">
       {record.warning && <p className="warning" role="status">{record.warning}</p>}
-      {place?<Reader key={place.target} place={place} done={done} save={done=>save({done})}/>:
+      {place?<Reader key={path} place={place} done={done} save={done=>save({done})}/>:
         <div className="ws-directory">
           <div className="kicker">MSFS 2024　·　C172 G1000</div>
           <h1>综合伴学</h1>

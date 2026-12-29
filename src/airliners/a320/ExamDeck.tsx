@@ -1,3 +1,4 @@
+import SendGuide from '../../SendGuide'
 import { headingAction, useFlightPrinciple } from './FlightPrinciple'
 import { useEnergyPrinciple } from './EnergyPrinciple'
 import { currentReading } from './reading'
@@ -314,6 +315,7 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
               <h2>当时操作 · {describe(selected,frames[cursor-2],legacy)}</h2>
               {selected.fixedAt && <button className="exam-event" onClick={()=>jump(selected.fixedAt!)}>查看修正时刻<ChevronRight/></button>}
             </>}
+            <SendGuide aircraft="a320" chapter={evidence.guide} control={part?.id}/>
             <ExamEvidence frame={selected} submission={submitted?r:undefined}
               control={part?.label} reading={currentReading(part?.id,power,state)} instruments={instruments(state)}/>
             {trace.panel}

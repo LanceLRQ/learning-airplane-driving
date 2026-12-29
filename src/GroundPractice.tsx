@@ -1,3 +1,4 @@
+import SendGuide from './SendGuide'
 import { ContrastLink } from './ContrastLink'
 import { isDisconnectScene, isTrackScene, isClimbScene, isHoldScene, isPilotScene } from './autopilot'
 import { pilotTask } from './autopilotGround'
@@ -28,6 +29,26 @@ import { lightSamples } from './lightGround'
 import { engineSample } from './engineGround'
 import { FuelPath } from './Briefing'
 import { PowerDiagram } from './PowerDiagram'
+
+export function PracticeGuide({scene,issue}:{scene:GroundRound['scene'];issue?:string}) {
+  switch (scene) {
+    case 'mfd-off':return <SendGuide aircraft="c172" chapter="workshop/mfd-a"/>
+    case 'mfd-boot':case 'map-start':return <SendGuide aircraft="c172" chapter="workshop/mfd-b"/>
+    case 'standby':return <SendGuide aircraft="c172" chapter="2" control="volts"/>
+    case 'dry-start':case 'primed-start':return <SendGuide aircraft="c172" chapter="3" next="4"/>
+    case 'fuel-cut':return <SendGuide aircraft="c172" chapter="1" control="FuelShutoff"/>
+    case 'shutdown':return <SendGuide aircraft="c172" chapter="workshop/turnaround/park"/>
+    case 'monitor':return <SendGuide aircraft="c172" chapter="workshop/com2-b"/>
+    case 'com2':case 'com2-alt':case 'nearest':
+      return <SendGuide aircraft="c172" chapter="workshop/turnaround/setup" control={issue==='receive'?'Listen2':'COM'}/>
+    case 'altimeter':case 'altimeter-alt':
+      return <SendGuide aircraft="c172" chapter="workshop/turnaround/setup" control={issue==='standby'?'StandbyBaro':'Baro'}/>
+    case 'direct':case 'direct-alt':return <SendGuide aircraft="c172" chapter="workshop/turnaround/setup" control="05:D→ · DIRECT-TO"/>
+    case 'track':return <SendGuide aircraft="c172" chapter="workshop/route-b"/>
+    case 'climb':return <SendGuide aircraft="c172" chapter="workshop/altitude-a"/>
+    default:return <SendGuide aircraft="c172"/>
+  }
+}
 
 type Props={round:GroundRound;p:Panel;step?:GroundStep;locate:()=>void;children?:ReactNode;quiet?:boolean}
 export function GroundPractice({round,p,step,locate,children,quiet}:Props) {

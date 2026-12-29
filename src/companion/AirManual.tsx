@@ -24,7 +24,8 @@ export default function AirManual({id=''}:{id?:string}) {
       <a href="#"><ArrowLeft/>返回伴学</a>
       <button aria-pressed={large} onClick={()=>setLarge(!large)}>大字</button>
       <button aria-pressed={night} onClick={()=>setNight(!night)}>夜读</button>
-      <Tools index={guide||item?`a320/${id}`:'a320'} text={text}/>
+      <Tools index={guide||item?`a320/${id}`:'a320'} text={text}
+        path={chapter?'A320neo → '+chapter.title+' → 第 '+step+' 步':item && 'A320neo 速查 → '+ item.label}/>
     </div></header>
     <main className="wrap">
       <div className="guide-heading">

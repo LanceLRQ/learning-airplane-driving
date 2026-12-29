@@ -1,3 +1,4 @@
+import SendGuide from '../SendGuide'
 import { useState, type ReactNode } from 'react'
 import { ArrowLeft, CircleCheck, Crosshair, RotateCcw } from 'lucide-react'
 import { DisplaySettings, useCockpitDisplay } from '../CockpitDisplay'
@@ -87,6 +88,8 @@ export function StartContrast({aircraft,group,title,panel,checks,choices,correct
         {!review&&<p role="status" className="air-result">{panel.message}</p>}
         {(done||review)&&<>
           <p>{'起点 · '+choices[answer]}。{!review&&'N2 已上升，还不能判断已点火或稳定运转。'}</p>
+          {aircraft==='a320'?<SendGuide aircraft={aircraft} chapter="apu" next="start"/>:
+            <SendGuide aircraft={aircraft} chapter={group==='a'?'recover':'start'} step={2}/>}
           <div className="row"><button onClick={()=>show(!review)}>{review?'返回本轮结果':'回看本轮起点'}</button></div>
         </>}
         <div className="row">

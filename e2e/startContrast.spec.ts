@@ -79,7 +79,10 @@ test('波音对照先查双针、两个选择器和 2 号 N2，分组恢复并�
   await page.setViewportSize({width:1280,height:800})
   const {point,click,status,done,finish}=await open(page,'737')
   for(const gas of [false,true]) {
-    if(gas) await click('换组对照')
+    if(gas) {
+      await click('换组对照')
+      await expect(page.getByText('B 组 · 课后补练')).toBeVisible()
+    }
     await point('DUCT PRESS')
     await expect(page.locator('aside')).toContainText(gas?'L 38 / R 34 PSI':'L 38 / R 0 PSI')
     await point('ENGINE START 2')

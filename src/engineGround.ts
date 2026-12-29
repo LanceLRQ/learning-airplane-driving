@@ -116,7 +116,7 @@ export function engineStep(round:GroundRound,p:Panel):GroundStep {
     if (n<2) return read(680,'谁还在供电？','点左屏 AMPS，看 S 列电流。主电源关闭后，ARM 下的备用电池仍在放电。')
     if (c.Standby) return operate('Standby','关闭备用电池','把 STBY BATT 从 ARM 拨回 OFF，再看左屏。')
     if (!c.FuelSelector) return operate('FuelSelector','核对停放选油位置','手册先装操纵锁，网页未模拟。左右拖中央台白柄到 LEFT 或 RIGHT，防止两箱串流。游戏按本局清单核对。')
-    return {title:'关车核对完成',help:'驻车锁定，黑柄慢车、红柄切断，点火及电源全关。选油器在 '+format('FuelSelector',c.FuelSelector)+'。操纵锁留到游戏核对。'}
+    return {complete:true,title:'关车核对完成',help:'驻车锁定，黑柄慢车、红柄切断，点火及电源全关。选油器在 '+format('FuelSelector',c.FuelSelector)+'。操纵锁留到游戏核对。'}
   }
 
   if (!r.power.engineData) return arm
@@ -128,7 +128,7 @@ export function engineStep(round:GroundRound,p:Panel):GroundStep {
     if (c.Key!==key) return operate('Key','切到 '+format('Key',key),(c.Key>key?'Shift 加单击钥匙逐档后退':'单击钥匙逐档前进')+'。保持黑油门不变，比较同一开度。')
     if (!r.steady) return wait
     if (n<magnets.length) return read(170,'记录 '+format('Key',key)+' 转速','点发动机栏顶部 RPM。按手册 4-30 顺序取样，降幅仅为课堂示例。')
-    return {title:'已恢复双路点火',help:'同一油门下，单路点火时转速略降，回 BOTH 后恢复。未实测游戏降幅和左右差，不判合格。'}
+    return {complete:true,title:'已恢复双路点火',help:'同一油门下，单路点火时转速略降，回 BOTH 后恢复。未实测游戏降幅和左右差，不判合格。'}
   }
   if (scene==='fuel-cut') {
     if (stop && stop!=='valve' || !c.Key || !rich) return reset('本题要单独比较切断阀的作用，保持大红柄推入和 BOTH 点火。')
@@ -145,7 +145,7 @@ export function engineStep(round:GroundRound,p:Panel):GroundStep {
     if (n===1) return read(281,'核对断油后的流量','点 FFLOW，看阀门截断燃油后流量怎样变化。')
     if (n===2) return read(170,'核对停转后的转速','点 RPM。仅凭转速下降无法判断是缺油还是失去点火。')
     if (!c.FuelShutoff) return operate('FuelShutoff','恢复供油通路','向上推入中央台小红钮，留意发动机会不会自行启动。')
-    return {title:'油路已恢复',help:'阀门打开了，发动机仍然停转。选「预注后启动」另练冷机启动。'}
+    return {complete:true,title:'油路已恢复',help:'阀门打开了，发动机仍然停转。选「预注后启动」另练冷机启动。'}
   }
 
   if (!live && !stopped) return coast
@@ -169,7 +169,7 @@ export function engineStep(round:GroundRound,p:Panel):GroundStep {
     if (n===1) return read(281,'核对持续供油','点 FFLOW。电泵已关，发动机驱动油泵仍在送油。')
     if (n===2 && p.eis.display==='system') return eisBack('display')
     if (n===2) return read(366,'检查滑油压力','点 FFLOW 下方的 OIL PRES，看 PSI 和绿色区。燃油流量不能证明润滑正常。')
-    return {title:'已确认持续运转',help:'钥匙回到 BOTH 后仍有转速和燃油流量，滑油压力已进入绿色区。'}
+    return {complete:true,title:'已确认持续运转',help:'钥匙回到 BOTH 后仍有转速和燃油流量，滑油压力已进入绿色区。'}
   }
   if (stop && !n) return read(170,'核对回落后的转速', (stop==='dry' || stop==='short'?'起动机带转，松手后没有持续燃烧。':stop==='brief'?'预注只够短暂点着，没有接上持续供油。':'供油或点火中断，发动机停下了。')+'点左屏 RPM。')
   if (!dry && (p.prime<readyPrime || (scene==='dry-start' || c.FuelPump) && !picks.some(x=>x.row===281))) {

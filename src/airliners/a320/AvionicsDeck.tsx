@@ -1,3 +1,4 @@
+import SendGuide from '../../SendGuide'
 import { useFlightPrinciple } from './FlightPrinciple'
 import type { FlightTopic } from './flightPath'
 import { currentReading } from './reading'
@@ -198,6 +199,7 @@ export default function AvionicsDeck({night,header,play,back,subject,flightSampl
                 <button aria-pressed={direction>0} onClick={()=>turn(1)}>右转</button></div>}
             {(r.topic==='route'||r.topic==='init') && <small>点左 MCDU 后可打字。Shift + 1–6 选左行，Alt + 1–6 选右行。</small>}
             <p role="status" className={r.complete?'air-met':'air-result'}>{result}</p>
+            {r.complete && <SendGuide aircraft="a320" chapter={r.topic==='route'?'plan':r.topic}/>}
             <div className="air-question"><h2>{item.question}</h2>
               {readback(r).choices.map(choice=><button key={choice} aria-pressed={r.answer===choice} onClick={()=>{
                 say('')

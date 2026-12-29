@@ -13,7 +13,7 @@ const lightStatus={
   off:'常亮已关闭', denied:'无法开启常亮，请检查系统设置'
 }
 
-export default function Tools({index,text}:{index:ShareTarget;text:string}):React.JSX.Element {
+export default function Tools({index,text,path}:{index:ShareTarget;text:string;path?:string}):React.JSX.Element {
   const dialog=useRef<HTMLDialogElement>(null)
   const installation=useRef<Promise<ServiceWorkerRegistration|string>>(null)
   const [offline,setOffline]=useState('')
@@ -26,6 +26,7 @@ export default function Tools({index,text}:{index:ShareTarget;text:string}):Reac
   const [copy,setCopy]=useState('')
   const link=shareLink(new URL(location.href),index)
   const destination=typeof index==='number'?'第 '+(index+1)+' 段':
+    /^\d+\/\d+$/.test(index)?'C172 伴学步骤':
     index.startsWith('compare/')?'空客与波音对照':
     index.startsWith('a320/guide/')?'A320neo 伴学步骤':
     index.startsWith('a320')?'A320neo 速查':
@@ -170,6 +171,7 @@ export default function Tools({index,text}:{index:ShareTarget;text:string}):Reac
       {window.isSecureContext && navigator.serviceWorker &&
         <a className="tools-pack-link" href="/companion/?offline=choose">按机型打开伴学</a>}
       <h3>在另一台设备打开</h3>
+      {path && <p>{path}</p>}
       {link ? <div className="tools-share">
         <QRCodeSVG className="tools-qr" value={link} marginSize={4} role="img" title="本段链接二维码"/>
         <div>

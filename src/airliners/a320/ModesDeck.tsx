@@ -1,3 +1,4 @@
+import SendGuide from '../../SendGuide'
 import { headingAction, useFlightPrinciple } from './FlightPrinciple'
 import type { FlightTopic } from './flightPath'
 import { currentReading } from './reading'
@@ -217,6 +218,7 @@ export default function ModesDeck({night,header,play,back,subject,flightSample}:
               <small>选动作再点，HDG 和 ALT 也可拖动</small>
             </div>
             <p role="status" className={r.complete?'air-met':'air-result'}>{result}</p>
+            {r.complete && <SendGuide aircraft="a320" chapter={{track:'heading',profile:'profile',level:'level',thrust:'speed',manual:'handover'}[r.topic]}/>}
             <div className="air-question"><h2>模式读回</h2>
               {task.choices.map(choice=><button key={choice} aria-pressed={r.answer===choice} onClick={()=>{
                 run(false)

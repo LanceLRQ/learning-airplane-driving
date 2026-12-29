@@ -1,3 +1,4 @@
+import SendGuide from './SendGuide'
 import { symptoms } from './ContrastLink'
 import { ChevronDown, Keyboard, Pause, Play, RefreshCw, Square, X } from 'lucide-react'
 import type { beginContrast } from './c172Contrast'
@@ -45,6 +46,7 @@ export function C172ContrastPanel({run,aircraft,principle,group,onGroup,locate,r
             {target && <button onClick={()=>locate(target)}>找位置</button>}
           </div>}
           {run.samples().map(line=><div key={line} className="sample">{line}</div>)}
+          {done && <SendGuide aircraft="c172" chapter={engine?'3':key==='charge'?'5':'workshop/mfd-'+side} next={engine?'4':undefined}/>}
           {done && <button className="text" onClick={toggle}>{peek?'返回本轮结果':'回看本轮起点'}</button>}
         </>}
       </div>

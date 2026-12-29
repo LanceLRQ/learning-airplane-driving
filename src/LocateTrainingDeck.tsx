@@ -1,3 +1,4 @@
+import SendGuide from './SendGuide'
 import { openCockpit } from './openCockpit'
 import { lazy, Suspense, useState } from 'react'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
@@ -79,6 +80,7 @@ export default function LocateTraining({aircraft,target,independent,single}:{sin
           </select></label>
           {finished?<><h2>本轮已完成</h2><p>已在{locateAircraft[aircraft]}座舱核对 {list.length} 个目标。</p>
             <p>首次找对 {firstPass} · 纠正后通过 {list.length-firstPass}</p>
+            <SendGuide aircraft={aircraft} control={list.length===1?current.card:undefined}/>
             {range!=='single' && !pool[range].length?<button className="primary" onClick={()=>reset(level,'all')}>改练全部重点</button>:
               <button className="primary" onClick={()=>reset(level)}>再练一轮</button>}</>:<>
             <div className="locate-question">

@@ -83,6 +83,6 @@ export function configurationStep({phase}:GroundRound,p:Panel):GroundStep {
     return move('TrimWheel','先把配平调回中间','上拖中央台黑轮到中间刻度附近，再向下拖。')
   if (phase==='up') return move('TrimWheel','向上配平','下拖黑轮越过中间刻度至少一格，靠近 NOSE UP。配平片相对下偏，升降舵保持不动。')
   if (phase==='center' && Math.abs(c.TrimWheel)<=.04)
-    return {title:'地面构型检查完成',help:'两主轮驻车保持，襟翼已收，配平在中间附近。可再试断电、复电，或重新开始。'}
+    return {complete:true,title:'地面构型检查完成',help:'两主轮驻车保持，襟翼已收，配平在中间附近。可再试断电、复电，或重新开始。'}
   return move('TrimWheel','配平回中',(c.TrimWheel>0?'上拖':'下拖')+'到中间附近。单击向下微调，Shift 单击向上微调。')
 }

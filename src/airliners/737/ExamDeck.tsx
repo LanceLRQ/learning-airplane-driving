@@ -1,3 +1,4 @@
+import SendGuide from '../../SendGuide'
 import { currentReading } from './reading'
 import { graduationHash, readGraduation, recordGraduation } from '../../graduation'
 import { airlinerReviewHash, examHash, firstReviewStep, saveTaskBookmark } from '../../taskBookmark'
@@ -295,6 +296,7 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
               {source&&<p>{source.question}</p>}
               {!source&&selected.fixedAt&&<button className="exam-event" onClick={()=>jump(selected.fixedAt!)}>查看修正时刻<ChevronRight/></button>}
             </>}
+            <SendGuide aircraft="737" chapter={evidence.guide} control={part.id}/>
             <ExamEvidence frame={source?undefined:selected} submission={submitted?r:undefined}
               control={part.label} reading={currentReading(part.id,power,systems,modes)} instruments={instruments(state)}/>
             {principle}

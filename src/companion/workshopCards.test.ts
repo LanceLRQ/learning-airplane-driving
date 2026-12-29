@@ -105,3 +105,18 @@ test.each(['com2-a','turnaround/setup'])('%s 交换前只在青框位于上排�
   expect(comPair(p,2)).toEqual([120825,123450])
   expect(p.controls.Mic1).toBe(1)
 })
+
+test('综合伴学精确步骤复用原段标识，错误步号不选步，缺失段落不猜测',()=>{
+  for (const card of workshopCards) for (const segment of card.segments) {
+    const {target,steps}=segment
+    for (const step of [1,steps.length])
+      expect(workshopLocation(target+'/step/'+step)).toEqual({card,segment,target,step})
+    for (const invalid of ['0','01','-1','1e0','2?extra',steps.length+1]) {
+      const place=workshopLocation(target+'/step/'+invalid)
+      expect(place?.segment).toBe(segment)
+      expect(place?.step).toBeUndefined()
+    }
+  }
+  for(const id of ['turnaround','turnaround/unknown','mfd-a/cold','__proto__'])
+    expect(workshopLocation('workshop/'+id+'/step/2')).toBeUndefined()
+})

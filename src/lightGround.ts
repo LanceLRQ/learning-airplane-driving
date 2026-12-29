@@ -30,7 +30,7 @@ export function lightStep(round:GroundRound,p:Panel):GroundStep {
   if (n===3) return read('记录全关电流','灯光和加温都关着。点左屏 AMPS，记录基础负载。')
   if (n===4) return c.Pitot ? read('记录加温电流','点左屏 AMPS，比较加温前后 M 的负值。只能判断用电，不能推断温度。') :
     move('Pitot','打开空速管加温','下排绿色 PITOT HEAT 控制左翼下的加温元件。旁边的电泵不能代替它。')
-  return {title:'灯光与加温对照完成',help:'LAND 照远，TAXI 照近。加温时主电池放电增大，关闭后回到基础负载。示例不计分。'}
+  return {complete:true,title:'灯光与加温对照完成',help:'LAND 照远，TAXI 照近。加温时主电池放电增大，关闭后回到基础负载。示例不计分。'}
 }
 
 export function lightTransition(round:GroundRound,before:Panel,after:Panel):GroundRound {

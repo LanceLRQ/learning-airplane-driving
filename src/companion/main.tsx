@@ -84,13 +84,13 @@ function openPage() {
   if (inStartup) return
   inStartup=true
   const initial=currentSession()
-  const index=consumeSegmentLink()
-  if (index!==undefined) {
+  const linked=consumeSegmentLink()
+  if (linked) {
     const base=initial.session
-    initial.session=changeSession({...base,screen:'guide'},{type:'jump',index})
+    initial.session=changeSession({...base,screen:'guide'},{type:'jump',index:linked.index})
     initial.warning=updateSession(initial.session,base,initial.warning) || initial.warning
   }
-  root.render(<Companion initial={initial} linked={index!==undefined}/>)
+  root.render(<Companion initial={initial} linked={linked}/>)
 }
 
 openPage()

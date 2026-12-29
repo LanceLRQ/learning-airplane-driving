@@ -1,3 +1,4 @@
+import SendGuide from './SendGuide'
 import { ContrastLink } from './ContrastLink'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
@@ -187,6 +188,7 @@ function Review({study,aircraft,ready}:PickReview) {
         {passed ? run.lesson==='exam' ? '通过' : '带练完成' : '未通过'}</span>
       <time>{timeLabel(run.duration)}</time>
     </div>
+    <SendGuide aircraft="c172" chapter="3" next="4"/>
     <div className="segments report-tabs">
       <button aria-pressed={!timeline} onClick={()=>{
         if (aircraft.playing) aircraft.replay()
@@ -282,6 +284,8 @@ export function Training({principle,panelMode,hidden,locked,study,aircraft,ready
           <Coach key={goal.id+guidance} goal={goal} level={level} study={study}
             aircraft={aircraft} quiet={quiet} locate={locate} home={home}/>
           {goal.kind!=='done' && <KnowledgeCard device={goal.target} panel={aircraft.p}/>}
+          {goal.kind==='done' && <SendGuide aircraft="c172" chapter={{1:'1',2:'1',3:'2',4:'3',5:'4'}[lesson]}
+            next={lesson===4?'4':lesson===5?'5':undefined}/>}
           {goal.kind==='done' && lesson>=3 && <div className="study-links">
             {lesson===3 && <ContrastLink topic="mfd"/>}
             {lesson===4 && <><ContrastLink topic="start"/><ContrastLink topic="rpm"/></>}

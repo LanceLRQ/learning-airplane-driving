@@ -1,12 +1,13 @@
 import { diagnosticGroups, diagnosticHash, turnaroundHash, type DiagnosticId } from '../courseRoutes'
 import type { groundFlow } from '../turnaround'
 import type { Instruction } from './course'
+import { stepNumber } from './sharing'
 
 type Stage=typeof groundFlow[number]['id']
 export type WorkshopTarget='workshop'|`workshop/${DiagnosticId}`|`workshop/turnaround/${Stage}`
 type Step=Instruction & {mark:string;check:string}
 type Guide={action:string;observe:string;compact:string;checklist:string;replace?:string;steps:Step[]}
-type Segment=Guide & {id:Stage|DiagnosticId;title:string;target:WorkshopTarget}
+type Segment=Guide & {id:Stage|DiagnosticId;title:string;target:Exclude<WorkshopTarget,'workshop'>}
 type Card={id:DiagnosticId|'turnaround';title:string;origin:string;segments:Segment[]}
 
 const readPower:Step={
@@ -282,9 +283,11 @@ workshopCards.push({id:'turnaround',title:'从冷舱自己做一遍',origin:turn
 export const workshopCardIds=()=>workshopCards.map(card=>card.id)
 
 export function workshopLocation(path:string) {
+  const [target,raw,extra]=path.split('/step/')
+  if (extra!==undefined) return
   for (const card of workshopCards) {
-    const segment=path==='workshop/'+card.id ? card.segments[0] : card.segments.find(s=>s.target===path)
-    if (segment) return {card,segment,target:segment.target}
+    const segment=path==='workshop/'+card.id ? card.segments[0] : card.segments.find(s=>s.target===target)
+    if (segment) return {card,segment,target:segment.target,step:stepNumber(raw,segment.steps.length)}
   }
 }
 

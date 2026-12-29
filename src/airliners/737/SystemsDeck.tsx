@@ -1,3 +1,4 @@
+import SendGuide from '../../SendGuide'
 import { ContrastLink } from '../../ContrastLink'
 import { currentReading } from './reading'
 import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
@@ -258,6 +259,10 @@ function GroundDeck({sample,night,header,play,back,r,change,operate,answer}:Less
               <button disabled={!pendingFrame} onClick={()=>touch('advance')}>推进模拟</button>
             </div>
             <p role="status" className={complete?'air-met':'air-result'}>{result}</p>
+            {complete && <SendGuide aircraft="737" chapter={engines?
+              {cold:'start',ready:'start',left:'recover',right:'recover',running:'post',turn:'turn',secure:'secure'}[r.start]:
+              {cold:'apu',battery:'apu',generator:'apu',bleed:'air',packs:'air',pumps:'pumps'}[r.start]}
+              step={r.start==='left'||r.start==='bleed'?1:r.start==='right'||r.start==='generator'?2:undefined}/>}
             {engines && complete && <ContrastLink topic="737"/>}
             <div className="air-question">
               <h2>{item.question}</h2>

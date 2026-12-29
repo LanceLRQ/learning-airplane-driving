@@ -1,3 +1,4 @@
+import SendGuide from './SendGuide'
 import { LocateLinks } from './LocateLinks'
 import { FavoriteButton } from './FavoriteControls'
 import { viewNames } from './seatViews'
@@ -21,7 +22,7 @@ import { groundScenes, type GroundRound, type GroundStep } from './ground'
 import { devicePractice } from './courseRoutes'
 import { LightWatch } from './LightWatch'
 import { ConfigurationWatch, SurfaceWatch } from './ConfigurationWatch'
-import { GroundPractice } from './GroundPractice'
+import { GroundPractice, PracticeGuide } from './GroundPractice'
 import { capability, deviceId, findDevices, pilotKeys, type Device } from './devices'
 import { controlValue, navStatus } from './guide'
 import { audioKeys, comVolume, comPair, navVolume, navPair, isMfdScene, isAvionicsScene, isRadioScene, readings, type Command, type FmsInput, type Control, type Panel, type Start, type Ground } from './panel'
@@ -534,6 +535,7 @@ export function Controls({principle, aircraft,ground,hint,quiet,onQuiet,locate,d
         </div>
       </>}
       {ground ? <GroundPractice round={ground} p={p} step={hint} locate={locate} quiet={quiet}>
+        {!device && hint?.complete && <PracticeGuide scene={ground.scene}/>}
         {pilot && <PilotControls p={p} send={send} disabled={disabled} start={start}/>}
         {radio && !nav && !xpdr && !audio && !first && hint?.complete &&
           <button className="primary" onClick={()=>reset('monitor',p)}>接着练监听</button>}
@@ -569,6 +571,7 @@ export function Controls({principle, aircraft,ground,hint,quiet,onQuiet,locate,d
         </div>
         {principle}
         <LocateLinks aircraft="c172" id={deviceId(device)}/>
+        <SendGuide aircraft="c172" control={id}/>
         {previousView && <button className="text" onClick={previousView}>上一个视角</button>}
         <p className="feedback">{device.note}</p>
         {neighbors && <div className="device-related">

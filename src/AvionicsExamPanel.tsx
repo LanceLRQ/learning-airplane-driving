@@ -5,6 +5,7 @@ import { Timeline } from './Training'
 import { navigationTopics } from './companion/topics'
 import { assessAvionics, avionicsGoal, cards, isNavigationCard, targets, type AvionicsRound } from './avionicsExam'
 import { pilotPowerStep } from './autopilotGround'
+import { PracticeGuide } from './GroundPractice'
 import { PaperPractice } from './GroundHistory'
 import { avionicsExams } from './groundProgress'
 import type { useAircraft } from './session'
@@ -97,6 +98,7 @@ export function AvionicsExam(props:Props) {
         {kind==='direct' && <a href="/companion/#g1000/waypoint" target="_blank" rel="noopener">输入航点</a>}
         <a href={'/companion/#atlas/'+kind} target="_blank" rel="noopener">控件图鉴</a>
       </div>}
+      {result && <PracticeGuide scene={card.scene} issue={result.issues[0]?.target}/>}
       {result && <PaperPractice paper={paper}/>}
       {result?<Review {...props}/>:<>
         {blocked && <p role="status">{blocked.help}</p>}

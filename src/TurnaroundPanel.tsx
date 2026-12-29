@@ -1,3 +1,4 @@
+import SendGuide from './SendGuide'
 import { useRef, useState } from 'react'
 import { ChevronDown, Keyboard, Pause, Play, Square, X } from 'lucide-react'
 import { GuideButton } from './StudyDialogs'
@@ -107,6 +108,8 @@ export function Turnaround({principle,run,submit,review,recordWarning,aircraft,s
             <h3>{n+1} · {s.title}</h3>
             {n===stage && result.issues.map(issue=><p key={issue}>{issue}</p>)}
             {(archive[n]??picks).map(pick=><div className="sample" key={pick.row}>{pick.label} · {pick.value}</div>)}
+            <SendGuide aircraft="c172" chapter={'workshop/turnaround/'+s.id}
+              next={s.id==='start'?'workshop/turnaround/running':undefined}/>
             <button className="text" disabled={disabled} onClick={()=>open(run.segment(n))}>补练{s.title}</button>
           </div>
         })}

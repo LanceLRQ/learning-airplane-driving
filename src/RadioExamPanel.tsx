@@ -1,3 +1,4 @@
+import SendGuide from './SendGuide'
 import { ArrowRight, ChevronDown, Keyboard, Pause, RotateCcw, Send, X } from 'lucide-react'
 import { PanelControls } from './Controls'
 import { Sample } from './Training'
@@ -60,6 +61,8 @@ export function RadioExam({principle,study,round,aircraft,ready,group,onGroup,cl
           <span className={result.issues.length?'warn':'ok'}>{result.issues.length?'未通过':'通过'}</span>
           <time>{timeLabel(result.duration)}</time>
         </div>
+        {paper==='comA'?<SendGuide aircraft="c172" chapter="workshop/turnaround/setup"
+          control={result.issues[0]?.target==='ptt'?'Listen2':'COM'}/>:<SendGuide aircraft="c172"/>}
         {result.issues.map(({target,at,detail})=><div className="finding" key={target}>
           <h3>{targets[target]}<time>{timeLabel(at)}</time></h3>
           <p>{detail}</p>

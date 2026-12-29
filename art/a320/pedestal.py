@@ -37,8 +37,8 @@ for sign,side in [(-1,''),(1,'right-')]:
         ('airport','AIR|PORT'),('',''),('left','<'),('up','^'),('right','>'),('down','_')
     ]):
         col,row=(j%6,j//6) if j<12 else (j%2,2+(j-12)//2)
-        key(x-50+18*col,-101-row*12.7,0,16,10.5,text,side+'mcdu-'+slug if slug else None)
-    key(x+53,-107,0,11,20,'BRT|DIM',side+'mcdu-brt')
+        key(x-50+18*col,-101-row*12.7,0,15 if col==5 else 16,10.5,text,side+'mcdu-'+slug if slug else None)
+    key(x+53,-107,0,9.8,20,'BRT|DIM',side+'mcdu-brt')
     for i,c in enumerate('ABCDEFGHIJKLMNOPQRSTUVWXYZ/ -#'):
         slug={' ':'space','/':'slash','-':'ovfy','#':'clr'}.get(c,c.lower())
         text={' ':'SP','-':'OVFY','#':'CLR'}.get(c,c)
@@ -46,9 +46,10 @@ for sign,side in [(-1,''),(1,'right-')]:
         cy=-131-(i//5)*15
         key(cx,cy,0,11.5,11.4,text,side+'mcdu-'+slug)
         if c in 'ENSW':
+            label=side+'mcdu-'+slug+'Legend'
             for k in (-4.36,4.36):
-                line(cx+k,cy-4.36,cx+k,cy+4.36,3)
-                line(cx-4.36,cy+k,cx+4.36,cy+k,3)
+                plane(label,cx+k,cy,3.11,.52,9.24,SOLID)
+                plane(label,cx,cy+k,3.11,8.2,.52,SOLID)
     for i,c in enumerate('123456789.0+'):
         slug={'.':'dot','+':'sign'}.get(c,c)
         key(x-52+(i%3)*14.4,-167-(i//3)*13.7,0,10.5,10.5,'+/-' if c=='+' else c,side+'mcdu-'+slug,True)
@@ -80,6 +81,7 @@ for sign,side in [(-1,''),(1,'right-')]:
     ink('ON',x+51,-292)
     ink('OFF',x+51,-314)
     disk('Seal',x+30,-271,1,14,2)
+    plane('Contact',x+31,-272,.05,54,54)
     for slug,z,r in [('outer',1,12.5),('inner',9,9)]:
         node=moving(side+'rmp-'+slug,'Flute',x+30,-271,z)
         lathe(node,x+30,-271,[(z,r-.5),(z+1,r),(z+7,r),(z+8,r-.9)],48,.51)
@@ -91,6 +93,7 @@ for sign,side in [(-1,''),(1,'right-')]:
         ink(t,a,-337,0,3.7)
         for yy,slug in [(-345,'vol'),(-393,'nav')]:
             name=side+'acp-'+slug+str(i+1)
+            plane('Contact',a+.45,yy-.65,.05,22,22)
             lathe(moving(name,'Cap',a,yy,0),a,yy,[(0,6),(2,5.4),(8,5.3),(9,4.5)],22,.45)
             box(child(name,'Line','Pointer'),a,yy+2,9.2,1,3,.8)
         ink(['VOR1','VOR2','MKR','LS','ADF1','ADF2','PA'][i],a,-385,0,3.56)

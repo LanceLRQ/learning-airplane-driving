@@ -4,6 +4,7 @@ import { renderScale, useCockpitDisplay } from '../../CockpitDisplay'
 import { useFrame, useThree } from '@react-three/fiber'
 import { type BufferGeometry, Mesh, MeshStandardMaterial } from 'three'
 import { cockpitMaterials } from '../../cockpitMaterials'
+import { panelFinish } from './surfaces'
 import { rest, type Motion } from './cockpit'
 import { display, displayPage } from './instruments'
 import { isModes } from './modes'
@@ -45,7 +46,6 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
         obj.material.depthWrite=false
         obj.raycast=()=>{}
       }
-      if(obj.material.name==='Display') obj.material.envMapIntensity=2.7
       obj.castShadow=!obj.material.transparent
       obj.receiveShadow=true
       if(obj.material.name==='Legend') {
@@ -66,6 +66,7 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
   useEffect(()=>disposeMaterials,[disposeMaterials])
   useLayoutEffect(()=>{
     const pages:Record<string,ReturnType<typeof display>>={}
+    const lit=!!source
     for(const [id,{material:mat}] of Object.entries(meshes)) {
       if(mat.name!=='Display') continue
       const screen=displayPage(id,walk || !!ground?.readable,!!flight)
@@ -73,18 +74,11 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
       const page=off?undefined:systems?.selfTest && screen==='sd'?'test':screen
       const cache=flight && page && !['pfd','right-pfd','nd','fcu','isis','ewd'].includes(page)?fixedPages:pages
       mat.emissiveMap=source && page?(cache[page]??=display(page,state,systems)):null
-      mat.emissive.setHex(0xffffff)
-      mat.emissiveIntensity=source && page?(night?.92:1.9):0
       mat.needsUpdate=true
     }
-    const lit=!!source
-    for(const {material:mat} of Object.values(meshes)) {
-      if(mat.name!=='Legend') continue
-      mat.color.setHex(night && lit?0xe5b077:0xf3eee0)
-      mat.emissive.setHex(0xff831e)
-      mat.emissiveIntensity=lit?(night?1.45:.21):0
-    }
-    meshes.TopBus.material.emissive.setHex(lit && night?0x1e7d34:0)
+    const settings={light,quality}
+    for(const part of Object.values(meshes)) panelFinish(part,lit,settings)
+    meshes.TopBus.material.emissive.setHex(!lit?0:night?0x1e7d34:dusk?0x105425:0)
     const lamps:[string,boolean,number][]=[
       ['ap-1Light',lit && flight?.autopilot===1,0x71ff53],['ap-2Light',lit && flight?.autopilot===2,0x71ff53],
       ['athrLight',lit && !!flight?.autoThrust,0x71ff53],['fdLight',lit && !!flight?.fd,0x71ff53],
@@ -124,7 +118,7 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
     gl.shadowMap.needsUpdate=true
     invalidate()
     return ()=>{for(const map of Object.values(pages)) map.dispose()}
-  },[avionics,external,flight,fixedPages,gl,ground,invalidate,meshes,night,source,state,systems,walk])
+  },[avionics,dusk,external,flight,fixedPages,gl,ground,invalidate,light,meshes,night,quality,source,state,systems,walk])
   useLayoutEffect(()=>{
     if(!systems) return
     if(isModes(systems)) {

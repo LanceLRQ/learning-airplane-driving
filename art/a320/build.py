@@ -8,11 +8,11 @@ for args in [
     ('ElecPlate','657686',.71,.04), ('Panel','556678',.68,.09),
     ('Lining','607084',.82), ('Rail','414b57',.73,.15), ('Seal','222731',.8),
     ('Gap','090d12',.87), ('Fastener','b2b1a9',.29,.81), ('Oxide','555f65',.46,.67),
-    ('Trim','a5aaa8',.47,.29), ('Lens','141b21',.25,.04), ('Cap','242729',.39,.07),
+    ('Trim','a5aaa8',.47,.29), ('Lens','141b21',.25,.04), ('Cap','2d3033',.41,.07),
     ('Red','b0352a',.4,.11), ('Burgundy','80221d',.35,.03), ('Knob','a4a49b',.57),
     ('Pointer','eeeade',.62), ('Bus','58be71',.62), ('Legend','ffffff',.54),
     ('GlarePad','272d35',.77), ('Glass','769bb2',.17,.28,.06), ('Display','161c26',.155,.18), ('Contact','000000',.93),
-    ('Leather','637889',.69), ('SeatCover','223553',.89), ('Seam','94abc4',.81),
+    ('Leather','536678',.57), ('SeatCover','253b59',.89), ('Seam','7a8b9e',.81),
     ('Harness','1f2732',.71), ('Roof','888f98',.8), ('Gaiter','475467',.73),
     ('Flute','bcb9ad',.47,.1), ('Chrome','adbbca',.27,.83), ('Table','505e71',.58),
     ('PanelFace','485869',.67,.09), ('Fabric','3c4955',.88), ('ScreenCase','333e48',.66,.08)
@@ -56,9 +56,10 @@ noise=rng.normal(size=(size,size))
 normal_maps={}
 for name,mats,height,depth in [
     ('Powder coat',['Panel','PanelFace','ScreenCase','Lining'],noise,.097),
-    ('Cast rubber',['Seal','Knob','Cap','Gaiter'],noise,.19),
+    ('Cast rubber',['Seal','Knob','Cap','Gaiter','Flute'],noise,.125),
     ('Vinyl',['GlarePad','Leather'],(noise+np.roll(noise,1,0)+np.roll(noise,1,1))*.45,.24),
-    ('Woven',['Fabric','SeatCover','Harness'],np.cos(u*64)*.72+np.cos(v*32+np.sin(u*32))*.55,.32)
+    ('Woven',['Fabric','SeatCover','Harness'],np.cos(u*64)*.72+np.cos(v*32+np.sin(u*32))*.55+
+     .34*np.cos(v*5+u*7)+noise*.24,.38)
 ]:
     img=relief(name,height,depth)
     for mat in mats:
@@ -105,6 +106,14 @@ for node,(verts,faces,uv) in geometry.items():
             normals[i]+=n
     normals/=np.maximum(np.linalg.norm(normals,axis=1,keepdims=True),1e-14)
     mesh.normals_split_custom_set_from_vertices(normals.tolist())
+    # 中央台键帽和侧杆的侧壁收光，倒角保留一圈抛光高光。局部朝外为 Blender -Y。
+    if mat=='Cap' and parents.get(node) in ('Pedestal','Shelf','Aft'):
+        front=np.maximum(0,-normals[:,1])
+        shade=.42+.4*front+.29*np.sin(front*pi)
+        colors=np.ones((len(verts),4),np.float32)
+        colors[:,:3]=shade[:,None]
+        layer=mesh.color_attributes.new(name='Edge',type='BYTE_COLOR',domain='POINT')
+        layer.data.foreach_set('color',colors.ravel())
     obj=nodes[node]=bpy.data.objects.new(node,mesh)
     scene.collection.objects.link(obj)
     obj.location=xyz(origin)
@@ -159,5 +168,5 @@ for obj in nodes.values():
         tri.keep_custom_normals=True
 bpy.ops.export_scene.gltf(export_apply=True,filepath=str(HERE.parents[1]/'public/a320/cockpit.glb'),
     export_format='GLB',export_yup=True,export_cameras=False,export_lights=False,
-    export_animations=False,export_tangents=True,
+    export_animations=False,export_tangents=True,export_vertex_color='ACTIVE',
     export_copyright='learning-airplane-driving | GPL-3.0-only')

@@ -33,7 +33,7 @@ export function display(name:string,state:PowerState,systems?:Systems) {
   c.fillStyle='#080d17'
   c.fillRect(0,0,768,768)
   function label(text:string,x:number,y:number,size=28,color=white) {
-    c.font=avionics||flight?'500 '+size+'px Menlo, Consolas, monospace':'600 '+size+'px monospace'
+    c.font='500 '+size+'px Menlo, Consolas, monospace'
     c.fillStyle=color
     c.fillText(text,x,y)
   }

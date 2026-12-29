@@ -32,10 +32,10 @@ for sign,n in [(-1,'1'),(1,'2')]:
     route(x,-10,x+sign*11,-10)
     route(x+sign*11,-10,x+sign*11,-24)
     group_label(x,44,'DC '+n+' BUS',27)
-    group_label(x,8,'AC '+n+' BUS',26)
+    group_label(x,8,'AC '+n+' BUS',22)
     route(x,-31,sign*130,-31)
     route(x,-10,sign*11,-10)
-    route(sign*84,8,sign*21,8)
+    route(sign*86,8,sign*21,8)
     guard(sign*130,-32,name='idg-'+n)
     mark('idg-'+n,'IDG '+n,sign*130,-17,0,4.15)
     push(x,-32,name='gen-'+n)
@@ -125,7 +125,8 @@ ink('SHUT   AUTO   OPEN',43,-126,0,3.2,43)
 for k in (-48,0,48):
     ink('COLD',k-16,-93,0,3.2)
     ink('HOT',k+16,-93,0,3.2)
-ink('LO   NORM   HI',-129,-68,0,3.2)
+for dx,t in [(-17,'LO'),(0,'NORM'),(17,'HI')]:
+    ink(t,-129+dx,-71 if dx else -66,0,3.2)
 for sign in (-1,1):
     for j,c in enumerate('AIR COND'):
         ink(c,157*sign,-77-j*8,0,5.1)

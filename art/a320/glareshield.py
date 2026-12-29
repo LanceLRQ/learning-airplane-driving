@@ -33,6 +33,7 @@ for x in (-31,31):
 for x,name in [(-112,'speed'),(-58,'hdg'),(58,'alt'),(122,'vs')]:
     y=-128
     arc(x,y,-558,17,0,pi*2,1, n=48)
+    plane('Contact',x+1,y-1.4,-557.95,63,63)
     disk('Gap',x,y,-557,16.5,2)
     disk('Rail',x,y,-555,15,3)
     if name=='alt':
@@ -45,8 +46,11 @@ for x,name in [(-112,'speed'),(-58,'hdg'),(58,'alt'),(122,'vs')]:
     disk('Chrome',x,y,-548,6,6)
     # 短柄可轴向推拉；航向旋钮有八个较深的齿槽。
     moving(name,'Knob',x,y,-550)
-    lathe(name,x,y,[(-552,8),(-549,11.4),(-533,11.7),(-531,10.5)],16 if name=='hdg' else 60,2.9 if name=='hdg' else .48)
-    disk(name,x,y,-530,9.6,1.4)
+    lathe(name,x,y,[(-552,8),(-549,11.4),(-548,11.65),(-534,11.7),(-532,11.3),(-531,10.5)],
+          16 if name=='hdg' else 60,2.9 if name=='hdg' else .68)
+    # 齿冠内圈回切，保留指示线下方的平面。
+    lathe(name,x,y,[(-531.4,9.56),(-530.36,9.56),(-530.12,9.37),(-530.12,8.95),
+                    (-530.42,8.73),(-530.42,8.46),(-530,8.2)],44)
     box(child(name,'Line','Pointer'),x,y+5.4,-529.8,1.35,5.1,.54)
     for j in range(3):
         disk(name,x,y,-529.95+j*.12,4-j,1,24,.16)
@@ -60,7 +64,7 @@ for x,y,t,name in [(-142,-112,'SPD|MACH','mach'),(0,-112,'HDG|TRK','reference'),
         ink('FPA',14,-114,-558)
     else:
         for i,row in enumerate(t.split('|')):
-            ink(row,x,-124-i*5,-558,4.3)
+            ink(row,x+4 if name=='metric' else x,-124-i*5,-558,4.3)
 for x,y,t,name in [(-58,-162,'LOC','loc'),(-13,-133,'AP1','ap-1'),(13,-133,'AP2','ap-2'),
                    (0,-161,'A/THR','athr'),(58,-162,'EXPED','exped'),(122,-162,'APPR','appr')]:
     key(x,y,-558,18,16,'',name)
@@ -71,7 +75,7 @@ for x,t in [(48,'100'),(70,'1000'),(122,'UP')]:
     ink(t,x,-107,-558)
 ink('DN',122,-150,-558)
 for i,t in enumerate(['PUSH','TO','LEVEL','OFF']):
-    ink(t,146,-119-i*5,-558,3.7)
+    ink(t,151,-113-i*5,-558,3.7)
 arc(122,-128,-558,20,2,4.27)
 for s,side in [(-1,''),(1,'right-')]:
     x=254*s
@@ -81,6 +85,7 @@ for s,side in [(-1,''),(1,'right-')]:
         key(a,-91,-558,18,14,t,side+'efis-'+str(j))
     a=x+55*s
     window(side+'qnh',a,-97,-558,41,17)
+    plane('Contact',a+1,-132,-557.95,54,54)
     disk('Seal',a,-131,-556,14,4)
     lathe(moving(side+'baro','Flute',a,-131,-556),a,-131,[(-556,10),(-552,11),(-535,9),(-533,8)],52,.48)
     ink('PULL',a,-129,-533,3.7,14,child(side+'baro','Legend','Legend'))

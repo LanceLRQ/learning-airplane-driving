@@ -199,11 +199,14 @@ def ink(text,x,y,z=0,h=4,w=60,node='Legend'):
     plane(node,x,y,z+.11,min(w,len(text)*h*.67),h,glyph(text))
 
 def stud(x,y,z=0):
-    plane('Contact',x+.32,y-.35,z+.05,15,15)
-    disk('Gap',x,y,z+.1,4.4,.45)
-    disk('Fastener',x,y,z+.7,3.8,.9)
-    disk('Oxide',x,y,z+1.15,3.36,.47)
-    box('Gap',x,y,z+1.2,5.95,.81,.32,.29,.15,sin(x+y))
+    plane('Contact',x+.52,y-.63,z+.05,17,17)
+    lathe('Gap',x,y,[(z-.36,4.4),(z+.32,4.4),(z+.75,3.27)],20)
+    lathe('Fastener',x,y,[(z+.47,4.06),(z+.74,3.8),(z+.74,3.51),(z+.4,3.35)],20)
+    # 两片斜肩之间留出一字槽，槽底比螺钉头部低 0.59 毫米。
+    for a in (sin(x+y),sin(x+y)+pi):
+        loft('Oxide',[[(x+r*cos(t),y+r*sin(t),z+h)
+                       for t in [a+gap+i*(pi-gap*2)/10 for i in range(11)]]
+                      for h,r,gap in [(.47,3.33,.105),(1.03,3.33,.105),(1.34,3.02,.18)]])
 
 def fascia(x,y,w,h,z=0,mat='Panel'):
     box(mat,x,y,z,w-1.1,h-1.1,8,2.7,.82)
@@ -299,18 +302,18 @@ def key(x,y,z,w,h,text,name=None,round_key=False,mat='Cap'):
     cap=moving(name,mat,x,y,z+3) if name else mat
     if round_key:
         disk('Gap',x,y,z+.53,w/2+.6,1.3,16)
-        disk(cap,x,y,z+3,w/2,3.4,20,.59)
+        lathe(cap,x,y,[(z-.4,w/2),(z+2.3,w/2),(z+2.89,w/2-.27),(z+3,w/2-.75)],20)
     else:
         box('Gap',x,y,z+.57,w+1.4,h+1.4,1.3,1.55,.41)
-        box(cap,x,y,z+3,w,h,3.6,1.16,.64)
+        box(cap,x,y,z+3,w,h,3.6,1.37,.83)
     if text:
         legend=child(name,'Legend','Legend') if name else 'Legend'
         rows=text.split('|')
-        size=min(5.1,h/(len(rows)+.15))
+        size=min(5.1,h/(len(rows)+.37))
         if name in ('ecam-elec','ecam-apu','ecam-bleed','ecam-fuel','ecam-hyd','ecam-eng','ecam-door','ecam-sts'):
             plane(child(name,'Light','Legend'),x,y+4,z+3.07,11,1.3,SOLID)
         for i,row in enumerate(rows):
-            ink(row,x,y+(.5*(len(rows)-1)-i)*size*.93,z+3,size,w-1.7,legend)
+            ink(row,x,y+(.5*(len(rows)-1)-i)*size*1.04,z+3,size,w-1.7,legend)
 
 def toggle(x,y,z,name,tilt=.42):
     plane('Contact',x+.55,y-1,z+.05,28,28)

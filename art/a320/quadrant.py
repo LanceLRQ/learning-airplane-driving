@@ -46,9 +46,11 @@ for s,n,lr in [(-1,'1','l'),(1,'2','r')]:
     link=child(node,'Reverser','GlarePad')
     bar(link,(x,cy-49,94),(x,cy-23,131),7.8)
     box(link,x,cy-18,144,38,24,18,7,4)
+    for j in range(-2,3):
+        box(link,x,cy-18+j*3.3,144.53,27,1.61,1.3,.77,.56)
     button=moving('disc-'+n,'Red',s*51,cy-71,143)
     parents[button]=node
-    axle(button,s*50,cy-71,143,[(-4.5,6),(-3,7.4),(3,7.4),(4.5,6)])
+    axle(button,s*50,cy-71,143,[(-4.5,6),(-4.25,6.8),(-3,7.4),(3,7.4),(4.25,6.8),(4.5,6)])
     axle(child(node,'Pin','Oxide'),x,cy-34,111,[(-18,5),(-16,6),(16,6),(18,5)])
     for dx in (-11,11):
         bar('Oxide',(x+dx,cy-96,9),(x+dx,cy+95,9),1.8)

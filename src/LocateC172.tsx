@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { CockpitCanvas } from './CockpitCanvas'
 import { AgXToneMapping, PCFShadowMap } from 'three'
 import { Cabin } from './Cabin'
 import { renderScale, useCockpitDisplay } from './CockpitDisplay'
@@ -30,7 +30,7 @@ export default function LocateC172({question,action,accept,locked}:LocateScenePr
     <section aria-label="左座视区" {...seat.bind} onKeyDown={e=>{
       if(e.key==='Enter' && !e.repeat && e.target===e.currentTarget) {e.preventDefault();center.current?.()}
     }}>
-      <Canvas shadows="percentage" dpr={renderScale[quality].dpr} frameloop="demand"
+      <CockpitCanvas night={night} shadows="percentage" dpr={renderScale[quality].dpr} frameloop="demand"
         gl={{antialias:true,powerPreference:'high-performance'}} camera={{position:[0,0,0],near:.007,far:30,fov:58}}
         onCreated={({gl})=>{
           gl.toneMapping=AgXToneMapping
@@ -47,7 +47,7 @@ export default function LocateC172({question,action,accept,locked}:LocateScenePr
             setPanel(result.state)
             accept(result)
           }}/>
-      </Canvas>
+      </CockpitCanvas>
       <span aria-hidden="true" className="air-aim"/>
     </section>
     <footer><div className="tools">{viewKeys.map(id=><button className="text" key={id}

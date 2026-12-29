@@ -1,3 +1,4 @@
+import { openCockpit } from './openCockpit'
 import { lazy, Suspense, useState } from 'react'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { CockpitDisplay, DisplaySettings } from './CockpitDisplay'
@@ -6,9 +7,9 @@ import { locateActions, type LocateAction, type LocateHit } from './locateInputs
 import './locateTraining.css'
 
 const scenes={
-  c172:lazy(()=>import('./LocateC172')),
-  a320:lazy(()=>import('./LocateAirliner').then(m=>({default:m.LocateAirbus}))),
-  '737':lazy(()=>import('./LocateAirliner').then(m=>({default:m.LocateBoeing})))
+  c172:lazy(()=>openCockpit('c172',import('./LocateC172'))),
+  a320:lazy(()=>openCockpit('a320',import('./LocateAirliner').then(m=>({default:m.LocateAirbus})))),
+  '737':lazy(()=>openCockpit('737',import('./LocateAirliner').then(m=>({default:m.LocateBoeing}))))
 }
 export type LocateSceneProps={question:number;action:LocateAction;accept:(hit:LocateHit)=>void;locked:boolean}
 

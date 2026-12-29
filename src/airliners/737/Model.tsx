@@ -22,7 +22,7 @@ type Part=Mesh<BufferGeometry,MeshStandardMaterial>
 const alarms:string[]=modeNodes.filter(id=>id.includes('reset-'))
 
 export function Model({step,onPose,state,night,stroke,motion,pulse,systems,avionics,modes}:Props) {
-  const {scene}=useGLTF('/737/cockpit.glb')
+  const {scene}=useGLTF('/737/cockpit.glb',false,false)
   const {gl,invalidate}=useThree()
   const {light,quality}=useCockpitDisplay()
   const dusk=light==='dusk'

@@ -4,8 +4,8 @@ import { isProcScene } from './procedures'
 import { isLegScene } from './activeLeg'
 import { isPlanScene } from './flightPlan'
 import { isWaypointScene } from './waypoint'
-import { Component, createRef, Suspense, useCallback, useMemo, useRef, useState, useEffect, useLayoutEffect, type ReactNode, type RefObject } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { Component, createRef, useCallback, useMemo, useRef, useState, useEffect, useLayoutEffect, type ReactNode, type RefObject } from 'react'
+import { CockpitCanvas } from './CockpitCanvas'
 import { useAircraft } from './session'
 import { Broadcast } from './Broadcast'
 import { useSound } from './sound'
@@ -489,8 +489,7 @@ export default function Cockpit(props:Props) {
           if (e.key==='Home' && e.target===e.currentTarget && goal?.kind==='home') study.mark()
         }}>
           <LoadBoundary failed={()=>setScene('failed')}>
-            <Suspense fallback={<div className="placeholder" role="status">正在加载三维座舱</div>}>
-              <Canvas shadows="percentage" dpr={renderScale[quality].dpr} frameloop={measuring ? 'always' : 'demand'}
+              <CockpitCanvas night={night} shadows="percentage" dpr={renderScale[quality].dpr} frameloop={measuring ? 'always' : 'demand'}
                 gl={{ antialias:true, powerPreference:'high-performance' }}
                 camera={{position:[0,0,0],near:.007,far:30,fov:58}}
                 onCreated={({gl})=>{
@@ -534,8 +533,7 @@ export default function Cockpit(props:Props) {
                   recognize={active || diagnostic || turn ? undefined : d=>{setMarker(undefined);setDevice(d);setActed(undefined);setHover(undefined);setSidebar(true)}}
                   pin={pin} hover={setHover} locked={playing || paused || review || goal?.kind==='home' || goal?.kind==='done'}/>
                 {measuring && <Probe done={done}/>}
-              </Canvas>
-            </Suspense>
+              </CockpitCanvas>
           </LoadBoundary>
           {device && <div key={(goal?.id ?? '')+device.mark} ref={pin} className={goal || showHint || diagnostic?.hint?'pin teaching':'pin'} aria-hidden="true" hidden>
             <span>{action?.label ?? (goal || showHint || diagnostic?.hint?device.mark:device.no)}</span>

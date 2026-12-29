@@ -1,9 +1,9 @@
-import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
 import { renderScale, useCockpitDisplay } from '../CockpitDisplay'
 import { detour } from './eyePath'
 import { useHeadTurn } from '../useHeadTurn'
-import { Airfield } from '../Lighting'
+import { CockpitCanvas } from '../CockpitCanvas'
 import { AgXToneMapping, MathUtils, PCFShadowMap, PerspectiveCamera, Quaternion, Raycaster, Vector2, Vector3 } from 'three'
 import { Minus, Plus, Timer, X } from 'lucide-react'
 import { Probe, Result, type Measurement } from '../Probe'
@@ -315,8 +315,7 @@ export default function Cockpit({label,busy,views,night,targets,hit,children,loo
   },[])
   return <div className="viewport air-view" inert={busy}>
     <section aria-label="机长视区" aria-busy={busy}>
-      <Suspense fallback={<div className="placeholder" role="status">正在加载三维座舱</div>}>
-        <Canvas shadows="percentage" dpr={renderScale[quality].dpr} frameloop={measuring?'always':'demand'}
+        <CockpitCanvas night={night} airliner shadows="percentage" dpr={renderScale[quality].dpr} frameloop={measuring?'always':'demand'}
           gl={{antialias:true,powerPreference:'high-performance'}} camera={{near:.005,far:24}}
           onCreated={({gl})=>{
             gl.toneMapping=AgXToneMapping
@@ -324,12 +323,10 @@ export default function Cockpit({label,busy,views,night,targets,hit,children,loo
             gl.shadowMap.type=PCFShadowMap
             gl.shadowMap.autoUpdate=false
           }} fallback={<div className="placeholder">需要启用 WebGL 2。</div>}>
-          <Airfield airliner night={night}/>
           <Seat lookup={lookup} label={label} shot={shot} zoom={zoom} home={()=>focus(views.回正)}/>
           {children}
           {measuring && <Probe done={done}/>}
-        </Canvas>
-      </Suspense>
+        </CockpitCanvas>
       <span aria-hidden="true" className="air-aim"/>
     </section>
     <footer>

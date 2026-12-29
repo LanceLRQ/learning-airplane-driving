@@ -3,12 +3,13 @@ import { useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { renderScale, useCockpitDisplay } from './CockpitDisplay'
 import { DataTexture, DataUtils, HalfFloatType, Object3D, RGBAFormat } from 'three'
+import { airfield } from './cockpitAssets'
 import { readings, type Panel } from './panel'
 
 export function Airfield({night,airliner=false}:{night:boolean;airliner?:boolean}) {
   const {light,quality}=useCockpitDisplay()
   const dusk=light==='dusk'
-  const field=useEnvironment({files:'/scenery/airfield.hdr'}) as DataTexture
+  const field=useEnvironment({files:airfield}) as DataTexture
   const map=useMemo(()=>{
     if(!dusk) return field
     // 低空沿太阳方向偏暖，天顶保留冷光。舷窗和材质反射共用同一份 HDR，不改加载器缓存。
@@ -61,7 +62,6 @@ export function Lighting({ night, p }: { night:boolean; p:Panel }) {
   const backlight = night ? 1 : dusk ? .6 : 0
 
   return <>
-    <Airfield night={night}/>
     <primitive object={target}/>
     <hemisphereLight args={['#dbeaff',dusk ? '#b87350' : '#806550',night ? .21 : dusk ? .31 : .38]}/>
     <directionalLight castShadow target={target}

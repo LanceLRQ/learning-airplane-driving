@@ -1,3 +1,4 @@
+import { openCockpit } from './openCockpit'
 import { graduationRoute } from './graduation'
 import { Component, lazy, Suspense, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -15,9 +16,9 @@ import Academy from './Academy'
 import { locateRoute } from './locateTraining'
 
 const LocateTrainingDeck=lazy(()=>import('./LocateTrainingDeck'))
-const MaxDeck=lazy(()=>import('./airliners/737/Deck'))
-const A320Deck=lazy(()=>import('./airliners/a320/Deck'))
-const Cockpit = lazy(()=>import('./main'))
+const MaxDeck=lazy(()=>openCockpit('737',import('./airliners/737/Deck')))
+const A320Deck=lazy(()=>openCockpit('a320',import('./airliners/a320/Deck')))
+const Cockpit=lazy(()=>openCockpit('c172',import('./main')))
 const titles = {
   locate:'控件定位训练 · 左座课堂',
   max:'737 MAX 8 地面供电 · 左座课堂',
@@ -26,13 +27,17 @@ const titles = {
 }
 
 class CockpitBoundary extends Component<{children:ReactNode}> {
-  state = {failed:false}
-  static getDerivedStateFromError() { return {failed:true} }
+  state = {reason:''}
+  static getDerivedStateFromError(error:Error) {
+    if(error.message.includes('cockpit.glb')) return {reason:'无法加载座舱模型，请检查 cockpit.glb。'}
+    if(error.message.includes('airfield.hdr')) return {reason:'无法加载环境贴图，请检查 airfield.hdr。'}
+    return {reason:'请检查网络后重新加载。'}
+  }
   render() {
-    if (!this.state.failed) return this.props.children
+    if (!this.state.reason) return this.props.children
     return <div className="placeholder" role="alert">
       <h2>座舱加载失败</h2>
-      <p>请检查网络后重新加载。</p>
+      <p>{this.state.reason}</p>
       <div className="inline">
         <button className="text" onClick={()=>{location.hash='/'}}>返回学习首页</button>
         <button className="primary" onClick={()=>location.reload()}>重新加载</button>

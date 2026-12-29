@@ -127,6 +127,7 @@ section:active { cursor: grabbing }
   color: var(--grey);
   padding: 26px;
 }
+.cockpit-loading { position: absolute; inset: 0; background: #111214 }
 #root > .placeholder { min-height: 100dvh; text-align: center }
 #root > .placeholder .primary { margin: 0; width: auto; padding-inline: 20px }
 footer { border-top: 1px solid var(--line); padding: 0 24px; font-size: 13px }

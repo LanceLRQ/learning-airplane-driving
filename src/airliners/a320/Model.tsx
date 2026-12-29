@@ -30,7 +30,7 @@ export function target(name:string,lookup:boolean) {
 }
 
 export function Model({step,state,night,press,motion,systems}:Pose & {step:number|undefined;night:boolean}) {
-  const {scene}=useGLTF('/a320/cockpit.glb')
+  const {scene}=useGLTF('/a320/cockpit.glb',false,false)
   const {gl,invalidate}=useThree()
   const {light,quality}=useCockpitDisplay()
   const dusk=light==='dusk'

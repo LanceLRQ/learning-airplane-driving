@@ -8,9 +8,9 @@ import { controls, findControls, manualPage, panelName, zones, type Zone } from 
 import { ControlReading } from './a320/Reference'
 import './lookup.css'
 
-type Props={cockpit?:ReadingView;picked?:string;choose:(id?:string,query?:string)=>void;tablet?:boolean;related?:string[]}
+type Props={principle?:React.ReactNode;cockpit?:ReadingView;picked?:string;choose:(id?:string,query?:string)=>void;tablet?:boolean;related?:string[]}
 
-export default function Lookup({picked,choose,tablet,related,cockpit}:Props) {
+export default function Lookup({principle,picked,choose,tablet,related,cockpit}:Props) {
   const favorites=useFavorites('a320')
   const [only,setOnly]=useState(false)
   const [query,setQuery]=useState('')
@@ -33,6 +33,7 @@ export default function Lookup({picked,choose,tablet,related,cockpit}:Props) {
       if(!cockpit&&e.key==='Escape'){e.stopPropagation();choose()}
     }}>
       <button onClick={()=>choose()}><ArrowLeft/>{related?'回到本步':'返回结果'}</button>
+      {principle}
       <ControlReading key={active.id} item={active} cockpit={cockpit} choose={tablet?undefined:choose}/>
       <p className="air-reference-note">课堂自编 · 原文需联网。V2 手册早于 MSFS 2024，游戏待核，不计分。</p>
       {!tablet && <a target="_blank" rel="noopener" href={'/companion/#a320/'+active.id}>在平板页打开同一条目</a>}

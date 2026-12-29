@@ -1,3 +1,4 @@
+import { useEnergyPrinciple } from './EnergyPrinciple'
 import { currentReading } from './reading'
 import { graduationHash, readGraduation, recordGraduation } from '../../graduation'
 import { airlinerReviewHash, examHash, firstReviewStep, saveTaskBookmark } from '../../taskBookmark'
@@ -7,7 +8,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react
 import { ArrowLeft, ChevronRight, RotateCcw } from 'lucide-react'
 import Cockpit, { type View } from '../Cockpit'
 import Lookup from '../Lookup'
-import { Model } from './Model'
+import { Model, target } from './Model'
 import SystemsDeck, { engineFeedback, engineTargets, engineViews } from './SystemsDeck'
 import { avionicsTargets, avionicsViews } from './AvionicsDeck'
 import { flightTargets, flightViews, modeViews } from './ModesDeck'
@@ -64,7 +65,7 @@ function instruments(s:Frame['state']) {
     return [r.page,r.scratchpad||s.flight,'ND '+r.to,r.active&&r.active+' / '+r.standby,r.code+' '+s.mode].filter(Boolean).join(' · ')
   }
   const e=engineReadings(s)!
-  return i.source+' · SD '+i.sd+' · FF '+e.left.ff+' / '+e.right.ff+' KG/H'
+  return (i.sd==='ELEC'?i.source+' · ':'')+'SD '+i.sd+' · FF '+e.left.ff+' / '+e.right.ff+' KG/H'
 }
 
 export default function ExamDeck({night,header,play,back}:ComponentProps<typeof SystemsDeck>) {
@@ -108,6 +109,9 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
   const frozen=paused||review||lookup||interrupted
   const mode=r.type==='modes'
   const radio=r.type==='avionics'
+  const energy=useEnergyPrinciple({
+    state,enabled:review && r.type==='ground',replay:cursor,focus,exitCard:()=>inspect(false),suggested:'power'
+  })
   const live=selected?.accepted===true?r.passed?'读回已记录，可以交卷。':'本段已核对。':
     selected?.accepted===false?'尚未吻合，请重新核对。':selected?describe(selected,frames.at(-2),legacy):''
   useEffect(()=>{
@@ -206,6 +210,7 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
     const part=resolvePart(name)
     const area=mode && readModeArea(name,uv)
     if(lookup) return choose(area?subject(area):part)
+    if(review) return energy.read(target(name,false)??name,uv)
     if(frozen||dialog.current?.open||clear.current?.open) return
     if(area) return mark({id:area})
     if(part?.lamp) return say(part.lamp)
@@ -258,7 +263,7 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
       </Cockpit>
       <aside><div className="air-rail air-exam" ref={rail}>
         {lookup?<><div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>{review?'回到复盘':'回到练习'}</button><span>只读 · 已暂停</span></div>
-          <Lookup picked={card?.id} cockpit={{view:card?.view,focus,status:currentReading(card?.id,power,state)}}
+          <Lookup principle={energy.card(card?.id)} picked={card?.id} cockpit={{view:card?.view,focus,status:currentReading(card?.id,power,state)}}
             choose={(id,term)=>choose(id?{id,view:locatePart(id,term)?.view}:undefined)}/>
         </>:<>
           <div className="row"><button onClick={back}><ArrowLeft/>上电对照</button>
@@ -293,6 +298,7 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
               {selected.fixedAt && <button className="exam-event" onClick={()=>jump(selected.fixedAt!)}>查看修正时刻<ChevronRight/></button>}
             </>}
             <p>{instruments(state)}</p>
+            {energy.panel}
             <div className="row">
               {part?.view && <button onClick={()=>focus({...part.view!})}>{submitted && r.pending?'定位待改处':'定位实物'}</button>}
               {screen && <button onClick={()=>focus({...screen.view!})}>对应屏幕</button>}

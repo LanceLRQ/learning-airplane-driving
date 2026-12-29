@@ -1,3 +1,4 @@
+import { useEnergyPrinciple } from './EnergyPrinciple'
 import { currentReading } from './reading'
 import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -32,7 +33,7 @@ const targets=Object.keys(systemLabels).filter(k=>k!=='advance' && k!=='gpu')
 const toggles=['beacon','nav-logo','dome','seat-belts']
 const notebook='learning-airplane-driving:a320:'
 type Help='lookup'|'tablet'|'replay'|'guide'
-type Props={night:boolean;header:(active:boolean,toggle:()=>void)=>ReactNode;play:()=>void;back:()=>void}
+type Props={sample?:'start'|'pumps';night:boolean;header:(active:boolean,toggle:()=>void)=>ReactNode;play:()=>void;back:()=>void}
 
 function feedback(id:EngineAction,s:Systems,before?:Systems) {
   const i=systemIndications(s)
@@ -82,7 +83,7 @@ function feedback(id:EngineAction,s:Systems,before?:Systems) {
 
 export default function SystemsDeck(props:Props) {
   const task=useAirlinerTask()
-  const [snapshot,send]=useMachine(systemLesson,{input:task?.group==='systems'?task.question as SystemStart:'cold'})
+  const [snapshot,send]=useMachine(systemLesson,{input:task?.group==='systems'?task.question as SystemStart:props.sample==='pumps'?'pumps':'cold'})
   useLessonBookmark('a320','systems',snapshot.context.start,systemComplete(snapshot.context),systemCases)
   const round=snapshot.context
   return <Classroom<SystemStart,SystemAction> {...props} round={round} send={send} cases={systemCases}
@@ -91,7 +92,7 @@ export default function SystemsDeck(props:Props) {
 
 export function EnginesDeck(props:Props) {
   const task=useAirlinerTask()
-  const [snapshot,send]=useMachine(engineLesson,{input:task?.group==='engines'?{start:task.question as EngineStart,stage:task.stage}:'cold'})
+  const [snapshot,send]=useMachine(engineLesson,{input:task?.group==='engines'?{start:task.question as EngineStart,stage:task.stage}:props.sample==='start'?'air':'cold'})
   useLessonBookmark('a320','engines',snapshot.context.start,snapshot.context.complete,engineCases,snapshot.context.stage)
   const round=snapshot.context
   const item=engineTasks[round.stage]
@@ -110,7 +111,7 @@ type ClassProps<S extends string,A extends EngineAction>=Props & {
 }
 
 function Classroom<S extends string,A extends EngineAction>({night,header,play,back,
-  round,send,cases,stage,item,complete,pending}:ClassProps<S,A>) {
+  round,send,cases,stage,item,complete,pending,sample}:ClassProps<S,A>) {
   const nodes=stage?engineNodes:targets
   const [aim,focus]=useState<View>()
   const [guide,setGuide]=useState(true)
@@ -146,7 +147,16 @@ function Classroom<S extends string,A extends EngineAction>({night,header,play,b
     return ()=>window.removeEventListener('storage',read)
   },[key,complete,guide])
 
+  const energy=useEnergyPrinciple({
+    state,enabled:guide,replay,focus,initial:sample,exitCard:()=>inspect(false),
+    suggested:stage || round.start==='bleed'?'start':round.start==='pumps'?'pumps':'power',
+    starts:(Object.keys(cases) as S[]).filter(start=>start!=='lights').map(start=>({
+      label:!stage && start==='cold'?'有外电':start==='battery'?'无外电':start==='bleed'?'APU 已供电':cases[start].title,
+      select:()=>reset(start),topic:start==='pumps'?'pumps':undefined
+    }))
+  })
   function reset(start:S) {
+    energy.close()
     send({type:'reset',start})
     pause(false)
     review(undefined)
@@ -181,14 +191,18 @@ function Classroom<S extends string,A extends EngineAction>({night,header,play,b
     say('')
     send({type:'touch',id:id as A})
   }
-  function hit(name:string) {
+  function hit(name:string,uv?:{x:number;y:number}) {
     const part=resolvePart(name)
     if(lookup) {
       const id=part?.id??target(name,true)
       choose(id?{id,view:part?.view??locatePart(id)?.view}:undefined)
       return
     }
-    if(paused || record) return
+    if(paused) return
+    const external=target(name,false)==='external-read'
+    energy.read(external?'external-read':name,uv)
+    if(record) return
+    if(external) return say('EXT PWR · '+(indications.external??'灯灭'))
     if(part?.lamp) return say(part.lamp)
     const node=part?.node
     if(!node || !nodes.includes(node) || name.endsWith('Label') ||
@@ -211,7 +225,7 @@ function Classroom<S extends string,A extends EngineAction>({night,header,play,b
       </Cockpit>
       <aside><div className="air-rail">
         {lookup?<><div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>回到练习</button><span>只读 · 已暂停</span></div>
-          <Lookup picked={card?.id} cockpit={{view:card?.view,focus,status:currentReading(card?.id,power,state)}}
+          <Lookup principle={energy.card(card?.id)} picked={card?.id} cockpit={{view:card?.view,focus,status:currentReading(card?.id,power,state)}}
             choose={(id,term)=>choose(id?{id,view:locatePart(id,term)?.view}:undefined)}/>
         </>:<>
           <div className="row"><button onClick={back}><ArrowLeft/>上电对照</button>
@@ -228,10 +242,11 @@ function Classroom<S extends string,A extends EngineAction>({night,header,play,b
               setGuide(!guide)
             }}>{guide?'无提示重做':'重新带练'}</button>}
           </div>
+          {energy.panel}
           {record?<div className="air-replay">
             <h2>回放 · 第 {replay!+1} 步</h2>
             <p>{record.id?feedback(record.id,state,history[replay!-1]?.state):'读回 · '+record.answer}</p>
-            <p>交流来源　{indications.source??'无'}　/　SD　{indications.sd??'无显示'}</p>
+            <p>SD　{indications.sd??'无显示'}{indications.sd==='ELEC' && '　/　交流来源　'+indications.source}</p>
             <div className="row">
               {selected && <>
                 <button onClick={()=>focus({...selected.view})}>定位实物</button>

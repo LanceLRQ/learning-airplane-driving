@@ -1,5 +1,5 @@
 import { engineReadings, isEngines } from './engines'
-import { systemIndications, type Systems } from './systems'
+import { hydraulicPressure, systemIndications, type Systems } from './systems'
 
 // 各页共用 SD 的 768 像素坐标。ELEC 沿用上电样件。
 export function drawSystemPage(c:CanvasRenderingContext2D,s:Systems,
@@ -95,7 +95,7 @@ export function drawSystemPage(c:CanvasRenderingContext2D,s:Systems,
     case 'BLEED':{
       const color=i.air||i.engineAir.some(Boolean)?green:amber
       label('PSI',384,131,28,blue)
-      label(String(i.pressure??(i.engineAir.some(Boolean)?39:'--')),384,191,46,color)
+      label(String(i.ductPressure??'--'),384,191,46,color)
       line(384,213,0,56,color)
       line(136,269,496,0,color)
       for(const [n,x] of [[1,136],[2,632]]) {
@@ -148,10 +148,10 @@ export function drawSystemPage(c:CanvasRenderingContext2D,s:Systems,
     case 'HYD':{
       label('PSI',384,110,24,blue)
       for(const [x,key,pump,on] of [[139,'GREEN','ENG 1',i.green],[384,'BLUE','ELEC',i.blue],
-        [629,'YELLOW',s.right?.running?'ENG 2':'ELEC',i.yellow]] as const) {
+        [629,'YELLOW',i.yellowSource,i.yellow]] as const) {
         const color=on?green:amber
         label(key,x,164,34)
-        label(on?'3000':'0',x,224,43,color)
+        label(String(hydraulicPressure(on)),x,224,43,color)
         line(x,247,0,79,color)
         box(x,326,94,70,color)
         if(on) line(x,327,0,68)

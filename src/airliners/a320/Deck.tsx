@@ -1,3 +1,4 @@
+import { useEnergyPrinciple } from './EnergyPrinciple'
 import { controls } from './index'
 import { currentReading } from './reading'
 import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
@@ -47,6 +48,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
   const r=snap.context
   const [walk,explore]=useState(false)
   const [systems,studySystems]=useState<'ground'|'engines'|'avionics'|'modes'>()
+  const [sample,setSample]=useState<'start'|'pumps'>()
   const [aim,focus]=useState<View>()
   const [motion,move]=useState<Motion>(rest)
   const [action,setAction]=useState<Action>()
@@ -87,7 +89,24 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
       setNote(saved==='solo'?'无提示已核对':saved==='guided'?'带练已核对':'')
     } catch {setNote('本机存储不可用')}
   },[passed,key,guide])
+  const energy=useEnergyPrinciple({
+    state,enabled:guide && !systems && (!subject || subject==='power'),replay,focus,suggested:'power',
+    exitCard:()=>inspect(false),
+    starts:([['available','有外电'],['absent','无外电'],['apu','APU 已供电']] as const).map(([start,label])=>({label,select:()=>reset(start)})),
+    enter:topic=>{
+      if(!walk && topic==='power') return true
+      const label=topic==='start'?'双发与关车 · 启动排查':topic==='pumps'?'地面能源 · 油泵与液压':'上电对照 · 外电可用'
+      if(!window.confirm('离开当前练习，切换到「'+label+'」固定起点？')) return false
+      explore(false)
+      inspect(false)
+      if(topic==='power') {reset('available');return true}
+      setSample(topic)
+      studySystems(topic==='start'?'engines':'ground')
+      return false
+    }
+  })
   function reset(start:PowerStart) {
+    energy.close()
     send({type:'reset',start})
     review(undefined)
     setHint(false)
@@ -148,6 +167,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
       return
     }
     if(walk) return demoHit(name)
+    if(id) energy.read(id)
     if(replay!==undefined) return
     if(id==='bat-1'||id==='bat-2'||id==='ext-pwr'||id==='voltage-1'||id==='voltage-2'||id==='external-read'||id==='pfd'||id==='sd') touch(id)
     else feedback(resolvePart(name)?.lamp??'该处仅作位置参照。')
@@ -210,8 +230,8 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
   }
   if(systems) {
     const Lesson=systems==='modes'?ModesDeck:systems==='avionics'?AvionicsDeck:systems==='ground'?SystemsDeck:EnginesDeck
-    return <Lesson night={night} header={header}
-      play={()=>{if(sound && audio.current) click(audio.current)}} back={()=>studySystems(undefined)}/>
+    return <Lesson night={night} header={header} sample={sample}
+      play={()=>{if(sound && audio.current) click(audio.current)}} back={()=>{studySystems(undefined);setSample(undefined)}}/>
   }
   return <div className={'app air-deck'+(night?' night':'')} onKeyDown={e=>{
     if(e.key==='Escape' && lookup) inspect(false)
@@ -228,7 +248,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
           <div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>回到练习</button><span>只读 · 已暂停</span></div>
           {(picked==='right-pfd'||picked==='right-nd') &&
             <p>副驾驶侧 {picked==='right-pfd'?'PFD':'ND'}，仅作位置参照。</p>}
-          <Lookup picked={picked} cockpit={{view:located,focus,status:walk?'固定受电示意，只演示机构行程':currentReading(picked,state)}}
+          <Lookup principle={energy.card(picked)} picked={picked} cockpit={{view:located,focus,status:walk?'固定受电示意，只演示机构行程':currentReading(picked,state)}}
             choose={(id,term)=>choose(id,id?locatePart(id,term)?.view:undefined)}/>
         </div>:walk?<Walk hit={part} message={demo} action={action} setAction={setAction} focus={focus} reset={resetWalk}
           inspect={(id,view)=>{choose(id,view);inspect(true)}} back={()=>{explore(false);resetWalk()}}/>:<div className="air-rail">
@@ -247,6 +267,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
             </select>
             <button onClick={()=>{reset(r.start);setGuide(!guide)}}>{guide?'无提示重做':'重新带练'}</button>
           </div>
+          {energy.panel}
           {replay!==undefined?<div className="air-replay">
             <h2>回放 · 第 {replay+1} 步</h2>
             {canReview && r.history[replay].action==='voltage-1' && <p>BAT 1 · 26.5 V</p>}

@@ -150,7 +150,7 @@ function Cabin({subject,lookupId,lookupTerm,startWalk}:Props) {
     if(lookup || replay!==undefined) return
     if(id==='grd-pwr'||id==='grd-off'||id==='bat'||id==='bat-guard') {
       if(id==='grd-pwr'||id==='grd-off') animate({node:'grd-pwr',sign:id==='grd-pwr'?1:-1})
-      play(id==='grd-off'?'grd-pwr':id)
+      if(id!=='bat'||state.guardOpen) play(id==='grd-off'?'grd-pwr':id)
     }
     feedback('')
     trace.read(id)

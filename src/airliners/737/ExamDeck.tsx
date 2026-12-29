@@ -202,7 +202,7 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
   }
   function touch(id:string,step?:ModeStep) {
     if(frozen||dialog.current?.open||clear.current?.open) return
-    if(engines) groundEffect(play,animate,id as EngineAction,engines,step as Step)
+    if(engines && step!=='read') groundEffect(play,animate,id as EngineAction,engines,step)
     if(avionics) avionicsEffect(play,animate,id as AvionicsAction,step)
     if(modes) modeEffect(play,animate,id as ModeAction,step)
     mark({id,step})

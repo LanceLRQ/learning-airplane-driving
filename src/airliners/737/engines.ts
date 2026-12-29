@@ -60,11 +60,6 @@ export function engineDisplay(s:Engines) {
   return {primary,oil:s.eng?sides.map(side=>samples[s[side].phase].oil):null}
 }
 
-export function startSelector(engine:Engine,step?:Step) {
-  if(engine.phase==='running'||engine.phase==='stopping') return engine.grd
-  return step?step==='back':!engine.grd
-}
-
 export function operateEngines(s:Engines,id:EngineAction,step?:Step):Engines {
   if(id==='park-light'||id in engineLamps) return s
   const systems=id in engineControls?undefined:operateSystems(s,id as SystemAction,step)
@@ -79,7 +74,7 @@ export function operateEngines(s:Engines,id:EngineAction,step?:Step):Engines {
   // 先更新操纵件与供气侧，另一侧必须读取本次关断后的管压和电源。
   for(const [j,side] of sides.entries()) {
     const m=next[side]={...next[side]}
-    if(id==='eng-start-'+(j+1)) m.grd=startSelector(m,step)
+    if(id==='eng-start-'+(j+1)&&m.phase!=='running'&&m.phase!=='stopping') m.grd=step?step==='back':!m.grd
     if(id==='start-'+(j+1)) m.idle=step?step==='back':!m.idle
     if(m.phase==='running'&&!m.idle) {
       m.phase='stopping'

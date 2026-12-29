@@ -268,3 +268,24 @@ test('运行中的 737 启动选择器和回落中的空客主开关不动时，
   await expect(page.getByRole('status')).toContainText('OFF')
   expect((await heard()).taps).toHaveLength(count)
 })
+
+test('737 定向拨动护盖、引气和组件开关，只在档位变化时响',async({page})=>{
+  const heard=await listen(page)
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click()
+  const canvas=page.getByLabel('737 MAX 8 三维座舱')
+  await page.goto('/#/cockpit/737')
+  await click('地面系统')
+  await expect(canvas).toBeVisible()
+  await click('声音')
+  await click('下拨 / 右转')
+  for (const [index,mark] of [[0,'BAT ON'],[12,'APU BLEED · ON'],[15,'L PACK · HIGH']] as const) {
+    await canvas.press('Home')
+    for(let i=0;i<=index;i++) await canvas.press(']')
+    const count=(await heard()).taps.length
+    await canvas.press('Enter')
+    await expect(page.getByRole('status')).toContainText(mark)
+    expect((await heard()).taps).toHaveLength(count+1)
+    await canvas.press('Enter')
+    expect.soft((await heard()).taps).toHaveLength(count+1)
+  }
+})

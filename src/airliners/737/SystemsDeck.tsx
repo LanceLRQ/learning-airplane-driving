@@ -14,10 +14,10 @@ import Lookup from './Lookup'
 import { useGroundPrinciple, type GroundSample } from './useGroundPrinciple'
 import type { Pulse } from './motion'
 import { engineAction, engineFeedback, engineMotion, engineNodes } from './enginePanel'
-import { engineLabels, startSelector, sides, type EngineAction, type EngineStart } from './engines'
+import { engineLabels, operateEngines, sides, type EngineAction, type EngineStart } from './engines'
 import { engineBrief, engineCases, engineComplete, engineLesson, nextEngineCheck, type EngineRound } from './engineLesson'
 import { systemAction, systemMotion, systemNodes } from './systemPanel'
-import { airSettings, systemLabels, systemPower, type Step, type SystemAction, type SystemStart } from './systems'
+import { airSettings, operateSystems, systemLabels, systemPower, type Step, type SystemAction, type SystemStart } from './systems'
 import { nextSystemCheck, systemCases, systemComplete, systemLesson, systemReading, type SystemRound } from './systemsLesson'
 
 type Props={sample?:GroundSample;night:boolean;header:(active:boolean,toggle:()=>void)=>ReactNode;play:Play;back:()=>void}
@@ -73,12 +73,13 @@ export function groundEffect(play:Play,animate:(pulse?:Pulse)=>void,id:EngineAct
   const spring=/^(grd-pwr|apu-gen-[12]|gen-[12]|mfd-sys|mfd-eng)$/.test(request)
   const start=id==='apu'&&step!=='back'&&(state.apu==='on'||state.apu==='off'&&!step)
   animate(spring||start?{node:request,sign:step==='back'||id==='grd-off'?-1:1}:undefined)
-  if(id==='eng-start-1'||id==='eng-start-2') {
-    const motor=state[id==='eng-start-1'?'left':'right']
-    if(!motor||startSelector(motor,step)===motor.grd) return
-  }
-  if(spring||/^(eng-start-|start-|parking-brake|beacon)/.test(id)||id==='apu'||id==='bat'||id==='bat-guard'||id in state.switches||id in airSettings)
-    play(request,start?'spring':undefined)
+  if(spring||start) return play(request,start?'spring':undefined)
+  // 固定档位沿用机型的纯转换与模型行程。护盖挡住或方向已到限位时没有触点声。
+  if(id==='apu') {
+    if(operateSystems(state,id,step).apu!==state.apu) play(id)
+  } else if(hasEngines(state)) {
+    if(engineMotion(state)[id]!==engineMotion(operateEngines(state,id,step))[id]) play(id)
+  } else if(systemMotion(state)[id]!==systemMotion(operateSystems(state,id as SystemAction,step))[id]) play(id)
 }
 
 export default function SystemsDeck(props:Props) {

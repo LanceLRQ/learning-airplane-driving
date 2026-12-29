@@ -195,6 +195,54 @@ test('驾驶盘与推力手柄各断一路，先读对应红灯与主屏，确�
   await answer('自动驾驶和指引')
 })
 
+test('暂停和回放时切换光照保留 A/P 和 A/T 断开灯，重置后熄灭',async({page})=>{
+  const {canvas,click,read}=await enter(page,'ap')
+  async function light(name:string) {
+    await click('画面设置')
+    await page.getByRole('radio',{name,exact:true}).check()
+    await page.keyboard.press('Escape')
+  }
+  async function lamps() {
+    const screen=await canvas.screenshot()
+    return page.evaluate(async encoded=>{
+      const image=new Image()
+      image.src='data:image/png;base64,'+encoded
+      await image.decode()
+      const c=document.createElement('canvas')
+      c.width=image.width
+      c.height=image.height
+      const ctx=c.getContext('2d')!
+      ctx.drawImage(image,0,0)
+      // 分别检查“断开灯”近景的红色灯窗和亮字，避免只读到状态栏的提示。
+      return [658,872].map(x=>{
+        const pixels=ctx.getImageData(x-50,400,100,60).data
+        let red=0,letters=0
+        for(let i=0;i<pixels.length;i+=4) {
+          if(pixels[i]>pixels[i+1]+55) red++
+          if(pixels[i+1]>150) letters++
+        }
+        return [red>2000,letters>200]
+      })
+    },screen.toString('base64'))
+  }
+  const on=[true,true],off=[false,false]
+  await read('驾驶盘','A/P DISENGAGE')
+  await read('推力手柄','A/T DISENGAGE')
+  await click('断开灯')
+  await click('暂停')
+  await expect.poll(lamps).toEqual([on,on])
+  await light('黄昏')
+  await expect.poll(lamps).toEqual([on,on])
+  await page.getByText(/^操作记录 ·/).click()
+  await page.getByRole('button',{name:/^1\s+A\/P/}).click()
+  await light('日间')
+  await expect.poll(lamps).toEqual([on,off])
+  await click('退出回放')
+  await expect.poll(lamps).toEqual([on,on])
+  await click('重置本题')
+  await expect.poll(lamps).toEqual([off,off])
+})
+
 test('横杆放下阻止接通，确认提醒仍须抬杆并在主屏核对',async({page})=>{
   const {click,point,read,answer}=await enter(page,'bar')
   await click('高度与接通')

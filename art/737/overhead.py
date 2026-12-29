@@ -35,8 +35,8 @@ for xx,yy,name,text in [(-306,67,'vhf-nav','VHF NAV'),(-235,67,'irs','IRS'),(-23
     ink(text,xx,yy+12)
     lever(name,xx,yy,short=True)
     for d in (-1,1):
-        ink('BOTH',xx+d*17,yy+3)
-        ink('ON '+('L' if d==-1 else 'R'),xx+d*17,yy-1)
+        ink('BOTH',xx+d*21,yy+3)
+        ink('ON '+('L' if d==-1 else 'R'),xx+d*21,yy-1)
     ink('NORMAL',xx,yy-12)
 ink('DISPLAYS',-270,4,h=4.7)
 for xx in (-330,-251): line(xx,4,xx+38,4,.04,.79)
@@ -115,8 +115,9 @@ rotary('crossfeed',-270,-138,[],z=1.7)
 for dx,text in [(-24,'CROSS'),(24,'FEED')]:
     box('Backplate',-270+dx,-124,1.44,20,5,.51)
     ink(text,-270+dx,-124,1.54)
-box('Backplate',-270,-154,1.57,37,5,.52)
-mark('fuel','FUEL PUMPS',-270,-154,1.62,h=4.5)
+# 交输旋钮在电源近景向左下投影，泵组铭牌留在右管路与旋钮之间。
+box('Backplate',-243,-153,1.57,34,5.4,.52)
+mark('fuel','FUEL PUMPS',-243,-153,1.62,h=4.5)
 box('Backplate',-270,-201,1.51,15,5,.47)
 mark('center-fuel','CTR',-270,-201,1.58)
 
@@ -165,7 +166,7 @@ for d in [-1,1]:
     for i,t in enumerate(['CAPT PITOT' if d<0 else 'F/O PITOT','L ELEV PITOT' if d<0 else 'R ELEV PITOT','L ALPHA VANE' if d<0 else 'R ALPHA VANE','TEMP PROBE' if d<0 else 'AUX PITOT']):
         lamp('probe-'+str(d)+'-'+str(i),116+43*d,226-i*15,t,w=32)
     lever('probe-heat-'+str(d),116+12*d,208,tilt=-.37)
-mark('probe-heat','PROBE HEAT',116,224)
+mark('probe-heat','PROBE HEAT',116,181)
 mark('anti-ice-wing','WING ANTI-ICE',71,109)
 mark('anti-ice-engine','ENGINE ANTI-ICE',147,109)
 for i,xx in enumerate((71,129,164)):
@@ -179,8 +180,8 @@ for xx,t in [(81,'A'),(151,'B')]:
     for d in (-1,1):
         line(xx+d*4,29,xx+d*28,29,.1,.58)
         line(xx+d*28,29,xx+d*28,19,.1,.58)
-    ink('OFF',xx,21)
-    ink('ON',xx,5)
+    ink('OFF',xx+4,23.5)
+    ink('ON',xx+4,3)
 for i,xx in enumerate((65,99,133,167)):
     lamp('hyd-low-'+str(i),xx,55,'LOW|PRESSURE')
     mark('hyd-'+str(i),['ENG 1','ELEC 2','ELEC 1','ENG 2'][i],xx,38)

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { GLTFLoader } from 'three-stdlib'
-import { MeshStandardMaterial, Raycaster, Vector3 } from 'three'
+import { type Mesh, MeshStandardMaterial, Raycaster, Vector3 } from 'three'
 import { expect, test } from 'vitest'
 import { move } from './motion'
 import { aimAt, closeViews, locatePart, pickPart, walkTargets } from './cockpit'
@@ -97,6 +97,19 @@ test('整舱实际网格中，准星先击中目标或遮挡它的护盖，不�
   ] as const) {
     const actual=hit({...closeViews[view],node:mount,offset:[x/1000,y/1000,(z+.11)/1000]})
     expect.soft(actual,name+' 印字').toBe(name+'Label')
+  }
+  // 从实物近景检查印字两端、上沿和中心，防止相邻杆帽盖住半行字。
+  for(const [view,name] of [
+    ['电源近看','fuelLabel'],['电源近看','grd-on'],['液压与气源','hydLabel'],
+    ['启动选择器','apuLabel'],['燃油泵','fuel-fwd-1Label'],['燃油泵','fuel-aft-2Label']
+  ]) {
+    const {geometry}=scene.getObjectByName(name) as Mesh
+    geometry.computeBoundingBox()
+    const {min,max}=geometry.boundingBox!
+    for(const [u,v] of [[.12,.5],[.5,.5],[.88,.5],[.5,.86]]) {
+      const x=min.x+(max.x-min.x)*u,y=min.y+(max.y-min.y)*v
+      expect.soft(hit({...closeViews[view],node:name,offset:[x,y,min.z]}),view+' '+name+' '+u+','+v).toBe(name)
+    }
   }
   for(const view of walkTargets) {
     const name=view.node!

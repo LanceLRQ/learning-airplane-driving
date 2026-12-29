@@ -108,7 +108,12 @@ for x,prefix,d in [(-568,'',1),(568,'right-',-1)]:
     legend=child(name,'Mark','Legend')
     for i,t in enumerate(['TAKEOFF','FLAPS    SET','STAB TRIM','V SPEEDS','BEFORE LANDING','GEAR    DOWN','FLAPS   SET']):
         ink(t,x,y+52-10*i,z+34.6,4.98,49,legend)
-    box(child(name,'Clip','Fastener'),x,y+72,z+38,68,9,6,2,1)
+    clip=child(name,'Clip','Fastener')
+    box(clip,x,y+72,z+38,68,9,6,2,1)
+    box(clip,x,y+69,z+39.5,65,2.4,3.2,1,.62)
+    for i in (-1,1):
+        disk(face,x+28*i,y+73,z+38.3,2.2,1,16)
+        disk(clip,x+28*i,y+73,z+38.85,1.55,1.35,16)
     for sign in (-1,1):
         for i in range(4):
             box(face,x+127*sign,y+98+i*5,z+33,24,2.7,4,1)
@@ -116,20 +121,28 @@ for x,prefix,d in [(-568,'',1),(568,'right-',-1)]:
     xx=x-127*d
     button=moving(prefix+'ap-disc','Red',xx+d*16,y+76,z+25)
     parents[button]=name
-    bar(button,(xx+d*8,y+76,z+16),(xx+d*27,y+76,z+16),5.2)
+    # 按钮压入时外套保持在盘上，按钮自身沿横轴缩回。
+    axle(face,xx+d*14,y+76,z+16,[(-4,7.25),(-3,8),(3,8),(4,7.25)])
+    rim=[(8,4.25),(20,4.25),(20.8,5.85),(25.5,5.85),(27,4.75)]
+    axle(button,xx,y+76,z+16,sorted((d*a,r) for a,r in rim),32)
     for n in range(2):
         knob=moving(prefix+'trim-'+str(n+1),'Cap',xx-6+n*12,y+111,z+32)
         parents[knob]=name
         box(knob,xx-6+n*12,y+111,z+36,10,23,12,2,1)
+        for dy in range(-8,9,4):
+            box(knob,xx-6+n*12,y+111+dy,z+37.35,8.2,1.85,2.4,.86,.55)
 
     trigger=moving(prefix+'ptt','Cap',xx-d*18,y+65,z+15)
     parents[trigger]=name
     box(trigger,xx-d*17,y+65,z+25,12,24,24,5,1.5)
     for j in range(3): box(trigger,xx-d*17,y+60+j*5,z+26,10,2.6,3,1)
     for sign in (-1,1):
-        for j in range(6):
-            dx=(118,122,125,127,129,130)[j]
-            x0=x+sign*dx
-            bar(face,(x0-8,y+12+7*j,z+21),(x0+8,y+12+7*j,z+21),1.5,8)
+        # 握把筋条沿皮套外弧包覆，随驾驶盘旋转。
+        for dy in range(12,61,6):
+            a,b=next((a,b) for a,b in zip(profile,profile[1:]) if a[1]<=dy<=b[1])
+            dx,_,dz,r=[v+(w-v)*(dy-a[1])/(b[1]-a[1]) for v,w in zip(a,b)]
+            loft(face,[[(x+sign*dx+(r-.25+.98*sin(t))*sin(angle),y+dy+1.18*cos(t),
+                         z+dz+(r-.25+.98*sin(t))*cos(angle)) for t in [pi*i/4 for i in range(8)]]
+                       for angle in [j*.18 for j in range(-5,6)]])
         for dy in (-34,84):
             disk(face,x+sign*32,y+dy,z+34,2.7,4,18)

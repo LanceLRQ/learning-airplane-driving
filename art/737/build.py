@@ -7,15 +7,15 @@ globals().update(run_path(str(HERE/'geometry.py')))
 for args in [
     ('Panel','5d6976',.66,.09), ('PanelFace','505b66',.68,.1), ('Lining','777f89',.78),
     ('Rail','38424d',.62,.28), ('Seal','1c2025',.83), ('Gap','090b0d',.88),
-    ('Fastener','b3b4b1',.27,.82), ('Oxide','505864',.36,.63), ('Trim','a3a9ac',.51,.26),
+    ('Fastener','b3b4b1',.27,.82), ('Oxide','505864',.36,.63), ('Trim','93999d',.39,.38),
     ('Lens','161c22',.24,.06), ('Cap','26292b',.49), ('Red','ad2319',.34,.04),
     ('Knob','c4c0b5',.48,.07), ('Pointer','17191c',.61), ('Legend','ffffff',.56),
     ('GlarePad','24262b',.76), ('Glass','91a4ad',.18,.22,.05),
-    ('Display','141821',.145,.16), ('Contact','000000',.91), ('Handle','e1dfd4',.44),
+    ('Display','141821',.145,.16), ('Contact','000000',.91), ('Handle','ded8c9',.36),
     ('Leather','2b2e33',.64), ('SeatCover','62656b',.93), ('Seam','a3a7a9',.8),
     ('Harness','222931',.76), ('Roof','858787',.81), ('Gaiter','484e53',.75),
     ('Chrome','a9b3b8',.22,.87), ('Table','545e67',.69), ('Fabric','333942',.9),
-    ('ScreenCase','333943',.62,.08), ('Bone','c1baa5',.57), ('Guard','1e1e20',.39),
+    ('ScreenCase','333943',.62,.08), ('Bone','c1baa5',.57), ('Guard','242325',.46),
     ('TrimBand','167b54',.58), ('RedGlass','521e19',.21), ('Tint','473929',.22,.1,.55),
     ('Ink','1d1f23',.58), ('Warning','be8b2b',.4), ('Backplate','24282b',.65)
 ]:
@@ -47,7 +47,7 @@ for mount,parts in [('Overhead',['electrical','overhead']), ('RearTop',['aft']),
 
 # 同一字形岛可作透光印字或独立灯字。面层和高频纹理使用独立 UV。
 a,b=np.mgrid[-1:1:128j,-1:1:128j]
-shadow=.71*np.exp(-np.maximum(0,np.hypot(a,b)-.5)*9)
+shadow=.83*np.exp(-np.maximum(0,np.hypot(a,b)-.42)**1.45*12)
 map_texture('Contact',texture('Contact shadows',shadow,True),'Base Color')
 engraving=texture('Engraving',mask,True)
 for mat in ['Legend','Ink']:
@@ -58,7 +58,8 @@ noise=rng.normal(size=u.shape)
 normal_maps={}
 for name,mats,height,depth in [
     ('Baked enamel',['Panel','PanelFace','Lining','Bone','ScreenCase'],noise,.094),
-    ('Cast rubber',['Seal','Cap','Guard','Gaiter'],noise,.184),
+    ('Cast rubber',['Seal','Cap','Guard','Gaiter'],noise,.138),
+    ('Satin moulding',['Handle','Red','Roof','Table'],noise,.068),
     ('Vinyl',['Leather','GlarePad'],(noise+np.roll(noise,1,0)+np.roll(noise,1,1))*.38,.29),
     ('Woven',['Fabric','SeatCover','Harness'],np.cos(u*64)*.67+np.cos(v*32+np.sin(u*32))*.61,.31)
 ]:
@@ -66,6 +67,14 @@ for name,mats,height,depth in [
     for mat in mats:
         normal_maps[mat]=img
         map_texture(mat,img,'Normal')
+
+# 握持处细密擦痕只改变高光，基色保持干净。
+polish=np.clip(.62+noise*.044,.4,.82)
+for _ in range(46):
+    x,y=rng.integers(0,256,2)
+    t=np.arange(rng.integers(5,38))
+    polish[(y+(t*rng.uniform(-.5,.5)).astype(int))%256,(x+t)%256]-=.15*np.sin(pi*t/len(t))
+map_texture('Leather',texture('Leather sheen',np.repeat(polish[:,:,None],3,axis=2)),'Roughness')
 
 # 防污织物的短纤维方向、色差与经纬纹使用同一套 UV。
 fibres=noise*.072+np.roll(noise,1,0)*.042+np.roll(noise,1,1)*.028

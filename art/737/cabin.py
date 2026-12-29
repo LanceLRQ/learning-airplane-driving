@@ -71,6 +71,8 @@ for d,prefix in [(-1,''),(1,'right-')]:
         bar('Rail',(x+219*k,-697,202),(x+223*k,-479,173),19)
         box('Panel',x+233*k,-456,243,65,67,379,27,9)
         box('Leather',x+233*k,-424,244,64,33,374,15,7)
+        for dx in (-31,31):
+            bar('Seam',(x+233*k+dx,-427,-121),(x+233*k+dx,-427,235),1.39,8)
         bar('Chrome',(x+80*k,-86,246),(x+80*k,51,254),12)
     box('Rail',x,-712,337,431,73,531,19,9)
     box('Leather',x,-686,291,446,91,491,32,12)
@@ -97,6 +99,10 @@ for d,prefix in [(-1,''),(1,'right-')]:
     box('Seal',x,-121,369,390,29,62,11,3)
     box('Leather',x,30,365,332,192,129,48,18)
     box(seat,x,30,248,272,164,52,37,16)
+    # 头枕包边和靠背压线。
+    edge=rect(270,162,36,7)
+    for (a,b),(c,e) in zip(edge,edge[1:]+edge[:1]):
+        bar('Seam',(x+a,30+b,196.5),(x+c,30+e,196.5),1.24,7)
     for j in range(-5,6):
         for (y,z,w),(yy,zz,ww) in zip(back,back[1:]):
             a=x+j*27
@@ -106,6 +112,9 @@ for d,prefix in [(-1,''),(1,'right-')]:
             bar('Seam',(x+k*w*.8,y,z-23),(x+k*ww*.8,yy,zz-23),1.8,7)
         # 腰带和肩带落到座垫中央旋转扣。织带截面随靠背和坐面过渡。
         loft('Harness',[[(x+k*99+dx,y,z-6+dz) for dx,dz in rect(46,8,2,2)[::-1]] for y,z,w in back[1:]])
+        for dx in (-20,20):
+            for (y,z,w),(yy,zz,ww) in zip(back[1:],back[2:]):
+                bar('Leather',(x+k*99+dx,y,z-10),(x+k*99+dx,yy,zz-10),.97,6)
         box('Chrome',x+k*99,-514,198,62,49,17,4,1.4)
         box('Harness',x+k*99,-513,181.5,45,23,6,2)
         box('Harness',x+k*112,-606,57,180,7,52,3,.75)
@@ -114,9 +123,11 @@ for d,prefix in [(-1,''),(1,'right-')]:
         box('Leather',x+k*194,-369,306,53,482,121,25,8)
     for y,r in [(-604,37),(-596,30),(-588,21)]:
         bar('Guard' if r!=30 else 'Chrome',(x,y,33),(x,y+9,33),r,30)
+    box('Chrome',x,-578,40,44,7,14,3,1.25)
+    for dx in (-13,-9,9,13): box('Oxide',x+dx,-574,38,1.6,2,10,.76,.32)
 
 # 前电子台底座伸入主板下方，侧壁沿 CDU 平面斜切。
 for d in (-1,1):
-    bar('Rail',(d*258,-483,-738),(d*258,-588,-502),12,20)
+    bar('Rail',(d*264,-483,-738),(d*264,-588,-502),8,20)
 loft('PanelFace',[[(x,y,z) for y,z in [(-951,-784),(-476,-784),(-486,-729),(-596,-505),(-951,-505)]][::-1] for x in (-256,256)])
 box('Rail',0,-771,-467,334,342,74,11,3)

@@ -201,9 +201,9 @@ def ink(text,x,y,z=0,h=4,w=60,node='Legend'):
 def stud(x,y,z=0):
     plane('Contact',x+.32,y-.35,z+.05,15,15)
     disk('Gap',x,y,z+.1,4.4,.45)
-    disk('Fastener',x,y,z+.7,3.8,.9)
-    disk('Oxide',x,y,z+1.15,3.36,.47)
-    box('Gap',x,y,z+1.2,5.95,.81,.32,.29,.15,sin(x+y))
+    lathe('Fastener',x,y,[(z,4),(z+.44,4),(z+.76,3.66)],20)
+    lathe('Oxide',x,y,[(z+.68,3.33),(z+1.14,3.17),(z+1.28,2.82)],20)
+    box('Gap',x,y,z+1.31,5.52,.81,.32,.29,.15,sin(x+y))
 
 def fascia(x,y,w,h,z=0,mat='Panel'):
     box(mat,x,y,z,w-1.1,h-1.1,8,2.7,.82)
@@ -217,8 +217,10 @@ def knob(x,y,z,r,name=None,angle=0):
     disk('Fastener',x,y,z+1.6,r*1.08,1.2)
     lathe('Seal',x,y,[(z+1.5,r),(z+3,r),(z+4,r*.88)])
     cap=moving(name,'Knob',x,y,z) if name else 'Knob'
-    lathe(cap,x,y,[(z+3,r*.95),(z+5,r),(z+r*1.6,r*.9),(z+r*1.69,r*.8)],52,r*.057)
-    box(cap,x,y,z+r*1.86,r*.65,r*1.76,4,r*.3,.54,angle)
+    # 齿面收在光滑端圈下，保留指示线和原转轴。
+    lathe(cap,x,y,[(z+3,r*.87),(z+r*.71,r),(z+r*1.47,r*.96),(z+r*1.58,r*.86)],48,r*.092)
+    lathe(cap,x,y,[(z+r*1.5,r*.83),(z+r*1.59,r*.89),(z+r*1.69,r*.78)],32)
+    box(cap,x,y,z+r*1.86,r*.68,r*1.72,r*.39,r*.31,r*.095,angle)
     bar=moving(name+'Line','Pointer',x,y,z) if name else 'Pointer'
     if name:
         parents[bar]=cap
@@ -260,10 +262,12 @@ def key(x,y,z,w,h,text,name=None,round_key=False,mat='Cap'):
     cap=moving(name,mat,x,y,z+3) if name else mat
     if round_key:
         disk('Gap',x,y,z+.53,w/2+.6,1.3,16)
-        disk(cap,x,y,z+3,w/2,3.4,20,.59)
+        lathe(cap,x,y,[(z-.4,w/2),(z+2.16,w/2),(z+2.82,w/2-.42),(z+3,w/2-.82)],20)
     else:
         box('Gap',x,y,z+.57,w+1.4,h+1.4,1.3,1.55,.41)
-        box(cap,x,y,z+3,w,h,3.6,1.16,.64)
+        # 键裙遮住底座，斜肩向上收至印字面。
+        loft(cap,[[(x+dx,y+dy,z+t) for dx,dy in rect(w-inset,h-inset,1.06,2)]
+                  for t,inset in [(-.6,0),(1.54,0),(2.78,.86),(3,1.4)]])
     if text:
         legend=child(name,'Legend','Legend') if name else 'Legend'
         rows=text.split('|')
@@ -285,7 +289,8 @@ def lever(name,x,y,z=0,tilt=0,short=False):
     base=z+2.5
     length=16 if short else 22
     lathe(moving(name,'Fastener',x,y,base),x,y,
-          [(base,3.9),(base+2,3.6),(base+4,2.1),(base+length-2,1.45)],20,tilt=tilt)
+          [(base,3.9),(base+2,3.6),(base+3.65,2.1),(base+length-12,1.74),
+           (base+length-11.55,2.45),(base+length-10.4,2.46)],20,tilt=tilt)
     # 帽的截面与杆统一倾角，起点也从枢轴偏转。
     offset=length-11
     lathe(child(name,'Cap','Handle'),x,y-offset*sin(tilt),
@@ -345,6 +350,7 @@ def rotary(name,x,y,labels,selected=0,z=0,r=11,mark_positions=False):
     disk('Fastener',x,y,z+1.32,r*1.06,1.12)
     a=selected*pi/180
     base=moving(name,'Knob',x,y,z+1.3)
-    lathe(base,x,y,[(z+1,r*.94),(z+2,r),(z+9,r),(z+10,r*.87)],44,.32)
+    lathe(base,x,y,[(z+1,r*.92),(z+2,r),(z+8,r),(z+9,r*.88)],44,.83)
+    lathe(base,x,y,[(z+8,r*.82),(z+9.1,r*.92),(z+10,r*.8)],32)
     box(base,x,y,z+16,r*1.06,r*2.46,9,3,1.28,a)
     box(child(name,'Line','Pointer'),x-r*.45*sin(a),y+r*.45*cos(a),z+16.16,1.64,r*1.48,.52,.51,.21,a)

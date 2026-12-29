@@ -8,14 +8,16 @@ import type { Avionics } from './avionics'
 import { avionicsLamps } from './avionicsPanel'
 import { engineDisplay, type Engines } from './engines'
 import { modeLamps } from './modePanel'
-import type { Modes } from './modes'
+import { modeNodes, type Modes } from './modes'
 import { instrument } from './instruments'
 import { powerIndications, type PowerState } from './power'
 import type { Motion, Pulse } from './motion'
+import { displayGlass, legendLight } from './surfaces'
 import { systemIndications, type Systems } from './systems'
 
 type Props={state:PowerState; night:boolean; stroke?:{on:boolean}; motion?:Motion; pulse?:Pulse; systems?:Systems|Engines; avionics?:Avionics; modes?:Modes}
 type Part=Mesh<BufferGeometry,MeshStandardMaterial>
+const alarms:string[]=modeNodes.filter(id=>id.includes('reset-'))
 
 export function Model({state,night,stroke,motion,pulse,systems,avionics,modes}:Props) {
   const {scene}=useGLTF('/737/cockpit.glb')
@@ -35,7 +37,7 @@ export function Model({state,night,stroke,motion,pulse,systems,avionics,modes}:P
         mat.depthWrite=false
         obj.raycast=()=>{}
       }
-      if(mat.name==='Display') mat.envMapIntensity=1.77
+      if(mat.name==='Lens') mat.roughness=.54
       if(mat.name==='Glass'&&obj.name!=='duct-press'&&obj.name!=='air-temp') obj.raycast=()=>{}
       if(mat.name==='Legend'||mat.name==='Ink') {
         if(mat.name==='Ink') mat.color.setHex(0x191c21)
@@ -51,6 +53,7 @@ export function Model({state,night,stroke,motion,pulse,systems,avionics,modes}:P
   },[scene])
   const s=useMemo(()=>powerIndications(state),[state])
   const i=useMemo(()=>systems&&systemIndications(systems),[systems])
+  const dynamic=!!avionics,flight=!!modes
   const panel=motion?.['panel-light']??0
   const flood=motion?.['flood-light']??0
   useEffect(()=>disposeMaterials,[disposeMaterials])
@@ -73,22 +76,19 @@ export function Model({state,night,stroke,motion,pulse,systems,avionics,modes}:P
           const on=active[id]
           const glass=meshes[id].material
           glass.color.setHex(on?(blue?0x12396c:0x392815):0x0b0d10)
+          // 在模式课中，左右 A/P、A/T 灯窗和亮字由下方闪灯逻辑控制，暂停时也要保留。
+          if(flight&&alarms.includes(id)) continue
           glass.emissive.setHex(on?(blue?0x0079e9:0x96531b):0)
           glass.emissiveIntensity=id.startsWith('valve-')?.21:night?.48:1.1
           m.color.setHex(on?(blue?0xeaf7ff:0xffb848):0x756f60)
           m.emissive.setHex(on?(blue?0xb5e3ff:0xff960d):0)
           m.emissiveIntensity=id.startsWith('valve-')?.8:night?1.8:3.7
-        } else {
-          m.color.setHex(0xf3eee2)
-          m.emissive.setHex(0xffb970)
-          const local=[obj.parent?.name,obj.parent?.parent?.name].some(id=>id==='Aft'||id==='Stand')
-          m.emissiveIntensity=s.pfd?(night?1.31:.18)*(local?1+panel*.42:1):0
-        }
+        } else legendLight(obj,s.pfd,light,panel)
       }
     }
     gl.shadowMap.needsUpdate=true
     invalidate()
-  },[s,i,gl,meshes,invalidate,night,panel])
+  },[s,i,gl,meshes,invalidate,night,light,panel,flight])
 
   useLayoutEffect(()=>{
     if(!avionics) return
@@ -104,7 +104,6 @@ export function Model({state,night,stroke,motion,pulse,systems,avionics,modes}:P
   useLayoutEffect(()=>{
     if(!modes) return
     const lights=modeLamps(modes)
-    const alarms=Object.keys(lights).filter(id=>id.includes('reset-'))
     for(const [id,on] of Object.entries(lights)) {
       if(alarms.includes(id)) continue
       const m=meshes[id].material
@@ -201,7 +200,6 @@ export function Model({state,night,stroke,motion,pulse,systems,avionics,modes}:P
   const engines=systems&&'eng' in systems?systems:undefined
   const display=useMemo(()=>i&&{readable:i.readable,hyd:i.hyd,fuel:i.fuel,engines:engines&&engineDisplay(engines)},
     [i?.readable,i?.hyd?.[0],i?.hyd?.[1],i?.fuel,engines?.left.phase,engines?.right.phase,engines?.eng])
-  const dynamic=!!avionics,flight=!!modes
   const lightDisplays=useCallback((group:'fixed'|'pfd'|'target'|'cdu'|'map'|'radio',targets?:Motion,unit?:Avionics,sample?:Modes)=>{
     const maps:CanvasTexture[]=[]
     for(const [name,{material:m}] of Object.entries(meshes)) {
@@ -209,17 +207,13 @@ export function Model({state,night,stroke,motion,pulse,systems,avionics,modes}:P
       const kind=dynamic&&name==='cdu'?'cdu':(dynamic||flight)&&name.endsWith('nd')?'map':
         dynamic&&/^(?:xpdr|(?:right-)?rtp-(active|standby))$/.test(name)?'radio':name.endsWith('Window')?'target':name.endsWith('pfd')||flight&&name==='isfd'?'pfd':'fixed'
       if(kind!==group) continue
-      if(unit&&(name==='cdu'||name==='xpdr')) m.roughness=.36
       const map=instrument(name,s,targets,display,unit,sample)
       if(map) {map.anisotropy=8;maps.push(map)}
-      m.emissiveMap=map??null
-      m.emissive.setHex(0xffffff)
-      m.emissiveIntensity=map?(night?.9:1.96):0
-      m.needsUpdate=true
+      displayGlass(m,name,map,light)
     }
     invalidate()
     return ()=>{for(const map of maps) map.dispose()}
-  },[night,s,display,meshes,invalidate,dynamic,flight])
+  },[light,s,display,meshes,invalidate,dynamic,flight])
   // 输入字符只刷新机长终端，地图只跟随有效计划。
   useLayoutEffect(()=>avionics&&lightDisplays('cdu',undefined,avionics),
     [lightDisplays,avionics?.page,avionics?.scratchpad,avionics?.message,avionics?.pendingChange,avionics?.active])
@@ -274,8 +268,8 @@ export function Model({state,night,stroke,motion,pulse,systems,avionics,modes}:P
       shadow-bias={-.00007} shadow-camera-near={.02} shadow-camera-far={4.1}
       shadow-camera-left={-1.2} shadow-camera-right={1.16} shadow-camera-top={1.03} shadow-camera-bottom={-1.08}/>
     <directionalLight color="#c4dcff" position={[.51,-.68,.42]} intensity={night?.21:dusk?.42:.82}/>
-    <pointLight color="#ffcd8c" position={[-.12,.12,-.35]} intensity={night?(s.pfd?.092:.037):.069} distance={1.09}/>
-    <pointLight color="#b8dcff" position={[-.5,-.23,-.59]} intensity={s.pfd?(night?.019:dusk?.012:0):0} distance={.78}/>
-    <pointLight color="#ffd3a1" position={[0,-.144,.128]} intensity={(night?.036:.061)*(s.pfd?1+flood*.88:.24)} distance={1.04}/>
+    <pointLight color="#ffc17a" position={[-.12,.14,-.28]} intensity={night?(s.pfd?.084:.035):dusk?.062:.051} distance={.92}/>
+    <pointLight color="#bfdbfd" position={[-.51,-.115,-.173]} intensity={s.pfd?(night?.042:dusk?.018:0):0} distance={.76}/>
+    <pointLight color="#ffbc75" position={[0,-.146,-.078]} intensity={(night?.058:dusk?.044:.038)*(s.pfd?1+flood*.88:.24)} distance={.91}/>
   </>
 }

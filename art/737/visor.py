@@ -12,8 +12,11 @@ for x,name,text,width in [(-214,'course','COURSE',43),(-119,'speed','IAS/MACH',5
         mark('vs-up','UP',94,-123,z,h=4.52)
         box('Gap',110,-111,z+1.6,15,38,4,6,1.4)
         axle(moving(name,'Knob',110,-111,z),110,-111,z,[(-6,16.3),(6,16.3)],42)
-        for i in range(-5,6):
-            box(child('vs','Grip'+str(i),'Cap'),110,-111+14*sin(.31*i),z+16.4*cos(.31*i),10,1,1,.47,.21)
+        # 背侧也要有防滑齿，滚动后仍露出完整纹路。复用原有随动网格。
+        for i in range(-5,21):
+            a=i*pi/13
+            grip=child('vs','Grip'+str(i),'Cap') if i<=5 else 'vsGrip0'
+            axle(grip,110,-111+16.2*sin(a),z+16.2*cos(a),[(-5,.61),(5,.61)],8)
     else:
         if name=='heading':
             lathe(moving('bank','Guard',x,-105,z),x,-105,[(z+.1,13),(z+4.1,13),(z+4.7,12)],48,.65)
@@ -38,6 +41,8 @@ mark('disengage','DISENGAGE',165,-121,z,h=4.54)
 box('Seal',165,-134,z+2,48,16,4,2,.64)
 box(moving('disengagePlate','Warning',165,-134,z+2.2),165,-134,z+2.2,40,8,1,.53,.21)
 box(moving('disengage','Handle',165,-134,z+5),165,-134,z+8,43,10,8,1.75,.6)
+for dy in (-2.5,0,2.5):
+    box('disengage',165,-134+dy,z+8.64,38,1.1,1.3,.54,.43)
 for x,name,t in [(-138,'co','C/O'),(-84,'spd-intv','SPD INTV'),(65,'alt-intv','ALT INTV')]:
     disk('Seal',x,-100,z+3,6,5)
     disk(moving(name,'Cap',x,-100,z+8),x,-100,z+8,5.64,6)

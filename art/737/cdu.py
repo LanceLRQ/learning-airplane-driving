@@ -1,6 +1,11 @@
 """P9 前电子台。双 CDU、行选择键及中部显示选择与制动装置。"""
 box('Rail',0,1,-7,527,258,43,9,2.5)
 box('PanelFace',0,0,-3,513,246,8,7,1.8)
+# 下半部检修盖与左右 CDU 框分开固定。
+box('Seal',0,-60,-2.5,205,119,2,4,.8)
+box('Panel',0,-60,-1.2,201,115,3,3,.95)
+for x in (-93,93):
+    for y in (-109,-11): screw(x,y,-1.2)
 for x,prefix in [(-180,''),(180,'right-')]:
     box('Seal',x,0,-.8,150,239,7,5,1.3)
     frame=moving(prefix+'cdu-frame','Panel',x,0,0)
@@ -14,8 +19,11 @@ for x,prefix in [(-180,''),(180,'right-')]:
             screw(x+d*66,y,1.55,3)
         for i in range(6):
             y=91-i*13.27
-            key(x+63*d,y,1.1,11.4,6.3,'-',prefix+'lsk-'+str(i+1)+suffix)
+            name=prefix+'lsk-'+str(i+1)+suffix
+            key(x+63*d,y,1.1,11.4,6.3,'-',name)
             line(x+56*d,y,x+52*d,y,2.4,.86)
+            for offset in (-1.6,1.6):
+                box(name,x+63*d,y+offset,4.46,7.1,.58,.8,.28,.19)
         box('Seal',x+d*68,-54,.85,9,56,2,2,.45)
         for j,t in enumerate(['FAIL','MSG'] if d<0 else ['OFST','DSPY']):
             for i,ch in enumerate(t):

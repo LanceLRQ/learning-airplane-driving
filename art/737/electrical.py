@@ -56,10 +56,10 @@ for dx in (-68,68): stud(x+dx,-38)
 fascia(x,-125,154,154)
 lamp('ground-available',x,-56,'GRD POWER|AVAILABLE',0,26,12)
 box('Backplate',x,-85,1.85,23,46,2,1.8,.36)
-mark('grd-pwr','GRD',x,-66,1.93,5.56)
-ink('PWR',x,-71,1.93,5.56,23,'grd-pwrLabel')
-for name,label,y in [('grd-off','OFF',-77),('grd-on','ON',-103)]:
-    plane(moving(name,'Legend',x,y,2.1),x,y,2.1,14,5.66,glyph(label))
+mark('grd-pwr','GRD',x,-65.6,1.93,5.08)
+ink('PWR',x,-71.1,1.93,5.08,23,'grd-pwrLabel')
+for name,label,y in [('grd-off','OFF',-77),('grd-on','ON',-104.35)]:
+    plane(moving(name,'Legend',x,y,2.1),x,y,2.1,13,5.08,glyph(label))
 lever('grd-pwr',x,-89,1.9)
 
 # 暖色配电面板外缘有两道弧形凹口，实际固定件与铭牌分层。
@@ -94,7 +94,8 @@ for side,d in [(1,-1),(2,1)]:
         line(a,b,c,e,1.52,.95)
     lever('gen-'+str(side),xx,-180,1.52)
     lever('apu-gen-'+str(side),x+d*21,-180,1.52)
-    printed('GEN '+str(side),xx,-192,19)
+    # 从原电源近景观察，杆帽向下投影。编号移到对应外侧，避开两杆中立位。
+    printed('GEN '+str(side),x+d*65,-180,17)
     printed('OFF',x+d*35,-172,13)
     printed('ON',x+d*35,-188,11)
 lamp('apu-off-bus',x,-159,'APU GEN|OFF BUS',1.53)

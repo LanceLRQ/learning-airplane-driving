@@ -1,0 +1,14 @@
+footer + .game-check { margin-top:14px }
+.game-check { padding-inline:14px; background:var(--surface); border:1px solid var(--line); border-radius:9px; overflow-wrap:anywhere }
+.game-check summary,.game-check a { display:flex; justify-content:space-between; align-items:center; color:var(--gold); cursor:pointer; min-height:48px; padding:6px 0 }
+.game-check summary { font-weight:600 }
+.game-check[open] summary svg { transform:rotate(90deg) }
+.game-check dl { display:grid; grid-template-columns:4em minmax(0,1fr); gap:.7em 1em; padding-block:1em; border-block:1px solid var(--line) }
+.game-check dt,.game-check p { color:var(--muted) }
+.game-check dt:nth-of-type(4) { color:var(--mint) }
+.game-check p { margin-top:.75em }
+.game-check a:hover { color:var(--mint) }
+@media(max-width:480px) {
+  .game-check dl { grid-template-columns:minmax(0,1fr); gap:.2em }
+  .game-check dt:not(:first-child) { margin-top:.65em }
+}

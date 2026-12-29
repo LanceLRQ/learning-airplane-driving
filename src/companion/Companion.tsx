@@ -8,6 +8,7 @@ import NextPractice from '../NextPractice'
 import { segments, type Instruction, type Issue, type Spot } from './course'
 import { changeSession, pendingIndex, type Action, type Session } from './session'
 import { updateSession } from './currentSession'
+import GameCheck from './GameCheck'
 import Figure, { Inspection } from './Figure'
 import { spotName } from './figures'
 import { c172Photo } from './c172Photos'
@@ -209,8 +210,8 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
           {index===2 && <p className="caution">先看完整段，再回游戏连续操作。松手后立即看转速和滑油压力，观察完再回来。</p>}
           {(index===0 || index===2) && <details className="bindings">
             <summary>键鼠怎么操作？</summary>
-            <p>先用座舱自由观察转头，向下看开关或中央台。松开观察键再点控件。找不到绑定时，在控制设置里选鼠标，搜索自由观察（FREELOOK）和缩放（ZOOM）。</p>
-            <p>将鼠标移到开关上，先看游戏显示的名称、位置和交互提示。简单开关点到目标档位，手柄按提示按住拖动。向仪表板推是推入，朝座椅拉是拉出。已到位就不用再拨。</p>
+            <p>先用座舱自由观察转头，向下看开关或中央台。找不到绑定时，在控制设置里选鼠标，搜索自由观察（FREELOOK）和缩放（ZOOM）。</p>
+            <p>锁定式和传统式的鼠标操作可能不同。先核对英文名称和当前档位，再按本局提示操作。看红杆本身离面板多远，别照搬网页的拖动方向。已到位就不用再拨。</p>
             <p>打开游戏设置 → 控制（CONTROLS），选 C172 和正在用的设备。将筛选设为全部，按名称搜刹车、起动机或混合比。英文界面可搜 brake、starter、mixture。</p>
             <p>用「按输入搜索」试按准备使用的键，查看有无重复绑定。点火前先安排好两只手，一只控制起动机，另一只准备推入红杆。无需启动发动机来试按。</p>
           </details>}
@@ -243,6 +244,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
             </button>
           </div>
         </footer>
+        <GameCheck aircraft="c172" chapter={String(index+1)}/>
       </>}
     </main>
 

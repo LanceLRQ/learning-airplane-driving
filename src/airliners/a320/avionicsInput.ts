@@ -31,7 +31,7 @@ for(const side of ['l','r']) for(let line=1;line<=6;line++) keyLabels['mcdu-'+si
 for(const char of 'abcdefghijklmnopqrstuvwxyz0123456789') keyLabels['mcdu-'+char]='MCDU '+char.toUpperCase()
 for(const digit of '01234567') keyLabels['xpdr-'+digit]='ATC '+digit
 
-export function feedback(id:string,s:Avionics) {
+export function feedback(id:string,s:Avionics,previous?:Avionics,legacy=false) {
   const label=keyLabels[id]+' · '
   switch(id) {
     case 'bat-1':return label+(s.bat1?'AUTO':'OFF')
@@ -47,7 +47,12 @@ export function feedback(id:string,s:Avionics) {
   if(!i) return label+(s.selfTest?'SELF TEST':'未受电')
   if(id.startsWith('rmp')) return label+(s.radioOn?'VHF'+s.vhf+' · '+i.active+' / '+i.standby:'OFF')
   if(id.startsWith('mcdu')) return label+i.page+(i.scratchpad?' · '+i.scratchpad:'')+(id==='mcdu'?' · 已点读':'')
-  if(id.startsWith('xpdr')) return label+i.code+' · '+s.mode
+  if(id.startsWith('xpdr')) {
+    if(legacy) return label+i.code+' · '+s.mode
+    const action=/^xpdr-[0-7]$/.test(id) && !s.editingCode && previous?.digits.length!==3?' · 先按 CLR 清旧码':
+      s.editingCode?(s.digits?' · 草稿':' · 待输入'):id==='xpdr'?'':' · 已提交'
+    return label+i.code+' · '+s.mode+action
+  }
   if(id==='efb' && !s.tablet) return label+'OFF'
   if(id==='pfd') return label+'QNH '+s.brief.qnh
   if(id==='nd') return label+i.to

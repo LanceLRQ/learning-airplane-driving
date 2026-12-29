@@ -36,13 +36,13 @@ function subject(id:string,screen?:string):Card|undefined {
   return resolvePart(id)
 }
 
-function describe(frame:Frame,previous?:Frame) {
+function describe(frame:Frame,previous?:Frame,legacy=false) {
   const {action,state:s,label}=frame
   if('answer' in action) return label
   const {id}=action
   if(isModes(s)) return modeDescription({state:s,event:id==='tick'?{type:'tick'}:
     id in readLabels?{type:'read',id:id as ModeRead}:{type:'control',id:id as ModeControl,action:action.action}})
-  if(isAvionics(s)) return feedback(id,s)
+  if(isAvionics(s)) return feedback(id,s,previous && isAvionics(previous.state)?previous.state:undefined,legacy)
   return engineFeedback(id as EngineAction,s,previous?.state)
 }
 
@@ -66,7 +66,8 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
   const [id,setId]=useState<ExamId>('ground-A')
   const [kind,setKind]=useState<ExamEntry['kind']>('solo')
   const [actions,record]=useState<ExamAction[]>([])
-  const r=useMemo(()=>replayExam(id,actions),[id,actions])
+  const [legacy,setLegacy]=useState(false)
+  const r=useMemo(()=>replayExam(id,actions,legacy),[id,actions,legacy])
   const {frames}=r
   const [cursor,seek]=useState<number>()
   const review=cursor!==undefined
@@ -99,7 +100,7 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
   const mode=r.type==='modes'
   const radio=r.type==='avionics'
   const live=selected?.accepted===true?r.passed?'读回已记录，可以交卷。':'本段已核对。':
-    selected?.accepted===false?'尚未吻合，请重新核对。':selected?describe(selected,frames.at(-2)):''
+    selected?.accepted===false?'尚未吻合，请重新核对。':selected?describe(selected,frames.at(-2),legacy):''
   useEffect(()=>{
     const read=(e:StorageEvent)=>{if(!e.key||e.key.startsWith(examPrefix)) update(loadExams())}
     window.addEventListener('storage',read)
@@ -125,7 +126,8 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
     return ()=>{clearTimeout(timer);window.removeEventListener('blur',stop)}
   },[running,state,frozen])
 
-  function reset(next:ExamId,mode:ExamEntry['kind']='solo',list:ExamAction[]=[],review=false) {
+  function reset(next:ExamId,mode:ExamEntry['kind']='solo',list:ExamAction[]=[],review=false,historical=false) {
+    setLegacy(historical)
     setId(next)
     setKind(mode)
     record(list)
@@ -243,6 +245,7 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
           {(warning||log.warning) && <p role="alert">{warning||log.warning}</p>}
           {review?<div className="exam-report">
             <p role="status" className={r.passed?'air-met':'air-result'}>{kinds[kind]}{r.passed?'通过':'未通过'} · {frames.length} 步</p>
+            {legacy && <p>历史规则复盘。{radio?'这份旧航电题从原题起点按现行规则补练。':'补练按现行规则核对。'}</p>}
             {!r.passed && <div className="air-cue">
               <h2>交卷时 · {r.title}</h2>
               <p>{r.pending?.hint??'请完成当段读回，核对「'+r.question+'」。'}</p>
@@ -258,7 +261,7 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
                 <button disabled={submitted} onClick={()=>jump(cursor===frames.length?0:cursor+1)}>下一步</button></div>
             </>}
             {selected && <>
-              <h2>{selected.title} · {describe(selected,frames[cursor-2])}</h2>
+              <h2>{selected.title} · {describe(selected,frames[cursor-2],legacy)}</h2>
               {selected.issue && <p>{selected.issue.hint}</p>}
               {selected.fixedAt && <button className="exam-event" onClick={()=>jump(selected.fixedAt!)}>查看修正时刻<ChevronRight/></button>}
             </>}
@@ -269,7 +272,7 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
               {part && <button onClick={()=>{choose(part);inspect(true)}}>查阅该处</button>}
             </div>
             <div className="row">
-              <button onClick={()=>{reset(id,'retry',retryActions(frames,submitted?frames.length:cursor));if(part?.view) focus({...part.view})}}>从此步补练</button>
+              <button onClick={()=>{reset(id,'retry',legacy && radio?[]:retryActions(frames,submitted?frames.length:cursor));if(part?.view && !(legacy && radio)) focus({...part.view})}}>{legacy && radio?'从本题开始补练':'从此步补练'}</button>
               <button onClick={()=>reset(id)}>从原起点重考</button>
             </div>
             {frames.map((frame,j)=>frame.issue && <button className="exam-event" key={j} onClick={()=>jump(j+1)}>
@@ -303,13 +306,13 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
               <button onClick={()=>request('tablet')}>平板伴学</button></div>
           </>}
           <details><summary>考卷记录 · {saved.length}</summary>
-            {!review && actions.length>0?<p>交卷后可以打开往期记录。</p>:saved.map(item=><button key={item.key} onClick={()=>reset(id,item.kind,item.actions,true)}>
+            {!review && actions.length>0?<p>交卷后可以打开往期记录。</p>:saved.map(item=><button key={item.key} onClick={()=>reset(id,item.kind,item.actions,true,item.legacy)}>
               {kinds[item.kind]}{item.passed?'通过':'未通过'} · {new Date(item.date).toLocaleString()}<ChevronRight/></button>)}
             <button onClick={()=>{run(false);clear.current?.showModal()}}>清理 A320neo 考卷</button>
           </details>
           <details><summary>操作与课堂范围</summary>
             <p>点画布上的开关和屏幕，选读回后切段。未做完也可交卷。方向键转头，方括号瞄准，Enter 操作，滚轮或双指滚动变焦。</p>
-            {radio && <p>点左 MCDU 后打字。Shift 或 Alt 加 1–6 选左右行，退格清除。点 ATC 码窗后输入数字。先选转向，再点旋钮。</p>}
+            {radio && <p>点左 MCDU 后打字。Shift 或 Alt 加 1–6 选左右行，退格清除。点 ATC 码窗后用退格清旧码，输入 0 至 7，最后单独核对模式。先选转向，再点旋钮。</p>}
             {mode && <p>画布聚焦时用 1–4 选择左转、右转、推入或拉出，再点旋钮。播放到模式切换时画面停住。</p>}
             <p>固定样本与虚构数据。读回只核实本题，未连接游戏，版本和交互差异待核。记录仅保存在本浏览器。</p>
           </details>

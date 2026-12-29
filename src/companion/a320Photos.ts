@@ -36,7 +36,7 @@ export const a320Photos:Record<string,PhotoRow[]>={
     ['bat-1',{
       area:air('roof',[43,42,14,9],'抬头找顶板 ELEC 区，两个电压窗之间是 BAT 1 和 BAT 2。'),
       detail:air('off',[42,28,16,17],'白色 OFF 亮。依次按两只电瓶按钮，选到 AUTO。'),
-      result:air('bats',[31,28,38,17],'两个 OFF 都熄灭，读两侧电压。这时还要单独确认交流供电。')
+      result:air('bats',[31,28,38,17],'两个 OFF 都熄灭。分别点左窗读 BAT 1 的 26.5 V，右窗读 BAT 2 的 26.4 V。这时还要单独确认交流供电。')
     }],
     ['gpu',{
       area:air('left',[39,7,30,35],'向左看侧窗下沿，找机载平板 EFB。'),
@@ -45,7 +45,7 @@ export const a320Photos:Record<string,PhotoRow[]>={
     }],
     ['ext-pwr',{
       area:air('roof',[45,49,12,9],'顶板 ELEC 下排，找 BUS TIE 和 GEN 2 之间的按钮。'),
-      detail:air('bats',[57,54,9,17],'看到绿色 AVAIL 后按一下 EXT PWR，检查蓝色 ON。'),
+      detail:air('bats',[57,54,9,17],'看到 AVAIL 后按 EXT PWR。网页上电题还要点按键上方的铭牌，读回 ON。'),
       result:air('elec',[36,35,25,36],'看中央下屏 ELEC，沿 EXT PWR 绿线核对 AC 1 和 AC 2。')
     }]
   ],
@@ -57,7 +57,7 @@ export const a320Photos:Record<string,PhotoRow[]>={
     }],
     ['apu-start',{
       area:air('roof',[47,80,6,9],'在顶板 APU 小区，沿 MASTER SW 向下找 START。'),
-      detail:air('apukeys',[47,54,9,15],'选 START，等上半窗出现 AVAIL，再低头看中央下屏的 APU 页。'),
+      detail:air('apukeys',[47,54,9,15],'选 START。只有电瓶时先看 ON 和 AVAIL，再等下屏完成自检。已有交流供电且显示可读时，可先看 APU 页过程值。'),
       result:air('apu',[38,30,16,42],'APU 页上方出现 AVAIL。下方两表是 N 和 EGT，这一幅为 100% 和 430°C。')
     }],
     ['apu-gen',{
@@ -198,7 +198,7 @@ export const a320Photos:Record<string,PhotoRow[]>={
   code:[
     ['xpdr',{
       area:air('center',[55,54,11,11],'在中央台右侧找应答机。ATC 数字键和四位码窗在襟翼手柄前方。'),
-      detail:air('xpdr',[27,44,16,27],'按本题代码逐位输入。A 组从 0 开始，键盘下排中间就是 0。'),
+      detail:air('xpdr',[27,44,16,27],'先按键盘右下 CLR 清旧码，再逐位输入。A 组从 0 开始，键盘下排中间就是 0。'),
       result:air('xcode',[42,44,16,13],'四位输完，A 组码窗读作 0426，第一位的零要保留。此时还要单独选模式。')
     }],
     ['xpdr',{

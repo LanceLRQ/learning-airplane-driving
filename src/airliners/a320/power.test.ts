@@ -1,6 +1,6 @@
 import { createActor } from 'xstate'
 import { expect, test } from 'vitest'
-import { powerLesson, powerComplete, initialPower, operatePower, powerIndications, type PowerAction } from './power'
+import { powerLesson, powerComplete, initialPower, operatePower, powerIndications, type PowerAction, type Touch } from './power'
 
 test('顶板上电样件和首批速查',()=>{
   expect(initialPower('available').externalInUse).toBe(false)
@@ -48,7 +48,7 @@ test('已有 APU 供电时绿灯可与亮屏并存，取消外电后显示仍受
 
 test('先猜、黑屏点读或只看亮屏都不能通过。解除外电后须按新状态重读',()=>{
   const actor=createActor(powerLesson,{input:'available'}).start()
-  const act=(id:PowerAction|'pfd'|'sd')=>actor.send({type:'touch',id})
+  const act=(id:Touch)=>actor.send({type:'touch',id})
   const done=()=>powerComplete(actor.getSnapshot().context)
   const answer=()=>actor.send({type:'answer',choice:'ON · EXT PWR'})
   act('pfd');act('sd');answer()
@@ -59,7 +59,7 @@ test('先猜、黑屏点读或只看亮屏都不能通过。解除外电后须�
   expect(done()).toBe(false)
   actor.send({type:'answer',choice:'AVAIL · EXT PWR'})
   expect(done()).toBe(false)
-  answer()
+  act('voltage-1');act('voltage-2');act('external-read');answer()
   expect(done()).toBe(true)
   act('ext-pwr');act('ext-pwr');answer()
   expect(done()).toBe(false)
@@ -72,7 +72,13 @@ test('APU 对照须亲自观察顶板和两处显示，无须反复拨键',()=>{
   actor.send({type:'touch',id:'sd'})
   actor.send({type:'answer',choice:'AVAIL · APU GEN'})
   expect(powerComplete(actor.getSnapshot().context)).toBe(false)
-  actor.send({type:'touch',id:'elec'})
+  actor.send({type:'touch',id:'voltage-1'})
+  actor.send({type:'touch',id:'voltage-1'})
+  actor.send({type:'touch',id:'external-read'})
+  actor.send({type:'answer',choice:'AVAIL · APU GEN'})
+  expect(powerComplete(actor.getSnapshot().context)).toBe(false)
+  actor.send({type:'touch',id:'voltage-2'})
+  expect(actor.getSnapshot().context.state).toEqual(initialPower('apu'))
   actor.send({type:'answer',choice:'AVAIL · APU GEN'})
   expect(powerComplete(actor.getSnapshot().context)).toBe(true)
   actor.stop()

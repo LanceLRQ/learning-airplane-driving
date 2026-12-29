@@ -5,7 +5,7 @@ import './compare.css'
 
 const topics=[
   {id:'power',name:'外电',question:'地面电源已经接入了吗？',
-    a320:{keys:['ext-pwr','sd'],action:'把 BAT 1 和 BAT 2 都选到 AUTO。确认绿色 AVAIL 后按 EXT PWR，点读机长 PFD，再点读中央下屏 SD 上预选的 ELEC 页。',
+    a320:{keys:['ext-pwr','sd'],action:'把 BAT 1 和 BAT 2 都选到 AUTO。分别点读左右电压窗。确认 AVAIL 后按 EXT PWR，再点键上方铭牌读 ON。点读机长 PFD，再点读中央下屏 SD 上预选的 ELEC 页。',
       evidence:'蓝色 ON 表示已选用，PFD 自检说明屏幕受电。看 SD 上的绿线是否从 EXT PWR 接到 AC 1 和 AC 2。'},
     max:{keys:['grd-pwr','transfer-bus'],action:'合上 BAT 护盖，点读蓝色 GRD POWER AVAILABLE。向 ON 瞬拨 GRD PWR，松手回中。点读两侧 TRANSFER BUS OFF 和机长 PFD。',
       evidence:'两侧灯灭，PFD 显示姿态。外电可用灯可能仍亮。原来已有供电时，还要查 SOURCE OFF 和 APU GEN OFF BUS。'}},

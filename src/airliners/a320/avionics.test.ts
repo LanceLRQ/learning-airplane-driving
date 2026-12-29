@@ -89,7 +89,10 @@ test('RMP 选台、旋转和交换各自独立，反转可恢复，关闭面板�
 
 test('应答码保留前导零，拒绝 8/9，未满四位只显示待输入码，工作模式独立',()=>{
   const first=initialAvionics('B')
-  const partial=use(first,'xpdr-0','xpdr-1','xpdr-8','xpdr-9')
+  expect(use(first,'xpdr-0')).toEqual(first)
+  const cleared=use(first,'xpdr-clr')
+  expect(avionicsReadings(cleared)?.code).toBe('----')
+  const partial=use(cleared,'xpdr-0','xpdr-1','xpdr-8','xpdr-9')
   expect(avionicsReadings(partial)?.code).toBe('01--')
   expect(partial.code).toBe(first.code)
   expect(use(partial,'xpdr-clr','xpdr-clr').code).toBe(first.code)
@@ -99,6 +102,8 @@ test('应答码保留前导零，拒绝 8/9，未满四位只显示待输入码�
   const changed=use(final,'xpdr-switch1-')
   expect(changed.mode).toBe('AUTO')
   expect(changed.code).toBe('0402')
+  expect(use(changed,'xpdr-7')).toEqual(changed)
+  expect(use(changed,'xpdr-clr','xpdr-0','xpdr-0','xpdr-1','xpdr-7')).toMatchObject({code:'0017',editingCode:false,mode:'AUTO'})
 })
 
 function attempt(topic:Exercise,start:'A'|'B') {
@@ -159,7 +164,7 @@ test('RMP 待用不算现用，误动另一部可以纠正；切台后旧双窗�
 test('码窗不能代替工作模式，变更模式和输入新码后须重新读窗',()=>{
   const act=attempt('code','A')
   const choice='?0426 · AUTO'
-  act(...power,'efb','xpdr-0','xpdr-4','xpdr-2','xpdr-6')
+  act(...power,'efb','xpdr-clr','xpdr-0','xpdr-4','xpdr-2','xpdr-6')
   expect(act('xpdr',choice).complete).toBe(false)
   expect(act('xpdr-switch1',choice).complete).toBe(false)
   expect(act('xpdr',choice).complete).toBe(true)
@@ -193,8 +198,8 @@ test('机上显示以同一份当前状态绘制，临时航线不提前覆盖 N
   expect(avionicsReadings(use(b,'rmp-vhf2'))?.active).toBe('125.700')
   screen('rmp',use(b,'rmp-vhf2'))
   expect(lamps.length).toBe(2+5+5+1+3+6+6)
-  expect(avionicsReadings(use(b,'xpdr-0','xpdr-4'))?.code).toBe('04--')
-  screen('xpdr',use(b,'xpdr-0','xpdr-4'))
+  expect(avionicsReadings(use(b,'xpdr-clr','xpdr-0','xpdr-4'))?.code).toBe('04--')
+  screen('xpdr',use(b,'xpdr-clr','xpdr-0','xpdr-4'))
   expect(lamps.length).toBe(6+4+1+1)
 })
 
@@ -242,7 +247,7 @@ test('误确认后若未预览目标就按 INSERT，不得借之前的撤销记�
 
 test('另一组起点也可完成四课，顺序不限定，切换前确认与改正均需本人操作',()=>{
   const code=attempt('code','B')
-  expect(code('xpdr-switch1-','xpdr-switch1-','xpdr-5','xpdr-0','xpdr-3','xpdr-1','xpdr','efb','?5031 · STBY').complete).toBe(true)
+  expect(code('xpdr-switch1-','xpdr-switch1-','xpdr-clr','xpdr-5','xpdr-0','xpdr-3','xpdr-1','xpdr','efb','?5031 · STBY').complete).toBe(true)
   const radio=attempt('radio','A')
   expect(radio(...power,'rmp-outer','rmp-inner','rmp-swap','rmp','rmp-stby','efb','?VHF1 · 125.025 / 122.800').complete).toBe(true)
   const init=attempt('init','B')

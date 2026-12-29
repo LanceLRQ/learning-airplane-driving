@@ -6,7 +6,7 @@ const card=(page:Page,model:string)=>page.getByRole('article').filter({hasText:m
 for(const [model,steps,answer] of [
   ['A320neo',[
     [']','BAT 1 · AUTO'],[']','BAT 2 · AUTO'],[']]','EXT PWR · AVAIL'],
-    ['[','EXT PWR · ON'],[']]','PFD · SELF TEST'],[']','SD · ELEC']
+    ['[','EXT PWR · ON'],[']','EXT PWR · ON'],[']','BAT 1 · 26.5 V'],[']','BAT 2 · 26.4 V'],[']','PFD · SELF TEST'],[']','SD · ELEC']
   ],'ON · EXT PWR'],
   ['737 MAX 8',[
     [']','护盖已合上 · BAT ON'],[']]','蓝灯亮'],['[','ON 请求'],

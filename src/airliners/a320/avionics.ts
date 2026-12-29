@@ -31,6 +31,7 @@ export type Avionics=Systems & {
   radios:Record<1|2,Radio>
   mode:typeof modes[number]
   code:string
+  editingCode:boolean
   digits:string
 }
 
@@ -45,7 +46,7 @@ export function initialAvionics(start:AvionicsStart):Avionics {
     brief,tablet:true,terminal:cold?'A/C STATUS':'F-PLN',scratch:'',message:'',
     flight:cold?'':'AB580',activePlan:{pair:brief.pair,sid:'CEDAR1'},pendingChange:cold?false:'RIVER2',
     turns:{outer:0,inner:0},radioOn:true,vhf:1,radios:{1:{active:122800,standby:124000},2:{active:125700,standby:125125}},
-    mode:cold?'STBY':'ON',code:cold?'7000':'1035',digits:''
+    mode:cold?'STBY':'ON',code:cold?'7000':'1035',digits:'',editingCode:false
   }
 }
 
@@ -59,7 +60,7 @@ export function avionicsReadings(s:Avionics) {
     preview:s.pendingChange?departures[s.pendingChange].to:undefined,
     active:s.radioOn?(radio.active/1000).toFixed(3):undefined,
     standby:s.radioOn?(radio.standby/1000).toFixed(3):undefined,
-    code:s.digits?s.digits.padEnd(4,'-'):s.code
+    code:s.editingCode?s.digits.padEnd(4,'-'):s.code
   }
 }
 
@@ -104,7 +105,7 @@ function mcdu(s:Avionics,key:string):Avionics {
   return {...s,message:'NOT ALLOWED'}
 }
 
-export function operateAvionics(s:Avionics,id:string,direction:1|-1=1):Avionics {
+export function operateAvionics(s:Avionics,id:string,direction:1|-1=1,legacy=false):Avionics {
   if(id==='bat-1'||id==='bat-2'||id==='ext-pwr'||id==='gpu'||id==='advance') {
     return {...s,...operateSystems(s,id)}
   }
@@ -113,10 +114,11 @@ export function operateAvionics(s:Avionics,id:string,direction:1|-1=1):Avionics 
   if(id==='xpdr-switch1') return {...s,mode:modes[Math.min(2,Math.max(0,modes.indexOf(s.mode)+direction))]}
   if(!systemIndications(s).readable) return s
   if(id.startsWith('mcdu-')) return mcdu(s,id.slice(5))
-  if(id==='xpdr-clr') return {...s,digits:s.digits.slice(0,-1)}
+  if(id==='xpdr-clr') return {...s,digits:s.digits.slice(0,-1),editingCode:!legacy||s.digits.length>1}
   if(/^xpdr-[0-7]$/.test(id)) {
+    if(!s.editingCode && !legacy) return s
     const digits=s.digits+id.slice(-1)
-    return digits.length===4?{...s,code:digits,digits:''}:{...s,digits}
+    return digits.length===4?{...s,code:digits,digits:'',editingCode:false}:{...s,digits,editingCode:true}
   }
   if(!s.radioOn) return s
   if(id==='rmp-vhf1'||id==='rmp-vhf2') return {...s,vhf:id==='rmp-vhf1'?1:2}

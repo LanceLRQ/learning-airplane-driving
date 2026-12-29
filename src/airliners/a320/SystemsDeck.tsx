@@ -71,7 +71,9 @@ function feedback(id:EngineAction,s:Systems,before?:Systems) {
     case 'nav-logo':return label+(s.nav?'2':'OFF')+(i.ac?'':' · 未受电')
     case 'dome':return label+(s.dome?'BRT':'OFF')+(i.ac?'':' · 未受电')
     case 'seat-belts':return label+(s.belts?'ON':'OFF')+(i.ac?'':' · 未受电')
-    case 'sd':case 'ewd':return label+(i.readable?(id==='sd'?s.page:'备忘')+' 已记录':i.sd??'无可读显示')
+    case 'sd':if(i.sd==='APU' && i.apuN!==null) return label+'APU · N '+i.apuN+'% · EGT '+i.egt+' °C，已记录'
+      return label+(i.readable?s.page+' 已记录':i.sd??'无可读显示')
+    case 'ewd':return label+(i.readable?'备忘 已记录':i.sd??'无可读显示')
     default:return 'ECAM · '+(i.sd??'无可读显示')
   }
 }

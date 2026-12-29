@@ -75,7 +75,7 @@ export function systemIndications(s:Systems) {
   return {
     source,external,bus1,bus2,ac,dc,readable,air,engineAir,memos,tanks,fob,bleedOn:dc && s.bleed,
     // 固定课堂数值只用于观察各区，不能用作真实阈值。
-    apuN:s.apuOnline?100:s.starting?43:null,egt:s.apuOnline?430:s.starting?310:null,
+    apuN:readable?(s.apuOnline?100:s.starting?43:null):null,egt:readable?(s.apuOnline?430:s.starting?310:null):null,
     pressure:air?35:null,load:s.apuOnline && s.generator?(source==='APU GEN'?26:bus1==='APU GEN'||bus2==='APU GEN'?13:0):null,
     start:s.apuOnline?'AVAIL':s.starting?'ON':null,
     sd:readable?s.page:ac?'SELF TEST':null,

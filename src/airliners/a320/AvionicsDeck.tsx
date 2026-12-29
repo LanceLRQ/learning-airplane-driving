@@ -47,6 +47,7 @@ export default function AvionicsDeck({night,header,play,back,subject}:ComponentP
   const state=record?.state??r.state
   const power=useMemo(()=>systemPower(state),[state])
   const last=record?.event??r.history.at(-1)?.event
+  const previous=r.history[(replay??r.history.length-1)-1]?.state
   const selected=last?.type==='touch'?resolvePart(last.id):undefined
   const key='learning-airplane-driving:a320:avionics:'+r.topic+':'+r.start+':'
   useEffect(()=>{
@@ -105,7 +106,7 @@ export default function AvionicsDeck({night,header,play,back,subject}:ComponentP
     }
     touch(part.node)
   }
-  const result=message || (!last?'':last.type==='touch'?feedback(last.id,state):r.complete?'核对通过':'尚未吻合，请重新核对操作和读数。')
+  const result=message || (!last?'':last.type==='touch'?feedback(last.id,state,previous):r.complete?'核对通过':'尚未吻合，请重新核对操作和读数。')
   return <div className={'app air-deck'+(night?' night':'')}
     onBlurCapture={e=>{if(e.target instanceof HTMLCanvasElement) entry.current=''}}
     onPointerDown={()=>entry.current=''}
@@ -147,7 +148,7 @@ export default function AvionicsDeck({night,header,play,back,subject}:ComponentP
           </div>
           {record?<div className="air-replay">
             <h2>回放 · 第 {replay!+1} 步</h2>
-            <p>{record.event.type==='touch'?feedback(record.event.id,state):'读回 · '+record.event.choice}</p>
+            <p>{record.event.type==='touch'?feedback(record.event.id,state,previous):'读回 · '+record.event.choice}</p>
             <div className="row">
               {selected && <>
                 <button onClick={()=>focus({...selected.view})}>定位实物</button>
@@ -195,8 +196,8 @@ export default function AvionicsDeck({night,header,play,back,subject}:ComponentP
           <div className="row"><button onClick={()=>request('tablet')}>平板速查</button><small>{saved}</small></div>
           <details>
             <summary>操作与课堂范围</summary>
-            <p>拖动转头，滚轮或双指变焦。Tab 到画布，方括号瞄准，Enter 操作。点左 MCDU 屏或键帽后可打字，退格清除。Shift 加数字 1 至 6 选左行，Alt 或 Option 加数字选右行。点 ATC 码窗后可按 0 至 7。移开焦点即退出输入。</p>
-            <p>先选转向，再点对应旋钮。按屏面记录读数。EFB 只给虚构任务单，固定机位下复用外电自检。副驾侧仅作示意，无联网导入、音频通信或实际发射。</p>
+            <p>拖动转头，滚轮或双指变焦。Tab 到画布，方括号瞄准，Enter 操作。点左 MCDU 屏或键帽后可打字，退格清除。Shift 加数字 1 至 6 选左行，Alt 或 Option 加数字选右行。点 ATC 码窗后可用退格清旧码，再按 0 至 7。移开焦点即退出输入。</p>
+            <p>先选转向，再点对应旋钮。按屏面记录读数。固定航电样本取机长侧。EFB 只给虚构任务单，固定机位下复用外电自检。副驾侧仅作示意，无联网导入、音频通信或实际发射。</p>
           </details>
           <small>固定情景 · 游戏待核，仅供模拟学习</small>
         </>}

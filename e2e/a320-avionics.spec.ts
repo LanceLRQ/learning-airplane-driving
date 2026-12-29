@@ -135,6 +135,8 @@ test('RMP 双层调谐、换频与错台恢复；ATC 只输码未核模式不通
   await expect(page.getByText('无提示已核对')).toHaveCount(0)
   await readBoard(page)
   await click('应答机')
+  await hit(590,465,'先按 CLR 清旧码')
+  await hit(708,600,'ATC CLR · ----')
   await hit(590,465,'5---')
   await hit(464,465,'54--')
   await hit(708,600,'ATC CLR · 5---')
@@ -232,4 +234,31 @@ test('平板离线复读行选和双窗，夜间窄屏与座舱资料同源',asy
   await button(page,'ATC / XPDR · 应答机').click()
   await expect(card).toContainText('PDF 41 · 印刷 40')
   await expect(page.locator('canvas')).toHaveCount(0)
+})
+
+test('平板速查分开发射与接收，保留默认机开发者原文',async({page})=>{
+  await page.setViewportSize({width:768,height:1024})
+  await page.goto('/companion/#a320/acp')
+  const card=page.getByRole('article')
+  await expect(card).toContainText('接收旋钮')
+  await expect(card).toContainText('音量')
+  await expect(card.getByRole('link',{name:/2024 默认机 · ACP/})).toHaveAttribute('href',/topic\/24063-/)
+  await page.goto('/companion/#a320/xpdr')
+  await expect(card).toContainText('ATC 菜单')
+  await expect(card.getByRole('link',{name:/2024 默认机 · 应答机/})).toHaveAttribute('href',/topic\/24091-/)
+})
+
+test('航电课辨认外电铭牌与两只电压窗，退出辨认后点铭牌也保留冷舱开关',async({page})=>{
+  await open(page)
+  await button(page,'电源近看').click()
+  await button(page,'辨认控件').click()
+  for(const [x,y,name] of [[931,555,'外接电源'],[571,359,'一号电瓶'],[947,363,'二号电瓶']] as const) {
+    await canvas(page).click({position:{x,y}})
+    await expect(page.getByRole('article')).toContainText(name)
+  }
+  await button(page,'回到练习').click()
+  for(const [x,y] of [[931,555],[571,359],[947,363]]) await tap(page,x,y,'仅辨认')
+  await tap(page,715,360,'BAT 1 · AUTO')
+  await tap(page,811,361,'BAT 2 · AUTO')
+  await tap(page,935,621,'EXT PWR · ON')
 })

@@ -5,6 +5,18 @@ const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true})
 const canvas=(page:Page)=>page.getByLabel('A320neo 三维座舱')
 const card=(page:Page)=>page.getByRole('article')
 
+async function readPowerWindows(page:Page,external:'ON'|'AVAIL') {
+  const c=canvas(page)
+  await c.press('Home')
+  await button(page,'电源近看').click()
+  for(let skip=0;skip<3;skip++) await c.press(']')
+  for(const value of ['EXT PWR · '+external,'BAT 1 · 26.5 V','BAT 2 · 26.4 V']) {
+    await c.press(']')
+    await c.press('Enter')
+    await expect(page.getByRole('status')).toContainText(value)
+  }
+}
+
 test('顶板上电样件和首批速查入口，机库到实物，查词不代按，核对后切回旧课',async({page})=>{
   await page.goto('/#/hangar/a320')
   await page.getByRole('link',{name:'顶板上电',exact:true}).click()
@@ -93,6 +105,12 @@ test('从机长眼点和俯身近看分别命中实物，邻键与查词不穿�
   await tap(715,360)
   await expect(result).toHaveText('BAT 1 · OFF')
   await tap(715,360)
+  await tap(571,359)
+  await expect(result).toContainText('BAT 1 · 26.5 V')
+  await tap(947,363)
+  await expect(result).toContainText('BAT 2 · 26.4 V')
+  await tap(931,555)
+  await expect(result).toHaveText('EXT PWR · ON')
   await button(page,'PFD').click()
   await tap(760,481)
   await expect(result).toContainText('SELF TEST')
@@ -105,7 +123,7 @@ test('从机长眼点和俯身近看分别命中实物，邻键与查词不穿�
   await expect(result).toContainText('尚未吻合')
   await button(page,'ON · EXT PWR').click()
   await expect(result).toHaveText('核对通过')
-  await page.getByText('操作记录 · 15').click()
+  await page.getByText('操作记录 · 18').click()
   await page.getByRole('button',{name:/^1\s+BAT 1/}).click()
   await expect(page.getByText(/回放 · 第 1 步/)).toBeVisible()
   await tap(760,481)
@@ -139,7 +157,7 @@ test('无外电恢复、失焦取消、夜间与键盘无提示重做',async({pa
   await c.focus()
   await page.keyboard.press('Shift+ArrowRight')
   await page.keyboard.press('=')
-  for(const expected of ['BAT 1 · AUTO','BAT 2 · AUTO','EXT PWR · ON','EXT PWR · ON','SELF TEST','SD · ELEC']) {
+  for(const expected of ['BAT 1 · AUTO','BAT 2 · AUTO','EXT PWR · ON','EXT PWR · ON','BAT 1 · 26.5 V','BAT 2 · 26.4 V','SELF TEST','SD · ELEC']) {
     await page.keyboard.press(']')
     await page.keyboard.press('Enter')
     await expect(result).toContainText(expected)
@@ -163,7 +181,8 @@ test('窄屏 APU 反例，蓝色选用与绿色可用不能混读',async({page})
   const c=canvas(page),result=page.getByRole('status')
   await expect(c).toBeVisible({timeout:15000})
   await page.getByLabel('起始条件').selectOption('apu')
-  for(const view of ['电源近看','PFD','SD']) {
+  await readPowerWindows(page,'AVAIL')
+  for(const view of ['PFD','SD']) {
     await button(page,view).click()
     await c.click()
   }
@@ -180,20 +199,21 @@ test('无提示交卷前回放不显示灯态和交流来源的组合，完成�
   await expect(c).toBeVisible({timeout:15000})
   await page.getByLabel('起始条件').selectOption('apu')
   await button(page,'无提示重做').click()
-  for(const view of ['电源近看','PFD','SD']) {
+  await readPowerWindows(page,'AVAIL')
+  for(const view of ['PFD','SD']) {
     await button(page,view).click()
     await c.click()
   }
-  await page.getByText('操作记录 · 3').click()
-  await page.getByRole('button',{name:/^3\s+SD/}).click()
+  await page.getByText('操作记录 · 5').click()
+  await page.getByRole('button',{name:/^5\s+SD/}).click()
   const pair=page.getByText(/EXT PWR\s+AVAIL\s+\/\s+SD\s+APU GEN/)
-  await expect(page.getByText('回放 · 第 3 步')).toBeVisible()
+  await expect(page.getByText('回放 · 第 5 步')).toBeVisible()
   await expect(pair).toHaveCount(0)
   await button(page,'退出回放').click()
   await button(page,'AVAIL · APU GEN').click()
   await expect(page.getByText(/无提示已核对/)).toBeVisible()
-  await page.getByText('操作记录 · 4').click()
-  await page.getByRole('button',{name:/^3\s+SD/}).click()
+  await page.getByText('操作记录 · 6').click()
+  await page.getByRole('button',{name:/^5\s+SD/}).click()
   await expect(pair).toBeVisible()
 })
 
@@ -219,7 +239,8 @@ test('无提示交卷前平板速查须先确认转带练，不覆盖现场或�
   await expect(card(tablet)).toContainText('外接电源')
   await tablet.close()
   await expect(page.getByText('操作记录 · 1')).toBeVisible()
-  for(const view of ['电源近看','SD']) {
+  await readPowerWindows(page,'AVAIL')
+  for(const view of ['SD']) {
     await button(page,view).click()
     await c.click()
   }
@@ -243,10 +264,11 @@ test('C 组撤去 GPU 或选错 EXT PWR 后能按当前供电条件恢复',async
   await button(page,'AVAIL · APU GEN').click()
   await expect(page.getByRole('status')).toContainText('请求 GPU')
   await button(page,'请求 GPU').click()
-  await expect(hint).toContainText('电压窗')
+  await expect(hint).toContainText('铭牌')
   await c.click({position:{x:935,y:621}})
   await expect(hint).toContainText(/再按.*EXT PWR/)
   await c.click({position:{x:935,y:621}})
+  await readPowerWindows(page,'AVAIL')
   for(const view of ['PFD','SD']) {
     await button(page,view).click()
     await c.click()
@@ -315,4 +337,22 @@ test('速查模块首次加载时离线缓存未就绪，断网仍可返回 C172
   await expect(button(page,'重新加载')).toBeVisible()
   await page.getByRole('link',{name:'返回 C172 伴学'}).click()
   await expect(button(page,'点火钥匙')).toHaveAttribute('aria-pressed','true')
+})
+
+test('外电已选用，下一步只读 EXT PWR 铭牌，保持 ON',async({page})=>{
+  await page.goto('/#/cockpit/a320')
+  const c=canvas(page)
+  await expect(c).toBeVisible({timeout:15000})
+  await button(page,'电源近看').click()
+  for(const value of ['BAT 1 · AUTO','BAT 2 · AUTO','EXT PWR · ON']) {
+    await c.press(']')
+    await c.press('Enter')
+    await expect(page.getByRole('status')).toContainText(value)
+  }
+  await button(page,'下一步提示').click()
+  await expect(page.locator('.air-cue')).toContainText('保持 ON')
+  await c.press(']')
+  await c.press('Enter')
+  await expect(page.getByRole('status')).toContainText('EXT PWR · ON')
+  await expect(page.locator('.air-progress .air-met').filter({hasText:'核对 EXT PWR 灯态'})).toBeVisible()
 })

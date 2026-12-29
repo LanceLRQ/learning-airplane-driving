@@ -213,3 +213,11 @@ test('侧杆优先权窗、扬声器音量和相邻的告警键、调光旋钮�
     }
   }
 })
+
+test('各课堂从三处只读面打开对应速查，认识座舱也不会按下相邻电源键',()=>{
+  for(const [name,id] of [['external-read','ext-pwr'],['voltage-1','bat-1'],['voltage-2','bat-2']]) {
+    expect(resolvePart(name)).toMatchObject({id,node:name,view:{node:name}})
+    expect(operations(name,rest)).toEqual([])
+    expect(movement(rest,name,'press')).toBe(rest)
+  }
+})

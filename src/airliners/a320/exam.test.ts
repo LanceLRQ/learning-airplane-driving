@@ -52,15 +52,15 @@ test('未成的启动请求可纠正，回放时保留错误证据，原起点�
 const initA='efb pfd mcdu-data mcdu-l4 mcdu mcdu-init mcdu-1 mcdu mcdu-l3 mcdu ?1'
 const routeA='mcdu-f-pln mcdu-l1 mcdu-l1 mcdu-l2 mcdu mcdu-l6 mcdu-l1 mcdu-l1 mcdu-l4 mcdu mcdu-r6 mcdu nd ?0'
 const radioA='rmp-outer:right rmp-inner:right rmp-swap rmp-stby rmp ?2'
-const codeA='xpdr-0 xpdr-4 xpdr-2 xpdr-6 xpdr-switch1:right xpdr ?1'
+const codeA='xpdr-clr xpdr-0 xpdr-4 xpdr-2 xpdr-6 xpdr-switch1:right xpdr ?1'
 const avA=[initA,routeA,radioA,codeA].join(' ')
-const avB='efb mcdu mcdu-l6 mcdu-l1 mcdu-l1 mcdu-l5 mcdu mcdu-r6 mcdu nd ?1 pfd mcdu-data mcdu-l4 mcdu mcdu-init mcdu-a mcdu-b mcdu-5 mcdu-0 mcdu-8 mcdu mcdu-l3 mcdu ?2 rmp-vhf2 rmp-outer:left rmp-inner:left rmp-swap rmp rmp-stby ?0 xpdr-5 xpdr-0 xpdr-3 xpdr-1 xpdr-switch1:left xpdr-switch1:left xpdr ?2'
+const avB='efb mcdu mcdu-l6 mcdu-l1 mcdu-l1 mcdu-l5 mcdu mcdu-r6 mcdu nd ?1 pfd mcdu-data mcdu-l4 mcdu mcdu-init mcdu-a mcdu-b mcdu-5 mcdu-0 mcdu-8 mcdu mcdu-l3 mcdu ?2 rmp-vhf2 rmp-outer:left rmp-inner:left rmp-swap rmp rmp-stby ?0 xpdr-clr xpdr-5 xpdr-0 xpdr-3 xpdr-1 xpdr-switch1:left xpdr-switch1:left xpdr ?2'
 test('航电 A 保留暂存，B 已有临时离场。撤销、重改、有效页与真实电台、应答机缺一不可',()=>{
   const a=play('avionics-A','')
   expect(isAvionics(a.state)&&a.state.scratch).toBe('SK24')
   const b=play('avionics-B','')
   expect(isAvionics(b.state)&&b.state.pendingChange).toBe('RIVER2')
-  for(const missing of ['mcdu-l6','nd','mcdu-r6','rmp-swap','xpdr-0','mcdu-l3']) {
+  for(const missing of ['mcdu-l6','nd','mcdu-r6','rmp-swap','xpdr-clr','xpdr-0','mcdu-l3']) {
     expect(play('avionics-A',avA.replace(missing,'')).passed).toBe(false)
   }
   expect(play('avionics-A',avA).passed).toBe(true)
@@ -213,7 +213,7 @@ test('待办被 EFB 电源遮住时，调错整数频率或应答机模式仍须
   const radio=play('avionics-A',start+'?2 efb-power rmp-outer:left rmp-outer:right rmp-outer:right')
   expect(radio.frames.at(-5)?.issue?.target).toBe('rmp-outer')
   expect(radio.frames.at(-5)?.fixedAt).toBe(radio.frames.length)
-  const code=play('avionics-A',start+radioA+' xpdr-0 xpdr-4 xpdr-2 xpdr-6 ?1 efb-power xpdr-switch1:left xpdr-switch1:right')
+  const code=play('avionics-A',start+radioA+' xpdr-clr xpdr-0 xpdr-4 xpdr-2 xpdr-6 ?1 efb-power xpdr-switch1:left xpdr-switch1:right')
   expect(code.frames.at(-4)?.issue?.target).toBe('xpdr-switch1')
   expect(code.frames.at(-4)?.fixedAt).toBe(code.frames.length)
 })
@@ -223,7 +223,7 @@ test('点读另一部电台或错误工作模式下的码窗，均不能修复�
   const radio=play('avionics-A',start+'rmp-outer:right rmp-inner:right rmp-swap ?2 efb-power rmp-vhf2 rmp rmp-vhf1 rmp')
   expect(radio.frames.at(-6)?.issue?.target).toBe('rmp')
   expect(radio.frames.at(-6)?.fixedAt).toBe(radio.frames.length)
-  const code=play('avionics-A',start+radioA+' xpdr-0 xpdr-4 xpdr-2 xpdr-6 xpdr-switch1:right ?1 efb-power xpdr-switch1:right xpdr xpdr-switch1:left xpdr')
+  const code=play('avionics-A',start+radioA+' xpdr-clr xpdr-0 xpdr-4 xpdr-2 xpdr-6 xpdr-switch1:right ?1 efb-power xpdr-switch1:right xpdr xpdr-switch1:left xpdr')
   expect(code.frames.at(-6)?.issue?.target).toBe('xpdr')
   expect(code.frames.at(-6)?.fixedAt).toBe(code.frames.length)
 })
@@ -295,4 +295,16 @@ test('地面和模式 A/B 每次操作前提前作答，后续操作应能补齐
     expect(r.frames.filter(f=>f.missing&&!f.fixedAt).map(f=>f.target),id).toEqual([])
     expect(r.passed,id).toBe(true)
   }
+})
+
+test('新卷标明评分版本，历史卷重算，忽略存储的通过标记',()=>{
+  const data=new Map<string,string>()
+  const store:Storage={get length(){return data.size},key:i=>[...data.keys()][i]??null,getItem:k=>data.get(k)??null,
+    setItem:(k,v)=>{data.set(k,v)},removeItem:k=>{data.delete(k)},clear:()=>data.clear()}
+  const id='avionics-A',kind='solo',actions=play(id,avA).frames.map(f=>f.action)
+  saveExam({id,kind,actions},store)
+  expect(JSON.parse([...data.values()][0]).rules).toBe(2)
+  data.set(examPrefix+'old',JSON.stringify({id,kind,date:1,actions:actions.filter(a=>!('id' in a)||a.id!=='xpdr-clr'),passed:false}))
+  data.set(examPrefix+'fake',JSON.stringify({id,kind,date:2,actions:[],passed:true}))
+  expect(loadExams(store).records.map(r=>[r.legacy,r.passed])).toEqual([[false,true],[true,false],[true,true]])
 })

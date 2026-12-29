@@ -42,6 +42,15 @@ function Locator({zone,right}:{zone:Zone;right?:boolean}) {
 
 export function ControlReading({item}:{item:Control}) {
   const right=!!item.mirrorOf || item.id==='fo'
+  const id=item.mirrorOf??item.id
+  const faq:Record<string,[string,string]>={
+    acp:['24063-how-to-transmitreceive-audio-for-atc-audio-control-panel','ACP 收发与音量'],
+    xpdr:['24091-how-to-set-transponder-xpdr-tcas-modes','应答机与 TCAS'],
+    checklists:['24090-how-to-complete-and-exit-pre-flight-walkaround','绕机与入舱'],
+    payload:['24065-how-to-fuel-payload-management','机载载荷页'],
+    send:['24085-how-to-import-flightplans-from-simbrief','航线导入']
+  }
+  const source=faq[id]
   const area=zones[item.zone]
   const pages=[...new Set([...item.pages,area.page])].map(manualPage)
   return <>
@@ -60,6 +69,7 @@ export function ControlReading({item}:{item:Control}) {
       <strong>iniBuilds · A320neo V2 手册 1.0.4</strong>
       <div>{pages.map(p=><a key={p.pdf} href={p.url} target="_blank" rel="noreferrer">
         {p.pdf===area.page?'布局图 · ':''}PDF {p.pdf} · 印刷 {p.printed}<ArrowUpRight/></a>)}
+        {source && <a href={'https://forum.inibuilds.com/topic/'+source[0]+'/'} target="_blank" rel="noreferrer">iniBuilds · 2024 默认机 · {source[1]}<ArrowUpRight/></a>}
         {item.id==='checklists' && <a href={checklists} target="_blank" rel="noreferrer">MSFS 2024 SDK · Checklists<ArrowUpRight/></a>}
       </div>
     </div>

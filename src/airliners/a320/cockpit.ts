@@ -123,6 +123,7 @@ const families:[RegExp,string][]=[
   [/^right-[16]-|^left-[18]-/,'overhead-sides'],[/^left-[234]-/,'safety'],[/^left-5-/,'recorder'],
   [/^left-6-/,'oxygen'],[/^left-7-/,'calls'],[/^right-3-/,'cargo-smoke'],[/^right-4-/,'ventilation'],[/^right-5-/,'man-start'],
   [/^(warn|caut)$/,'warning'],[/^brightness-loudspkr$/,'speaker'],[/^brightness-/,'brightness'],[/^idg-/,'idg'],[/^gen-/,'generators'],
+  [/^external-read$/,'ext-pwr'],[/^(voltage-1|Voltage1)$/,'bat-1'],[/^(voltage-2|Voltage2)$/,'bat-2'],
   [/^(commercial|galy|ac-ess|bus-tie|Elec|TopBus)/,'elec'],[/^(eng-bleed|pack-|air-|x-bleed)/,'air-cond'],
   [/^fuel-[lr]/,'fuel-pumps'],[/^(xfr-|fuel-mode|fuel-feed)/,'fuel-transfer'],[/^(rat|hyd-)/,'hyd'],
   [/^elec-pump-/,'elec-pump'],[/^(adr|ir|adirs)-/,'adirs'],[/^fire-/,'fire'],

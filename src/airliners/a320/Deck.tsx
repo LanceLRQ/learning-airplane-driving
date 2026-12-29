@@ -16,9 +16,9 @@ import { answers, powerComplete, powerIndications, powerLesson, type PowerStart,
 const walkTargets=['hdg','ap-1','speed','alt','vs','idg-1','idg-2','ram-air','apu-bleed','pfd','nd','ewd','sd',
   'mcdu','mcdu-init','ecam-elec','rmp','xpdr','eng-1','eng-mode','eng-2','park-brk','efb','ap-disc'].map(name=>resolvePart(name)!.view)
 const powered={bat1:true,bat2:true,externalAvailable:true,externalInUse:true,apu:false}
-const targets=['bat-1','bat-2','ext-pwr','ElecPlate','pfd','sd']
+const targets=['bat-1','bat-2','ext-pwr','external-read','voltage-1','voltage-2','pfd','sd']
 const cases={available:'A　外电可用',absent:'B　无外电',apu:'C　已有交流供电'}
-const names:Record<Touch,string>={'bat-1':'BAT 1','bat-2':'BAT 2','ext-pwr':'EXT PWR',gpu:'地勤 GPU',pfd:'PFD',sd:'SD',elec:'ELEC'}
+const names:Record<Touch,string>={'bat-1':'BAT 1','bat-2':'BAT 2','ext-pwr':'EXT PWR',gpu:'地勤 GPU',pfd:'PFD',sd:'SD','voltage-1':'BAT 1 电压窗','voltage-2':'BAT 2 电压窗','external-read':'EXT PWR 灯态'}
 const tabletUrl='/companion/#a320/ext-pwr'
 const notebook='learning-airplane-driving:a320:power:'
 
@@ -67,7 +67,7 @@ export default function Deck({subject}:{subject?:string}) {
   const passed=powerComplete(r)
   const canReview=guide || passed
   const apu=r.start==='apu'
-  const restore=apu && !state.externalAvailable?'点「请求 GPU」恢复外电可用，再点读电压窗。':
+  const restore=apu && !state.externalAvailable?'点「请求 GPU」恢复外电可用，再点读 EXT PWR 铭牌。':
     apu && state.externalInUse?'再按一次 EXT PWR 解除外电选用，保留机外电源连接。':''
   const key=notebook+r.start
   useEffect(()=>()=>{void audio.current?.close()},[])
@@ -142,7 +142,7 @@ export default function Deck({subject}:{subject?:string}) {
     }
     if(walk) return demoHit(name)
     if(replay!==undefined) return
-    if(id==='bat-1'||id==='bat-2'||id==='ext-pwr'||id==='elec'||id==='pfd'||id==='sd') touch(id)
+    if(id==='bat-1'||id==='bat-2'||id==='ext-pwr'||id==='voltage-1'||id==='voltage-2'||id==='external-read'||id==='pfd'||id==='sd') touch(id)
     else feedback('该处仅作位置参照。')
   }
   function describe() {
@@ -153,7 +153,9 @@ export default function Deck({subject}:{subject?:string}) {
       case 'bat-2':return 'BAT 2 · '+(state.bat2?'AUTO，OFF 熄灭':'OFF')
       case 'ext-pwr':return lights.external?'EXT PWR · '+lights.external:'没有 AVAIL，按键未接入外电。'
       case 'gpu':return state.externalAvailable?'机外电源已就绪，顶板尚未选用。':'地面电源已撤去。'
-      case 'elec':return 'EXT PWR · '+(lights.external??'灯灭')
+      case 'voltage-1':return 'BAT 1 · 26.5 V（课堂样例）'
+      case 'voltage-2':return 'BAT 2 · 26.4 V（课堂样例）'
+      case 'external-read':return 'EXT PWR · '+(lights.external??'灯灭')
       case 'pfd':return lights.pfd?'PFD · SELF TEST，自检中。':'PFD · 无可读显示。'
       case 'sd':return lights.sd?'SD · ELEC，已记录。':'SD · 无可读显示。'
     }
@@ -161,10 +163,13 @@ export default function Deck({subject}:{subject?:string}) {
   }
   const steps=[
     [state.bat1 && state.bat2,'两只电瓶选 AUTO','分别看 BAT 1 和 BAT 2。按下白色 OFF 仍亮的按键，电压窗可单独读数。'],
-    [r.top && state.externalAvailable && (apu?!state.externalInUse:state.externalInUse),
-      apu?'保留原供电，点读 ELEC':'核对 EXT PWR',
-      apu?restore || '点顶板电气区的电压窗读外电灯态。别把 AVAIL 当成外电正在供电。':
-      !state.externalAvailable?'缺少外电。请求地勤接入 GPU，再检查顶板。':'绿色 AVAIL 是可用。按 EXT PWR 选用，核对蓝色 ON。'],
+    [r.externalRead && state.externalAvailable && (apu?!state.externalInUse:state.externalInUse),
+      '核对 EXT PWR 灯态',
+      apu?restore || '点外电键上方的 EXT PWR 铭牌，读回当前灯态。':
+      !state.externalAvailable?'缺少外电。请求地勤接入 GPU，再检查顶板。':
+      state.externalInUse?'保持 ON，点外电键上方的 EXT PWR 铭牌，读回当前灯态。':
+      'AVAIL 表示可用。按外电键选用，再点键上方的 EXT PWR 铭牌读灯态。'],
+    [r.voltage1 && r.voltage2,'分别点读两侧电压窗',r.voltage1?'点 BAT 2 右侧的电压窗。':'点 BAT 1 左侧的电压窗，再核对 BAT 2 右侧电压。'],
     [r.pfd,'点读 PFD','回到机长正前方，点左屏的自检文字。自检只能证明屏幕已受电。'],
     [r.sd,'点读 SD','点中央下屏的 ELEC 电气图，核对绿色连线接到的交流电源。']
   ] as const
@@ -236,10 +241,12 @@ export default function Deck({subject}:{subject?:string}) {
           </div>
           {replay!==undefined?<div className="air-replay">
             <h2>回放 · 第 {replay+1} 步</h2>
+            {canReview && r.history[replay].action==='voltage-1' && <p>BAT 1 · 26.5 V</p>}
+            {canReview && r.history[replay].action==='voltage-2' && <p>BAT 2 · 26.4 V</p>}
             {canReview && <p>EXT PWR　{lights.external??'灯灭'}　/　SD　{lights.source??'无显示'}</p>}
             <button onClick={()=>review(undefined)}>退出回放</button>
           </div>:<>
-            <p>{apu?'保留原来的供电，保持外电可用。点读 ELEC 电压窗、PFD 和 SD。':'两只电瓶选 AUTO，选用外电，点读 PFD 和 SD。操作顺序不限。'}</p>
+            <p>{apu?'保留原来的供电，保持外电可用。分别点读两侧电压窗、外电键上方的铭牌、PFD 和 SD。':'两只电瓶选 AUTO，选用外电。分别点读两侧电压窗、EXT PWR 铭牌、PFD 和 SD。操作顺序不限。'}</p>
             {guide && <>
               <div className="air-progress">
                 {steps.map(([done,name])=><div key={name} className={done?'air-met':''}><CircleCheck/>{name}</div>)}
@@ -267,7 +274,7 @@ export default function Deck({subject}:{subject?:string}) {
           </details>
           <details>
             <summary>操作与课堂范围</summary>
-            <p>拖动转头，滚轮或双指滚动变焦。Tab 到画布，用方向键转头，Shift 微调。方括号键依次瞄准电瓶、外电、电气面板和双屏，Enter 操作。Home 回正。</p>
+            <p>拖动转头，滚轮或双指滚动变焦。Tab 到画布，用方向键转头，Shift 微调。方括号键依次瞄准电瓶键、外电键、EXT PWR 铭牌、左右电压窗和双屏，Enter 操作。Home 回正。</p>
             <p>固定机位。仅三个电源键可按，地勤仅切换机外条件。亮度正常，PFD 冻结自检，SD 预选简化 ELEC。示例数值、切源和灯态供课堂对照，游戏待核，不计游戏成绩。</p>
           </details>
           {canReview?<a href={tabletUrl} target="_blank" rel="noopener">平板速查 · EXT PWR</a>:

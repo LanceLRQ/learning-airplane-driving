@@ -38,7 +38,7 @@ type Frame={
 }
 
 // 只在选题时加载初始条件。之后连段沿用上一段的机型状态，教练不写开关、页码或读数。
-function startPaper(id:ExamId):Paper {
+function startPaper(id:ExamId,legacy:boolean):Paper {
   const variant=id.endsWith('A')?'A':'B'
   if(id.startsWith('ground')) {
     const round=initialEngineRound('cold')
@@ -47,6 +47,7 @@ function startPaper(id:ExamId):Paper {
   }
   if(id.startsWith('avionics')) {
     const round=initialAvionicsRound({start:variant,topic:variant==='A'?'init':'route'})
+    round.legacy=legacy
     if(variant==='A') Object.assign(round.state,{bat1:true,bat2:true,externalInUse:true,terminal:'INIT',scratch:'SK24'})
     return {type:'avionics',round,done:[]}
   }
@@ -178,8 +179,8 @@ export function retryActions(frames:Frame[],step:number) {
 }
 
 // 存档只写输入。复盘、补练和计分按同一串输入重新求值，绝不信任存档里的通过标志。
-export function replayExam(id:ExamId,actions:ExamAction[]) {
-  let paper=startPaper(id)
+export function replayExam(id:ExamId,actions:ExamAction[],legacy=false) {
+  let paper=startPaper(id,legacy)
   const frames:Frame[]=[]
   const unresolved=new Set<Frame>()
   let item=question(paper)

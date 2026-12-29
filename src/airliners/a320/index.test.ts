@@ -97,3 +97,8 @@ test('顶板呼叫、货舱烟雾和通风按自己的铭牌及中文标题显�
   expect(findControls('货舱烟雾')[0].label).toBe('CARGO SMOKE')
   expect(findControls('WIPER')[0].id).toBe('overhead-sides')
 })
+
+test('按读数窗名称能找到两张电瓶卡，外电卡提示本课的铭牌读回',()=>{
+  for(const query of ['电压窗','电瓶电压']) expect(findControls(query).map(c=>c.id)).toEqual(['bat-1','bat-2'])
+  expect(findControls('EXT PWR')[0].difference).toContain('上方铭牌')
+})

@@ -12,11 +12,11 @@ export const exercises={
     question:'已生效的离场 · ND 首个目标'},
   radio:{title:'交换频率',tablet:'rmp',
     task:'点读 EFB。把任务单频率换入指定电台，旧现用留在待用，另一台现用不变。最后点读两个频率窗。',
-    principle:'看选台绿灯。双层旋钮只改右窗。外圈每格 1 MHz，内圈每格 0.025 MHz。中间双箭头交换左右窗。',
+    principle:'RMP 选台后调右窗、交换两窗；课堂内圈用 0.025 MHz 步进。要发话需在 ACP 选发射键，收听另拉出接收旋钮并调音量。',
     question:'选台 · ACTIVE / STBY'},
   code:{title:'应答机码',tablet:'xpdr',
-    task:'点读 EFB。按任务单设置应答机四位代码和工作模式，再点读代码窗。',
-    principle:'ATC 面板左上旋钮管模式。键盘接受 0 到 7，输满四位才替换旧码。未输完可按 CLR 退一位。',
+    task:'点读 EFB。手工换码先用 ATC CLR 清旧码，再输入任务单四位代码，核对模式并点读码窗。',
+    principle:'课堂码窗用短横线表示空位。只收 0–7，输满四位即提交，输入途中按 CLR 退一位。左上旋钮另选模式。游戏 ATC 菜单也可能代填，应核对实际码窗。',
     question:'四位应答码 · 工作模式'}
 }
 export type Exercise=keyof typeof exercises
@@ -27,6 +27,7 @@ type Event=Touch|Answer|({type:'reset'} & Input)
 type Evidence='efb'|'pfd'|'status'|'scratch'|'init'|'preview'|'erased'|'inserted'|'plan'|'nd'|'active'|'standby'|'code'
 export type AvionicsRound=Input & {
   state:Avionics
+  legacy?:boolean
   seen:Partial<Record<Evidence,true>>
   history:{state:Avionics;event:Touch|Answer}[]
   answer?:string
@@ -57,7 +58,7 @@ export function readback({topic,start}:Input) {
   return {choices,correct}
 }
 
-export function nextAvionicsCheck({state:s,seen,topic}:AvionicsRound,allowPageChange=false) {
+export function nextAvionicsCheck({state:s,seen,topic,legacy}:AvionicsRound,allowPageChange=false) {
   const b=s.brief,i=avionicsReadings(s)
   // 复盘保存此处的达成条件。其他待办插到前面时，仍以本项的实际状态或点读证据为准。
   function need(target:string,hint:string,met:(round:AvionicsRound)=>boolean) {
@@ -98,8 +99,9 @@ export function nextAvionicsCheck({state:s,seen,topic}:AvionicsRound,allowPageCh
     return
   }
   if(topic==='code') {
+    if(!legacy && !s.editingCode && s.code!==b.code) return need('xpdr-clr','按 ATC 的 CLR 清除旧码，确认码窗出现四个空位。',r=>r.state.editingCode && !r.state.digits)
     if(!b.code.startsWith(s.digits)) return need('xpdr-clr','用 ATC 右下的 CLR 退回错误位。',r=>b.code.startsWith(r.state.digits))
-    if(s.digits||s.code!==b.code) return need('xpdr-'+b.code[s.digits.length],'在 ATC 键盘输入 '+b.code+'，开头的零也要按。',r=>
+    if(s.editingCode||s.code!==b.code) return need('xpdr-'+b.code[s.digits.length],'在 ATC 键盘输入 '+b.code+'，开头的零也要按。',r=>
       s.digits.length===3?!r.state.digits && r.state.code===b.code:r.state.digits===b.code.slice(0,s.digits.length+1))
     if(s.mode!==b.mode) return need('xpdr-switch1','把左上 ATC 模式旋钮'+(modes.indexOf(s.mode)<modes.indexOf(b.mode)?'右转':'左转')+'到 '+b.mode+'。',r=>r.state.mode===b.mode)
     if(!seen.code) return need('xpdr','对照旋钮指针，点读四位码窗。',r=>
@@ -135,7 +137,7 @@ export function nextAvionicsCheck({state:s,seen,topic}:AvionicsRound,allowPageCh
   const restore=s.activePlan.sid===b.sid && !seen.inserted
   if(s.pendingChange && edit) {
     if(!seen.preview) return need('mcdu','点读黄色临时计划，核对选中的 SID。',r=>!!r.seen.preview && r.state.pendingChange===s.pendingChange)
-    if(seen.erased && restore) return need('mcdu-r6','上次确认前漏读临时页。先确认另一条离场，再重做目标修改。',r=>r.state.activePlan.sid===s.pendingChange)
+    if(seen.erased && restore) return need('mcdu-r6','网页补练漏读临时页，可重置本题；若保留现场，重新练习预览与确认。游戏里只选任务所需的离场。',r=>r.state.activePlan.sid===s.pendingChange)
     if(!seen.erased||s.pendingChange!==b.sid) return need('mcdu-l6','按 L6 的 *ERASE 撤销，核对有效计划没被改写。',r=>!r.state.pendingChange && !!r.seen.erased)
     return read('mcdu-r6','按 R6 的 INSERT* 确认。','inserted')
   }
@@ -158,7 +160,7 @@ export function nextAvionicsCheck({state:s,seen,topic}:AvionicsRound,allowPageCh
 
 export function observeAvionics(r:AvionicsRound,event:Touch) {
   const {id,direction}=event,old=r.state
-  const state=operateAvionics(old,id,direction)
+  const state=operateAvionics(old,id,direction,r.legacy)
   const i=avionicsReadings(state),seen:AvionicsRound['seen']=i?{...r.seen}:{}
   if(i) {
     if(!state.tablet) delete seen.efb
@@ -190,8 +192,8 @@ export function observeAvionics(r:AvionicsRound,event:Touch) {
     }
     if(id==='rmp' && i.active) seen.active=true
     if(id==='rmp-stby' && i.standby) seen.standby=true
-    if(old.mode!==state.mode || old.digits!==state.digits) delete seen.code
-    if(id==='xpdr' && !state.digits) seen.code=true
+    if(old.mode!==state.mode || old.digits!==state.digits || old.editingCode!==state.editingCode) delete seen.code
+    if(id==='xpdr' && !state.editingCode) seen.code=true
   }
   return {state,seen,history:[...r.history,{state,event}],answer:undefined,complete:false}
 }

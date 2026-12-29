@@ -46,7 +46,7 @@ export function powerIndications(state:PowerState) {
   } as const
 }
 
-export type Touch=PowerAction|'elec'|'pfd'|'sd'
+export type Touch=PowerAction|'voltage-1'|'voltage-2'|'external-read'|'pfd'|'sd'
 export const answers=['AVAIL · EXT PWR','ON · EXT PWR','AVAIL · APU GEN'] as const
 type Answer=typeof answers[number]
 type Event={type:'touch';id:Touch}|{type:'answer';choice:Answer}|{type:'reset';start:PowerStart}
@@ -54,14 +54,16 @@ type Round={
   start:PowerStart
   state:PowerState
   history:{action:Touch|Answer;state:PowerState}[]
-  top:boolean
+  voltage1:boolean
+  voltage2:boolean
+  externalRead:boolean
   pfd:boolean
   sd:boolean
   answer?:Answer
 }
 
 function round(start:PowerStart):Round {
-  return {start,state:initialPower(start),history:[],top:false,pfd:false,sd:false,answer:undefined}
+  return {start,state:initialPower(start),history:[],voltage1:false,voltage2:false,externalRead:false,pfd:false,sd:false,answer:undefined}
 }
 
 export const powerLesson=setup({
@@ -71,13 +73,15 @@ export const powerLesson=setup({
   on:{
     reset:{actions:assign(({event})=>round(event.start))},
     touch:{actions:assign(({context,event:{id}})=>{
-      const read=id==='elec'||id==='pfd'||id==='sd'
+      const read=id==='voltage-1'||id==='voltage-2'||id==='external-read'||id==='pfd'||id==='sd'
       const state=read?context.state:operatePower(context.state,id)
       const indications=powerIndications(state)
       const sameSource=powerIndications(context.state).source===indications.source
       return {
         state,history:[...context.history,{action:id,state}],answer:undefined,
-        top:id==='elec'||id==='ext-pwr'||(id!=='gpu' && context.top),
+        voltage1:context.voltage1 || id==='voltage-1',
+        voltage2:context.voltage2 || id==='voltage-2',
+        externalRead:id==='external-read'||indications.external===powerIndications(context.state).external && context.externalRead,
         pfd:!!indications.pfd && (id==='pfd'||sameSource && context.pfd),
         sd:!!indications.sd && (id==='sd'||state===context.state && context.sd)
       }
@@ -90,6 +94,6 @@ export const powerLesson=setup({
 
 export function powerComplete(r:Round) {
   const {external,source}=powerIndications(r.state)
-  return r.state.bat1 && r.state.bat2 && r.top && r.pfd && r.sd &&
+  return r.state.bat1 && r.state.bat2 && r.voltage1 && r.voltage2 && r.externalRead && r.pfd && r.sd &&
     source===(r.start==='apu'?'APU GEN':'EXT PWR') && r.answer===external+' · '+source
 }

@@ -1,10 +1,10 @@
 export const kinds={solo:'独立',guided:'带练',retry:'补练'}
 
 // 只共享存储格式。各机型自己核对情景、重放输入并判分。
-export function createExamLog<Id extends string,Action>(model:'737'|'a320',cases:{id:Id}[],replay:(id:Id,actions:Action[])=>{passed:boolean}) {
+export function createExamLog<Id extends string,Action>(model:'737'|'a320',cases:{id:Id}[],replay:(id:Id,actions:Action[],legacy:boolean)=>{passed:boolean}) {
   const examPrefix='learning-airplane-driving:'+model+':exam:v1:'
   type ExamEntry={id:Id;kind:keyof typeof kinds;actions:Action[]}
-  type ExamRecord=ExamEntry & {date:number;key:string;passed:boolean}
+  type ExamRecord=ExamEntry & {date:number;key:string;passed:boolean;legacy:boolean}
 
   function loadExams(storage?:Storage) {
     const records:ExamRecord[]=[]
@@ -18,8 +18,10 @@ export function createExamLog<Id extends string,Action>(model:'737'|'a320',cases
           const data=JSON.parse(store.getItem(key)!)
           if(!cases.some(item=>item.id===data.id)||typeof data.kind!=='string'||!Object.hasOwn(kinds,data.kind)||
             !Number.isSafeInteger(data.date)||data.date<=0||!Array.isArray(data.actions)) throw Error()
-          const {passed}=replay(data.id,data.actions)
-          records.push({...data,key,passed})
+          const legacy=data.rules===undefined
+          if(!legacy&&data.rules!==2) throw Error()
+          const {passed}=replay(data.id,data.actions,legacy)
+          records.push({...data,key,passed,legacy})
         } catch {warning='部分考卷损坏，已跳过。'}
       }
     } catch {warning='本机存储不可用，无法读取考卷。'}
@@ -31,7 +33,7 @@ export function createExamLog<Id extends string,Action>(model:'737'|'a320',cases
       const date=Date.now()
       const key=examPrefix+entry.id+':'+entry.kind+':'+date+':'+Math.random().toString(36).slice(2)
       const store=storage??localStorage
-      store.setItem(key,JSON.stringify({...entry,date}))
+      store.setItem(key,JSON.stringify({...entry,date,rules:2}))
       return ''
     } catch {return '本次考卷未保存，请检查浏览器存储权限或剩余空间。'}
   }

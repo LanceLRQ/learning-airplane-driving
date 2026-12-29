@@ -4,14 +4,14 @@ import { fob, initialSystems, operateSystems, systemIndications, wingPumps, type
 export const systemCases={
   cold:{
     title:'A　冷舱交接',tablet:'apu-gen',
-    task:'两只电瓶自动。先用外电，再交给 APU，保留地勤连接。交接前后点读 ELEC，核对 APU 页。',
+    task:'两只电瓶自动。先用外电，再交给 APU，保留地勤连接。交接前后点读 ELEC。已有外电时可切 APU 页看启动中的 N、EGT，交接后再读稳定值。',
     principle:'机外有电、选用外电和母线由谁供电，要分别看。电源变化后再取读数。',
     question:'交流来源变化 · 最终外电灯态',
     choices:['EXT PWR → APU GEN · ON','EXT PWR → APU GEN · AVAIL','APU GEN → EXT PWR · ON','EXT PWR → BAT 1 + 2 · AVAIL'],correct:1
   },
   battery:{
     title:'B　无外电启动',tablet:'apu-start',
-    task:'地勤不可用。从冷舱建立机上交流供电，保持引气关闭。点读 APU 和 ELEC 页。',
+    task:'地勤不可用。双电瓶启动时先看顶板 START 的 ON 与 AVAIL，交流供电建立且自检结束后再读 APU 和 ELEC 页，保持引气关闭。',
     principle:'电瓶能为启动提供条件，不能凭电压断定交流母线已经受电。留意 START 下半窗与上半窗。',
     question:'交流来源 · 启动键 · 气源',
     choices:['APU GEN · AVAIL · 无引气','BAT 1 + 2 · ON · 无引气','APU GEN · AVAIL · 已供气','APU GEN · ON · 无引气'],correct:0
@@ -104,7 +104,11 @@ export function nextSystemCheck({state:s,start,seen,usedExternal}:SystemRound):N
   if(batteries && (!s.bat1 || !s.bat2)) return {target:s.bat1?'bat-2':'bat-1',region:'顶板 · ELEC',hint:'将还亮着白色 OFF 的电瓶选到 AUTO。'}
   if((needsExt || start==='cold') && !s.externalAvailable) return {target:'gpu',region:'机外条件',hint:'请求 GPU，恢复机外连接。'}
   if(needsExt && !s.externalInUse) return {target:'ext-pwr',region:'顶板 · ELEC',hint:'绿色 AVAIL 仅表示可用，按 EXT PWR 后看 ON。'}
-  if(s.selfTest || s.starting) return {target:'advance',region:'固定情景',hint:'点「推进模拟」切到下一幅仪表画面。自检时还不能取证。'}
+  if(s.starting && s.selfTest) return {target:'advance',region:'固定情景',hint:'下屏显示 SELF TEST，顶板 START 显示 ON。推进一幅后核对 AVAIL 和已亮的 ELEC 页。'}
+  if(s.starting) return {target:'advance',region:'固定情景',hint:i.readable?
+    '外电供电时可切 APU 页点读启动中的 N 和 EGT。推进后看 START 的 AVAIL。':
+    '下屏尚无可读参数。先看顶板 START 的 ON，推进后核对 AVAIL，再等显示自检。'}
+  if(s.selfTest) return {target:'advance',region:'固定情景',hint:'点「推进模拟」结束显示自检，再取下屏读数。'}
   if(start==='cold' && !usedExternal) return page('ELEC')
   if(batteries || start==='bleed') {
     if(!s.master) return {target:'apu-master',region:'顶板下缘 · APU',hint:'选 MASTER SW，核对蓝色 ON。'}

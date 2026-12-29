@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
 import { renderScale, useCockpitDisplay } from '../../CockpitDisplay'
 import { useThree } from '@react-three/fiber'
-import { type BufferGeometry, Mesh, MeshStandardMaterial } from 'three'
+import { type BufferGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry } from 'three'
 import { cockpitMaterials } from '../../cockpitMaterials'
 import { panelFinish } from './surfaces'
 import { useMechanics } from '../../useMechanics'
@@ -19,10 +19,12 @@ const switches=['bat-1','bat-2','ext-pwr']
 // 指示窗是活动按键的子网格。读电压时只取证，不按相邻电瓶。
 export function target(name:string,lookup:boolean) {
   for(const id of switches) {
-    if(name===id+'Legend' && !lookup) return 'elec'
+    if(name===id+'Legend' && !lookup) return id==='ext-pwr'?'external-read':undefined
     if(name.startsWith(id)) return id
   }
-  if(name==='Voltage1' || name==='Voltage2') return lookup?(name==='Voltage1'?'bat-1':'bat-2'):'elec'
+  if(name==='external-read') return lookup?'ext-pwr':name
+  if(name==='Voltage1'||name==='voltage-1') return lookup?'bat-1':'voltage-1'
+  if(name==='Voltage2'||name==='voltage-2') return lookup?'bat-2':'voltage-2'
   if(['ElecPlate','ElecLegend','TopBus'].includes(name)) return 'elec'
   if(screens.includes(name)) return name
 }
@@ -53,7 +55,20 @@ export function Model({step,state,night,press,motion,systems}:Pose & {step:numbe
       }
       meshes[obj.name]=obj
     })
-    return {root,meshes,disposeMaterials,pose:airbusMechanisms(meshes)}
+    // 数字间隙和铭牌留白也属于读数区。矩形与模型的电压镜片及外电铭牌等宽，保留按钮行程。
+    const face=new PlaneGeometry(1,1)
+    const invisible=new MeshBasicMaterial({visible:false})
+    for(const [name,parent,width,height,y] of [
+      ['voltage-1','Voltage1',.0314,.0163,0],['voltage-2','Voltage2',.0314,.0163,0],
+      ['external-read','ext-pwrLegend',.0221,.005,.01485]
+    ] as const) {
+      const area=new Mesh(face,invisible)
+      area.name=name
+      area.position.set(0,y,.0005)
+      area.scale.set(width,height,1)
+      meshes[parent].add(area)
+    }
+    return {root,meshes,disposeMaterials:()=>{face.dispose();invisible.dispose();disposeMaterials()},pose:airbusMechanisms(meshes)}
   },[scene])
   const {root,meshes,disposeMaterials,pose}=model
   const walk=motion!==undefined

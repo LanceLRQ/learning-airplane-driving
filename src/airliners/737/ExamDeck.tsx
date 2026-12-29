@@ -58,11 +58,12 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
   const [kind,setKind]=useState<ExamEntry['kind']>(original?.kind??'solo')
   const [actions,record]=useState<ExamAction[]>(original?.actions??[])
   const [legacy,setLegacy]=useState(original?.legacy??false)
-  const r=useMemo(()=>replayExam(id,actions,legacy),[id,actions,legacy])
-  const {frames}=r
-  const layout=layouts[r.type]
+  const result=useMemo(()=>replayExam(id,actions,legacy),[id,actions,legacy])
+  const {frames}=result
+  const layout=layouts[result.type]
   const [cursor,seek]=useState<number|undefined>(()=>original?firstReviewStep(frames,location.hash):undefined)
   const review=cursor!==undefined
+  const r=review?result:{...result,...result.current}
   // 0 是交卷现场，与最后一次操作可能有不同的补练目标。
   const submitted=cursor===0
   const selected=submitted?undefined:frames[(cursor??frames.length)-1]
@@ -146,7 +147,7 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
     rail.current?.scrollTo(0,0)
   }
   function submit() {
-    recordGraduation('737',id,kind,r.passed,r.passed?'':r.pending?.hint??r.question)
+    recordGraduation('737',id,kind,result.passed,result.passed?'':result.pending?.hint??result.question)
     const error=saveExam({id,kind,actions})
     warn(error)
     if(!error) update(loadExams())

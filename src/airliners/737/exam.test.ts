@@ -1,4 +1,6 @@
-import { expect, test } from 'vitest'
+import { expect, onTestFinished, test, vi } from 'vitest'
+import { readAbilityMap } from '../../abilityMap'
+import { readMistakeBook } from '../../mistakeBook'
 import { examCases, replayExam, retryActions, type ExamAction } from './exam'
 import { clearExams, examPrefix, loadExams, saveExam } from './examLog'
 import { engineReading } from './engineLesson'
@@ -67,6 +69,32 @@ test('A 撤销保留原计划，执行后再读。发话、接收与代码的机
   expect(replayExam('avionics-A',interrupted).target).toBe('audio-1')
   expect(replayExam('avionics-A',[...interrupted,...act('audio-1','audio-1/read',0)]).passed).toBe(true)
   expect(replayExam('avionics-A',[...all,...act('cdu-X')]).passed).toBe(false)
+})
+
+test.each([
+  ['audio-1','radio','audio-1','radio-A'],
+  ['cdu-X','plan','cdu-clr','A']
+])('末段通过后操作 %s，交卷归到失效段，原题仍受理应答码读回',async(button,guide,target,lesson)=>{
+  const actions=[...routeA,...listen,...code,...act(button)]
+  const replay=replayExam('avionics-A',actions)
+  expect(replay).toMatchObject({passed:false,guide,target,pending:{target}})
+  expect(replay.current).toMatchObject({guide:'code',correct:2,pending:undefined})
+  const next=replayExam('avionics-A',[...actions,...act(2)])
+  expect(next.frames.at(-1)).toMatchObject({guide:'code',accepted:true})
+  expect(next.current).toMatchObject({guide,target})
+  const repair=guide==='radio'?act('audio-1','audio-1/read'):act('cdu-clr')
+  expect(replayExam('avionics-A',[...actions,...repair,...act(2)]).passed).toBe(true)
+
+  const key=examPrefix+'case'
+  vi.stubGlobal('localStorage',{length:1,key:()=>key,getItem:(k:string)=>k===key?
+    JSON.stringify({id:'avionics-A',date:10,rules:2,kind:'solo',actions}):null})
+  onTestFinished(()=>{vi.unstubAllGlobals()})
+  const {items}=await readMistakeBook('737')
+  expect(items).toHaveLength(1)
+  expect(items[0]).toMatchObject({title:replay.pending!.hint,practiceHref:'#/cockpit/737/learn/avionics/'+lesson})
+  const area=(await readAbilityMap('737')).abilities.find(item=>item.id==='navigation')!
+  expect(area.checks.map(check=>[check.id,check.state])).toEqual(
+    ['radio','plan','code'].map(id=>[id,id===guide?'review':'passed']))
 })
 
 test('B 保留第二点，VHF 2 已现用而无声，换机与方式不同。先做调台也能取证',()=>{

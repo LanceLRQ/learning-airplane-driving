@@ -271,7 +271,14 @@ export function replayExam(id:ExamId,actions:ExamAction[],legacy=false) {
     if(frame.accepted) issues.clear()
     if(frame.issue) issues.add(frame)
   }
-  const target=item.pending?.target??item.readout
-  return {...item,type:paper.type,initialState,state:paper.round.state,frames,atc,passed,
-    target,screen:screenFor(paper.type,target,item.readout)}
+  function view(item:ReturnType<typeof question>) {
+    const target=item.pending?.target??item.readout
+    return {...item,target,screen:screenFor(paper.type,target,item.readout)}
+  }
+  const current=view(item)
+  // 末段读回之后仍可操作。交卷时指出失效的前段，继续作答则沿用当时展示的题目。
+  const earlier=!passed&&!item.pending&&paper.type==='avionics'&&frames.some(frame=>frame.completed)
+    ?nextPart(paper,id):undefined
+  const submission=earlier?question(earlier):undefined
+  return {...(submission?.pending?view(submission):current),current,type:paper.type,initialState,state:paper.round.state,frames,atc,passed}
 }

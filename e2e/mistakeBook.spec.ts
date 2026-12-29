@@ -55,3 +55,17 @@ for(const [aircraft,label] of [['a320','A320neo'],['737','737 MAX 8']]) {
     await expect(page.locator('.air-exam')).toContainText('已记录 0 步')
   })
 }
+
+test('737 外电转 APU 的错项打开正确方向的交接练习',async({page})=>{
+  await page.goto('/')
+  await page.evaluate(()=>{
+    const actions='bat-guard ground-available grd-pwr pfd advance pfd'.split(' ').map(id=>({id}))
+    localStorage.setItem('learning-airplane-driving:737:exam:v1:ground-A:solo:3:sample',
+      JSON.stringify({id:'ground-A',date:3,kind:'solo',actions,rules:2}))
+  })
+  await page.getByRole('radio',{name:'737 MAX 8',exact:true}).check()
+  await page.getByRole('link',{name:'座舱操作错题本'}).click()
+  await page.getByRole('link',{name:'针对补练'}).click()
+  await expect(page.getByLabel('系统情景')).toHaveValue('cold')
+  await expect(page.getByText(/交给 APU 两侧选用/)).toBeVisible()
+})

@@ -151,3 +151,19 @@ it('定位失误与考卷分开，练习纠正仍保留，独立找到目标才�
   setup({[key]:[{...match,level:'independent',correct:true,at:300},...history]})
   expect((await readMistakeBook('737')).items[0]).toMatchObject({resolved:true,resolvedAt:300})
 })
+
+it('737 外电读屏后漏做 APU 交接，从外电转入 APU 的冷舱题补练',async()=>{
+  const actions=['bat-guard','ground-available','grd-pwr','pfd','advance','pfd'].map(id=>({id}))
+  setup({[prefix+'737:exam:v1:ground-A:solo:3:sample']:{...jet(3,'solo',actions),rules:2}})
+  expect((await readMistakeBook('737')).items[0]?.practiceHref).toBe('#/cockpit/737/learn/systems/cold')
+})
+
+it('737 两侧同时预转只列一次，定位到引发偏差的动作',async()=>{
+  const power='bat-guard ground-available grd-pwr pfd advance pfd apu advance apu-gen-1 apu-gen-2 source-1 source-2 transfer-1 transfer-2 apu-off-bus pfd'
+  const start='beacon fuel-aft-1 fuel-fwd-1 fuel-aft-2 fuel-fwd-2 pack-2 pack-1 apu-bleed eng-start-2 eng-start-1'
+  const actions=[...power.split(' ').map(id=>({id})),{answer:1},...start.split(' ').map(id=>id.startsWith('pack')?{id,step:'back'}:{id})]
+  setup({[prefix+'737:exam:v1:ground-A:solo:3:sample']:{...jet(3,'solo',actions),rules:2}})
+  const {items}=await readMistakeBook('737')
+  expect(items).toHaveLength(1)
+  expect(items[0]).toMatchObject({title:expect.stringContaining('两侧同时预转'),category:'顺序',step:actions.length})
+})

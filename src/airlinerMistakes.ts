@@ -5,7 +5,7 @@ const jetLessons:Record<Airliner,Record<string,string>>={
   a320:{power:'power/available',prepare:'engines/cold',start:'engines/cold/dual',after:'engines/after',
     parking:'engines/parking',secure:'engines/secure',init:'avionics/init-?',plan:'avionics/route-?',
     radio:'avionics/radio-?',code:'avionics/code-?',heading:'modes/track-?',profile:'modes/profile-?',handover:'modes/manual-?'},
-  '737':{power:'power/available',apu:'power/apu',start:'engines/ready',recover:'engines/right',post:'engines/running',
+  '737':{power:'power/available',apu:'systems/cold',start:'engines/ready',recover:'engines/right',post:'engines/running',
     turn:'engines/turn',secure:'engines/secure',plan:'avionics/?',radio:'avionics/radio-?',code:'avionics/atc-?',
     nav:'modes/nav',vertical:'modes/vertical',ap:'modes/ap',at:'modes/at'}
 }
@@ -33,8 +33,10 @@ export async function airlinerMistakes(aircraft:Airliner) {
     if(!passed) {
       const review=replayExam(id,record.actions,record.legacy)
       const variant=id.endsWith('A')?'A':'B'
-      function issue(need:{target:string;region:string;hint:string},group:string,guide:string|undefined,
+      function issue(need:{target:string;region:string;hint:string;process?:boolean},group:string,guide:string|undefined,
         step:number,missing:boolean,wrongAnswer:boolean) {
+        // 过程偏差的待办会追加补练说明，保留最先触发它的操作帧。
+        if(need.process&&mistakes.some(m=>m.targetKey?.startsWith(group+'/')&&need.hint.startsWith(m.title+' '))) return
         let lesson=guide&&jetLessons[aircraft][guide]?.replace('?',variant)
         if(aircraft==='a320'&&guide==='power'&&variant==='B') lesson='power/absent'
         const href='#/cockpit/'+aircraft+'/learn/'+lesson

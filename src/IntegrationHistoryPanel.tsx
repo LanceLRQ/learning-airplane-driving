@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { readWorkshop, workshopCards, workshopKey } from './companion/workshopCards'
 import { clearHistory, countsIndependent, historyPrefix, readHistory, type Review } from './integrationHistory'
+import { diagnosticHash } from './courseRoutes'
 import { groundFlow } from './turnaround'
 import { timeLabel } from './timeLabel'
 
@@ -71,6 +72,7 @@ export function IntegrationReview({principle,review,index,move,practice,retry}:{
   review?:Review;index:number;move:(i:number)=>void;practice:()=>void;retry:()=>void
 }) {
   const frame=review?.frames[index]
+  const segment=frame && workshopCards.find(c=>c.id===review?.id)?.segments[frame.stage]
   return <aside className="study ground-exam integration-review" aria-label="综合练习复盘">
     <div className="caption row"><h1>综合练习复盘</h1></div>
     <div className="settings">
@@ -82,6 +84,7 @@ export function IntegrationReview({principle,review,index,move,practice,retry}:{
           <p>{frame.text}</p>
           {frame.deviation && <p className={frame.recovered?'ok':'warn'}>{frame.recovered?'已纠正':'偏差'} · {frame.deviation}</p>}
         </div>
+        {segment && <p>下一次核对 · {segment.observe}</p>}
         <div className="row ground-select">
           <label>回看时刻
             <select aria-label="回看时刻" value={index} onChange={e=>move(Number(e.currentTarget.value))}>
@@ -97,6 +100,7 @@ export function IntegrationReview({principle,review,index,move,practice,retry}:{
           <button disabled={index===review.frames.length-1} onClick={()=>move(index+1)}>下一刻</button>
         </div>
         {frame.restart && review.id!=='turnaround' && <p>读回时机已过，请从原始机况补练。</p>}
+        {review.id!=='turnaround' && <a className="practice-link" href={diagnosticHash(review.id)+'/similar'}>练相近条件</a>}
         <p className="quiet">只读现场 · 游戏待核</p>
       </>:<p role="status">本机没有这份记录，可能已清除、损坏或存储不可用。</p>}
       <a className="practice-link" href="#/courses/history">综合练习记录</a>

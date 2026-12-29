@@ -202,7 +202,7 @@ for(const paper of ['A','B','A 转带练']) test('模式纠错 '+paper+' 从实�
     return
   }
   await submit('独立通过')
-  await expect(page.getByText(/当时偏差/)).toHaveCount(0)
+  await expect(page.getByText(/仍待改/)).toHaveCount(0)
   if(!ap) return
   await page.getByRole('button',{name:/已修正/}).click()
   await click('查看修正时刻')
@@ -370,7 +370,7 @@ for(const variant of ['A','B']) test('全程地面 '+variant+' 从实物到两�
     await click('已无指示电源，还需看手柄')
   }
   await submit('独立通过')
-  await expect(page.getByText(/当时偏差/)).toHaveCount(0)
+  await expect(page.getByText(/仍待改/)).toHaveCount(0)
   await page.reload()
   await page.getByLabel('考核情景').selectOption('ground-'+variant)
   await page.getByText('考卷记录 · 1').click()
@@ -680,8 +680,10 @@ test('答错等待模式，能在取证时和作答时的主屏之间切换再�
   await read('PFD','横向 LNAV')
   await click('LNAV')
   await submit('独立未通过')
-  await click('上一步')
+  await expect(page.getByLabel('操作时刻')).toHaveValue('7')
   const report=page.locator('.exam-report')
+  await expect(report).toContainText('仍待改')
+  await expect(report).toContainText('下次核对')
   await expect(report).toContainText('横向 LNAV')
   await click('查看等待时的读数')
   await expect(report).toContainText('横向 HDG SEL / 预位 LNAV')
@@ -693,6 +695,32 @@ test('答错等待模式，能在取证时和作答时的主屏之间切换再�
   await click('从此步补练')
   await canvas.press('Enter')
   await expect(status).toContainText('横向 HDG SEL / 预位 LNAV')
+})
+
+test('CDU 断电清屏不算 CLR 修正，历史切卷和显式时刻各自保留取证现场',async({page})=>{
+  await page.goto('/')
+  const href=await page.evaluate(()=>{
+    const key='learning-airplane-driving:737:exam:v1:lost'
+    const actions=['lsk-1l','cdu-clr','lsk-1l','grd-off','cdu-clr'].map(id=>({id}))
+    const paper={id:'avionics-B',date:7,kind:'solo',rules:2,actions}
+    localStorage.setItem(key,JSON.stringify(paper))
+    localStorage.setItem(key+'2',JSON.stringify({...paper,date:8,kind:'guided',actions:[...actions,{answer:0}]}))
+    return '/#/cockpit/737/review/avionics-B/'+encodeURIComponent(key)
+  })
+  const time=page.getByLabel('操作时刻')
+  await page.goto(href)
+  await expect(time).toHaveValue('0')
+  await expect(page.getByRole('button',{name:/^已修正.*1$/})).toBeVisible()
+  await page.getByRole('button',{name:/^已不影响.*3$/}).click()
+  await expect(time).toHaveValue('3')
+  await expect(page.locator('.exam-report')).toContainText('INVALID ENTRY')
+  await page.goto(href+'/step/1')
+  await expect(time).toHaveValue('1')
+  await page.getByText('考卷记录 · 2').click()
+  await page.getByRole('button',{name:/^带练未通过/}).click()
+  await expect(time).toHaveValue('6')
+  await page.reload()
+  await expect(time).toHaveValue('6')
 })
 
 test('CDU 第六左行键查阅按操作前页面区分 LSK 和 ERASE',async({page})=>{

@@ -5,7 +5,7 @@ export const kinds={solo:'独立',guided:'带练',retry:'补练'}
 // 只共享存储格式。各机型自己核对情景、重放输入并判分。
 export function createExamLog<Id extends string,Action>(model:'737'|'a320',cases:{id:Id;title?:string}[],replay:(id:Id,actions:Action[],legacy:boolean)=>{passed:boolean}) {
   const examPrefix='learning-airplane-driving:'+model+':exam:v1:'
-  type ExamEntry={id:Id;kind:keyof typeof kinds;actions:Action[]}
+  type ExamEntry={id:Id;kind:keyof typeof kinds;actions:Action[];retryFrom?:Id}
   type ExamRecord=ExamEntry & {date:number;key:string;passed:boolean;legacy:boolean}
 
   // 只复用上次读到的同机型、同版本原文的判分。操作数组仍是本次解析的独立副本。
@@ -28,7 +28,10 @@ export function createExamLog<Id extends string,Action>(model:'737'|'a320',cases
           if(!legacy&&data.rules!==2) throw Error()
           const passed=scores.get(raw)??replay(data.id,data.actions,legacy).passed
           next.set(raw,passed)
-          records.push({...data,key,passed,legacy})
+          // 只有同类 A/B 补练可指回原题。缺失或无效的来源不影响原卷判分。
+          const retryFrom=data.kind==='retry'?cases.find(item=>item.id===data.retryFrom&&item.id!==data.id&&
+            item.id.slice(0,-1)===data.id.slice(0,-1))?.id:undefined
+          records.push({...data,key,passed,legacy,retryFrom})
         } catch {warning='部分考卷损坏，已跳过。'}
       }
     } catch {warning='本机存储不可用，无法读取考卷。'}

@@ -8,7 +8,7 @@ import { avionicsDrillRoute, airlinerTaskRoute, c172ExamRoute, coldTaskRoute, le
 import { AirlinerTaskContext } from './airliners/useLessonBookmark'
 import { chapters } from './basics'
 import { readBook, routePractice } from './studyBook'
-import { contrastRoute, turnaroundHash, diagnosticRoute, courseSection, drillRoute, practiceRoute } from './courseRoutes'
+import { contrastRoute, turnaroundHash, diagnosticHash, diagnosticIds, diagnosticRoute, courseSection, drillRoute, practiceRoute } from './courseRoutes'
 import { courseStatus, type Course } from './courses'
 import { readAvionicsLog, readGroundLog, readRadioLog } from './groundProgress'
 import { readProgress } from './progress'
@@ -84,11 +84,12 @@ function Entry() {
   const scroll = useRef<Partial<Record<keyof typeof titles,number>>>({})
   const practice=practiceRoute(hash),drill=drillRoute(hash),diagnostic=diagnosticRoute(hash)
   const turnaround=hash===turnaroundHash
+  const similar=diagnosticIds().find(id=>hash===diagnosticHash(id)+'/similar')
   const contrast=contrastRoute(hash)
   const locate=locateRoute(hash)
   const reviewId=/^#\/cockpit\/review\/([a-f0-9-]{36})(?:\/step\/\d+)?$/.exec(hash)?.[1]
   const airTask=airlinerTaskRoute(hash),coldTask=coldTaskRoute(hash),paperTask=c172ExamRoute(hash),avionicsDrill=avionicsDrillRoute(hash)
-  const c172Task=coldTask||paperTask||avionicsDrill||reviewId||practice||drill||diagnostic||turnaround||contrast
+  const c172Task=coldTask||paperTask||avionicsDrill||reviewId||practice||drill||diagnostic||turnaround||contrast||similar
   const page=locate?'locate':airTask?(airTask.aircraft==='737'?'max':'a320'):c172Task?'cockpit':pageFor(hash)
 
   useLayoutEffect(()=>{
@@ -183,7 +184,7 @@ function Entry() {
     <Suspense fallback={<div className="placeholder" role="status">正在加载座舱</div>}>
       <CockpitDisplay aircraft="c172" night={storage.data.night}>
         <Cockpit avionicsLog={avionicsLog} setAvionicsLog={setAvionicsLog} radioLog={radioLog} setRadioLog={setRadioLog} log={log} setLog={setLog} key={index}
-          coldTask={coldTask && courseStatus(storage.data,coldTask)!=='locked'?coldTask:undefined} paperTask={paperTask} avionicsDrill={avionicsDrill} reviewId={reviewId} practice={practice} turnaround={turnaround} diagnostic={diagnostic} contrast={contrast} drill={drill} bookmark={bookmark}
+          coldTask={coldTask && courseStatus(storage.data,coldTask)!=='locked'?coldTask:undefined} paperTask={paperTask} avionicsDrill={avionicsDrill} reviewId={reviewId} practice={practice} turnaround={turnaround} diagnostic={diagnostic} similar={similar} contrast={contrast} drill={drill} bookmark={bookmark}
           locate={hash.startsWith('#/cockpit/locate/')?hash.split('/')[3]:undefined} storage={storage}
           setStorage={next=>setStorage({...next,unsaved:!!next.warning})} mode={mode} leave={leave}/>
       </CockpitDisplay>

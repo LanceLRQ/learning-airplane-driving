@@ -139,6 +139,10 @@ export function integrationTitle(id:DiagnosticId|'turnaround') {
 }
 export const diagnosticHash=(id:DiagnosticId)=>'#/cockpit/diagnostics/'+id
 export const diagnosticIds=()=>diagnosticGroups.flatMap(group=>[...group.ids])
+export function alternateDiagnostic(id:DiagnosticId) {
+  const pair=diagnosticGroups.find(group=>group.ids.some(key=>key===id))!
+  return pair.ids[0]===id?pair.ids[1]:pair.ids[0]
+}
 export const diagnosticRoute=(hash:string)=>diagnosticIds().find(id=>hash===diagnosticHash(id))
 
 export const turnaroundHash='#/cockpit/turnaround'

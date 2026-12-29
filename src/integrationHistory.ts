@@ -2,7 +2,7 @@ import { recordGraduation } from './graduation'
 import { saveTaskBookmark } from './taskBookmark'
 import { createActor } from 'xstate'
 import { items } from './catalog'
-import { integrationTitle, diagnosticIds, type DiagnosticId } from './courseRoutes'
+import { alternateDiagnostic, integrationTitle, diagnosticIds, type DiagnosticId } from './courseRoutes'
 import { diagnosticPhase, diagnosticRead, diagnosticTransition, newDiagnostic } from './diagnostics'
 import { controlValue, radioFeedback } from './controlFeedback'
 import { diagnosticPanel, panel, type Panel } from './panel'
@@ -19,7 +19,7 @@ type Action={type:'identify';target:'Bat'|'Bus2'|'Listen2'|null}
 type Event=Omit<Snapshot['events'][number],'input'> & {input:Snapshot['events'][number]['input']|Action}
 type Reading=Exclude<Event['input'],Input>
 type Moment={at:number;camera?:PracticeView;p:Panel;stage:number;text:string;gaps?:{id:FlowCheck;detail:string}[];deviation?:string;recovered?:boolean;restart?:boolean}
-type Attempt={id:Question;events:Event[];kind:'independent'|'guided'|'drill';passed:boolean;date:number}
+type Attempt={id:Question;retryFrom?:DiagnosticId;events:Event[];kind:'independent'|'guided'|'drill';passed:boolean;date:number}
 export type Review=Attempt & {frames:Moment[];first:number;issues:string[]}
 
 // 短题的操作和实物指认共用机型时钟。操作回放不会触发 session.listen。
@@ -45,7 +45,9 @@ export function beginDiagnostic(session:ReturnType<typeof recorder>,id:Diagnosti
     }
     changed()
   }
-  function practice(source:Event[]) {
+  let retryFrom:DiagnosticId|undefined
+  function practice(source:Event[],original?:DiagnosticId) {
+    retryFrom=original
     for (const {at,input} of source) {
       session.step(at-session.elapsed())
       if (input.type==='submit') break
@@ -54,7 +56,7 @@ export function beginDiagnostic(session:ReturnType<typeof recorder>,id:Diagnosti
     events.splice(0,events.length,...source.filter(e=>e.input.type!=='submit'))
     act({type:'drill'})
   }
-  return {events,get round(){return round},get drill(){return drill},act,practice}
+  return {events,get retryFrom(){return retryFrom},get round(){return round},get drill(){return drill},act,practice}
 }
 
 function dispatch(input:Event['input'],session:ReturnType<typeof recorder>,act:(input:Reading)=>void) {
@@ -185,8 +187,8 @@ function allowed(input:Event['input'],ground:boolean) {
 export function decodeAttempt(raw:string) {
   try {
     const data:Attempt=JSON.parse(raw)
-    const {date,id,events}=data
-    if (Object.keys(data).length!==5 || !Number.isSafeInteger(date) || date<0 || date>8.64e15 ||
+    const {date,id,events,retryFrom}=data
+    if (Object.keys(data).length!==(retryFrom===undefined?5:6) || !Number.isSafeInteger(date) || date<0 || date>8.64e15 ||
         id!=='turnaround' && !diagnosticIds().includes(id) || !Array.isArray(events) || !events.length) return
     let last=0
     for (const event of events) {
@@ -197,7 +199,12 @@ export function decodeAttempt(raw:string) {
     }
     if (events.at(-1)?.input.type!=='submit') return
     const result=reviewAttempt(id,events,date)
-    if (result.kind===data.kind && result.passed===data.passed) return result
+    if (result.kind!==data.kind || result.passed!==data.passed) return
+    if (retryFrom!==undefined) {
+      if (id==='turnaround' || result.kind!=='drill' || alternateDiagnostic(id)!==retryFrom) return
+      result.retryFrom=retryFrom
+    }
+    return result
   } catch {
     return
   }
@@ -205,14 +212,15 @@ export function decodeAttempt(raw:string) {
 
 // 每份试卷只写一次。清理时按用户实际看到的版本删除，不会覆盖另一页的新交卷。
 export const historyPrefix='c172.integration.v1:'
-export function submitAttempt(id:Question,events:Event[]) {
+export function submitAttempt(id:Question,events:Event[],retryFrom?:DiagnosticId) {
   const review=reviewAttempt(id,events)
+  if (retryFrom) review.retryFrom=retryFrom
   const {date,kind,passed}=review
   if(events.at(-1)?.input.type==='submit') recordGraduation('c172',id,kind,passed,review.issues[0])
   let warning=''
   try {
     const key=historyPrefix+crypto.randomUUID()
-    localStorage.setItem(key,JSON.stringify({id,events,kind,passed,date}))
+    localStorage.setItem(key,JSON.stringify({id,events,kind,passed,date,retryFrom}))
     saveTaskBookmark('c172','#/cockpit/review/'+key.slice(historyPrefix.length),'复盘 · '+integrationTitle(id))
   } catch {
     warning='综合练习记录保存失败，仍可回看本轮。请检查存储空间或清除旧记录。'

@@ -4,6 +4,7 @@ import { currentReading } from './reading'
 import { graduationHash, readGraduation, recordGraduation } from '../../graduation'
 import { airlinerReviewHash, examHash, firstReviewStep, saveTaskBookmark } from '../../taskBookmark'
 import { useCockpitDisplay } from '../../CockpitDisplay'
+import { ExamEvidence, issueStatus } from '../ExamEvidence'
 import { useAirlinerTask } from '../useLessonBookmark'
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { ArrowLeft, ChevronRight, RotateCcw } from 'lucide-react'
@@ -22,7 +23,7 @@ import { isModes, modeControls, modeReadings, operateModes, type ModeControl } f
 import { readLabels, type ModeRead } from './modesLesson'
 import { fcuDials, modeDescription, readModeArea } from './modesInput'
 import { examCases, replayExam, retryActions, type ExamAction, type ExamId } from './exam'
-import { clearExams, examPrefix, kinds, loadExams, saveExam, type ExamEntry } from './examLog'
+import { clearExams, examPrefix, kinds, loadExams, saveExam, type ExamEntry, type ExamRecord } from './examLog'
 import './exam.css'
 
 const cases=examCases()
@@ -33,7 +34,7 @@ const layouts={
 }
 const motions=['left','right','push','pull'] as const
 type Frame=ReturnType<typeof replayExam>['frames'][number]
-type Card={id:string;view?:View}
+type Card={id:string;label?:string;view?:View}
 
 function subject(id:string,screen?:string):Card|undefined {
   if(id in readLabels) return {id:id==='fcu'?'fcu':id==='speed-band'?'pfd':'fma',view:modeViews[id]}
@@ -74,12 +75,14 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
   const [log,update]=useState(()=>loadExams())
   const [original]=useState(()=>task?.recordKey?log.records.find(item=>item.key===task.recordKey&&item.id===task.question):undefined)
   const [id,setId]=useState<ExamId>((task?.question??'ground-A') as ExamId)
-  const [kind,setKind]=useState<ExamEntry['kind']>(original?.kind??'solo')
+  const [retryFrom,setRetryFrom]=useState((original?.retryFrom??task?.retryFrom) as ExamId|undefined)
+  const [kind,setKind]=useState<ExamEntry['kind']>(original?.kind??(retryFrom?'retry':'solo'))
   const [actions,record]=useState<ExamAction[]>(original?.actions??[])
   const [legacy,setLegacy]=useState(original?.legacy??false)
   const r=useMemo(()=>replayExam(id,actions,legacy),[id,actions,legacy])
   const {frames}=r
-  const [cursor,seek]=useState<number|undefined>(()=>original?firstReviewStep(frames,location.hash):undefined)
+  const [cursor,seek]=useState<number|undefined>(()=>original?firstReviewStep(frames,location.hash,original.key):undefined)
+  const similar=cases.find(item=>item.id!==id&&item.id.startsWith(r.type))!
   const review=cursor!==undefined
   // 0 表示交卷现场，1 起才是操作时刻。两者即使共享飞机状态，待改项也可能与尾帧不同。
   const submitted=cursor===0
@@ -121,9 +124,9 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
   const live=selected?.accepted===true?r.passed?'读回已记录，可以交卷。':'本段已核对。':
     selected?.accepted===false?'尚未吻合，请重新核对。':selected?describe(selected,frames.at(-2),legacy):''
   useEffect(()=>{
-    if(original) {
+    if(original&&cursor!==undefined) {
       saveTaskBookmark('a320',airlinerReviewHash('a320',id,original.key),'复盘 · '+cases.find(item=>item.id===id)!.title)
-      jump(firstReviewStep(frames,location.hash))
+      jump(cursor)
     }
     const read=(e:StorageEvent)=>{if(!e.key||e.key.startsWith(examPrefix)) update(loadExams())}
     window.addEventListener('storage',read)
@@ -150,19 +153,26 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
   },[running,state,frozen])
 
   useEffect(()=>{
-    if(!review&&!readingKey) saveTaskBookmark('a320',examHash('a320',id),'从原题开始 · '+cases.find(item=>item.id===id)!.title)
-  },[id,review,readingKey])
+    if(!review&&!readingKey) saveTaskBookmark('a320',examHash('a320',id,retryFrom),
+      (retryFrom?'相近条件补练 · ':'从原题开始 · ')+cases.find(item=>item.id===id)!.title)
+  },[id,review,readingKey,retryFrom])
 
-  function reset(next:ExamId,mode:ExamEntry['kind']='solo',list:ExamAction[]=[],review=false,historical=false) {
+  function reset(next:ExamId,mode:ExamEntry['kind']='solo',list:ExamAction[]=[],archive?:ExamRecord) {
     energy.close()
     flight.close()
-    setLegacy(historical)
+    setLegacy(archive?.legacy??false)
     setReadingKey(undefined)
+    if(mode!=='retry'||archive) setRetryFrom(archive?.retryFrom)
     setId(next)
     setKind(mode)
     record(list)
-    seek(review?0:undefined)
-    focus({...layouts[r.type].views.回正})
+    if(archive) {
+      const paper=replayExam(next,list,archive.legacy)
+      jump(firstReviewStep(paper.frames),paper)
+    } else {
+      seek(undefined)
+      focus({...layouts[r.type].views.回正})
+    }
     run(false)
     pause(false)
     animate(undefined)
@@ -174,11 +184,11 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
   }
   function submit() {
     recordGraduation('a320',id,kind,r.passed,r.passed?'':r.pending?.hint??r.question)
-    const error=saveExam({id,kind,actions})
+    const error=saveExam({id,kind,actions,retryFrom})
     warn(error)
     if(!error) update(loadExams())
     run(false)
-    seek(0)
+    jump(firstReviewStep(frames))
     animate(undefined)
     rail.current?.scrollTo(0,0)
   }
@@ -235,9 +245,9 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
     play()
     if(action==='press'||action==='push'||action==='pull') animate({id:node,action})
   }
-  function jump(step:number) {
+  function jump(step:number,paper=r) {
     seek(step)
-    const {target,screen}=step===0?r:frames[step-1]
+    const {target,screen}=step===0?paper:paper.frames[step-1]
     const point=subject(target,screen)
     if(point?.view) focus({...point.view})
   }
@@ -288,7 +298,7 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
             {legacy && <p>历史规则复盘。{radio?'这份旧航电题从原题起点按现行规则补练。':'补练按现行规则核对。'}</p>}
             {!r.passed && <div className="air-cue">
               <h2>交卷时 · {r.title}</h2>
-              <p>{r.pending?.hint??'请完成当段读回，核对「'+r.question+'」。'}</p>
+              {!submitted&&r.pending&&r.pending.hint!==selected?.issue?.hint&&<p>{r.pending.hint}</p>}
               {!submitted && <button onClick={()=>jump(0)}>查看交卷现场</button>}
             </div>}
             {frames.length>0 && <>
@@ -301,11 +311,11 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
                 <button disabled={submitted} onClick={()=>jump(cursor===frames.length?0:cursor+1)}>下一步</button></div>
             </>}
             {selected && <>
-              <h2>{selected.title} · {describe(selected,frames[cursor-2],legacy)}</h2>
-              {selected.issue && <p>{selected.issue.hint}</p>}
+              <h2>当时操作 · {describe(selected,frames[cursor-2],legacy)}</h2>
               {selected.fixedAt && <button className="exam-event" onClick={()=>jump(selected.fixedAt!)}>查看修正时刻<ChevronRight/></button>}
             </>}
-            <p>{instruments(state)}</p>
+            <ExamEvidence frame={selected} submission={submitted?r:undefined}
+              control={part?.label} reading={currentReading(part?.id,power,state)} instruments={instruments(state)}/>
             {trace.panel}
             <div className="row">
               {part?.view && <button onClick={()=>focus({...part.view!})}>{submitted && r.pending?'定位待改处':'定位实物'}</button>}
@@ -314,10 +324,11 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
             </div>
             <div className="row">
               <button onClick={()=>{reset(id,'retry',legacy && radio?[]:retryActions(frames,submitted?frames.length:cursor));if(part?.view && !(legacy && radio)) focus({...part.view})}}>{legacy && radio?'从本题开始补练':'从此步补练'}</button>
-              <button onClick={()=>reset(id)}>从原起点重考</button>
+              <button title={similar.title+' · 补练不计独立'} onClick={()=>{reset(similar.id,'retry');setRetryFrom(retryFrom?undefined:id)}}>练相近条件 · {similar.id.at(-1)}</button>
+              <button onClick={()=>reset(retryFrom??id)}>从原起点重考{retryFrom&&' · '+retryFrom.at(-1)}</button>
             </div>
             {frames.map((frame,j)=>frame.issue && <button className="exam-event" key={j} onClick={()=>jump(j+1)}>
-              {frame.fixedAt?'已修正':'当时偏差'} · {frame.title} / {j+1}<ChevronRight/></button>)}
+              {issueStatus(frame)} · {frame.title} / {j+1}<ChevronRight/></button>)}
           </div>:paused?<p role="status">已暂停，保留现场和读数。</p>:<>
             <div className="row"><h2>{r.title}</h2><small>{kind==='solo'?'无提示 · 独立':kinds[kind]+' · 不计独立'}</small></div>
             <p>{r.task}</p>
@@ -344,11 +355,12 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
             <button className="primary" onClick={submit}>交卷复盘</button>
             <div className="row"><small>已记录 {frames.length} 步</small>
               {kind==='solo' && <button onClick={()=>request('hint')}>查看提示</button>}
-              <button onClick={()=>request('tablet')}>平板伴学</button></div>
+              <button onClick={()=>request('tablet')}>平板伴学</button>
+              {kind==='retry' && <button onClick={()=>reset(retryFrom??id)}>从原起点重考{retryFrom&&' · '+retryFrom.at(-1)}</button>}</div>
           </>}
           <details><summary>考卷记录 · {saved.length}</summary>
             {!review && actions.length>0?<p>交卷后可以打开往期记录。</p>:saved.map(item=><button key={item.key} onClick={()=>{
-              reset(id,item.kind,item.actions,true,item.legacy)
+              reset(id,item.kind,item.actions,item)
               setReadingKey(item.key)
               saveTaskBookmark('a320',airlinerReviewHash('a320',id,item.key),'复盘 · '+cases.find(c=>c.id===id)!.title)
             }}>

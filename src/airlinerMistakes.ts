@@ -46,10 +46,8 @@ export async function airlinerMistakes(aircraft:Airliner) {
           reason:group+' · '+need.region+'。'+need.hint,principle:group===review.title?review.principle:undefined,
           locateHref,step,practiceHref:direct?href:locateHref,practiceLabel:direct?'针对补练':'从复盘时刻补练'})
       }
-      // 评分器接受本段读回时，会清空该段仍挂起的偏差。
-      const accepted=review.frames.map(frame=>!!frame.accepted).lastIndexOf(true)
       review.frames.forEach((frame,i)=>{
-        if(i>accepted&&frame.issue&&!frame.fixedAt) issue(frame.issue,frame.title,frame.guide,
+        if(frame.outstanding&&frame.issue) issue(frame.issue,frame.title,frame.guide,
           i+1,!!frame.missing,'answer' in frame.action)
       })
       if(review.pending&&!mistakes.some(m=>m.targetKey===[review.title,review.pending!.target,review.pending!.hint].join('/'))) issue(review.pending,review.title,review.guide,0,true,false)

@@ -18,12 +18,13 @@ const papers={
 export type ExamId=keyof typeof papers
 export const examCases=()=>Object.entries(papers).map(([id,title])=>({id:id as ExamId,title}))
 export type ExamAction={id:string;action?:Action}|{answer:number}
-export type Need={target:string;hint:string;region:string;met?:(paper:Paper)=>boolean}
+export type Need={target:string;hint:string;region:string;expected?:string;met?:(paper:Paper)=>boolean}
 type Paper=
   |{type:'ground';round:EngineRound;external:boolean}
   |{type:'avionics';round:AvionicsRound;done:Exercise[]}
   |{type:'modes';round:ModeRound}
 type Frame={
+  outstanding?:boolean
   action:ExamAction
   state:Paper['round']['state']
   title:string
@@ -192,7 +193,7 @@ export function replayExam(id:ExamId,actions:ExamAction[],legacy=false) {
     let frame:Frame
     if('answer' in action) {
       const issue=pending ?? (action.answer===item.correct?undefined:{
-        target:readout,region:item.question,hint:'读回不符。核对「'+item.question+'」，当时应为 '+item.choices[item.correct]+'。'
+        target:readout,region:item.question,expected:item.choices[item.correct],hint:'读回不符。核对「'+item.question+'」，当时应为 '+item.choices[item.correct]+'。'
       })
       const target=issue?.target??readout
       const next=issue?undefined:nextPart(paper,id)
@@ -243,6 +244,7 @@ export function replayExam(id:ExamId,actions:ExamAction[],legacy=false) {
     if(frame.accepted) unresolved.clear()
     if(frame.issue) unresolved.add(frame)
   }
+  for(const frame of unresolved) frame.outstanding=true
   const target=item.pending?.target??item.readout
   return {...item,type:paper.type,state:paper.round.state,frames,passed:!!frames.at(-1)?.completed,
     target,screen:evidenceScreen(paper,target,item.readout)}

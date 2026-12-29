@@ -191,3 +191,7 @@ section:focus-visible .reticle::before {
 .records .ac-test p { font-size:13px; margin-top:4px }
 .coach-hint .turnaround-targets { flex-wrap:wrap; gap:6px; padding:0 }
 .coach-hint .turnaround-targets button { flex:1 1 auto; padding:0 10px; border:1px solid var(--line) }
+
+.release-pair { padding-block: 16px; border-bottom: 1px solid var(--line) }
+.release-pair p { font-size: 14px; margin-block: 6px }
+.release-pair button.text { color: var(--accent); min-height: 38px }

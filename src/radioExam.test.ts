@@ -193,3 +193,9 @@ test('中止一个 PTT 不释放另一个座位或其他按住的控件',()=>{
   tape.send({type:'RELEASE',id:'PttR'})
   expect(p().controls).toMatchObject({BrakeL:1,PttR:0})
 })
+
+test('应答机复盘按误读时刻排在交卷才发现的漏项前，不能把未操作说成先错',()=>{
+  const p=radioPanel('xpdrA')
+  const r=assessRadio(readRadio({paper:'xpdrA'},p,'mfd',11,2),p,30)
+  expect(r.issues.map(i=>i.at)).toEqual([2,30,30])
+})

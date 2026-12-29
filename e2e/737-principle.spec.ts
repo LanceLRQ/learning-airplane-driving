@@ -161,6 +161,8 @@ test('独立考核隐藏原理，交卷后按取证时刻或作答时刻查阅�
   await page.mouse.click(760,545)
   await click('隔离阀截断跨供')
   await click('交卷复盘')
+  await expect(page.getByLabel('操作时刻')).toHaveValue('2')
+  await click('查看交卷现场')
   await click('上一步')
   await click('看工作原理')
   await expect(point('DUCT PRESS')).toContainText('L 38 / R 34 PSI')

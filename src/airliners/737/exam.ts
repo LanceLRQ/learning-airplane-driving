@@ -25,9 +25,10 @@ type Paper=
   |{type:'ground';round:EngineRound;power:boolean;usedExternal:boolean}
   |{type:'avionics';round:AvionicsRound;done:AvionicsRound['start'][]}
   |{type:'modes';round:ModeRound}
-type Need={process?:boolean;target:string;region:string;hint:string;met?:(p:Paper)=>boolean}
+type Need={process?:boolean;target:string;region:string;hint:string;expected?:string;met?:(p:Paper)=>boolean}
 type Frame={
   source?:{step:number;target:string;screen:string;state:Paper['round']['state'];label:string;question:string}
+  outstanding?:boolean
   action:ExamAction;state:Paper['round']['state'];title:string
   label:string;target:string;screen:string;guide:string
   accepted?:boolean;completed?:boolean;issue?:Need;missing?:boolean;fixedAt?:number
@@ -189,7 +190,7 @@ export function replayExam(id:ExamId,actions:ExamAction[],legacy=false) {
         state:step?frames[step-1].state:initialState,
         label:!step?'初始状态':guide==='nav'?'等待时的读数':guide==='plan'?'撤回后的读数':guide==='start'?'单发稳定时刻':guide==='turn'?'最后一侧关断前的供电':'换频前的读数'}
       const issue=pending??(action.answer===item.correct?undefined:{
-        target:readout,region:item.question,hint:'读回有误，请重查「'+item.question+'」。'
+        target:readout,region:item.question,expected:item.choices[item.correct],hint:'读回有误，请重查「'+item.question+'」。'
       })
       const next=issue?undefined:nextPart(paper,id)
       const target=issue?.target??readout
@@ -254,6 +255,8 @@ export function replayExam(id:ExamId,actions:ExamAction[],legacy=false) {
           target==='at-disc-1'&&action.id==='at-disc-2'||target==='grd-off'&&action.id==='grd-pwr'||
           action.id==='advance'&&(target==='apu'||target==='lnav'||target==='alt-hld')
         fixed=(match||!!prior.issue?.process)&&!!met&&!met(previous)&&met(paper)
+        // 掉电也会清空消息和暂存行，读回时遗漏的 CLR 随之失效。
+        if(target==='cdu-clr'&&!match&&met?.(paper)) issues.delete(prior)
       } else if(prior.issue?.met) fixed=prior.issue.met(paper)
       else if('answer'in prior.action) fixed=!!frame.accepted
       else if('id'in action&&paper.type==='avionics'&&!paper.round.state.message) {
@@ -271,6 +274,7 @@ export function replayExam(id:ExamId,actions:ExamAction[],legacy=false) {
     if(frame.accepted) issues.clear()
     if(frame.issue) issues.add(frame)
   }
+  for(const frame of issues) frame.outstanding=true
   function view(item:ReturnType<typeof question>) {
     const target=item.pending?.target??item.readout
     return {...item,target,screen:screenFor(paper.type,target,item.readout)}

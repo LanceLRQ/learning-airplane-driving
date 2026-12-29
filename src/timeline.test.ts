@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { createActor } from 'xstate'
 import { panel, type Command, type Control } from './panel'
-import { appendMoment, timeLabel, type Moment } from './timeline'
+import { appendMoment, releaseReview, timeLabel, type Moment } from './timeline'
 
 function practice(input:'cold'|'powered'='cold') {
   const actor = createActor(panel,{input}).start()
@@ -395,4 +395,45 @@ test.each(['NAV','COM'] as const)('%s 两台分别合并音量拖动，复盘标
   a.set(id,.5)
   expect(a.list()).toHaveLength(start+4)
   expect(a.list().at(-1)?.detail).toContain('14% → 50%')
+})
+
+test('复盘并排保留松匙前、停转后的屏显，重新点火后只看本次',()=>{
+  const a=practice('powered')
+  a.prepare()
+  a.ignite()
+  a.tick(75)
+  const first=releaseReview(a.list())
+  expect(first?.before).toMatch(/[1-9]\d+ RPM/)
+  expect(first?.after).toContain('0 RPM')
+  expect(first?.after).toContain('PSI')
+  expect(first?.conclusion).toContain('没能维持运转')
+  expect(first?.conclusion).toContain('混合比在切断位')
+  expect(releaseReview(a.list().filter(m=>m.snapshot.engine!=='coasting'))?.conclusion).not.toContain('混合比在切断位')
+  a.ignite()
+  a.set('Mixture',1)
+  a.tick(75)
+  const again=releaseReview(a.list())
+  expect(again?.release.at).toBeGreaterThan(first!.release.at)
+  expect(again?.conclusion).toContain('保持运转')
+  expect(again?.after).not.toMatch(/^0 RPM/)
+})
+
+test('复盘只查真实录下的 START，断电不能把零当作屏幕上的证据',()=>{
+  const a=practice()
+  expect(releaseReview(a.list())).toBeUndefined()
+  a.set('Key',4)
+  a.release()
+  const result=releaseReview(a.list())
+  expect(result?.before).toContain('未通电')
+  expect(result?.after).not.toMatch(/\d+ (RPM|PSI)/)
+  expect(result?.conclusion).not.toMatch(/混合比|已停转|没能维持运转/)
+})
+
+test('钥匙一转即松，零转速不能说明曾经点火',()=>{
+  const a=practice('powered')
+  a.prepare()
+  a.set('Key',4)
+  a.release()
+  a.tick(50)
+  expect(releaseReview(a.list())?.conclusion).toContain('未见带转')
 })

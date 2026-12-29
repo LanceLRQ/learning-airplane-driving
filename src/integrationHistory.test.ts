@@ -205,3 +205,15 @@ test('旧档未保存机位时，以点读的表位作为回看和补练的共�
   expect(review.frames[0].camera?.view).toBe('altimeter')
   expect(review.frames[1].camera?.view).toBe('mfd')
 })
+
+test('相近补练只接受同类另一组作为来源，不改变原有试卷资格',()=>{
+  const {run}=question()
+  run.practice([])
+  run.act({type:'submit'})
+  const data={id:'com2-b',events:run.events,kind:'drill',passed:false,date:100}
+  const read=(retryFrom?:string)=>decodeAttempt(JSON.stringify({...data,retryFrom}))
+  expect(read()).toMatchObject({kind:'drill'})
+  expect(read('com2-a')).toMatchObject({kind:'drill',retryFrom:'com2-a'})
+  expect(read('com2-b')).toBeUndefined()
+  expect(read('mfd-a')).toBeUndefined()
+})

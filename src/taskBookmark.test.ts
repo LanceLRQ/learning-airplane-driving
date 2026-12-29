@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest'
-import { airlinerReviewHash, airlinerTaskRoute, lessonDestination, readTaskBookmark, saveTaskBookmark } from './taskBookmark'
+import { airlinerReviewHash, airlinerTaskRoute, examHash, lessonDestination, readTaskBookmark, saveTaskBookmark } from './taskBookmark'
 
 beforeEach(()=>{
   const data=new Map<string,string>()
@@ -30,6 +30,19 @@ test('双发正式分段和完整考卷不能跨情景或跨机型',()=>{
   expect(airlinerTaskRoute(link)).toMatchObject({question:'ground-B',recordKey:key})
   expect(airlinerTaskRoute(link.replace('/a320/','/737/'))).toBeUndefined()
   expect(airlinerTaskRoute(link+'%')).toBeUndefined()
+})
+
+test.each(['a320','737'] as const)('%s 相近条件书签保留本题和原题，独立入口不受影响',model=>{
+  const exam='#/cockpit/'+model+'/exam/modes-A'
+  const href=examHash(model,'modes-A','modes-B')
+  expect(href).toBe(exam+'/retry/modes-B')
+  saveTaskBookmark(model,href,'补练 · 模式纠错 A')
+  expect(readTaskBookmark(model)?.href).toBe(href)
+  expect(airlinerTaskRoute(href)).toMatchObject({aircraft:model,group:'exam',question:'modes-A',retryFrom:'modes-B'})
+  expect(airlinerTaskRoute(exam)?.retryFrom).toBeUndefined()
+  for(const invalid of ['ground-B','modes-A','modes-C','modes-B/step/1']) {
+    expect(airlinerTaskRoute(exam+'/retry/'+invalid)).toBeUndefined()
+  }
 })
 
 test('两机双发按已核对段重建起点，操作历史和本段取证都从空白开始',async()=>{
@@ -67,7 +80,8 @@ test('C172 每卷只接受原题的补练项，原题和冷舱小课保持独立
 
 test('旧卷按实际键定位，跳过已纠正项，清理和拒存后可以继续',async()=>{
   const {firstReviewStep,clearTaskBookmark}=await import('./taskBookmark')
-  expect(firstReviewStep([{issue:'偏差',fixedAt:2},{},{issue:'仍有遗漏'}])).toBe(3)
+  const {replayExam}=await import('./airliners/a320/exam')
+  expect(firstReviewStep(replayExam('ground-A',[{answer:0},{id:'bat-1'},{answer:1}]).frames)).toBe(3)
   expect(firstReviewStep([])).toBe(0)
   const key='learning-airplane-driving:a320:exam:v1:old'
   localStorage.setItem(key,JSON.stringify({id:'modes-B',kind:'solo',date:1,actions:[]}))

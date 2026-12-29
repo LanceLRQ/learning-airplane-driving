@@ -95,12 +95,66 @@ it('波音真实通过整份模式卷才能解决，带练或补练同样操作�
   expect((await readMistakeBook('737')).items[0]).toMatchObject({resolved:true,resolvedAt:10})
 })
 
+it('737 断电清除 CDU 消息不算修正，也不再列作待改项。复盘和错题本定位到仍缺的供电',async()=>{
+  const {replayExam}=await import('./airliners/737/exam')
+  const {firstReviewStep}=await import('./taskBookmark')
+  const actions=['lsk-1l','cdu-clr','lsk-1l','grd-off','cdu-clr'].map(id=>({id}))
+  const {frames}=replayExam('avionics-B',actions)
+  expect(frames[0].fixedAt).toBe(2)
+  expect(frames[2].issue?.hint).toContain('INVALID ENTRY')
+  expect(frames[2].fixedAt).toBeUndefined()
+  expect.soft(firstReviewStep(frames)).toBe(0)
+  const key=prefix+'737:exam:v1:lost'
+  const source={id:'avionics-B',kind:'solo',rules:2,date:12,actions}
+  setup({[key]:source})
+  expect.soft((await readMistakeBook('737')).items.map(item=>item.step)).toEqual([0])
+  const retry=[...actions,{answer:0},{answer:1}]
+  setup({[key]:{...source,actions:retry}})
+  expect.soft(firstReviewStep(replayExam('avionics-B',retry).frames)).toBe(6)
+  expect((await readMistakeBook('737')).items.map(item=>item.step)).toEqual([6])
+})
+
+it('737 消息未清时读回，断电后不再追记 CLR 遗漏，正常清除仍记作修正',async()=>{
+  const {replayExam}=await import('./airliners/737/exam')
+  const {firstReviewStep}=await import('./taskBookmark')
+  const before=[{id:'lsk-1l'},{answer:0}]
+  const actions=[...before,{id:'grd-off'}]
+  const {frames,passed}=replayExam('avionics-B',actions)
+  expect(passed).toBe(false)
+  expect(frames[1]).toMatchObject({target:'cdu-clr',missing:true})
+  expect(frames[1].fixedAt).toBeUndefined()
+  expect(firstReviewStep(frames)).toBe(0)
+  setup({[prefix+'737:exam:v1:old']:{id:'avionics-B',kind:'solo',date:12,actions,passed:true}})
+  const {items}=await readMistakeBook('737')
+  expect(items).toMatchObject([{step:0,category:'遗漏',targetKey:expect.stringContaining('/grd-pwr/')}])
+  const cleared=replayExam('avionics-B',[...before,{id:'cdu-clr'}])
+  expect(cleared.frames[1].fixedAt).toBe(3)
+})
+
+it('空客交卷时遗漏 BAT 2，保留 BAT 1 的操作帧，已修正的电瓶不重复计错',async()=>{
+  const {replayExam}=await import('./airliners/a320/exam')
+  const {firstReviewStep}=await import('./taskBookmark')
+  const actions=[{answer:0},{id:'bat-1'}]
+  const replay=replayExam('ground-A',actions)
+  expect(replay.frames[0]).toMatchObject({target:'bat-1',fixedAt:2})
+  expect(replay.frames[1].target).toBe('bat-1')
+  expect(replay.target).toBe('bat-2')
+  expect(firstReviewStep(replay.frames)).toBe(0)
+  setup({[prefix+'a320:exam:v1:bat']:{...jet(12,'solo',actions),rules:2}})
+  const {items}=await readMistakeBook('a320')
+  expect(items.map(item=>item.step)).toEqual([0])
+  expect(items[0].targetKey).toContain('/bat-2/')
+})
+
 it('三维定位保留具体复盘帧，越界与旧网址退回首次未纠正偏差',async()=>{
   const {airlinerTaskRoute,firstReviewStep,linkedReviewStep}=await import('./taskBookmark')
   const key=prefix+'a320:exam:v1:old'
   const href='#/cockpit/a320/review/ground-A/'+encodeURIComponent(key)
-  const frames=[{}, {issue:'偏差'}, {issue:'另一个偏差'}]
+  const {replayExam}=await import('./airliners/a320/exam')
+  const {frames}=replayExam('ground-A',[{id:'bat-1'},{answer:0},{answer:1}])
   expect(firstReviewStep(frames,href+'/step/3')).toBe(3)
+  expect(firstReviewStep(frames,decodeURIComponent(href)+'/step/0',key)).toBe(0)
+  expect(firstReviewStep(frames,href+'/step/3',key+'2')).toBe(2)
   expect(firstReviewStep(frames,href+'/step/4')).toBe(2)
   expect(firstReviewStep(frames,href)).toBe(2)
   expect(airlinerTaskRoute(href+'/step/3')?.recordKey).toBe(key)

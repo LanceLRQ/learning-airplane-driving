@@ -152,5 +152,5 @@ export function assessRadio(round:RadioRound,p:Panel,duration:number) {
     if (pick?.row!==11 || pick.screen!=='display' || pick.value!==code+' '+mode)
       fail('read','还没有当前代码和模式的主屏读数。点左屏右下角 XPDR 一栏。',pick?.at ?? stale)
   }
-  return {duration,issues}
+  return {duration,issues:issues.sort((a,b)=>a.at-b.at)}
 }

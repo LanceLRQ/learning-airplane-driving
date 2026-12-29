@@ -12,7 +12,7 @@ import { capture, startIssues } from './assessment'
 import { format, items, momentary } from './catalog'
 import { comPair, comVolume, mhz, navPair, navVolume, navMHz, greenOil, readyPrime, readings, supplied, throttleOpen, type Control, type Panel } from './panel'
 
-export type Moment = {at:number; title:string; detail:string; lesson:2|3|4|5; important:boolean; snapshot:Panel; missing?:string[]}
+export type Moment = {at:number; title:string; detail:string; lesson:2|3|4|5; important:boolean; snapshot:Panel; beforeRelease?:Panel; missing?:string[]}
 type Drag = {id:Control; before:Panel; both?:boolean}
 const yoke = (id:Control) => id==='Roll' || id==='Pitch'
 const setting = (p:Panel,id:Control) => id==='NAVVolume'?navVolume(p):id==='COMVolume'?comVolume(p):p.controls[id]
@@ -216,7 +216,35 @@ export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,in
   }
   if (!title) return list
   const moment:Moment & {drag?:Drag} = {at,title,detail:notes.join('。')+'。',lesson,important,snapshot:after}
+  if (a.Key===4 && c.Key!==4) moment.beforeRelease=before
   if (drag) moment.drag=drag
   if (missing?.length) moment.missing=missing
   return [...list,moment]
+}
+
+// 取本次松匙前的实际显示和其后第一次停稳或持续运转的记录。后补开关不改写这两帧。
+export function releaseReview(events:Moment[]) {
+  const index=events.map(m=>!!m.beforeRelease).lastIndexOf(true)
+  const release=events[index]
+  if (!release?.beforeRelease) return
+  const result=events.slice(index).find(m=>m.snapshot.engine==='stopped'||readings(m.snapshot).steady)
+  const show=(p:Panel)=>{
+    const display=capture(p,'display',170,0)
+    const rpm=display.row ? display : capture(p,'mfd',170,0)
+    if (!rpm.row) return {text:display.value==='屏幕未通电'?rpm.value:display.value,visible:false}
+    const oil=capture(p,rpm.screen,366,0)
+    return {text:rpm.value+' · '+(oil.row?oil.value:'油压不可读'),visible:true}
+  }
+  const before=show(release.beforeRelease)
+  const after=result && show(result.snapshot)
+  const stopped=result?.snapshot.engine==='stopped'
+  const coast=events.slice(index).find(m=>m.snapshot.engine==='coasting' && result && m.at<=result.at)?.snapshot.controls
+  const cutoff=release.beforeRelease.engine==='firing' && coast?.Mixture===0 && coast.Key && coast.FuelShutoff
+  const conclusion=!before.visible || !after?.visible
+    ?'读数不足。先确认屏幕就绪，再比较松匙前后的 RPM。'
+    :stopped && !release.beforeRelease.rpm ? '松匙前未见带转。先看电源和钥匙位置，再读 RPM。'
+    :stopped && cutoff ? '松匙后没能维持运转。转速回落时混合比在切断位，复核推入红杆的时机。'
+    :stopped ? '松匙后没能维持运转。复核供油条件，再看 FFLOW。'
+    :'松匙后保持运转。还需分别核对滑油压力和主电池电流。'
+  return {release,result,before:before.text,after:after?.text??'未记录到稳定或停转时刻',conclusion,stopped}
 }

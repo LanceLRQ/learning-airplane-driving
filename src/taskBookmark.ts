@@ -20,18 +20,25 @@ const stages:Record<Airliner,Record<string,string[]>>={
   '737':{cold:['post','turn','secure']}
 }
 export const lessonNames={power:'地面供电',systems:'地面系统',engines:'双发与关车',avionics:'航电输入',modes:'模式带练'}
-type AirlinerTask={aircraft:Airliner;group:LessonGroup|'exam'|'review';question:string;stage?:string;recordKey?:string}
+type AirlinerTask={aircraft:Airliner;group:LessonGroup|'exam'|'review';question:string;stage?:string;recordKey?:string;retryFrom?:string}
 export const airlinerReviewHash=(model:Airliner,paper:string,key:string)=>
   '#/cockpit/'+model+'/review/'+paper+'/'+encodeURIComponent(key)
-export const examHash=(model:Aircraft,paper:string)=>'#/cockpit/'+model+'/exam/'+paper
+export const examHash=(model:Aircraft,paper:string,retryFrom?:string)=>
+  '#/cockpit/'+model+'/exam/'+paper+(retryFrom?'/retry/'+retryFrom:'')
 
 export function airlinerTaskRoute(hash:string):AirlinerTask|undefined {
   const [,base,model,kind,...parts]=hash.split('/')
   if(!hash.startsWith('#/')||base!=='cockpit'||model!=='a320'&&model!=='737') return
   const [group,id,stage]=parts
   if(kind==='exam'||kind==='review') {
+    if(!/^(ground|avionics|modes)-[AB]$/.test(group)) return
+    if(kind==='exam'&&parts.length===3&&id==='retry') {
+      const retryFrom=group.slice(0,-1)+(group.endsWith('A')?'B':'A')
+      if(stage!==retryFrom) return
+      return {aircraft:model,group:kind,question:group,retryFrom}
+    }
     const withStep=kind==='review'&&parts.length===4&&parts[2]==='step'&&/^\d+$/.test(parts[3])
-    if(!/^(ground|avionics|modes)-[AB]$/.test(group)||!withStep&&parts.length!==(kind==='exam'?1:2)) return
+    if(!withStep&&parts.length!==(kind==='exam'?1:2)) return
     let recordKey:string|undefined
     if(kind==='review') {
       try {recordKey=decodeURIComponent(id)} catch {return}
@@ -149,8 +156,9 @@ export function linkedReviewStep(hash:string,last:number) {
   if(step!==undefined && Number(step)<=last) return Number(step)
 }
 
-export function firstReviewStep(frames:{issue?:unknown;fixedAt?:number}[],hash='') {
+export function firstReviewStep(frames:{outstanding?:boolean}[],hash='',recordKey?:string) {
+  // 标签页切卷后地址栏可能还指向上一份考卷，只接受同一份原卷的显式时刻。
   const step=linkedReviewStep(hash,frames.length)
-  if(step!==undefined) return step
-  return frames.findIndex(frame=>frame.issue&&!frame.fixedAt)+1
+  if(step!==undefined&&(!recordKey||airlinerTaskRoute(hash)?.recordKey===recordKey)) return step
+  return frames.findIndex(frame=>frame.outstanding)+1
 }

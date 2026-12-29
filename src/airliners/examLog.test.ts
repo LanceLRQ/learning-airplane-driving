@@ -26,3 +26,13 @@ test('重复读取只重判变更卷，规则变更、清空后恢复和跨机�
   airbus.loadExams({key:()=>airbus.examPrefix+'0',length:1,getItem:()=>raw})
   expect(replay).toHaveBeenCalledTimes(5)
 })
+
+test('只有同类补练能携带相近题来源，旧卷或来源无效仍按原卷读取',()=>{
+  const log=createExamLog('a320',[{id:'modes-A'},{id:'modes-B'},{id:'ground-A'}],()=>({passed:false}))
+  const values=[undefined,'modes-B','ground-A','modes-C','modes-A','modes-B'].map((retryFrom,i)=>
+    JSON.stringify({id:'modes-A',date:i+1,actions:[],kind:i===5?'solo':'retry',retryFrom}))
+  const {records,warning}=log.loadExams({length:values.length,key:i=>log.examPrefix+i,
+    getItem:key=>values[Number(key.slice(log.examPrefix.length))]})
+  expect(warning).toBe('')
+  expect(records.map(r=>r.retryFrom)).toEqual([undefined,undefined,undefined,undefined,'modes-B',undefined])
+})

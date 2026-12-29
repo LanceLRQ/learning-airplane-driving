@@ -309,6 +309,8 @@ test('点火后补开 BCN，交卷后可直接回看遗漏，离开时间线会�
   await click(page,'确认交卷')
   await expect(page.locator('.summary')).toContainText('未通过')
   await expect(page.locator('.next-action')).toContainText('BCN 未打开')
+  await expect(page.getByRole('group',{name:'松匙前后'})).toContainText(/松匙前.*RPM.*松匙后.*PSI/)
+  await expect(page.locator('.replay')).toContainText('返回交卷时刻')
   await page.getByRole('button',{name:/回看点火/}).click()
   await expect(page.locator('.moments [aria-pressed=true]')).toContainText('BCN 未打开')
   await click(page,'看工作原理')

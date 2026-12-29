@@ -16,6 +16,7 @@ type Props={
   submit:()=>void
   review:()=>void
   aircraft:ReturnType<typeof useAircraft>
+  restart:()=>void
   start:(id:DiagnosticId)=>void
   hint:()=>void
   locate:(device:Device)=>void
@@ -26,7 +27,7 @@ type Props={
   close:()=>void
 }
 
-export function Diagnostics({principle,round,drill,result,submit,review,aircraft,start,hint,locate,inspect,inspecting,group,onGroup,close}:Props) {
+export function Diagnostics({principle,round,drill,result,submit,review,aircraft,start,restart,hint,locate,inspect,inspecting,group,onGroup,close}:Props) {
   const confirm=useRef<HTMLDialogElement>(null)
   const {p,playing,paused,recorded}=aircraft
   const {id,before,after,guided}=round
@@ -104,7 +105,7 @@ export function Diagnostics({principle,round,drill,result,submit,review,aircraft
       <button className="text" onClick={aircraft.replay} disabled={!recorded || paused}>
         {playing?<Square/>:<Play/>}{playing?'停止回放':'操作回放'}
       </button>
-      <button className="text" onClick={()=>start(id)}><RefreshCw/>{result?'原题重考':'重新开始'}</button>
+      <button className="text" onClick={restart}><RefreshCw/>{result?'原题重考':'重新开始'}</button>
     </div>
     {!result && <div className="study-actions">
       <span>交卷后记入本机记录</span>

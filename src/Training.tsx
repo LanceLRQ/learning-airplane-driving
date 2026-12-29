@@ -9,7 +9,7 @@ import { KnowledgeCard, Narration } from './Briefing'
 import { cue, modes, recommendGuidance, type Guidance } from './coach'
 import { questions, topics, type Pick as Reading, type Topic } from './assessment'
 import { lessonTitles, type Goal, type Lesson } from './lessons'
-import { timeLabel, type Moment } from './timeline'
+import { releaseReview, timeLabel, type Moment } from './timeline'
 import type { useAircraft } from './session'
 import type { Study } from './useTraining'
 
@@ -171,13 +171,14 @@ export function Timeline({study,aircraft,ready,events,all,setAll}:PickReview & {
 
 function Review({study,aircraft,ready}:PickReview) {
   const {run,frame,setFrame,practice} = study
-  const [timeline,setTimeline] = useState(!!frame || aircraft.playing)
+  const [timeline,setTimeline] = useState(aircraft.playing)
   const [all,setAll] = useState(frame?.important===false)
   if (!run?.result) return null
   const {passed,findings} = run.result
   const checks = findings.filter(f=>!f.topic)
   const missed = findings.filter(f=>!f.ok)
   const targets = [...new Set(missed.map(f=>f.lesson))]
+  const last=releaseReview(run.moments)
   const missedStart = run.checks.startReady ? undefined : run.moments.filter(m=>m.missing).at(-1)
   const events = all ? run.moments : run.moments.filter(m=>m.important)
   return <>
@@ -197,6 +198,17 @@ function Review({study,aircraft,ready}:PickReview) {
     {timeline ?
       <Timeline study={study} aircraft={aircraft} ready={ready} events={events} all={all} setAll={setAll}/>
     : <>
+      {last && <div role="group" aria-label="松匙前后" className="release-pair">
+        <h3>松匙前后</h3>
+        <p>松匙前 · {last.before}</p>
+        <p>松匙后 · {last.after}</p>
+        <p>{last.conclusion}</p>
+        <div className="row">
+          <button className="text" onClick={()=>{setFrame(last.release);setTimeline(true)}}>回到松匙时刻</button>
+          {last.result && last.result!==last.release && <button className="text"
+            onClick={()=>{setFrame(last.result);setTimeline(true)}}>查看后续读数</button>}
+        </div>
+      </div>}
       {missed.length>0 && <div className="next-action">
         {missedStart ? <>
           <p>点火前，{missedStart.missing!.join('，')}。</p>

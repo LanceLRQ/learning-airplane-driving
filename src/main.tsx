@@ -1,3 +1,5 @@
+import { useC172Principle } from './C172Principle'
+import type { Screen } from './assessment'
 import { graduationHash, readGraduation } from './graduation'
 import { isPilotScene } from './autopilot'
 import { isProcScene } from './procedures'
@@ -280,6 +282,7 @@ export default function Cockpit(props:Props) {
   },[send,aircraft.start])
   const input = useMemo(() => controls(operate), [operate])
   function inspect(enabled:boolean) {
+    if (enabled) principle.close()
     input.cancel()
     setSidebar(true)
     setMarker(undefined)
@@ -376,6 +379,7 @@ export default function Cockpit(props:Props) {
     if (practice && !moment?.restart) restoreView(moment?.camera)
   }
   function reset(start:Start,checkpoint?:Panel,readOnly=false,diagnosticId?:DiagnosticId) {
+    principle.close()
     input.cancel()
     aircraft.reset(start,checkpoint)
     setKnobs({})
@@ -464,6 +468,26 @@ export default function Cockpit(props:Props) {
     items[current].name+' · '+items[current].mark+'  '+controlValue(current,p))
   const extra = moreViews.find(id=>id === seat.view)
 
+  const principle=useC172Principle({
+    p:state,enabled:sidebar && !hideHelp && !immersive && !measuring && !(radioQuiet && (isPilotScene(aircraft.start) || isRadioScene(aircraft.start) || isAvionicsScene(aircraft.start))) && !find && navFind===undefined,
+    replay:playing,review,exitCard:()=>{closeCard();setDevice(undefined)},focus,
+    reset:active || historyView || diagnostic || turn || playing ? undefined : reset
+  })
+  const readScreen:((screen:Screen,row:number)=>void)|undefined=turn?(screen,row)=>{
+    setSidebar(true)
+    setDevice(undefined)
+    turn.act({type:'read',screen,row})
+  }:diagnostic?(screen,row)=>{
+    setSidebar(true)
+    setDevice(undefined)
+    short.act({type:'read',row,screen})
+  }:assess ? avionics ? study.takeAvionics : radio ? study.takeRadio : round ? study.readGround : study.read : ground ? (screen,row)=>{
+    setMarker(undefined)
+    setDevice(undefined)
+    setSidebar(true)
+    setGround(groundRead(ground,p,screen,row,aircraft.session.elapsed()))
+  } : undefined
+
   const reviewedPaper=review && (run?.lesson==='exam'?'cold':examRound?.paper ?? historyView?.review?.id ?? submitted?.review.id)
   const graduationReturn=useMemo(()=>{
     if (!reviewedPaper) return false
@@ -524,7 +548,7 @@ export default function Cockpit(props:Props) {
     <main inert={paused && !holdView} className={study.pending==='avionics' || study.pending==='exam' || study.pending==='radio' || study.pending==='ground'?'awaiting-exam':undefined}>
       <div className="viewport">
         <section ref={watchViewport} aria-label="左座视区" {...seat.bind} onKeyDown={e=>{
-          if (e.key==='Enter' && e.target===e.currentTarget && (assess || find || inspecting || ground || diagnostic || turn)) center.current?.()
+          if (e.key==='Enter' && e.target===e.currentTarget && (assess || find || inspecting || ground || diagnostic || turn || principle.read)) center.current?.()
           if (e.key==='Home' && e.target===e.currentTarget && goal?.kind==='home') study.mark()
         }}>
           <LoadBoundary failed={()=>setScene('failed')}>
@@ -542,20 +566,10 @@ export default function Cockpit(props:Props) {
                 <Seat pose={seat.pose}/>
                 <Cabin p={state} knobs={knobs} recorded={aircraft.recorded} night={night} input={input} ready={loaded} yoke={yoke} look={seat.look}
                   device={device} guiding={!!goal || !!showHint || !!diagnostic?.hint} center={center} readStandby={!!turn}
-                  read={turn?(screen,row)=>{
-                    setSidebar(true)
-                    setDevice(undefined)
-                    turn.act({type:'read',screen,row})
-                  }:diagnostic?(screen,row)=>{
-                    setSidebar(true)
-                    setDevice(undefined)
-                    short.act({type:'read',row,screen})
-                  }:assess ? avionics ? study.takeAvionics : radio ? study.takeRadio : round ? study.readGround : study.read : ground ? (screen,row)=>{
-                    setMarker(undefined)
-                    setDevice(undefined)
-                    setSidebar(true)
-                    setGround(groundRead(ground,p,screen,row,aircraft.session.elapsed()))
-                  } : undefined}
+                  read={principle.read ? (screen,row)=>{
+                    principle.read?.(screen,row)
+                    readScreen?.(screen,row)
+                  } : readScreen}
                   inspect={diagnostic && inspecting?device=>{
                     setDevice(undefined)
                     const controls=device?.controls
@@ -626,36 +640,36 @@ export default function Cockpit(props:Props) {
           </div>
         </footer>
       </div>
-      {sidebar && run && <Training key={run.id} study={study} aircraft={aircraft} ready={ready}
+      {sidebar && run && <Training principle={principle.panel} key={run.id} study={study} aircraft={aircraft} ready={ready}
         group={group} onGroup={setGroup} close={()=>setSidebar(false)} home={home}
         records={()=>setRecords(true)} locate={locate}
         guidance={guidance} onGuidance={v=>{setGuidance(v);setMarker(undefined)}}
         quiet={!ready || paused || records || !!study.pending || immersive}/>}
-      {sidebar && round && <GroundExam study={study} round={round} aircraft={aircraft} ready={ready} locate={locatePractice}
+      {sidebar && round && <GroundExam principle={principle.panel} study={study} round={round} aircraft={aircraft} ready={ready} locate={locatePractice}
         group={group} onGroup={setGroup} close={()=>setSidebar(false)}/>}
       <div className="radio-dock" inert={holdView}>
         {sidebar && avionics && <AvionicsExam study={study} round={avionics} aircraft={aircraft} ready={ready}
           group={group} onGroup={setGroup} close={()=>setSidebar(false)}/>}
         {sidebar && radio && <RadioExam study={study} round={radio} aircraft={aircraft} ready={ready}
           group={group} onGroup={setGroup} close={()=>setSidebar(false)}/>}
-        {sidebar && historyView && <IntegrationReview {...historyView}
+        {sidebar && historyView && <IntegrationReview principle={principle.panel} {...historyView}
           move={i=>showHistory(historyView.review,i)} practice={()=>repeat(true)} retry={()=>repeat(false)}/>}
-        {sidebar && !historyView && diagnostic && <Diagnostics drill={short.drill} submit={submit}
+        {sidebar && !historyView && diagnostic && <Diagnostics principle={principle.panel} drill={short.drill} submit={submit}
           result={submitted && {passed:submitted.review.passed,warning:submitted.warning}} review={()=>showHistory()} aircraft={aircraft} round={diagnostic} start={startDiagnostic}
           locate={select} hint={()=>{setDevice(undefined);short.act({type:'guide'})}}
           inspecting={inspecting} inspect={()=>inspect(!inspecting)} group={group} onGroup={setGroup}
           close={()=>{setDevice(undefined);setInspecting(false);setSidebar(false)}}/>}
-        {sidebar && !historyView && turn && <Turnaround run={turn} submit={submit} review={()=>showHistory()}
+        {sidebar && !historyView && turn && <Turnaround principle={principle.panel} run={turn} submit={submit} review={()=>showHistory()}
           recordWarning={submitted?.warning} aircraft={aircraft} start={startTurn} group={group} onGroup={setGroup}
           locate={select} close={()=>{setDevice(undefined);setSidebar(false)}}/>}
-        {sidebar && !active && !historyView && !turn && !diagnostic && <Controls aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>{
+        {sidebar && !active && !historyView && !turn && !diagnostic && <Controls principle={principle.panel} aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>{
             if(selected?.node?.includes('Yoke')) setYoke(true)
             if(cardView) setCardView({...cardView,previous:camera.current})
             seat.focus(view)
           }}
           reset={reset} select={select} device={selected && device} inspecting={inspecting}
           previousView={cardView?.previous && (()=>{restoreView(cardView.previous);setCardView({origin:cardView.origin})})}
-          masterCard={cardView && selected && (selected.node==='Alt' || selected.node==='Bat') ? <MasterCard key={selected.node} device={selected} p={p}
+          masterCard={cardView && selected && (selected.node==='Alt' || selected.node==='Bat') ? <MasterCard principle={principle.panel} key={selected.node} device={selected} p={p}
             close={()=>closeCard()} neighbor={d=>select(d,true)} meter={cardView.meter}
             back={cardView.previous && (()=>{restoreView(cardView.previous);setCardView({origin:cardView.origin})})}
             show={meter=>{

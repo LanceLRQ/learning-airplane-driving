@@ -13,6 +13,7 @@ const manual='https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20P
 const meters=details.filter(d=>d.readout===604 || d.readout===680)
 
 type Props={
+  principle?:React.ReactNode
   device:Device
   p:Panel
   meter?:Device
@@ -22,7 +23,7 @@ type Props={
   close:()=>void
 }
 
-export function MasterCard({device,p,meter,show,neighbor,back,close}:Props) {
+export function MasterCard({principle,device,p,meter,show,neighbor,back,close}:Props) {
   const alt=device.node==='Alt'
   const other=explain(alt?'Bat':'Alt')!
   const on=p.controls[alt?'Alt':'Bat']
@@ -50,6 +51,7 @@ export function MasterCard({device,p,meter,show,neighbor,back,close}:Props) {
       <button className="text" onClick={()=>show()}><Crosshair/>靠近</button>
     </div>
     <button className="master-action" onClick={()=>show(meters[0])}>看 VOLTS / AMPS</button>
+    {principle}
     {meter && <div className="master-meter">
       {visible?<>
         <small>{screen==='mfd'?'右屏 MFD':'左屏 PFD'} · 发动机栏下方</small>

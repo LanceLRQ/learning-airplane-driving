@@ -8,6 +8,7 @@ import { details, explain, type Device } from './guide'
 import type { useAircraft } from './session'
 
 type Props={
+  principle?:React.ReactNode
   round:DiagnosticRound
   drill:boolean
   result?:{passed:boolean;warning:string}
@@ -24,7 +25,7 @@ type Props={
   close:()=>void
 }
 
-export function Diagnostics({round,drill,result,submit,review,aircraft,start,hint,locate,inspect,inspecting,group,onGroup,close}:Props) {
+export function Diagnostics({principle,round,drill,result,submit,review,aircraft,start,hint,locate,inspect,inspecting,group,onGroup,close}:Props) {
   const confirm=useRef<HTMLDialogElement>(null)
   const {p,playing,paused,recorded}=aircraft
   const {id,before,after,guided}=round
@@ -53,6 +54,7 @@ export function Diagnostics({round,drill,result,submit,review,aircraft,start,hin
       <button className="tool" aria-label="收起侧栏" title="收起侧栏" onClick={close}><X/></button>
     </div>
     <div className="settings" key={id}>
+      {principle}
       {!result && <div className="row ground-select">
         <label>短题
           <select aria-label="排查题目" value={id} onChange={e=>start(e.currentTarget.value as DiagnosticId)}>

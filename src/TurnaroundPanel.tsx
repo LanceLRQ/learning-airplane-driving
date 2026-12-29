@@ -16,6 +16,7 @@ const hints:{text:string;targets:(Control|number)[]}[]=[
 ]
 
 type Props={
+  principle?:React.ReactNode
   submit:()=>void
   review:()=>void
   recordWarning?:string
@@ -28,7 +29,7 @@ type Props={
   close:()=>void
 }
 
-export function Turnaround({run,submit,review,recordWarning,aircraft,start,group,onGroup,locate,close}:Props) {
+export function Turnaround({principle,run,submit,review,recordWarning,aircraft,start,group,onGroup,locate,close}:Props) {
   const [storage,setStorage]=useState(loadTurnaround)
   const [notice,setNotice]=useState('')
   const [help,setHelp]=useState(false)
@@ -84,6 +85,7 @@ export function Turnaround({run,submit,review,recordWarning,aircraft,start,group
       <button className="tool" aria-label="收起侧栏" onClick={close}><X/></button>
     </div>
     <div className="settings" ref={panel}>
+      {principle}
       <div className="course-count">
         <span className="eyebrow">{mode} · {stage+1} / {groundFlow.length}</span>
         <div>{groundFlow.map((s,i)=><i key={s.id} className={i<=stage?'filled':''}/>)}</div>

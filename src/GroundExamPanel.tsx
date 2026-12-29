@@ -9,6 +9,7 @@ import { timeLabel } from './timeLabel'
 import type { Study } from './useTraining'
 
 type Props={
+  principle?:React.ReactNode
   study:Study
   round:ExamRound
   aircraft:ReturnType<typeof useAircraft>
@@ -19,7 +20,7 @@ type Props={
   close:()=>void
 }
 
-export function GroundExam({study,round,aircraft,ready,group,onGroup,locate,close}:Props) {
+export function GroundExam({principle,study,round,aircraft,ready,group,onGroup,locate,close}:Props) {
   const {paper,drill,result,answer}=round
   const {p,send,session}=aircraft
   const {startGround,chooseGround,request}=study
@@ -38,6 +39,7 @@ export function GroundExam({study,round,aircraft,ready,group,onGroup,locate,clos
       <button className="tool" aria-label="收起侧栏" onClick={close}><X/></button>
     </div>
     <div className="settings" key={paper+(result?'review':drill ?? 'exam')}>
+      {principle}
       {study.warning && <p className="warn" role="status">{study.warning}</p>}
       {study.log.warning && <p className="warn" role="status">{study.log.warning}</p>}
       <span className="eyebrow">{paper==='dual' || paper==='reserve'?'冷舱':'发动机运转'} · {paper==='dual' || paper==='stop'?'正常':'变化'}</span>

@@ -13,6 +13,7 @@ import type { useAircraft } from './session'
 import type { Study } from './useTraining'
 
 type Props = {
+  principle?:React.ReactNode
   study:Study
   aircraft:ReturnType<typeof useAircraft>
   ready:boolean
@@ -233,7 +234,7 @@ function Review({study,aircraft,ready}:PickReview) {
 }
 type PickReview = {study:Study;aircraft:Props['aircraft'];ready:boolean}
 
-export function Training({study,aircraft,ready,group,onGroup,close,home,records,locate,guidance,onGuidance,quiet}:Props) {
+export function Training({principle,study,aircraft,ready,group,onGroup,close,home,records,locate,guidance,onGuidance,quiet}:Props) {
   const {run,goal,exam,warning,request} = study
   const [controls,setControls] = useState(false)
   const scroll = useRef<HTMLDivElement>(null)
@@ -255,6 +256,7 @@ export function Training({study,aircraft,ready,group,onGroup,close,home,records,
       <button className="tool" aria-label="收起侧栏" onClick={close}><X/></button>
     </div>
     <div className="settings" ref={scroll}>
+      {principle}
       {warning && <p role="status" className="warn">{warning}</p>}
       {run.result ? <Review study={study} ready={ready} aircraft={aircraft}/> :
         lesson==='exam' ? <Exam study={study}/> : goal && <>

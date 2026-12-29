@@ -31,6 +31,7 @@ import type { View } from './Seat'
 import type { useAircraft } from './session'
 
 type Props = {
+  principle?:React.ReactNode
   aircraft: ReturnType<typeof useAircraft>
   device?:Device
   masterCard?:ReactNode
@@ -409,7 +410,7 @@ export function PilotControls({p,send,disabled,start}:Operate & {disabled:boolea
   </>
 }
 
-export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,masterCard,previousView,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
+export function Controls({principle, aircraft,ground,hint,quiet,onQuiet,locate,device,masterCard,previousView,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
   const { p,start,playing,recorded,replay,send } = aircraft
   const related=device && devicePractice(device.name)
   const id=device && deviceId(device)
@@ -461,6 +462,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,mast
     </div>
     <div className="settings" ref={settings}>
       {masterCard ?? <>
+      {!device && !lightGroup && principle}
       <div className="row start">
         <div className="segments" role="group" aria-label="起始状态">
           {(['powered','cold'] as const).map(id=>
@@ -551,6 +553,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,mast
         观察外部舵面<ChevronDown/>
       </button>}
       {!pilot && !avionics && !radio && !configuration && observe && !measuring && <SurfaceWatch p={p} free/>}
+      {!device && lightGroup && principle}
       {device && <div className="selected">
         <div className="row">
           <span className="inline"><span className="number">{device.no}</span><h2>{device.name}</h2></span>
@@ -564,6 +567,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,mast
           {device.view && <button className="text" aria-label="靠近" onClick={()=>focus(device.view!)}>靠近 · {viewNames[device.view]}</button>}
           <FavoriteButton aircraft="c172" id={deviceId(device)}/>
         </div>
+        {principle}
         <LocateLinks aircraft="c172" id={deviceId(device)}/>
         {previousView && <button className="text" onClick={previousView}>上一个视角</button>}
         <p className="feedback">{device.note}</p>

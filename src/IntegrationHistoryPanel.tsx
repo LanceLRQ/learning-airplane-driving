@@ -66,14 +66,15 @@ export default function IntegrationHistory() {
   </section>
 }
 
-export function IntegrationReview({review,index,move,practice,retry}:{
+export function IntegrationReview({principle,review,index,move,practice,retry}:{
+  principle?:React.ReactNode
   review?:Review;index:number;move:(i:number)=>void;practice:()=>void;retry:()=>void
 }) {
   const frame=review?.frames[index]
   return <aside className="study ground-exam integration-review" aria-label="综合练习复盘">
     <div className="caption row"><h1>综合练习复盘</h1></div>
     <div className="settings">
-      {review && frame?<><h2>{title(review.id)}</h2>
+      {review && frame?<>{principle}<h2>{title(review.id)}</h2>
         <p className={review.passed?'ok':'warn'}>{result(review)}</p>
         {review.issues.map(issue=><p key={issue}>{issue}</p>)}
         <div className="ground" aria-live="polite">

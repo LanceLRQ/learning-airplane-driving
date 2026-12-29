@@ -33,7 +33,7 @@ import { Diagnostics } from './DiagnosticPanel'
 import { beginDiagnostic, drillTurn, readReview, submitAttempt, type Review } from './integrationHistory'
 import { linkedReviewStep } from './taskBookmark'
 import { IntegrationReview } from './IntegrationHistoryPanel'
-import { saveTaskBookmark, type c172ExamRoute, type avionicsDrillRoute } from './taskBookmark'
+import { examHash, saveTaskBookmark, type c172ExamRoute, type avionicsDrillRoute } from './taskBookmark'
 import { practiceTitle, integrationTitle, turnaroundHash, diagnosticHash, type DiagnosticId, practiceHash, type drillRoute } from './courseRoutes'
 import { eye, Seat, useSeat, viewNames, views, type PracticeView, type View } from './Seat'
 import { Controls } from './Controls'
@@ -192,14 +192,20 @@ export default function Cockpit(props:Props) {
     else if (props.coldTask) request(props.coldTask,()=>history.back())
     else if (mode!=='free') request(mode,()=>history.back())
   },[ready,paused,opened])
-  const drilling=!!(run?.exercise || round?.drill || radio?.drill)
+  const examRound=round ?? radio ?? avionics
+  const directTask=!!(props.reviewId || props.turnaround || props.practice || props.drill || props.avionicsDrill || props.paperTask || props.diagnostic)
   // 原地换组只替换书签，不重建三维座舱。离开带练后不再保留过期起点。
   useLayoutEffect(()=>{
-    if (!opened || drilling || historyView || !props.reviewId && !props.turnaround && !props.practice && !props.drill && !props.diagnostic) return
+    if (!opened || !directTask || historyView || run?.exercise) return
+    if (examRound) {
+      const {paper,drill}=examRound
+      return props.bookmark(drill?'#/cockpit/drill/'+paper+'/'+drill:examHash('c172',paper))
+    }
+    if (run?.lesson==='exam') return props.bookmark('#/cockpit/c172/cold/exam')
     if (turn) return props.bookmark(turnaroundHash)
     if (diagnostic) return props.bookmark(diagnosticHash(diagnostic.id))
     props.bookmark(ground?practiceHash(ground.scene):'#/cockpit')
-  },[opened,ground?.scene,drilling,diagnostic?.id,!!turn,!!historyView])
+  },[opened,directTask,ground?.scene,examRound?.paper,examRound?.drill,run?.lesson,!!run?.exercise,diagnostic?.id,!!turn,!!historyView])
   const [measuring,setMeasuring] = useState(false)
   const [report,setReport] = useState<Measurement | string | null>(null)
   const [group,setGroup] = useState(0)
@@ -429,7 +435,12 @@ export default function Cockpit(props:Props) {
     items[current].name+' · '+items[current].mark+'  '+controlValue(current,p))
   const extra = moreViews.find(id=>id === seat.view)
 
-  const [graduationReturn]=useState(()=>!!readGraduation('c172').started && !!(props.coldTask==='exam'||props.paperTask||props.turnaround||props.reviewId))
+  const reviewedPaper=review && (run?.lesson==='exam'?'cold':examRound?.paper ?? historyView?.review?.id ?? submitted?.review.id)
+  const graduationReturn=useMemo(()=>{
+    if (!reviewedPaper) return false
+    const report=readGraduation('c172')
+    return !!report.started && report.sections.some(section=>section.paper===reviewedPaper)
+  },[reviewedPaper])
   const back = <button className="brand" aria-label="返回学习首页" title="返回学习首页" onClick={()=>{
     if (notice && !window.confirm(notice)) return
     leave.current = ''
@@ -442,7 +453,7 @@ export default function Cockpit(props:Props) {
     <header inert={paused}>
       {paused ? <div/> : back}
       <nav aria-label="学习模式">
-        {graduationReturn && review && <button onClick={()=>{location.hash=graduationHash('c172')}}>返回毕业报告</button>}
+        {graduationReturn && <button onClick={()=>{location.hash=graduationHash('c172')}}>返回毕业报告</button>}
         <button aria-pressed={!active && !historyView && !diagnostic && !turn} disabled={!ready} onClick={()=>{
           if (active || historyView || diagnostic || turn) return request('inspect')
           inspect(true)

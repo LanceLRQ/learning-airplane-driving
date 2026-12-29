@@ -56,3 +56,15 @@ test('C172 专项从原卷单项补练回原题，不生成独立成绩',async({
   await expect(page.getByRole('heading',{name:'校表 · B 组'})).toBeVisible({timeout:15000})
   expect(await page.evaluate(()=>localStorage.getItem('learning-airplane-driving:c172-avionics:v1'))).toBeNull()
 })
+
+for(const [model,power] of [['737','地面供电'],['a320','上电对照']]) {
+  test(model+' 从旧机型入口进入带练，刷新后仍能返回供电',async({page})=>{
+    await page.goto('/#/cockpit/'+model)
+    await page.getByRole('button',{name:'双发与关车',exact:true}).click()
+    await expect(page.getByLabel('双发情景')).toBeVisible()
+    await page.reload()
+    await expect(page.getByLabel('双发情景')).toBeVisible()
+    await page.getByRole('button',{name:power,exact:true}).click()
+    await expect(page.getByRole('heading',{name:power,exact:true})).toBeVisible()
+  })
+}

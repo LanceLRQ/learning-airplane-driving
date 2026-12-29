@@ -62,7 +62,9 @@ function pageFor(hash:string) {
 function historyHash():string {
   const resume=history.state?.resume
   const task=typeof resume==='string' && airlinerTaskRoute(resume)
-  return task && location.hash.startsWith('#/cockpit/'+task.aircraft)?resume:location.hash
+  if(!task || !location.hash.startsWith('#/cockpit/'+task.aircraft)) return location.hash
+  if(task.recordKey && location.hash.startsWith(resume+'/step/') && airlinerTaskRoute(location.hash)) return location.hash
+  return resume
 }
 
 function Entry() {
@@ -86,7 +88,8 @@ function Entry() {
 
   useLayoutEffect(()=>{
     history.scrollRestoration = 'manual'
-    history.replaceState({index},'')
+    // 刷新或前进后，旧机型入口应指向实际恢复的题目，才能链接回原入口。
+    history.replaceState({index},'',hash||location.href)
     function change() {
       // 取消后退或前进时回到原历史项，保留座舱和另一方向的历史。
       const next = history.state?.index ?? index+1
@@ -98,7 +101,7 @@ function Entry() {
     }
     window.addEventListener('hashchange',change)
     return ()=>window.removeEventListener('hashchange',change)
-  },[index,page])
+  },[index,page,hash])
   useLayoutEffect(()=>{
     // 座舱操作期间保留本页现场，离开时再读取另一标签保存的成绩。
     function refresh(event?:StorageEvent) {

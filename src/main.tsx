@@ -36,6 +36,7 @@ import { IntegrationReview } from './IntegrationHistoryPanel'
 import { examHash, saveTaskBookmark, type c172ExamRoute, type avionicsDrillRoute } from './taskBookmark'
 import { practiceTitle, integrationTitle, turnaroundHash, diagnosticHash, type DiagnosticId, practiceHash, type drillRoute } from './courseRoutes'
 import { eye, Seat, useSeat, viewNames, views, type PracticeView, type View } from './Seat'
+import { MasterCard } from './MasterCard'
 import { Controls } from './Controls'
 import { groundRead, groundStep, groundTransition, type GroundRound } from './ground'
 import { Probe, type Measurement } from './Probe'
@@ -211,6 +212,7 @@ export default function Cockpit(props:Props) {
   const [group,setGroup] = useState(0)
   const [selected,setDevice] = useState<Device>()
   const [inspecting,setInspecting] = useState(false)
+  const [master,setMaster] = useState<{origin:PracticeView;previous?:PracticeView;meter?:Device}>()
   const following = !!goal && guidance==='全程指引' && sidebar && !immersive
   const showMarker = marker && marker.id===goal?.id
   const hint = ground && !playing ? groundStep(ground,p) : undefined
@@ -218,7 +220,7 @@ export default function Cockpit(props:Props) {
   const drill=round?.drill && round.drill!=='reading' ? explain(round.drill) : undefined
   const practiceTarget=drill ?? hint?.target
   const showHint = practiceTarget && marker?.id===(round?.drill ?? hint?.title)
-  const target = goal && (showMarker || following) ? goal.target : showHint ? practiceTarget : selected
+  const target = goal && (showMarker || following) ? goal.target : showHint ? practiceTarget : master?.meter ?? selected
   const action = goal && showMarker && marker.demo ? cue(goal,p) : undefined
   const device = target && !(playing && target.readout) ? resolveDevice(target,p) : undefined
   // DOM 先于三维帧切到下一步，旧帧不能把新目标标在上一个控件上。
@@ -281,10 +283,26 @@ export default function Cockpit(props:Props) {
     setActed(undefined)
     setHover(undefined)
   }
-  function select(device?:Device) {
+  function closeCard() {
+    if (master) {
+      restoreView(master.origin)
+      setMaster(undefined)
+      setDevice(undefined)
+    }
+    setInspecting(false)
+  }
+  function select(device?:Device,hit=false) {
     setMarker(undefined)
     setDevice(device)
     setHover(undefined)
+    if (!active && !diagnostic && !turn && (device?.node==='Alt' || device?.node==='Bat')) {
+      inspect(true)
+      setMaster({origin:master?.origin ?? camera.current,previous:hit ? master?.previous : seat.view==='home' ? undefined : camera.current})
+      if (!hit) seat.reset()
+      return
+    }
+    if (master) setMaster(undefined)
+    if (hit) return
     if (device?.node?.includes('Yoke')) setYoke(true)
     if (device?.view) seat.focus(resolveDevice(device,p).view!)
   }
@@ -294,7 +312,7 @@ export default function Cockpit(props:Props) {
     if (target) select(target)
   },[props.locate])
   const focus = (view:View) => {
-    setDevice(undefined)
+    if (!master) setDevice(undefined)
     setHover(undefined)
     seat.focus(view)
     if (panels[view] !== undefined) setGroup(panels[view])
@@ -367,6 +385,7 @@ export default function Cockpit(props:Props) {
     setMarker(undefined)
     setSidebar(true)
     setImmersive(false)
+    setMaster(undefined)
     setInspecting(readOnly)
     setYoke(true)
     setDevice(undefined)
@@ -425,11 +444,11 @@ export default function Cockpit(props:Props) {
     function escape(e:KeyboardEvent) {
       if (e.key !== 'Escape' || document.querySelector('dialog[open], :popover-open')) return
       setImmersive(false)
-      setInspecting(false)
+      closeCard()
     }
     window.addEventListener('keydown',escape)
     return ()=>window.removeEventListener('keydown',escape)
-  },[])
+  },[master])
   const current = !historyView && !turn && !diagnostic && !isCdiScene(aircraft.start) && !p.altimeter.sample && !exam && !review && !find && !assess && (acted ?? hover)
   const label = current && (typeof current==='object' ? radioFeedback(current,p) :
     items[current].name+' · '+items[current].mark+'  '+controlValue(current,p))
@@ -489,7 +508,7 @@ export default function Cockpit(props:Props) {
           {sound.enabled ? <Volume2/> : <VolumeX/>}
         </button>
         {!hideHelp && <button className="tool" title="操作说明" aria-label="操作说明" onClick={()=>help.current?.showModal()}><CircleHelp/></button>}
-        <button className="tool" title="沉浸视图" aria-label="沉浸视图" onClick={()=>{setInspecting(false);setImmersive(true)}}><Expand/></button>
+        <button className="tool" title="沉浸视图" aria-label="沉浸视图" onClick={()=>{closeCard();setImmersive(true)}}><Expand/></button>
       </div>
     </header>
     <main inert={paused && !holdView} className={study.pending==='avionics' || study.pending==='exam' || study.pending==='radio' || study.pending==='ground'?'awaiting-exam':undefined}>
@@ -534,7 +553,7 @@ export default function Cockpit(props:Props) {
                     setInspecting(false)
                     setSidebar(true)
                     short.act({type:'identify',target:id==='Bat' || id==='Bus2' || id==='Listen2'?id:null})
-                  }:find ? study.find : inspecting ? setDevice : ground && navFind!==undefined ? d=>{
+                  }:find ? study.find : inspecting ? d=>select(d,true) : ground && navFind!==undefined ? d=>{
                     setMarker(undefined)
                     const correct=d && d.name===hint?.target?.name
                     setGround(correct?{...ground,navFind:navFind===0?1:navFind===1?2:undefined,message:undefined}:
@@ -582,7 +601,7 @@ export default function Cockpit(props:Props) {
           </div>
           <div className="tools">
             {!active && !historyView && !turn && !diagnostic && <button className="text identify" aria-pressed={inspecting} disabled={!ready || playing}
-              onClick={()=>inspect(!inspecting)}><ScanSearch/>{inspecting ? '返回操作' : '辨认控件'}</button>}
+              onClick={()=>master ? closeCard() : inspect(!inspecting)}><ScanSearch/>{inspecting ? '返回操作' : '辨认控件'}</button>}
             <div className="zoom">
               <button className="tool" title="后退" aria-label="后退" onClick={()=>seat.lean(-.22)}><Minus/></button>
               <button className="text" onClick={()=>seat.lean(.22)}>前倾<Plus/></button>
@@ -620,9 +639,16 @@ export default function Cockpit(props:Props) {
           locate={select} close={()=>{setDevice(undefined);setSidebar(false)}}/>}
         {sidebar && !active && !historyView && !turn && !diagnostic && <Controls aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>seat.focus(view)}
           reset={reset} select={select} device={selected && device} inspecting={inspecting}
+          masterCard={master && selected && <MasterCard key={selected.node} device={selected} p={p}
+            close={closeCard} neighbor={d=>select(d,true)} meter={master.meter}
+            back={master.previous && (()=>{restoreView(master.previous);setMaster({origin:master.origin})})}
+            show={meter=>{
+              setMaster({...master,previous:master.meter && meter ? master.previous : camera.current,meter})
+              seat.focus(meter ? resolveDevice(meter,p).view! : 'power')
+            }}/>}
           ground={ground} hint={hint} locate={locatePractice}
           quiet={radioQuiet} onQuiet={setRadioQuiet}
-          onClose={()=>{setMarker(undefined);setDevice(undefined);setInspecting(false);setSidebar(false)}} ready={ready}
+          onClose={()=>{setMarker(undefined);setDevice(undefined);closeCard();setSidebar(false)}} ready={ready}
           measuring={measuring} measure={()=>{setReport(null);setMeasuring(!measuring)}} report={report}/>}
         <div className="broadcasts">
           <Broadcast session={(radio?.paper ?? aircraft.start)+playing} volume={paused || review?0:audio.volume}

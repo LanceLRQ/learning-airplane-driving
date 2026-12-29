@@ -4,7 +4,7 @@ import { canActivate, isLegScene } from './activeLeg'
 import { isPlanScene } from './flightPlan'
 import { isWaypointScene } from './waypoint'
 import { ChevronDown, Crosshair, Pause, Play, RefreshCw, Square, Timer, X } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { eisAvailable, engineKeys, isEisScene } from './eis'
 import { canOpenDirect, planStatus, directStatus, isDirectScene } from './directTo'
 import { isCdiScene, sources } from './cdi'
@@ -30,6 +30,7 @@ import type { useAircraft } from './session'
 type Props = {
   aircraft: ReturnType<typeof useAircraft>
   device?:Device
+  masterCard?:ReactNode
   ground?:GroundRound
   hint?:GroundStep
   quiet:boolean
@@ -404,7 +405,7 @@ export function PilotControls({p,send,disabled,start}:Operate & {disabled:boolea
   </>
 }
 
-export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
+export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,masterCard,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
   const { p,start,playing,recorded,replay,send } = aircraft
   const related=device && devicePractice(device.name)
   const pilot=isPilotScene(start)
@@ -450,6 +451,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
       <button className="tool" aria-label="收起侧栏" title="收起侧栏" onClick={onClose}><X/></button>
     </div>
     <div className="settings" ref={settings}>
+      {masterCard ?? <>
       <div className="row start">
         <div className="segments" role="group" aria-label="起始状态">
           {(['powered','cold'] as const).map(id=>
@@ -564,9 +566,10 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
         'ALT 已接通。发电机是否在供电，还要结合转速和电气读数判断。'}</p>}
       {!ground && !device && ids.includes('Key') && <p className="feedback">按住 START 带转，松手回到 BOTH。留意转速和油压的变化。</p>}
       {!device && ids.includes('Dim') && <p className="feedback">航电背光调到最低时使用自动亮度。地图灯跟随 NAV 供电。</p>}
+      </>}
     </div>
     <div className="metrics row">
-      <button className="text" onClick={replay} disabled={!recorded || aircraft.paused}>
+      <button className="text" onClick={replay} disabled={!recorded || aircraft.paused || !!masterCard && !playing}>
         {playing ? <Square/> : <Play/>}{playing ? '停止回放' : '操作回放'}
       </button>
       <button className="text" onClick={() => metrics.current?.showModal()}>

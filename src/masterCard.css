@@ -1,0 +1,28 @@
+.selected.master-card { margin:0; font-size:13px }
+.master-card strong { color:var(--accent); letter-spacing:.08em; font:600 15px ui-monospace, monospace }
+.master-card h2 { font-size:22px }
+.master-card p { color:var(--grey); line-height:1.7; margin:8px 0 }
+.master-map { position:relative; margin:18px 0 2px; color:#fff; font-size:11px }
+.master-map img { display:block; width:100%; border-radius:6px }
+.master-map span { position:absolute; background:#101114ba; padding:1px 5px; border-radius:3px }
+.master-map span:nth-of-type(1) { top:6px; left:46% }
+.master-map span:nth-of-type(2) { bottom:6px; left:46% }
+.master-map span:nth-of-type(3) { top:46%; left:6px }
+.master-map span:nth-of-type(4) { top:46%; right:6px }
+.master-map i { position:absolute; top:57%; left:20.8%; width:8%; aspect-ratio:1; border-radius:50%; border:2px solid var(--accent); transform:translate(-50%,-50%); box-shadow:0 0 0 2px #0006 }
+.master-action { width:100%; padding:11px; background:var(--accent); color:#241808; font-weight:600; border-radius:5px; margin:6px 0 12px }
+.master-action:hover { filter:brightness(1.08) }
+.master-card details { border-block:1px solid var(--line); margin-top:10px; padding:4px 0 }
+.master-card summary { padding:10px 0; cursor:pointer; font-size:14px }
+.master-card a { display:block; padding:5px 0; color:var(--accent); text-underline-offset:3px }
+.master-meter,.master-demo { padding:12px; border-radius:6px; background:var(--raised) }
+.master-card small { display:block; margin-bottom:8px; color:var(--grey); font-size:12px }
+.master-meter button { width:100%; padding:9px 4px; justify-content:space-between; border-block:1px solid var(--line) }
+.master-meter button[aria-pressed=true] { color:var(--accent) }
+.master-demo .row div { position:relative; width:50%; aspect-ratio:1; overflow:hidden }
+.master-demo img { position:absolute; width:800%; top:-134%; left:-354% }
+.master-demo svg { position:absolute; top:51%; width:25%; height:auto; color:var(--accent); filter:drop-shadow(0 1px 3px #000) }
+@media (prefers-reduced-motion:no-preference) {
+  .master-demo svg { animation:master-tap .9s ease-in-out 2 }
+  @keyframes master-tap { 50% { transform:scale(.72) } }
+}

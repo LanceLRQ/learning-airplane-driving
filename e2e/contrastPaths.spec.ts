@@ -1,0 +1,22 @@
+import { expect, test } from '@playwright/test'
+
+test('从现象选择六组对照，同一现象下次换条件，刷新回原现场，保留八道旧题',async({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('/#/courses/integrated')
+  const panel=page.getByRole('region',{name:'按现象对照补练'})
+  const links=panel.getByRole('link')
+  await expect(links).toHaveCount(6)
+  await expect(page.locator('a[href^="#/cockpit/diagnostics/"]')).toHaveCount(8)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  for(const [index,href] of ['contrast/mfd','contrast/start','contrast/rpm','contrast/charge','a320/contrast','737/contrast'].entries())
+    await expect(links.nth(index)).toHaveAttribute('href','#/cockpit/'+href+'/a')
+  await page.setViewportSize({width:1280,height:800})
+  await links.first().press('Enter')
+  await expect(page.getByRole('heading',{name:'右屏暂时读不到'})).toBeVisible({timeout:15000})
+  await page.reload()
+  await expect(page).toHaveURL(/contrast\/mfd\/a$/)
+  await expect(page.getByRole('heading',{name:'右屏暂时读不到'})).toBeVisible({timeout:15000})
+  await page.goto('/#/courses/integrated')
+  await expect(links.first()).toHaveAttribute('href','#/cockpit/contrast/mfd/b')
+  await expect(links.nth(1)).toHaveAttribute('href','#/cockpit/contrast/start/a')
+})

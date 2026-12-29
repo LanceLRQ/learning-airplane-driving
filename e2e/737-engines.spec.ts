@@ -173,6 +173,7 @@ test('左右侧缺气先读失败再修复，供电、气路和启动手柄相�
   await expect(status).not.toContainText('核对通过')
   await click('隔离阀截断跨供')
   await expect(status).toContainText('核对通过')
+  await expect(page.locator('a[href*="#/cockpit/737/contrast/"]')).toBeVisible()
   await select('left')
   await point(762,390,'L 0 / R 36 PSI')
   await point(759,816,'APU BLEED · ON')

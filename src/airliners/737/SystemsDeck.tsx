@@ -1,3 +1,4 @@
+import { ContrastLink } from '../../ContrastLink'
 import { currentReading } from './reading'
 import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -257,6 +258,7 @@ function GroundDeck({sample,night,header,play,back,r,change,operate,answer}:Less
               <button disabled={!pendingFrame} onClick={()=>touch('advance')}>推进模拟</button>
             </div>
             <p role="status" className={complete?'air-met':'air-result'}>{result}</p>
+            {engines && complete && <ContrastLink topic="737"/>}
             <div className="air-question">
               <h2>{item.question}</h2>
               {item.choices.map((choice,j)=><button key={choice} aria-pressed={r.answer===j}

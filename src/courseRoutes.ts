@@ -142,3 +142,9 @@ export const diagnosticIds=()=>diagnosticGroups.flatMap(group=>[...group.ids])
 export const diagnosticRoute=(hash:string)=>diagnosticIds().find(id=>hash===diagnosticHash(id))
 
 export const turnaroundHash='#/cockpit/turnaround'
+
+export type C172Contrast={key:'mfd'|'start'|'rpm'|'charge';side:'a'|'b'}
+export function contrastRoute(hash:string):C172Contrast|undefined {
+  const route=/^#\/cockpit\/contrast\/(mfd|start|rpm|charge)\/(a|b)$/.exec(hash)
+  if (route) return {key:route[1],side:route[2]} as C172Contrast
+}

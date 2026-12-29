@@ -1,3 +1,4 @@
+import { ContrastLink } from './ContrastLink'
 import { isDisconnectScene, isTrackScene, isClimbScene, isHoldScene, isPilotScene } from './autopilot'
 import { pilotTask } from './autopilotGround'
 import { isProcScene } from './procedures'
@@ -35,6 +36,7 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
   const lights=round.scene==='lights'
   const radio=isRadioScene(round.scene)
   const {scene}=round
+  const contrast=scene==='mfd-off'||scene==='mfd-boot'?'mfd':scene==='dry-start'?'start':scene==='primed-start'?'rpm':undefined
   const disconnect=isDisconnectScene(scene),hold=isHoldScene(scene),climb=isClimbScene(scene),track=isTrackScene(scene)
   const avionics=isAvionicsScene(scene)
   const right=isMfdScene(scene)?scene:null
@@ -134,6 +136,7 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
       {round.message && <p role="status">{round.message}</p>}
     </>}
     {lights && <LightWatch p={p}/>}
+    {step?.complete && contrast && <ContrastLink topic={contrast}/>}
     {children}
     {step && !(avionics && independent) && <>
       {(engine || lights || altitude || cdi || eis || direct || waypoint || plan || leg || proc) && samples.length>0 && <small>本轮取样 · 历史读数</small>}

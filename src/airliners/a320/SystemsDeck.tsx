@@ -1,3 +1,4 @@
+import { ContrastLink } from '../../ContrastLink'
 import { useEnergyPrinciple } from './EnergyPrinciple'
 import { currentReading } from './reading'
 import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
@@ -271,6 +272,7 @@ function Classroom<S extends string,A extends EngineAction>({night,header,play,b
               <button disabled={isEngines(state)?!canAdvance(state):!state.selfTest && !state.starting} onClick={()=>touch('advance')}>推进模拟</button>
             </div>
             <p role="status" className={complete?'air-met':'air-result'}>{result}</p>
+            {stage && complete && <ContrastLink topic="a320"/>}
             <div className="air-question"><h2>{item.question}</h2>
               {item.choices.map(choice=><button key={choice} aria-pressed={round.answer===choice} onClick={()=>{
                 say('')

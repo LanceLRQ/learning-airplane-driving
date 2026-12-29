@@ -106,7 +106,7 @@ function Swap({radio,swap}:{radio:'COM'|'NAV';swap:()=>void}) {
     }}>{radio} ↔</button>
 }
 
-function ControlRow({p,id,send,focus,exam,blind}: Operate & {id:Control;focus?:(view:View)=>void;exam?:boolean;blind?:boolean}) {
+export function ControlRow({p,id,send,focus,exam,blind}: Operate & {id:Control;focus?:(view:View)=>void;exam?:boolean;blind?:boolean}) {
   if (id==='Course' || id==='Heading' || id==='Baro' || id==='Altitude' || id==='StandbyBaro') return <FlightControls p={p} send={send} id={id} hide={blind || exam && id==='Course'}/>
   const { name,mark,scale,options,view,min=0 } = items[id]
   const value = id==='COM'?comPair(p)[1]:id==='COMVolume'?comVolume(p):

@@ -1,3 +1,4 @@
+import { ContrastLink } from './ContrastLink'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowRight, BookOpen, ChevronDown, CircleCheck, CircleHelp, CircleMinus, Crosshair,
@@ -269,6 +270,11 @@ export function Training({principle,panelMode,hidden,locked,study,aircraft,ready
           <Coach key={goal.id+guidance} goal={goal} level={level} study={study}
             aircraft={aircraft} quiet={quiet} locate={locate} home={home}/>
           {goal.kind!=='done' && <KnowledgeCard device={goal.target} panel={aircraft.p}/>}
+          {goal.kind==='done' && lesson>=3 && <div className="study-links">
+            {lesson===3 && <ContrastLink topic="mfd"/>}
+            {lesson===4 && <><ContrastLink topic="start"/><ContrastLink topic="rpm"/></>}
+            {lesson===5 && <ContrastLink topic="charge"/>}
+          </div>}
           {lesson===1 && <Orientation study={study}/>}
         </>}
       {showPanel && <div className="alternative">

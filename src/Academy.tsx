@@ -1,3 +1,4 @@
+import { ContrastMenu, ContrastLink } from './ContrastLink'
 import BackupLauncher from './BackupLauncher'
 import { graduationHash } from './graduation'
 import { bookmarkEvent, coldTaskRoute, readTaskBookmark } from './taskBookmark'
@@ -146,7 +147,7 @@ function StudyLanding(props:Props) {
       <a href="#/basics"><BookOpen/>航空基础课</a>
     </>:<>
       <a href={'#/locate-training/'+aircraft}><Scan/>控件定位</a>
-      <a href="#/courses/integrated"><CircleHelp/>按现象排查</a>
+      {cold?<a href="#/courses/integrated"><CircleHelp/>按现象排查</a>:<ContrastLink topic={aircraft}/>}
       {cold?Object.entries(sections).filter(([id])=>id!=='cold'&&id!=='integrated').map(([id,label])=><a key={id} href={'#/courses/'+id}><Gauge/>{label}</a>)
         :courses.slice(1).map(c=><a key={c.href} href={c.href}><Gauge/>{c.title}</a>)}
     </>}
@@ -298,6 +299,8 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,act
       {turnaround}
       <a className="ac-more" href="/companion/#workshop"><TabletSmartphone/>综合伴学<ChevronRight/></a>
       <h2>哪里卡住了</h2>
+      <ContrastMenu/>
+      <h2>独立排查</h2>
       <div className="ac-practice-list">
         {diagnosticGroups.map(({title,ids})=><div key={title}>
           <strong>{title}</strong>

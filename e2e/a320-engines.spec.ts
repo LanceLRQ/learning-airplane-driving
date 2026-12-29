@@ -215,6 +215,7 @@ test('缺引气纠错。询问后保留未成请求，查词、暂停和回放�
   await click('左 310 · 右 320 KG/H')
   await expect(status(page)).toHaveText('核对通过')
   await expect(page.getByText('带练已核对')).toBeVisible()
+  await expect(page.locator('a[href*="#/cockpit/a320/contrast/"]')).toBeVisible()
   await expect(page.getByText(/无提示已核对/)).toHaveCount(0)
   await click('查看回放')
   await page.getByRole('button',{name:/^5\s+ENG 2 MASTER/}).click()

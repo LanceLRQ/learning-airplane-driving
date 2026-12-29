@@ -605,3 +605,10 @@
   .ac-courses .ac-pathways button { font-size: 1em; min-height: 38px }
   .ac-courses:has(.ac-pathways) .ac-resources .ac-more { min-height: 32px }
 }
+
+.ac-contrast { margin-block: 10px 24px }
+.ac-contrast > div { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,310px),1fr)); gap: 8px }
+.ac-contrast a.practice-link { background: var(--panel); color: var(--ink); width: 100%; border: 1px solid var(--rule); border-radius: 8px; padding: 10px 14px; gap: 10px; min-height: 62px }
+.ac-contrast a.practice-link:hover { border-color: var(--accent); text-decoration: none }
+.ac-contrast a span { color: var(--accent); font-size: 12px; font-weight: 600; white-space: nowrap }
+.ac-contrast .lucide { margin-left: auto; flex-shrink: 0 }

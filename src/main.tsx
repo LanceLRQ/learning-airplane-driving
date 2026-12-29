@@ -469,7 +469,8 @@ export default function Cockpit(props:Props) {
   const extra = moreViews.find(id=>id === seat.view)
 
   const principle=useC172Principle({
-    p:state,enabled:sidebar && !hideHelp && !immersive && !measuring && !(radioQuiet && (isPilotScene(aircraft.start) || isRadioScene(aircraft.start) || isAvionicsScene(aircraft.start))) && !find && navFind===undefined,
+    p:state,start:aircraft.start,device:selected ?? goal?.target,frame,
+    enabled:sidebar && !hideHelp && !immersive && !measuring && !(radioQuiet && (isPilotScene(aircraft.start) || isRadioScene(aircraft.start) || isAvionicsScene(aircraft.start))) && !find && navFind===undefined,
     replay:playing,review,exitCard:()=>{closeCard();setDevice(undefined)},focus,
     reset:active || historyView || diagnostic || turn || playing ? undefined : reset
   })

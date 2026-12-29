@@ -13,13 +13,13 @@ export const locateActions={press:'点按 / 点读',left:'左转一格',right:'�
 export type LocateAction=keyof typeof locateActions
 export type LocateHit={id?:string;success:boolean;feedback:string}
 
-export function c172Hit(state:Panel,device:Device|undefined,action:LocateAction):LocateHit & {state:Panel} {
-  if(device?.controls?.length===1 && device.controls[0]==='Beacon' && action==='press') {
+export function c172Hit(state:Panel,device:Device|undefined,action:LocateAction,target?:string):LocateHit & {state:Panel} {
+  if((!target||target==='beacon') && device?.controls?.length===1 && device.controls[0]==='Beacon' && action==='press') {
     const next=setControl(state,{type:'SET',id:'Beacon',value:1-state.controls.Beacon})
     const lit=!!readings(next).lights.Beacon
     return {state:next,id:'beacon',success:lit,feedback:'BCN · '+(lit?'信标已接通':'信标未亮')}
   }
-  if(device?.controls?.length===1 && device.controls[0]==='Heading' && device.view==='display' && action!=='press') {
+  if((!target||target==='heading') && device?.controls?.length===1 && device.controls[0]==='Heading' && device.view==='display' && action!=='press') {
     const next=setControl(state,{type:'SET',id:'Heading',screen:'display',value:state.controls.Heading+(action==='right'?1:-1)})
     return {state:next,id:'heading',success:action==='right' && next.controls.Heading!==state.controls.Heading,
       feedback:'HDG · '+next.controls.Heading+'°'}

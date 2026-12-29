@@ -1,4 +1,4 @@
-import { locateHash, locateTargets, readLocateHistory } from './locateTraining'
+import { locateHash, allLocateTargets, readLocateHistory } from './locateTraining'
 import type { Aircraft } from './homeStudy'
 
 export const mistakeCategories=['位置','遗漏','顺序','误读','未确认','系统理解','待核对'] as const
@@ -23,13 +23,13 @@ export async function readMistakeBook(aircraft:Aircraft):Promise<{items:Mistake[
     const keys=Array.from({length:localStorage.length},(_,i)=>localStorage.key(i))
     const present=aircraft==='c172'?keys.some(key=>key?.startsWith(prefix+'-')||key?.startsWith('c172.integration.v1:')):
       keys.some(key=>key?.startsWith(prefix+':exam:v1:'))
-    if(!present&&!keys.includes('learning-airplane-driving:locate-training:'+aircraft)) return {items:[],warnings:[]}
+    if(!present&&!keys.includes('learning-airplane-driving:locate-training:'+aircraft)&&!keys.includes('learning-airplane-driving:locate-extra:'+aircraft)) return {items:[],warnings:[]}
   } catch {return {items:[],warnings:['本机存储不可用，无法读取错题记录。']}}
   const {attempts,warnings}=aircraft==='c172'?await (await import('./c172Mistakes')).c172Mistakes():
     await (await import('./airlinerMistakes')).airlinerMistakes(aircraft)
-  for(const record of readLocateHistory(aircraft)) {
+  for(const record of [...readLocateHistory(aircraft),...readLocateHistory(aircraft,undefined,true)]) {
     if(record.correct && record.level!=='independent') continue
-    const target=locateTargets[aircraft].find(item=>item.id===record.target)!
+    const target=allLocateTargets(aircraft).find(item=>item.id===record.target)!
     const href=locateHash(aircraft,target.id)
     attempts.push({paper:'locate-'+target.id,paperTitle:'控件定位训练',date:record.at,passed:record.correct,
       retryHref:href+'/independent',source:'location',mistakes:record.correct?[]:[{

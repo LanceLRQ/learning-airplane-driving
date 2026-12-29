@@ -55,9 +55,9 @@ for(const model of ['c172','a320','737'] as const) {
     const catalog=new Set(controls.map(item=>item.id))
     return [...ids].every(id=>catalog.has(id))
   })
-  allow(prefix+'locate-training:'+model,group,raw=>{
+  for(const source of ['locate-training:','locate-extra:']) allow(prefix+source+model,group,raw=>{
     const data=JSON.parse(raw)
-    return Array.isArray(data) && data.length<=80 && data.every(item=>validLocateRecord(model,item))
+    return Array.isArray(data) && data.length<=80 && data.every(item=>validLocateRecord(model,item,source==='locate-extra:'))
   })
   const graduation=prefix+'graduation:v1:'+model
   allow(graduation,group,raw=>{

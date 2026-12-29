@@ -8,6 +8,7 @@ test('C172 从课程中心进座舱，在三维开关、旋钮、读数与备用
   const button=(name:string)=>page.getByRole('button',{name,exact:true})
   const canvas=page.getByLabel('C172 三维座舱')
   await expect(canvas).toBeVisible({timeout:20000})
+  await expect(page.getByText('初态　发动机停转，主电池与双屏已接通')).toBeVisible()
   await button('隐藏驾驶盘').click()
   // 模型表面在 1600 × 900 视区中的投影。纵向视角固定，按实测画布宽高平移、缩放。
   const hit=async(view:string,x:number,y:number)=>{

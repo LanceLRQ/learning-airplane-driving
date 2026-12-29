@@ -1,3 +1,4 @@
+import { LocateLinks } from './LocateLinks'
 import { FavoriteButton } from './FavoriteControls'
 import { viewNames } from './seatViews'
 import { isDisconnectScene, isTrackScene, isClimbScene, isHoldScene, isPilotScene } from './autopilot'
@@ -563,6 +564,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,mast
           {device.view && <button className="text" aria-label="靠近" onClick={()=>focus(device.view!)}>靠近 · {viewNames[device.view]}</button>}
           <FavoriteButton aircraft="c172" id={deviceId(device)}/>
         </div>
+        <LocateLinks aircraft="c172" id={deviceId(device)}/>
         {previousView && <button className="text" onClick={previousView}>上一个视角</button>}
         <p className="feedback">{device.note}</p>
         {neighbors && <div className="device-related">

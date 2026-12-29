@@ -1,0 +1,31 @@
+.personal-list { max-width: 1240px; overflow-wrap: anywhere }
+.personal-list>a.ac-more { width: fit-content; margin: 0 0 16px }
+.personal-list select { padding: 9px 12px; border: 1px solid #414b5a; background: var(--panel); border-radius: 6px }
+.list-columns { display: grid; grid-template-columns: 1.2fr 1fr; align-items: start; gap: clamp(24px,4vw,72px) }
+.list-columns h2 { font-weight: 600; font-size: 1.24em }
+.list-columns small, .list-columns p { color: var(--muted); font-weight: 400; font-size: .92em; line-height: 1.7 }
+.list-columns h2 small { margin-left: 6px; font-size: .75em }
+.list-columns section+section { margin-top: 32px }
+.list-option, .list-option label, .list-columns a, .list-detail { display: flex; align-items: center; gap: 12px }
+.list-option { border-bottom: 1px solid var(--rule); padding: 6px 0 }
+.list-option label { flex: 1; padding: 12px 0 }
+.list-option label:has(input) { cursor: pointer }
+.list-option input { width: 19px; height: 19px; accent-color: var(--accent); flex: none; margin: 3px; align-self: start }
+.list-option small { display: block; margin-top: 4px }
+.list-columns a { color: var(--accent); font-size: .95em; gap: 5px; flex: none; min-height: 40px }
+.list-columns a:hover { text-decoration: underline }
+.list-columns svg { width: 16px; height: 16px; flex: none }
+.list-preview { position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow: auto; padding: 24px; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px }
+.list-preview p { margin-top: 8px }
+.list-group { border-top: 1px solid #343e4a; margin-top: 18px }
+.list-group h3 { margin: 16px 0 4px; font-size: 1em }
+.list-group small { margin-left: auto }
+.list-detail { justify-content: space-between; color: #c7cfdb; font-size: .92em; padding-left: 14px; border-left: 2px solid #445469 }
+.list-detail button { min-width: 40px; height: 40px }
+.list-detail button:hover { color: var(--accent) }
+@media (max-width: 760px) {
+  .list-columns { grid-template-columns: minmax(0,1fr) }
+  .list-preview { position: static; padding: 16px; max-height: none }
+  .personal-list .ac-heading { gap: 12px }
+  .personal-list .ac-heading .ac-more { margin-left: 0 }
+}

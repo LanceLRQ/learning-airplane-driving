@@ -1,0 +1,73 @@
+import { useEffect, useState } from 'react'
+import { ArrowLeft, ArrowUpRight, X } from 'lucide-react'
+import { aircraftNames, type Aircraft } from './homeStudy'
+import { readMistakeBook } from './mistakeBook'
+import { readFavorites } from './favorites'
+import { companionPicks, pickGroups, type CompanionPick } from './companionPicks'
+import { chaptersFor, positionLink } from './companion/positions'
+import './companionList.css'
+
+export default function CompanionList({aircraft}:{aircraft:Aircraft}) {
+  const [options,setOptions]=useState<CompanionPick[]>()
+  const [warnings,warn]=useState<string[]>([])
+  const [ids,select]=useState<string[]>([])
+  useEffect(()=>{
+    let active=true
+    readMistakeBook(aircraft).then(({items,warnings})=>{
+      if(!active) return
+      setOptions(companionPicks(aircraft,items,readFavorites(aircraft)))
+      warn(warnings)
+    },()=>warn(['未能读取错题，请刷新后重试。']))
+    return ()=>{active=false}
+  },[aircraft])
+  const selected=options?.filter(o=>ids.includes(o.id))??[]
+  const groups=pickGroups(aircraft,selected)
+  const chapters=chaptersFor(aircraft)
+  const remove=(id:string)=>select(ids.filter(key=>key!==id))
+  return <div className="ac-wrap ac-courses personal-list">
+    <a className="ac-more" href="#/"><ArrowLeft/>学习首页</a>
+    <div className="ac-heading">
+      <h1>个人伴学清单</h1>
+      <select aria-label="机型" value={aircraft} onChange={e=>{location.hash='/courses/companion/'+e.currentTarget.value}}>
+        {Object.entries(aircraftNames).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+      </select>
+      <a className="ac-more" href={'#/courses/mistakes/'+aircraft}>座舱操作错题本<ArrowUpRight/></a>
+    </div>
+    {warnings.map(text=><p role="alert" key={text}>{text}</p>)}
+    <div className="list-columns">
+      <div>
+        {!options && !warnings.length && <p role="status">正在读取本机记录…</p>}
+        {options && !options.length && <p>当前机型还没有待补练的错项或收藏。可以先在座舱里收藏要练的控件。</p>}
+        {(['错项','收藏'] as const).map(source=>{
+          const items=options?.filter(o=>o.source===source)
+          return items?.length?<section key={source}>
+            <h2>{source==='错项'?'未解决错项':'收藏控件'} <small>{items.length}</small></h2>
+            {items.map(({id,title,reason,item,href})=><div className="list-option" key={id}>
+              <label>
+                {item && <input type="checkbox" checked={ids.includes(id)} onChange={e=>e.target.checked?select([...ids,id]):remove(id)}/>}
+                <span>{title}{reason && <small>{reason}</small>}{!item && <small>暂未对应到伴学段落</small>}</span>
+              </label>
+              {href && <a href={href} target="_blank" rel="noopener" aria-label={'查看 '+title}>查看<ArrowUpRight/></a>}
+            </div>)}
+          </section>:null
+        })}
+      </div>
+      <section className="list-preview" aria-label="清单预览">
+        <h2>清单预览 <small aria-live="polite">已选 {selected.length} 项</small></h2>
+        <p>{groups.length?'各组分别核对起点，浅色标注的配套段落已补齐。':'勾选要带去游戏练习的项目，清单会按课程顺序补齐连续操作。'}</p>
+        {groups.map(group=><div key={group.chapters[0].chapter} className="list-group">
+          <h3>{group.title}</h3>
+          {group.chapters.map(({chapter,picks})=><div key={chapter}>
+            <a href={positionLink({aircraft,chapter}).href} target="_blank" rel="noopener">
+              {chapters.find(c=>c.id===chapter)!.title}<ArrowUpRight/>{!picks.length && <small>配套段落</small>}
+            </a>
+            {picks.map(({id,title,item})=><div key={id} className="list-detail">
+              <span>{item?.step?'第 '+item.step+' 步 · ':''}{title}</span>
+              <button aria-label={'移除 '+title} onClick={()=>remove(id)}><X/></button>
+            </div>)}
+          </div>)}
+        </div>)}
+      </section>
+    </div>
+  </div>
+}

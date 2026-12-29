@@ -6,6 +6,7 @@ export type MistakeCategory=typeof mistakeCategories[number]
 export type MistakeEvidence={
   title:string;category:MistakeCategory;reason:string;principle?:string
   locateHref?:string;locateLabel?:string;practiceHref?:string;practiceLabel?:string;step?:number;targetKey?:string
+  companionChapter?:string;companionControl?:string
 }
 export type MistakeAttempt={
   paper:string;paperTitle:string;date:number;passed:boolean;retryHref:string;reviewHref?:string
@@ -38,7 +39,7 @@ export async function readMistakeBook(aircraft:Aircraft):Promise<{items:Mistake[
     attempts.push({paper:'locate-'+target.id,paperTitle:'控件定位训练',date:record.at,passed:record.correct,
       retryHref:href+'/independent',source:'location',mistakes:record.correct?[]:[{
         title:target.name+' · '+target.mark,category:'位置',reason:'上次没有正确找到目标或完成指定动作。',
-        principle:target.region+'。'+target.goal,locateHref,practiceHref:href,practiceLabel:'定位补练'
+        principle:target.region+'。'+target.goal,companionControl:target.card,locateHref,practiceHref:href,practiceLabel:'定位补练'
       }]})
   }
   const passingDates=new Map<string,number>()

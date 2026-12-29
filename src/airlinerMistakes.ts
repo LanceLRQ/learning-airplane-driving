@@ -1,4 +1,6 @@
 import { airlinerReviewHash, airlinerTaskRoute, examHash, type Airliner } from './taskBookmark'
+import { resolvePart } from './airliners/a320/cockpit'
+import { pickPart } from './airliners/737/cockpit'
 import type { MistakeAttempt, MistakeCategory, MistakeEvidence } from './mistakeBook'
 
 const jetLessons:Record<Airliner,Record<string,string>>={
@@ -43,6 +45,7 @@ export async function airlinerMistakes(aircraft:Airliner) {
         const locateHref=reviewHref+'/step/'+step
         const direct=lesson&&airlinerTaskRoute(href)
         mistakes.push({title:need.hint,targetKey:[group,need.target,need.hint].join('/'),category:category(need.hint,missing,wrongAnswer),
+          companionChapter:guide,companionControl:aircraft==='a320'?resolvePart(need.target)?.id:pickPart(need.target).item?.id,
           reason:group+' · '+need.region+'。'+need.hint,principle:group===review.title?review.principle:undefined,
           locateHref,step,practiceHref:direct?href:locateHref,practiceLabel:direct?'针对补练':'从复盘时刻补练'})
       }
@@ -52,7 +55,7 @@ export async function airlinerMistakes(aircraft:Airliner) {
       })
       if(review.pending&&!mistakes.some(m=>m.targetKey===[review.title,review.pending!.target,review.pending!.hint].join('/'))) issue(review.pending,review.title,review.guide,0,true,false)
       if(!mistakes.length) mistakes.push({targetKey:review.title+'/'+review.question,title:review.title+' · 尚未完成读回',category:'未确认',reason:review.question,
-        principle:review.principle,locateHref:reviewHref+'/step/0',practiceHref:reviewHref,practiceLabel:'从复盘时刻补练'})
+        companionChapter:review.guide,principle:review.principle,locateHref:reviewHref+'/step/0',practiceHref:reviewHref,practiceLabel:'从复盘时刻补练'})
     }
     attempts.push({paper:id,paperTitle:papers.find(p=>p.id===id)!.title,source:'airliner',
       date,passed,reviewHref,mistakes,retryHref:examHash(aircraft,id)})

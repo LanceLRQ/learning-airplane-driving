@@ -1,7 +1,7 @@
 import { coldPractice, drillRoute, paperPractice } from './courseRoutes'
 import { courseInfo, lessonByFinding } from './courses'
 import { items } from './catalog'
-import { devices, details } from './devices'
+import { deviceId, devices, details } from './devices'
 import { readProgress } from './progress'
 import { avionicsExams, exams, radioExams, readAvionicsLog, readGroundLog, readRadioLog } from './groundProgress'
 import { targets as avionicsTargets, avionicsGoal } from './avionicsExam'
@@ -25,7 +25,7 @@ const subjectDevices:Record<string,string>={
 }
 function locate(name:string) {
   const device=supportedDevices.find(d=>d.view&&d.name===name)
-  if(device) return {locateHref:'#/cockpit/locate/'+encodeURIComponent(device.name),principle:device.note}
+  if(device) return {companionControl:deviceId(device),locateHref:'#/cockpit/locate/'+encodeURIComponent(device.name),principle:device.note}
 }
 
 function summaryEvidence(paper:keyof typeof paperNames,title:string):MistakeEvidence {
@@ -34,6 +34,9 @@ function summaryEvidence(paper:keyof typeof paperNames,title:string):MistakeEvid
   if(paper==='cold') {
     const lesson=lessonByFinding.get(title)
     if(lesson) {
+      info.companionChapter=lesson===5&&['发电状态','航电与显示','供电'].includes(title)?'5':String(lesson-1)
+      if(title==='发动机') info.companionControl='rpm'
+      if(title==='冷车预注') info.companionControl='fuel-flow'
       info.practiceHref=coldPractice([title])?.href
       info.principle=courseInfo[lesson].summary
     }
@@ -44,11 +47,19 @@ function summaryEvidence(paper:keyof typeof paperNames,title:string):MistakeEvid
     if(drill) {
       info.practiceHref=href
       info.principle=avionicsGoal(drill.paper)
+      if(drill.paper==='trackA') info.companionChapter='workshop/route-b'
+      if(drill.paper==='freqA'||drill.paper.startsWith('direct')||drill.paper.startsWith('alt')&&drill.target!=='altitude')
+        info.companionChapter='workshop/turnaround/setup'
+      if(drill.target==='baro') info.companionControl='Baro'
     }
   } else {
     const link=paperPractice(paper,[title])
     const drill=link.label.startsWith('补练')?drillRoute(link.href):undefined
     if(drill?.kind==='ground') {
+      // 例如备用供电卷的襟翼对照没有对应伴学步骤，保留该控件卡即可。
+      const targets={dual:['Bat','Bus1','Bus2'],reserve:['Standby'],stop:['Throttle','ParkBrake','Mixture','Bus1','Bus2','Key'],charge:['Alt']}
+      if(drill.target==='reading'||targets[drill.paper].includes(drill.target))
+        info.companionChapter={dual:'workshop/mfd-a',reserve:'2',stop:'workshop/turnaround/park',charge:'5'}[drill.paper]
       const kind=title.split(' · ')[0]
       const reading=drill.target==='reading'
       if(kind==='找错控件') info.category='位置'
@@ -60,11 +71,14 @@ function summaryEvidence(paper:keyof typeof paperNames,title:string):MistakeEvid
       if(info.category==='未确认') info.reason='交卷时缺少能支持目标机况的有效判读证据。'
       info.principle=tasks[drill.paper].explanation
       device=drill.target==='reading'?'':items[drill.target].name
-    } else if(drill?.kind==='radio') info.principle=radioGoal(drill.paper)
+    } else if(drill?.kind==='radio') {
+      info.principle=radioGoal(drill.paper)
+      if(drill.paper==='comA') info.companionChapter='workshop/turnaround/setup'
+    }
     if(drill) info.practiceHref=link.href
   }
   const location=info.practiceHref?locate(device):undefined
-  return {...info,principle:location?.principle??info.principle,locateHref:location?.locateHref}
+  return {...info,companionControl:info.companionControl??location?.companionControl,principle:location?.principle??info.principle,locateHref:location?.locateHref}
 }
 
 function integrationCategory(title:string):MistakeCategory {
@@ -105,6 +119,7 @@ export async function c172Mistakes() {
         const segment=card.segments[frame?.stage??review.frames.at(-1)!.stage]
         const device=locate(subjectDevices[title]??title)
         mistakes.push({title,category:integrationCategory(title),reason:title+(frame?'（'+frame.text+'）':''),
+          companionChapter:segment?.target,companionControl:device?.companionControl,
           principle:device?.principle??segment?.observe,locateHref:device?.locateHref??(frame?.camera?scene:undefined),
           locateLabel:!device&&frame?.camera?'回看三维视角':undefined,practiceHref:scene,practiceLabel:'回看现场并补练'})
       }

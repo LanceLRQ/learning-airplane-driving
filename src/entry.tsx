@@ -56,7 +56,7 @@ function pageFor(hash:string) {
   if (hash==='#/path' || graduationRoute(hash) || routePractice(hash)) return 'path'
   if (hash==='#/basics' || chapters.some(topic=>hash==='#/basics/'+topic)) return 'basics'
   if (hash==='#/cockpit' || /^#\/cockpit\/locate\/[^/]+$/.test(hash)) return 'cockpit'
-  if (/^#\/courses\/mistakes(?:\/(?:c172|a320|737))?$/.test(hash)) return 'courses'
+  if (/^#\/courses\/(?:mistakes|companion)(?:\/(?:c172|a320|737))?$/.test(hash)) return 'courses'
   if (courseSection(hash) || /^#\/courses(?:\/(?:[1-5]|exam|history))?$/.test(hash)) return 'courses'
   if (/^#\/hangar\/compare(?:\/(power|plan|nav|disconnect))?$/.test(hash)) return 'hangar'
   if (/^#\/hangar(?:\/(?:c172(?:\/3d)?|(?:737|a320)(?:\/reference)?))?$/.test(hash)) return 'hangar'
@@ -134,12 +134,13 @@ function Entry() {
   const airliner=page==='max'||page==='a320'
   const subjectTitle=airTask&&airTask.group!=='review'&&airTask.group!=='exam'?lessonNames[airTask.group]:subject==='contrast'?'启动排查':subject==='exam'?'独立重做':subject==='plan'?'航电输入':subject==='nav'?'模式确认':'断开'
   const mistakes=hash.startsWith('#/courses/mistakes')
-  const topic=mistakes || reference || compare || airliner || hash==='#/courses/history' || page==='basics' || page==='path'?hash:''
+  const personal=hash.startsWith('#/courses/companion')
+  const topic=personal || mistakes || reference || compare || airliner || hash==='#/courses/history' || page==='basics' || page==='path'?hash:''
   useLayoutEffect(()=>{
     // 在异步加载毕业页之前同步机型，避免在恢复预览打开后才改写偏好。
     const graduate=graduationRoute(hash)
     if (graduate) selectAircraft(graduate)
-    document.title=mistakes?'座舱操作错题本 · 左座课堂':compare?'空客与波音对照 · 左座课堂':airliner&&walk?(page==='max'?'737 MAX 8':'A320neo')+' 认识座舱 · 左座课堂':airliner&&subject?
+    document.title=personal?'个人伴学清单 · 左座课堂':mistakes?'座舱操作错题本 · 左座课堂':compare?'空客与波音对照 · 左座课堂':airliner&&walk?(page==='max'?'737 MAX 8':'A320neo')+' 认识座舱 · 左座课堂':airliner&&subject?
       (page==='max'?'737 MAX 8':'A320neo')+' '+subjectTitle+' · 左座课堂':reference?reference+' 座舱面板索引 · 左座课堂':graduate?'复习与毕业考核 · 左座课堂':routePractice(hash)?'知识练习 · 左座课堂':titles[page]
     window.scrollTo(0,topic?0:scroll.current[page] ?? 0)
   },[page,topic])

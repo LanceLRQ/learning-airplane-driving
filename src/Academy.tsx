@@ -33,6 +33,7 @@ type Props = {
   launch:(mode:Course|'free'|'ground'|'radio'|'avionics')=>void
 }
 
+const CompanionList=lazy(()=>import('./CompanionList'))
 const MistakeBookPage=lazy(()=>import('./MistakeBookPage'))
 const IntegrationHistory=lazy(()=>import('./IntegrationHistoryPanel'))
 const courseList = [...lessons,'exam'] as const
@@ -222,6 +223,7 @@ function StudyLanding(props:Props) {
       {feedback}
       <div className="ac-revision">
         <a className="ac-more" href={'#/courses/mistakes/'+aircraft}><BookOpen/>座舱操作错题本<ChevronRight/></a>
+        <a className="ac-more" href={'#/courses/companion/'+aircraft}><TabletSmartphone/>个人伴学清单<ChevronRight/></a>
         <a className="ac-more" href={graduationHash(aircraft)}>复习与毕业考核<ChevronRight/></a>
       </div>
       {cold && <div className="ac-related">
@@ -562,7 +564,12 @@ export default function Academy(props:Props) {
     </div>
     {notice && <div className="ac-warning" role="status">{notice}</div>}
     <main className="ac-content">
-      {page==='home' || props.hash==='#/courses' ? <StudyLanding {...props}/> : props.hash.startsWith('#/courses/mistakes') ?
+      {page==='home' || props.hash==='#/courses' ? <StudyLanding {...props}/> : props.hash.startsWith('#/courses/companion') ?
+        <AcademyBoundary key={props.hash} section="个人伴学清单">
+          <Suspense fallback={<div className="placeholder" role="status">正在打开清单</div>}>
+            <CompanionList aircraft={(props.hash.split('/')[3] as Aircraft|undefined)??readAircraft()}/>
+          </Suspense>
+        </AcademyBoundary> : props.hash.startsWith('#/courses/mistakes') ?
         <AcademyBoundary key={props.hash} section="座舱操作错题本">
           <Suspense fallback={<div className="placeholder" role="status">正在读取错题</div>}>
             <MistakeBookPage aircraft={(props.hash.split('/')[3] as Aircraft|undefined)??readAircraft()}/>

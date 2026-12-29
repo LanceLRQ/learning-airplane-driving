@@ -28,6 +28,7 @@ export default function MistakeBookPage({aircraft}:{aircraft:Aircraft}) {
   return <section className="ac-wrap ac-courses mistake-book">
     <a className="ac-more mistake-back" href="#/"><ArrowLeft/>学习首页</a>
     <div className="ac-heading"><h1>座舱操作错题本</h1>
+      <a className="ac-more" href={'#/courses/companion/'+aircraft}>个人伴学清单<ChevronRight/></a>
       <p className="ac-note">来自本机独立考卷和控件定位训练。独立通过同卷或同一定位目标后移入已解决。</p>
     </div>
     <div className="mistake-filters">

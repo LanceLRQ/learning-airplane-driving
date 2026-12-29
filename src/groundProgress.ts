@@ -71,9 +71,9 @@ function historyStore<T extends string>(key:string,name:string,labels:Record<T,s
       return {...local,warning:(mark?'本机保存失败。':'未能清除记录。')+temporary}
     }
   }
-  return {read,update}
+  return {read,update,valid}
 }
 
-export const {read:readGroundLog,update:updateGroundLog}=historyStore('learning-airplane-driving:c172-ground:v1','地面',exams)
-export const {read:readRadioLog,update:updateRadioLog}=historyStore('learning-airplane-driving:c172-radio:v1','无线电',radioExams)
-export const {read:readAvionicsLog,update:updateAvionicsLog}=historyStore('learning-airplane-driving:c172-avionics:v1','航电',avionicsExams)
+export const {read:readGroundLog,update:updateGroundLog,valid:validGroundLog}=historyStore('learning-airplane-driving:c172-ground:v1','地面',exams)
+export const {read:readRadioLog,update:updateRadioLog,valid:validRadioLog}=historyStore('learning-airplane-driving:c172-radio:v1','无线电',radioExams)
+export const {read:readAvionicsLog,update:updateAvionicsLog,valid:validAvionicsLog}=historyStore('learning-airplane-driving:c172-avionics:v1','航电',avionicsExams)

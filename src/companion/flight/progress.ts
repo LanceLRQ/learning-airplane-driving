@@ -10,14 +10,14 @@ export function markedIssues({issue,others}:FlightProgress) {
 }
 
 const damaged='飞行任务记录损坏，已从课前重新开始。'
-const flightKey=(id:TaskId)=>`learning-airplane-driving:companion:c172-g1000:flight:${id}:v1`
+export const flightKey=(id:TaskId)=>`learning-airplane-driving:companion:c172-g1000:flight:${id}:v1`
 
-export function readFlight(id:TaskId):{progress:FlightProgress;warning:string} {
+export function readFlight(id:TaskId,source?:string):{progress:FlightProgress;warning:string} {
   const progress:FlightProgress={mode:'brief',issue:'',night:false}
   if (id==='circuit') progress.circuit=initialCircuit
   let raw
   try {
-    raw=localStorage.getItem(flightKey(id))
+    raw=source??localStorage.getItem(flightKey(id))
     if (raw===null) return {progress,warning:''}
     const value:unknown=JSON.parse(raw)
     if (value && typeof value==='object') {
@@ -42,8 +42,8 @@ export function readFlight(id:TaskId):{progress:FlightProgress;warning:string} {
   return {progress,warning:damaged}
 }
 
-export function readLesson({id,issues}:FlightLesson) {
-  const {progress,warning}=readFlight(id)
+export function readLesson({id,issues}:FlightLesson,source?:string) {
+  const {progress,warning}=readFlight(id,source)
   // 界面只展示本课可识别的疑问，写前比较仍需原始记录。
   if (markedIssues(progress).some(id=>!issues.some(item=>item.id===id)))
     return {progress:{mode:'brief' as const,issue:'',night:progress.night,circuit:id==='circuit'?initialCircuit:undefined},base:progress,warning:damaged}

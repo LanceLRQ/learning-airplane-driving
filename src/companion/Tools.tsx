@@ -1,3 +1,4 @@
+import BackupLauncher from '../BackupLauncher'
 import { useEffect, useRef, useState } from 'react'
 import { Copy, SlidersHorizontal, Square, Sun, Volume2, X } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
@@ -150,6 +151,7 @@ export default function Tools({index,text}:{index:ShareTarget;text:string}):Reac
         {speech==='preparing' && <p>正在准备朗读…</p>}
         {light!=='idle' && <p>{lightStatus[light]}</p>}
       </div>
+      <BackupLauncher/>
       <h3>离线阅读</h3>
       {offline!=='当前环境仅支持在线阅读' && <div className="tools-row tools-packs">
         <select aria-label="离线内容" value={pack} onChange={event=>{

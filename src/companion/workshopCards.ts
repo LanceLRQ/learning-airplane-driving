@@ -265,11 +265,11 @@ export type RecordState={progress:Progress;raw:string|null;warning:string}
 export const workshopKey='learning-airplane-driving:companion:c172-g1000:workshop:v1'
 const targets=workshopCards.flatMap(c=>c.segments.map(s=>s.target))
 
-export function readWorkshop():RecordState {
+export function readWorkshop(source?:string):RecordState {
   const progress={night:false,large:false,done:[]}
   let raw
   try {
-    raw=localStorage.getItem(workshopKey)
+    raw=source??localStorage.getItem(workshopKey)
     if (raw===null) return {progress,raw,warning:''}
     const saved=JSON.parse(raw)
     if (typeof saved?.night==='boolean' && typeof saved.large==='boolean' && Array.isArray(saved.done) &&

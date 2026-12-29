@@ -229,7 +229,10 @@ export function readReview(key:string) {
   }
 }
 
+// 只保留最近一次读取的已验原文及其问题摘要，不保留每帧的机舱状态。
+let knownIssues=new Map<string,string[]>()
 export function readHistory() {
+  const next=new Map<string,string[]>()
   const attempts:(Attempt & {key:string;issues:string[]})[]=[]
   const sources=new Map<string,string>()
   let warning=''
@@ -239,15 +242,18 @@ export function readHistory() {
       const raw=localStorage.getItem(key)
       if (raw===null) continue
       sources.set(key,raw)
-      const review=decodeAttempt(raw)
+      const known=knownIssues.get(raw)
+      const review:Attempt & {issues:string[]}|undefined=known?{...JSON.parse(raw),issues:known}:decodeAttempt(raw)
       if (review) {
-        const {id,kind,date,passed,events}=review
-        attempts.push({id,kind,date,passed,events,issues:review.issues,key:key.slice(historyPrefix.length)})
+        const {id,kind,date,passed,events,issues}=review
+        next.set(raw,issues)
+        attempts.push({id,kind,date,passed,events,issues:[...issues],key:key.slice(historyPrefix.length)})
       } else warning='部分综合练习记录损坏，已保留原文。'
     }
   } catch {
     warning='本机存储不可用，无法读取综合练习记录。'
   }
+  knownIssues=next
   return {attempts:attempts.sort((a,b)=>b.date-a.date),warning,sources}
 }
 

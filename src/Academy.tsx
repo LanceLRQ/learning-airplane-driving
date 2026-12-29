@@ -1,3 +1,4 @@
+import BackupLauncher from './BackupLauncher'
 import { graduationHash } from './graduation'
 import { bookmarkEvent, coldTaskRoute, readTaskBookmark } from './taskBookmark'
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -435,6 +436,7 @@ function Logbook({data,warning,book,log,radioLog,avionicsLog}:Props) {
       <a className="ac-more" href="#/path">查看学习路线和答题记录<ArrowRight/></a>
     </div>
     <a className="ac-more" href={'#/courses/mistakes/'+readAircraft()}><BookOpen/>座舱操作错题本<ChevronRight/></a>
+    <BackupLauncher/>
     <h3>最近考核</h3>
     {data.attempts.length===0 && <p>还没有交卷记录。交卷后可在这里回看最近十次的结果和错项。</p>}
     {data.attempts.map((item,i)=><div key={i} className="ac-test">

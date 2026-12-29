@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 
 type Segment={id:string}
 
@@ -23,14 +23,20 @@ export function useGuide(model:'a320'|'737'|'compare',chapters:Segment[],positio
   }
 
   const [progress,setProgress]=useState(read)
-  const [night,setNight]=useState(()=>progress.saved.includes('night'))
-  const [large,setLarge]=useState(()=>progress.saved.includes('large'))
+  const night=progress.saved.includes('night'),large=progress.saved.includes('large')
   const [warning,warn]=useState('')
-  useEffect(()=>{
+  function changePreference(field:'night'|'large',enabled:boolean) {
+    function update(saved:string) {
+      return ((field==='night'?enabled:saved.includes('night'))?'night':'')+
+        ((field==='large'?enabled:saved.includes('large'))?'large':'')
+    }
+    let saved=update(progress.saved)
     try {
-      localStorage.setItem(preferences,(night?'night':'')+(large?'large':''))
+      saved=update(localStorage.getItem(preferences)??'')
+      localStorage.setItem(preferences,saved)
     } catch {warn('阅读设置未保存，请检查浏览器存储权限。')}
-  },[night,large])
+    setProgress(p=>({...p,saved}))
+  }
   useEffect(()=>{
     if(!position) return
     try {
@@ -38,13 +44,14 @@ export function useGuide(model:'a320'|'737'|'compare',chapters:Segment[],positio
       setProgress(p=>({...p,last:position}))
     } catch {warn('本机存储不可用，阅读位置无法保存。')}
   },[position])
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     const reload=(e:StorageEvent)=>{
-      if(!e.key||e.key.startsWith(checks)) setProgress(read())
+      if(!e.key||e.key===preferences||e.key.startsWith(checks)) setProgress(read())
     }
     window.addEventListener('storage',reload)
+    setProgress(read())
     return ()=>window.removeEventListener('storage',reload)
-  },[])
+  },[checks,preferences])
   const checked=chapter && progress.done.includes(chapter.id)
   function toggle() {
     if(!chapter) return
@@ -59,5 +66,6 @@ export function useGuide(model:'a320'|'737'|'compare',chapters:Segment[],positio
       warn('本段自查未保存，请检查浏览器存储权限。')
     }
   }
-  return {progress,night,setNight,large,setLarge,warning,checked,toggle}
+  return {progress,night,setNight:(value:boolean)=>changePreference('night',value),
+    large,setLarge:(value:boolean)=>changePreference('large',value),warning,checked,toggle}
 }

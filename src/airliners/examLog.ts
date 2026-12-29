@@ -8,7 +8,10 @@ export function createExamLog<Id extends string,Action>(model:'737'|'a320',cases
   type ExamEntry={id:Id;kind:keyof typeof kinds;actions:Action[]}
   type ExamRecord=ExamEntry & {date:number;key:string;passed:boolean;legacy:boolean}
 
-  function loadExams(storage?:Storage) {
+  // 只复用上次读到的同机型、同版本原文的判分。操作数组仍是本次解析的独立副本。
+  let scores=new Map<string,boolean>()
+  function loadExams(storage?:Pick<Storage,'key'|'length'|'getItem'>) {
+    const next=new Map<string,boolean>()
     const records:ExamRecord[]=[]
     let warning=''
     try {
@@ -17,16 +20,19 @@ export function createExamLog<Id extends string,Action>(model:'737'|'a320',cases
         const key=store.key(i)
         if(!key?.startsWith(examPrefix)) continue
         try {
-          const data=JSON.parse(store.getItem(key)!)
+          const raw=store.getItem(key)!
+          const data=JSON.parse(raw)
           if(!cases.some(item=>item.id===data.id)||typeof data.kind!=='string'||!Object.hasOwn(kinds,data.kind)||
             !Number.isSafeInteger(data.date)||data.date<=0||!Array.isArray(data.actions)) throw Error()
           const legacy=data.rules===undefined
           if(!legacy&&data.rules!==2) throw Error()
-          const {passed}=replay(data.id,data.actions,legacy)
+          const passed=scores.get(raw)??replay(data.id,data.actions,legacy).passed
+          next.set(raw,passed)
           records.push({...data,key,passed,legacy})
         } catch {warning='部分考卷损坏，已跳过。'}
       }
     } catch {warning='本机存储不可用，无法读取考卷。'}
+    scores=next
     return {records:records.sort((a,b)=>b.date-a.date),warning}
   }
 

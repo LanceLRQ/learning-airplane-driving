@@ -8,7 +8,7 @@ type Result={choice:number;attempts:number;at:number}
 export type StudyBook={answers:Record<string,Result>;warning:string}
 const known=new Set(questions.map(q=>q.id))
 
-function valid(data:unknown):data is StudyBook['answers'] {
+export function validAnswers(data:unknown):data is StudyBook['answers'] {
   if (!data || typeof data!=='object' || Array.isArray(data)) return false
   return Object.entries(data).every(([id,item])=>known.has(id) && item && typeof item==='object' &&
     Object.keys(item).length===3 && [0,1,2].includes(item.choice) &&
@@ -21,7 +21,7 @@ export function readBook():StudyBook {
   try {
     raw=localStorage.getItem(studyKey)
     const answers:unknown=raw===null?{}:JSON.parse(raw)
-    if (valid(answers)) return {answers,warning:''}
+    if (validAnswers(answers)) return {answers,warning:''}
   } catch {
     if (raw===undefined) return {answers:{},warning:storageUnavailable}
   }
@@ -31,7 +31,7 @@ export function readBook():StudyBook {
 export function recordChoice(book:StudyBook,q:KnowledgeQuestion,choice:number):StudyBook {
   const result={choice,at:Date.now(),attempts:(book.answers[q.id]?.attempts ?? 0)+1}
   const answers={...book.answers,[q.id]:result}
-  if (!valid(answers)) return {...book,warning:'本题记录异常，未保存，原记录已保留。本页后续答案仅本次有效。'}
+  if (!validAnswers(answers)) return {...book,warning:'本题记录异常，未保存，原记录已保留。本页后续答案仅本次有效。'}
   if (book.warning) return {answers,warning:book.warning}
   // 另一个标签页可能已作答或清档。不能以过期的整本记录覆盖它。
   const old=readBook()

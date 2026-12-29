@@ -35,7 +35,7 @@ export function changeSession(session:Session, action:Action):Session {
   return {...session,marks,index:index+1,view:0}
 }
 
-function restore(value:unknown):Session|undefined {
+export function restoreSession(value:unknown):Session|undefined {
   if (!value || typeof value!=='object') return
   const {index,view,marks,screen,night}=value as Record<string,unknown>
   if (typeof index!=='number' || !Number.isInteger(index) || index<0 || index>=segments.length ||
@@ -64,7 +64,7 @@ export function readSession():{session:Session; warning:string} {
   try {
     raw=localStorage.getItem(sessionKey)
     if (raw===null) return {session:freshSession(),warning:''}
-    const session=restore(JSON.parse(raw))
+    const session=restoreSession(JSON.parse(raw))
     if (session) return {session,warning:''}
   } catch {
     if (raw===undefined) return {session:freshSession(),warning:'本机存储不可用，伴学进度仅本次有效。'}

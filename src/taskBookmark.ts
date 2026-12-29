@@ -9,7 +9,7 @@ export type LessonGroup='power'|'systems'|'engines'|'avionics'|'modes'
 const groups:LessonGroup[]=['power','systems','engines','avionics','modes']
 const both=(topics:string[])=>topics.flatMap(topic=>[topic+'-A',topic+'-B'])
 const power=['available','absent','apu']
-const questions:Record<Airliner,Record<LessonGroup,string[]>>={
+export const lessonQuestions:Record<Airliner,Record<LessonGroup,string[]>>={
   a320:{power,systems:['cold','battery','bleed','pumps','lights'],engines:['cold','air','one','after','parking','secure'],
     avionics:both(['init','route','radio','code']),modes:both(['track','profile','level','thrust','manual'])},
   '737':{power,systems:['cold','battery','generator','bleed','packs','pumps'],engines:['cold','ready','left','right','running','turn','secure'],
@@ -40,7 +40,7 @@ export function airlinerTaskRoute(hash:string):AirlinerTask|undefined {
     return {aircraft:model,group:kind,question:group,recordKey}
   }
   const lesson=groups.find(item=>item===group)
-  if(kind!=='learn'||!lesson||!questions[model][lesson].includes(id)) return
+  if(kind!=='learn'||!lesson||!lessonQuestions[model][lesson].includes(id)) return
   if(parts.length!==2 && !(parts.length===3 && lesson==='engines' && stages[model][id]?.includes(stage))) return
   return {aircraft:model,group:lesson,question:id,stage}
 }
@@ -50,14 +50,14 @@ export function lessonDestination(model:Airliner,group:LessonGroup,question:stri
   const prefix='#/cockpit/'+model+'/learn/'
   if(complete) {
     const variants=model==='a320'&&(group==='avionics'||group==='modes')
-    const list=questions[model][group].filter(candidate=>!variants||candidate.at(-1)===id.at(-1))
+    const list=lessonQuestions[model][group].filter(candidate=>!variants||candidate.at(-1)===id.at(-1))
     const next=list[list.indexOf(id)+1]
     if(next) id=next
     else {
       const nextGroup=groups[groups.indexOf(group)+1]
       if(!nextGroup) return examHash(model,'ground-A')
       group=nextGroup
-      id=questions[model][group][0]
+      id=lessonQuestions[model][group][0]
     }
   }
   const tail=!complete&&group==='engines'&&stage&&stages[model][id]?.includes(stage)?'/'+stage:''
@@ -100,13 +100,16 @@ function validHref(aircraft:Aircraft,href:string) {
   return !!(practiceRoute(href)||drillRoute(href)||avionicsDrillRoute(href)||diagnosticRoute(href)||coldTaskRoute(href)||c172ExamRoute(href)||
     href===turnaroundHash||/^#\/cockpit\/review\/[a-f0-9-]{36}$/.test(href))
 }
+export function validTaskBookmark(aircraft:Aircraft,data:TaskBookmark|null):boolean {
+  return !!data && typeof data.href==='string' && validHref(aircraft,data.href) && typeof data.label==='string' && !!data.label.trim() &&
+    Number.isSafeInteger(data.date) && data.date>=0 && data.date<=8.64e15
+}
 export function readTaskBookmark(aircraft:Aircraft):TaskBookmark|undefined {
   try {
     const raw=localStorage.getItem(prefix+aircraft)
     if(!raw) return
     const data=JSON.parse(raw)
-    if(typeof data?.href!=='string'||!validHref(aircraft,data.href)||typeof data.label!=='string'||!data.label.trim()||
-      !Number.isSafeInteger(data.date)||data.date<0||data.date>8.64e15) return
+    if(!validTaskBookmark(aircraft,data)) return
     if(aircraft==='c172'&&data.href.startsWith('#/cockpit/review/')) {
       if(!localStorage.getItem('c172.integration.v1:'+data.href.split('/').at(-1))) return
     } else {

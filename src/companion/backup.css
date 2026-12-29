@@ -1,0 +1,11 @@
+.backup-launch { margin-top:16px }
+.backup-launch button { min-height:44px; padding:0 12px; border:1px solid var(--line,#525b67); border-radius:8px; font:inherit; color:inherit; background:transparent; cursor:pointer }
+.local-backup { overflow-wrap:anywhere }
+.local-backup h3 { margin:16px 0 8px }
+.local-backup .backup-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
+.local-backup .backup-actions button { min-height:44px; padding:0 14px; border:1px solid var(--line,#525b67); border-radius:8px; color:inherit; font:inherit; background:var(--surface,transparent); cursor:pointer }
+.local-backup button:disabled { opacity:.55; cursor:default }
+.local-backup .backup-preview { border-inline-start:3px solid var(--gold,#e6bf73); margin-top:16px; padding-inline-start:14px }
+.local-backup h4 { margin:0 }
+.local-backup ul { margin:8px 0; padding-inline-start:20px }
+.local-backup p:empty { display:none }

@@ -37,11 +37,14 @@ export function locateRoute(hash:string) {
 export type LocateRecord={aircraft:LocateAircraft;target:string;level:LocateLevel;correct:boolean;at:number}
 type LocalStore=Pick<Storage,'getItem'|'setItem'>
 const key='learning-airplane-driving:locate-training:'
+export function validLocateRecord(aircraft:LocateAircraft,r:LocateRecord):boolean {
+  return !!r && r.aircraft===aircraft && locateTargets[aircraft].some(t=>t.id===r.target)
+    && Object.hasOwn(locateLevels,r.level) && typeof r.correct==='boolean' && Number.isSafeInteger(r.at) && r.at>0 && r.at<=8.64e15
+}
 export function readLocateHistory(aircraft:LocateAircraft,storage?:LocalStore):LocateRecord[] {
   try {
     const data:unknown=JSON.parse((storage??localStorage).getItem(key+aircraft)??'[]')
-    return Array.isArray(data)?data.filter(r=>r && r.aircraft===aircraft && locateTargets[aircraft].some(t=>t.id===r.target)
-      && Object.hasOwn(locateLevels,r.level) && typeof r.correct==='boolean' && Number.isSafeInteger(r.at) && r.at>0 && r.at<=8.64e15).slice(0,80):[]
+    return Array.isArray(data)?data.filter(r=>validLocateRecord(aircraft,r)).slice(0,80):[]
   } catch {return []}
 }
 export function recordLocate(record:LocateRecord,storage?:LocalStore) {

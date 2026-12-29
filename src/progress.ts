@@ -133,7 +133,7 @@ function validAttempt(value:unknown):value is Attempt {
     value.mistakes.every(title=>typeof title==='string' && title.trim())
 }
 
-function validProgress(value:unknown):value is Progress {
+export function validProgress(value:unknown):value is Progress {
   if (!record(value,8)) return false
   const {completed,current,starts,attempts,total,passed,night,sound} = value
   if (!count(completed,5) || !count(current,5) || current<1 || current>completed+1 ||

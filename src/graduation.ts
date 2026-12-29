@@ -12,7 +12,7 @@ export function graduationRoute(hash:string) {
   return /^#\/path\/graduation\/(c172|a320|737)$/.exec(hash)?.[1] as Aircraft|undefined
 }
 
-function papers(aircraft:Aircraft,variant:Variant):Section[] {
+export function graduationPapers(aircraft:Aircraft,variant:Variant):Section[] {
   const list=aircraft==='c172'?
     [['cold','冷舱启动与读表','#/cockpit/c172/cold/exam'],['cdi'+variant,'航电 · 导航源 '+variant],
       ['stop','关车核对'],['turnaround','地面综合','#/cockpit/turnaround']]:
@@ -48,7 +48,7 @@ export function readGraduation(aircraft:Aircraft) {
   const {run,warning}=readRun(key)
   let notice=warning
   const variant=run?.variant??'A'
-  const sections=papers(aircraft,variant)
+  const sections=graduationPapers(aircraft,variant)
   if(run) for(const section of sections) {
     const stored=read(key+':'+section.paper)
     notice ||= stored.warning
@@ -73,7 +73,7 @@ export function recordGraduation(aircraft:Aircraft,paper:string,kind:string,pass
   if(kind!==(aircraft==='c172'?'independent':'solo')) return
   const key=prefix+aircraft
   const {run}=readRun(key)
-  if(!run || !papers(aircraft,run.variant).some(s=>s.paper===paper)) return
+  if(!run || !graduationPapers(aircraft,run.variant).some(s=>s.paper===paper)) return
   const sectionKey=key+':'+paper
   const previous=read(sectionKey).data as Result|undefined
   if(previous?.id===run.id && previous.passed===true) return

@@ -25,7 +25,7 @@ const entries: Entry[] = [
   { name:'测试指示灯',mark:'TEST',view:'power',node:'TestLamp',point:[0,0,0],
     note:'备用电池开关右侧的绿色灯。保持 TEST 时亮起，松手熄灭。',scope:'只反映拨杆位置，不能判断容量。' },
   { name:'航电电源',mark:'AVIONICS · BUS 1 / 2',view:'power',point:[-178,-180,-612],controls:['Bus1','Bus2'],
-    note:'MASTER 右侧的白色双联开关。断开 BUS 2，观察发动机仪表移到哪块屏幕。',scope:'BUS 1 给主屏另一路电源并带动前部风扇。仅演示供电，不模拟风扇声音。' },
+    note:'MASTER 右侧的白色双联开关。断开 BUS 2，观察发动机仪表移到哪块屏幕。',scope:'BUS 1 给主屏另一路电源并带动前部风扇。开启声音可听风扇示意。屏幕是否自检完成还要看显示内容。' },
   { name:'主飞行显示器',mark:'PFD',aliases:'G1000 主屏 主飞显',view:'display',point:[0,-100,-620],
     controls:['Heading','Course','Baro','Altitude','NAV','COM','NAVVolume','COMVolume'],
     note:'左侧大屏右边的高度带，中间白字随 BARO 变化。顶部青字是预选高度。转 HDG 看青色航向标记。副屏不可用时，左边缘显示发动机数据。',scope:'两屏共用电台与飞行仪表设置。左屏可按 NRST 查机场，用 FMS 选频、输入航点或选标识直飞。按 FPL 编辑计划或用 MENU 激活航段。PROC 可预览、装入和激活课堂进近。自动驾驶带练可操作 AP、FD、HDG 和 ALT，爬降课另有 VS、FLC 与 NOSE 双键，导航与进近课另有 NAV 和 APR。游戏中键组分布待核对。' },

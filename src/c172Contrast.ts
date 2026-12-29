@@ -170,7 +170,7 @@ export function beginContrast(session:ReturnType<typeof recorder>,route:C172Cont
       checked.size?'初查 · '+[...checked.values()].map(e=>typeof e==='string'?e:summary([e])).join(' / '):'',
       first?'松匙前 · '+first:'',
       after.length?(charge?'复读':'松匙后')+' · '+summary(after):'',
-      first && after.length===2?(origin.controls.Bat?'带转后回零，复核预注和持续供油。':'BAT 未接通。备用电源维持左屏，带不动起动机。'):'',
+      first && after.length===2?(origin.controls.Bat?'带转后回零，复核预注和持续供油。':'未带转。BAT 未接通。备用电源维持左屏，带不动起动机。'):'',
       flow?'预注 · '+flow:'',
       release?(first?'再次':'')+'松匙前 · '+release:'',
       engine?.picks.length && release?'松匙后 · '+summary(engine.picks):''

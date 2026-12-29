@@ -114,14 +114,6 @@ export default function Cockpit(props:Props) {
   const live = useAircraft(interrupted)
   const { p,session,paused,playing } = live
   const [knobs,setKnobs]=useState<RadioKnobs>({})
-  const send=useCallback((event:Command)=>{
-    const before=session.state()
-    session.send(event)
-    const after=session.state()
-    if(before.com!==after.com || before.nav!==after.nav)
-      setKnobs(current=>tuneKnobs(current,event,before,after))
-  },[session])
-  const aircraft={...live,send}
   const [turn,setTurn]=useState<ReturnType<typeof beginTurnaround>>()
   const [short,setShort]=useState<ReturnType<typeof beginDiagnostic>>()
   const diagnostic=short?.round
@@ -132,10 +124,10 @@ export default function Cockpit(props:Props) {
   const [historyView,setHistoryView]=useState<{review?:Review;index:number}>()
   const switchWarning = submitted?.warning ? '本轮记录未保存，离开后将无法再查看本轮复盘。'
     : historyView || submitted ? ''
-    : turn && aircraft.recorded ? '离开后将丢失本轮未保存的现场。'
-    : contrast && !contrast.step().done && (aircraft.recorded || contrast.samples().length) ? '离开后将丢失本轮对照读数和回放。'
-    : diagnostic && (aircraft.recorded || diagnostic.before.length) ? '离开后将丢失本轮排查读数和回放。' : ''
-  const study = useTraining(aircraft,reset,props,switchWarning)
+    : turn && live.recorded ? '离开后将丢失本轮未保存的现场。'
+    : contrast && !contrast.step().done && (live.recorded || contrast.samples().length) ? '离开后将丢失本轮对照读数和回放。'
+    : diagnostic && (live.recorded || diagnostic.before.length) ? '离开后将丢失本轮排查读数和回放。' : ''
+  const study = useTraining(live,reset,props,switchWarning)
   const {run,round,radio,avionics,goal,data,frame,request} = study
   const moment=historyView?.review?.frames[historyView.index]
   const [,redraw]=useState(0)
@@ -146,7 +138,6 @@ export default function Cockpit(props:Props) {
   const hideHelp = exam || !review && (diagnostic && !diagnostic.guided || turn && !turn.flow.guided)
   const state = peek && contrast ? contrast.origin : moment?.p ?? frame?.snapshot ?? p
   const {audio,nav1,nav2}=readings(state)
-  const sound = useSound(p,paused || review && !playing,data.sound)
   const [ground,setGround] = useState<GroundRound>()
   const [radioQuiet,setRadioQuiet] = useState(false)
   const [records,setRecords] = useState(false)
@@ -197,6 +188,17 @@ export default function Cockpit(props:Props) {
   }
   const [scene,setScene] = useState<'loading'|'ready'|'lost'|'failed'>('loading')
   const ready = scene==='ready' && !interrupted
+  const sound = useSound(p,!ready || paused || peek || review && !playing,data.sound)
+  const {strike}=sound
+  const send=useCallback((event:Command)=>{
+    const before=session.state()
+    session.send(event)
+    const after=session.state()
+    strike(before,after,event)
+    if(before.com!==after.com || before.nav!==after.nav)
+      setKnobs(current=>tuneKnobs(current,event,before,after))
+  },[session,strike])
+  const aircraft={...live,send}
   const holdView=paused && ready && !!p.afcs
   const [opened,setOpened] = useState(false)
   const leave = props.leave

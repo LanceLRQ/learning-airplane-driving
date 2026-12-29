@@ -187,7 +187,7 @@ const ground:(Guide & {id:Stage;title:string})[]=[
         action:'流量一稳定就把红柄拉到底，关电泵。再查桨前净空。',why:'结束短时预注，避免持续供油。',
         feedback:'大红柄已拉出，泵关，RPM 仍为零。',check:'若红柄自动回位，先检查混合比辅助。'},
       {spot:'pair',mark:'START / BOTH / MIXTURE',title:'点火后立即接上供油',position:'钥匙在面板左下角，混合比是黑油门右侧大红柄。',
-        action:'先安排两只手的按键或外设。钥匙顺时针转到 START，发动机接连点火就松手，同时平顺推富红柄。',
+        action:'先安排两只手的按键或外设。钥匙顺时针转到 START，看到点火时 RPM 明显跃升就松手，同时平顺推富红柄。',
         why:'起动机只负责带转，点火后发动机要持续得到燃油。',feedback:'钥匙回 BOTH，转速跃升后仍维持。',
         check:'只带转、没点着也要松手并停下。若松手回零，查供油、钥匙回位和混合比绑定。'},
       {spot:'oil',mark:'RPM / OIL PRES',title:'当场查油压',position:'左屏左上是转速，沿发动机栏向下看 FFLOW 下方。',

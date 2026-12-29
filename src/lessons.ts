@@ -86,7 +86,7 @@ export function goalFor(lesson:Lesson,p:Panel,checks:Checks,marks:string[],answe
   if (p.engine==='cranking' || p.engine==='coasting' || (live && (!c.Key || !supplied(c))))
     return step('coast','operate',r.rpm===null ? 'Key' : 170,'等转速回落',
       '点火或供油中断后，发动机还会转几圈。停稳后再检查预注。',
-      '转速回落说明运转没有维持。','听发动机声音，有读数时看发动机仪表区上方。','保持钥匙松开，等声音停下、RPM 回零。')
+      '转速回落说明运转没有维持。','看发动机仪表区上方的 RPM，横线表示没有示值。','保持钥匙松开，等转速回零。')
 
   if (lesson!==3) {
     if (!c.ParkBrake) return step('brake','operate','ParkBrake','锁定停车刹车','先让飞机保持在停机位。',

@@ -70,3 +70,14 @@ test('详细操作的定位顺序保留通电、预注、点火供油、立即�
     }
   })
 })
+
+test('静音时按转速跃升松匙，再以持续转速和油压核对，听不见不能单独判定未带转',()=>{
+  const [,,start,read]=segments
+  const [key,mixture]=start.steps.slice(6)
+  expect(key.action).toMatch(/RPM.*跃升.*松/)
+  expect(mixture.feedback).toMatch(/BOTH.*RPM.*(持续|保持|稳定)/)
+  expect(start.issues.find(i=>i.id==='silent')?.symptom).toContain('RPM')
+  expect(start.issues.find(i=>i.id==='crank')?.symptom).toContain('转速')
+  expect(start.issues.find(i=>i.id==='silent')?.explain).toContain('静音')
+  expect(read.observe).toMatch(/RPM.*稳定.*OIL PRES.*绿/)
+})

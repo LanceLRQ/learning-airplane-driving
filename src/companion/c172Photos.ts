@@ -96,7 +96,7 @@ const photos:Record<string,Row[]>={
     ['flow',at('flow','在 RPM 下找 FFLOW，留意数值变化。','zero'),[flow,at('zero','预注时 RPM 仍为零。','flow')]],
     ['mix',cutoff,at('flow','结束预注后核对流量回落。','zero')],
     ['pump',pumpOff,[cutoff,at('prop','再查桨前净空。')]],
-    ['key',at('key','从 OFF 顺时针到 START，听到连续点火就松开。'),at('key','确认松手回 BOTH，随即推富。声音和转速变化在游戏中观察。','both')],
+    ['key',at('key','从 OFF 顺时针到 START，点火时 RPM 明显跃升就松开。'),at('key','确认松手回 BOTH，随即推富，核对 RPM 能否维持。','both')],
     ['pair',fired,revs],
     ['throttle',at('throttle','红柄保持推入，轻调左侧黑柄。','rich'),revs],
     ['oil',frame('initrun',[24.2,39,10.6,14.6],'从 FFLOW 向下找 PRES。'),oil]

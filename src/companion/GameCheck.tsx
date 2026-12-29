@@ -19,7 +19,7 @@ export const gameChecks:Check[]=[
     panel:'在点火开关找 START 和 BOTH，在中央面板下沿找 MIXTURE。',
     input:'先查起动机和混合比的绑定，留意自动混合比辅助。',
     result:'点火后确认钥匙松回 BOTH，红杆在全富位。松手后 RPM 能否维持？立即看 OIL PRES 是否升入绿区。异常或读不清就停下本轮。',
-    difference:'起动机带转时也会有转速。网页拖动方向、动画时长和示例数值只适用于本课。',
+    difference:'起动机带转时也会有转速。静音时看 RPM 从低速到点火跃升，再看松匙后是否稳定。网页拖动方向、动画时长和示例数值只适用于本课。',
     sources:[
       ['Cessna 172S NAV III · 172SPHBUS-02 修订 2 · PDF 130–131（印刷 4-12 至 4-13）',cessna+130],
       ['Garmin G1000 NXi · 190-02177-03 Rev. A · PDF 120（印刷 100）',garmin+120]

@@ -87,9 +87,12 @@ test('右屏断电后需接通，自检中只等待，左右屏不可代读',asy
   await expect(title).toHaveText('右屏电压可读')
 })
 
-test('1280 宽度下未带转与仅带转的松匙前后证据不同，恢复供电后预注再启动',async({page})=>{
+for(const audio of [false,true]) test((audio?'开声':'静音')+'对照未带转、仅带转和持续运转，判断依据相同',async({page})=>{
   await page.setViewportSize({width:1280,height:800})
   const {panel,title,hit,action,engine}=await exercise(page,'start/a')
+  const sound=page.getByRole('button',{name:'声音',exact:true})
+  if(audio) await sound.click()
+  await expect(sound).toHaveAttribute('aria-pressed',String(audio))
   await hit(true);await hit()
   await hit(true);await hit(true);await hit(true)
   await expect(title).toHaveText('按住 START')
@@ -98,6 +101,7 @@ test('1280 宽度下未带转与仅带转的松匙前后证据不同，恢复供
   await hit();await hit()
   await expect(title).toHaveText('接通主电源')
   await expect(panel).toContainText('松匙前 · RPM 0 RPM')
+  await expect(panel).toContainText('未带转')
   await hit();await hit()
   await action('OFF').click()
   await hit()
@@ -111,6 +115,7 @@ test('1280 宽度下未带转与仅带转的松匙前后证据不同，恢复供
   await engine()
   await panel.getByRole('link',{name:'换组对照'}).click()
   await expect(panel).toContainText('B 组',{timeout:15000})
+  await expect(sound).toHaveAttribute('aria-pressed',String(audio))
   await hit(true);await hit()
   await hit(true);await hit(true);await hit(true)
   await action('START').press('Space',{delay:800})

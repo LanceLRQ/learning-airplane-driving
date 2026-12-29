@@ -137,3 +137,7 @@ test('排查先看本题的起点，再看纠正后的读数，不混淆停机�
     expect(c172Photo('workshop/altitude-'+id,1,'vsMode')!.result[0].file).toBe('c172-vs-'+id)
   }
 })
+
+test('启动特写在静音下也能按 RPM 跃升松匙',()=>{
+  expect(c172Photo('3',6,'key')!.action[0].caption).toMatch(/RPM.*跃升.*松/)
+})

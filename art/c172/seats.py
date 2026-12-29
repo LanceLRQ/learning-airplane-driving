@@ -92,6 +92,10 @@ def upholstery(x, rows, back=False, bench=False):
             lip = [(*pt(s*u,d),1.65) for s in (-1,1)
                    for u,d,_ in (end[:0:-1] if s < 0 else end)]
             pipe('SeatWelt',lip,5)
+        # 肩部横缝两侧顺着实际截面各留一行明线。
+        if back and t in (-291,-282):
+            stitch([pt(s*u,d+.65) for s in (-1,1)
+                    for u,d,_ in (half[-10:0:-1] if s < 0 else half[:-9])],(0,-1,0))
         if back and t == -287:
             cross_seam = [pt(s*u,d+.4) for s in (-1,1)
                           for u,d,_ in (half[-9:0:-1] if s < 0 else half[:-8])]
@@ -121,7 +125,7 @@ def upholstery(x, rows, back=False, bench=False):
     for path in thread.values():
         stitch(path,(1,0,0))
     if cross_seam:
-        pipe('SeatWelt',[(*p,1.3) for p in cross_seam],6)
+        pipe('SeatWelt',[(*p,1.65) for p in cross_seam],8)
 
 
 # 前缘翻卷，后部下陷。前椅背腰托最凸处仍在 Z 130 后，肩部向后倾。
@@ -161,7 +165,7 @@ def headrest(x,y,z):
                           for a,b in rect(w,h,r,5)] for z,w,h,r in shape])
         for c,w,h,r in [(-37,178,94,26),(29,179,94,26)]:
             welt = [(a*(1+.04*b/50),b,c+.15*b-.00051*a*a,1.24) for a,b in rect(w,h,r,6)]
-            pipe('SeatWelt',welt+[welt[0]],6)
+            pipe('SeatWelt',welt+[welt[0]],8)
 
 
 def seat_pocket(x):

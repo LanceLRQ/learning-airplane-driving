@@ -31,6 +31,7 @@ def finish(name, hex_color, rough, metal=0, alpha=1):
 
 finish('Plate', '787a78', .73, .13)
 finish('SwitchPanel', '636865', .65, .08)
+finish('LowerPanel', '414347', .67, .07)
 finish('Case', '353942', .53, .10)
 finish('Screen', '101720', .24)
 finish('Glass', '819ebb', .12, .31, .09)
@@ -64,7 +65,7 @@ finish('VisorEdge', '131518', .61)
 finish('Stop', '6f2a24', .59)
 finish('IvoryTip', 'ebe8d9', .3)
 parents = {}
-grain_materials = {'Leather','Grip','Boot','Pillar','Lining','Carpet','VisorEdge'}
+grain_materials = {'Leather','Grip','Boot','Pillar','Lining','Carpet','VisorEdge','Ivory','Red','Green','LowerPanel'}
 
 # 按节点合并静件，单独指定活动件的材质及旋转中心。
 geometry = defaultdict(lambda: ([], [], []))
@@ -141,10 +142,16 @@ def plane(node,x,y,z,w,h,uv=((0,0),(1,0),(1,1),(0,1)),angle=0):
 
 def screw(x,y,z,r=2.7):
     disk('Gasket',x,y,z+.29,r*1.26,.55,18)
-    lathe('Screw',x,y,[(z+.1,r),(z+.42,r),(z+.86,r*.82),(z+1,r*.66)],20)
-    a = sin(x*14+y)
-    for t in (a,a+pi/2):
-        box('Well',x,y,z+1.05,r*1.19,r*.27,.18,.17,.04,t)
+    # 十字沉槽的槽口、斜壁和槽底共用一圈采样角。侧光落在螺帽上，槽底保持暗色。
+    turn = sin(x*14+y)
+    def ring(depth, widths):
+        return [(x+radius*r*cos(a),y+radius*r*sin(a),z+depth)
+                for i in range(24) for a,radius in [(turn+i*pi/12,widths[i%len(widths)])]]
+    lip = ring(.95,[.64,.62,.22,.17,.22,.62])
+    floor = ring(.28,[.43,.42,.15,.12,.15,.42])
+    loft('Screw',[ring(.16,[1]),ring(.49,[1]),ring(.89,[.85]),ring(1.1,[.71]),lip],False)
+    loft('Well',[lip,floor],False)
+    add('Well',floor,[tuple(range(24))])
 
 # 自绘单线工业字，逐笔光栅化为 RGBA 遮罩。每个字串共用一个 UV 岛。
 alphabet = {
@@ -252,12 +259,16 @@ shade('Plate',0,-100,293,190,5,4)
 for x in (-126.8,126.8):
     box('Case',x,-100,-612,36.3,187,12,4,1.3)
     for y in (-17,-184):
-        screw(x+(-13 if x<0 else 13),y,-612,2)
+        cx = x+(-13 if x<0 else 13)
+        screw(cx,y,-612,2)
+        shade('Case',cx,y,5,5,2.5,1.3)
 box('Case',0,-11,-612,220,9,12,2,1)
 box('Case',0,-187,-612,220,13.5,12,2,1.1)
 # 内框斜面围合，不遮盖屏幕。
 loft('Gasket',[[(x,y-100,z) for x,y in rect(w,h,.9)] for z,w,h in
-                [(-612,218,170),(-617,212,159),(-621,212,159)]],False)
+                [(-612,218,170),(-616.4,212.8,160),(-616.7,212,159),(-621,212,159)]],False)
+loft('Trim',[[(x,y-100,z) for x,y in rect(w,h,1)] for z,w,h in
+              [(-615.6,214,161.7),(-615.3,213.7,161.4),(-616.4,212.7,160)]],False)
 for name,z in [('Screen',-620),('Glass',-619)]:
     moving(name,name,0,-100,z)
     plane(name,0,-100,z,211,158)
@@ -268,7 +279,7 @@ def button(x,y,text,w=12,h=6.4,z=-612):
     if text=='~':
         plane('Legend',x,y,z+2.33,7.6,3.95,glyph(text))
     elif text:
-        label(text,x,y,z+2.25,2.55,w-1.4)
+        label(text,x,y,z+2.25,2.83,w-1.4)
     else:
         add('Legend',[(x-2,y-.8,z+2.34),(x+2,y-.8,z+2.34),(x,y+1.05,z+2.34)],[(0,1,2)],SOLID[:3])
     shade('Case',x,y,w+1.4,h+1.4,1.6,1.1)
@@ -278,11 +289,13 @@ def dial(name,x,y,r,dual=False,z=-612):
     shade('Case',x,y,r*2+3,r*2+3,r+1.5)
     moving(name,'Grip',x,y,z)
     lathe(name,x,y,[(z+.7,r-.7),(z+1,r),(z+7,r),(z+7.6,r-.5)],48,.57)
-    disk(name,x,y,z+7.72,r-.85,1)
+    # 端面内凹，周缘保留窄高光。内外两圈各自转动，齿槽不越过分界。
+    lathe(name,x,y,[(z+7.3,r-.9),(z+7.83,r-.85),(z+8,r-1.24),(z+7.73,r-1.58)],32)
     if dual:
         small = moving(name+'Inner','Button',x,y,z+7.6)
-        lathe(small,x,y,[(z+7.6,r*.64),(z+8,r*.7),(z+14,r*.7),(z+14.6,r*.6)],40,.5)
-        disk(small,x,y,z+14.68,r*.54,1)
+        lathe(small,x,y,[(z+7.6,r*.62),(z+8.7,r*.63),(z+9,r*.71),
+                         (z+13.8,r*.71),(z+14.4,r*.64)],40,.46)
+        lathe(small,x,y,[(z+14.1,r*.57),(z+14.7,r*.56),(z+14.9,r*.51),(z+14.55,r*.45)],32)
 
 for i in range(12):
     x = (i-5.5)*16.85
@@ -358,12 +371,15 @@ for sign in (-1,1):
     line(-201+sign*12,-115,-201+sign*25,-115,-621,.91)
     line(-201+sign*25,-115,-201+sign*25,-121,-621,.91)
 label('ARM',-215,-123,-621,2.94)
-label('OFF',-228,-133,-621,2.94)
-label('TEST',-215,-144,-621,2.94)
+label('OFF',-232,-133,-621,2.94)
+label('TEST',-213,-146,-621,2.94)
 label('TEST',-183,-133,-621,2.94)
 disk('BlackOxide',-194,-133,-619,5,3)
 disk('Metal',-194,-133,-617.8,4,1.5)
-disk(moving('TestLamp','Green',-194,-133,-617.15),-194,-133,-617.15,2.8,.95)
+shade('SwitchPanel',-194,-133,10,10,5,1.5)
+disk('Well',-194,-133,-617.55,3.35,1.7)
+lathe(moving('TestLamp','Green',-194,-133,-617.15),-194,-133,
+      [(-618,2.86),(-617.3,2.83),(-616.5,2.39),(-616.12,1.39),(-616,.6)],24)
 
 def toggle(name,x,y,mat,tilt=.325):
     shade('SwitchPanel',x,y,13,13,6.5,2.2)
@@ -373,8 +389,9 @@ def toggle(name,x,y,mat,tilt=.325):
     disk('Well',x,y,-616.9,4.25,.9)
     lathe('BlackOxide',x,y,[(-617.1,3.8),(-616,3.45),(-615,2.8)],18)
     moving(name,mat,x,y,-616)
-    lathe(name,x,y,[(-617,2.34),(-609.8,2.05),(-609.4,3.24),(-608.4,3.34),
-                    (-600,3.56),(-599,3.2),(-598.5,2.65)],18,tilt=tilt)
+    lathe(name,x,y,[(-617,2.34),(-610.4,1.96),(-610,3.14),(-609.3,3.42),
+                    (-602,3.54),(-601.6,3.27),(-601.2,3.54),(-600,3.56),
+                    (-599,3.27),(-598.5,2.65),(-598.35,1.9)],24,tilt=tilt)
 toggle('Standby',-215,-133,'Red',0)
 for x,title,halves,labels,mat in [
         (-213.5,'MASTER',['Alt','Bat'],['ALT','BAT'],'Red'),
@@ -390,16 +407,15 @@ for x,title,halves,labels,mat in [
         # 侧面轮廓对称，外表面压出斜坡，机械两档以中点对称。
         moving(name,mat,cx,-180,-616)
         ang = .15
-        section = [(-13,-3),(-13,3.4),(-12.4,4.3),(-4,4.5),(3.9,7.1),
-                   (5,7.2),(12.6,5.4),(13,4.9),(13,-3)]
+        # 防滑筋与摇臂从同一个截面挤出，斜向近看也没有相交的薄片。
+        section = [(-13,-3),(-13,3.4),(-12.4,4.3)]
+        for j in range(5):
+            a,b = -11.6+j*1.5,4.34+j*.034
+            section.extend([(a,b),(a+.26,b+.38),(a+.72,b+.38),(a+.94,b)])
+        section.extend([(-4,4.5),(3.9,7.1),(5,7.2),(12.6,5.4),(13,4.9),(13,-3)])
         loft(name,[[(cx+dx,-180+(a*cos(ang)-b*sin(ang))*scale,
                      -616+(a*sin(ang)+b*cos(ang))*scale) for a,b in reversed(section)]
                    for dx,scale in [(-4.34,.967),(-4,1),(4,1),(4.34,.967)]])
-        # 下半片防滑筋与半片共用网格，避免拾取落在另一物体上。
-        for j in range(7):
-            a = -11+j
-            b = 4.36+j*.025
-            box(name,cx,-180+a*cos(ang)-b*sin(ang),-616+a*sin(ang)+b*cos(ang)+.21,7.8,.44,.49,.16,.08)
 for x in (-231.5,-195.5,-159.5):
     label('ON',x,-173,-621,2.81,6)
 
@@ -438,20 +454,21 @@ for i,(name,title) in enumerate([('Beacon','BCN'),('Landing','LAND'),('Taxi','TA
     x = -148+i*18
     toggle(name,x,-227,'Ivory')
     label(title,x,-215,-621,3.36,15.4)
-    label('OFF',x,-240,-621,2.57)
+    label('OFF',x,-246,-621,2.91)
 for i,(name,title) in enumerate([('FuelPump','FUEL PUMP'),('Pitot','PITOT HEAT')]):
     x = -148+i*21
     toggle(name,x,-269,'Green' if i else 'Ivory')
     for j,word in enumerate(title.split()):
         label(word,x,-254-j*4,-621,3.31)
-    label('OFF',x,-281,-621,2.65)
+    label('OFF',x,-290,-621,2.91)
 
 # 断路器、磁电机锁筒和钥匙。
 box('Gasket',-70,-354,-627,369,96,6,7,1)
-box('Boot',-70,-354,-623,366,93,6,5,1)
+box('LowerPanel',-70,-354,-623,366,93,6,5,1)
 for x in (-244,-184,-77,104):
     for y in (-313,-394):
         screw(x,y,-623)
+        shade('LowerPanel',x,y,7,7,3.5,1.2)
 x,y = -211,-351
 label('MAGNETOS',x,-322,-623,3.03)
 step = .52
@@ -461,17 +478,31 @@ for i,title in enumerate(['OFF','R','L','BOTH','START']):
     a,b = cos(ang),sin(ang)
     line(x+a*14,y+b*14,x+a*19,y+b*19,-623,.74)
     label(title,x+a*23,y+b*23,-623,2.81)
-disk('Gasket',x,y,-621,14,3)
-disk('Metal',x,y,-619.4,13,2)
-disk('BlackOxide',x,y,-618.3,10.1,2)
-disk('Chrome',x,y,-617.4,9,1.5)
-# 以 OFF 为零位，锁孔、钥匙和指示凸点共用转轴。
+shade('LowerPanel',x,y,28,28,14,3)
+disk('Gasket',x,y,-621,14,3,48)
+lathe('Metal',x,y,[(-622,12.8),(-620,13.3),(-618.7,12.4),(-618.3,11.6),
+                    (-618.4,11.1),(-619.2,10.3)],48)
+disk('BlackOxide',x,y,-618.1,10.1,2,48)
+for a in (0,pi):
+    box('Well',x+11.5*cos(a),y,-618.22,1.38,2.65,.51,.29,.12)
+# 锁芯、钥匙和嵌色指向端共用 OFF 零位。环的挂点在轴心，网页中随钥匙转动反向补偿。
 moving('Key','Metal',x,y,-617)
 moving('KeySlot','Well',x,y,-617)
-box('KeySlot',x,y,-617,14,3.4,1,.4,.2,off)
+lathe('Key',x,y,[(-619,9.3),(-617.7,9.4),(-617,8.75),(-617.1,8.2),(-617.6,7.8)],48)
+box('KeySlot',x,y,-617.4,14,3.4,1,.4,.2,off)
 box('Key',x,y,-608,9.3,2.35,14,.7,.4,off)
-box('Key',x,y,-601,20,4,8,1.7,1,off)
-disk('Key',x+7.6*cos(off),y+7.6*sin(off),-600.5,1.1,.8,16)
+box('KeySlot',x,y,-605.6,13,3.9,4,.87,.5,off)
+box('Key',x,y,-598,21.5,5.7,9,2.7,1.7,off)
+for s in (-1,1):
+    box('KeySlot',x+s*6.2*cos(off),y+s*6.2*sin(off),-597.8,5.8,2.8,1,1.35,.3,off)
+disk('Key',x+7.5*cos(off),y+7.5*sin(off),-597.36,.96,.85,16)
+disk('Key',x,y,-595.7,2.68,3.5,24,.6)
+moving('KeyRing','Nickel',x,y,-594)
+parents['KeyRing'] = 'Key'
+loft('KeyRing',[[(x-.72*sin(t),y+(2.7+.72*cos(t))*cos(a),-594+(3.24+.72*cos(t))*sin(a))
+                 for t in np.arange(10)*pi/5] for a in np.linspace(0,2*pi,25)],False)
+pipe('KeyRing',[(x+12.5*sin(a),y+12.5*(cos(a)-1),-594+a*.27,.81)
+                for a in np.linspace(-1.85*pi,1.85*pi,97)],10)
 # 只为参照机近照能读清的断路器标数值，其余使用无刻字端盖。
 for i,(group,ratings) in enumerate([
         (['ALT FLD','WARN',None,None,None,None,None,None,'ADC','NAV 1','COM 1','STBY IND',None,None],
@@ -483,11 +514,12 @@ for i,(group,ratings) in enumerate([
     y = -330-i*25.6
     for j,title in enumerate(group):
         x = -166+j*19.4
-        disk('Well',x,y,-622.2,6.35,1,16)
+        shade('LowerPanel',x,y,12.7,12.7,6.35,2 if title else .74)
+        disk('Well',x,y,-622.2,6.35,1,24)
         if title:
             for k,word in enumerate(reversed(title.split())):
                 label(word,x,y+9.2+k*3.45,-623,2.87,16.3)
-            disk('Grip',x,y,-616,5.32,7,16,.72)
+            lathe('Grip',x,y,[(-623,5.55),(-618,5.4),(-617.3,5.65),(-616.6,5.6),(-616,4.7)],24)
             disk('Trim',x,y,-615.8,4.1,1,16)
             if j in ratings:
                 label(ratings[j],x,y,-615.8,3.45,7)
@@ -509,7 +541,8 @@ for prefix,cx in [('',-34),('Right',380)]:
     moving(prefix+'YokeRing','Metal',cx,cy,-404)
     moving(prefix+'Yoke','Grip',cx,cy,-426)
     disk('Gasket',cx,cy,-618,18,15,36,2)
-    lathe('Boot',cx,cy,[(-619,17),(-614,18),(-605,15),(-602,11.5)],32)
+    lathe('Boot',cx,cy,[(-619,17),(-615,18),(-613,17.8),(-611,15),(-609,16.5),
+                        (-607.8,16.3),(-606,13.7),(-604.4,14.5),(-602,11.5)],40)
     disk(moving(prefix+'YokeShaft','Chrome',cx,cy,-602),cx,cy,-430,10,252,36)
     lathe(prefix+'Yoke',cx,cy,[(-458,14),(-452,19),(-438,24),(-417,27),(-406,25),(-401,20)],40)
     for side in (-1,1):
@@ -525,7 +558,11 @@ for prefix,cx in [('',-34),('Right',380)]:
         for a,b in zip(path,path[1:]):
             smoothed.extend([tuple(u*t+v*(1-t) for u,v in zip(a,b)) for t in (.75,.25)])
         smoothed.append(path[-1])
+        start = len(geometry[prefix+'Yoke'][0])
         pipe(prefix+'Yoke',[(cx+side*x,cy+y,z,a,b) for x,y,z,a,b in smoothed],24)
+        # 包胶外缘沿握把走向留合模线。
+        seam = geometry[prefix+'Yoke'][0][start+(21 if side>0 else 15)::24]
+        pipe(prefix+'YokePad',[(*p,.57) for p in seam[12:-2]],6)
         # 靠拇指的内侧凸台和发话按钮。
         x,y = cx+side*99,cy+71
         box(prefix+'Yoke',x,y,-371,36,36,33,10,4.75)
@@ -567,7 +604,8 @@ for prefix,cx in [('',-34),('Right',380)]:
     box(prefix+'YokeTrim',cx,cy+24,-393.2,34,13,2,2,.7)
     plane(prefix+'YokeInk',cx,cy+25,-393.1,24,5.1,glyph('C 1 7 2'))
     plane(prefix+'YokeInk',cx,cy+20.8,-393.1,24,1.85,glyph('S K Y H A W K'))
-    disk(prefix+'YokeRing',cx,cy-7,-392,21,5,48,.9)
+    lathe(prefix+'YokeRing',cx,cy-7,[(-397,21),(-393,21.3),(-391.7,20.5),
+                                    (-391.3,19.9),(-392,19.2)],48)
     disk(prefix+'Yoke',cx,cy-7,-390,19.2,3,48,1)
     disk(prefix+'YokePad',cx,cy-7,-389.7,16.2,2,48)
     # 自绘简化机翼标志。
@@ -675,10 +713,12 @@ for x in (89,175,261):
     for dx in (-29,29):
         for dy in (-29,29):
             screw(x+dx,y+dy,-626,2.17)
+            shade('SwitchPanel',x+dx,y+dy,5.5,5.5,2.75,1.35)
     disk('Gasket',x,y,-620,37.6,9,56,2)
     disk('Trim',x,y,-619.6,34.8,2,56,.63)
     disk('Well',x,y,-619.2,33.9,3,64)
-    disk('Grip',x-25,y-28,-612,5.9,11,24)
+    lathe('Grip',x-25,y-28,[(-623,5.3),(-620,5.92),(-613,5.92),(-612.3,5.43)],36,.51)
+    disk('Grip',x-25,y-28,-612,4.83,1,24)
     for j in range(4):
         a = pi/4+j*pi/2
         disk('BlackOxide',x+35.35*cos(a),y+35.35*sin(a),-619,1.2,2,12,.25)
@@ -722,14 +762,16 @@ for x in (89,175,261):
 split_ink('StandbyInk')
 
 # 发动机控制板。电气、燃油、舱内温度分别有独立行程。
-box('Boot',358,-355,-624,484,101,12,7,1.4)
+box('LowerPanel',358,-355,-624,484,101,12,7,1.4)
 for x in (125,284,379,588):
     for y in (-315,-395):
         screw(x,y,-624,2.68)
+        shade('LowerPanel',x,y,7,7,3.5,1.2)
 for name,x,mat in [('Throttle',173,'Grip'),('Mixture',225,'Red')]:
     y = -356
     label(name.upper(),x,-323,-624,3.43)
     label('PUSH OPEN' if name=='Throttle' else 'PUSH RICH',x,-329,-624,2.6)
+    shade('LowerPanel',x,y,41.6,41.6,20.8,3.4)
     disk('Gasket',x,y,-621,20.8,4,36,1)
     disk('Metal',x,y,-617,16.5,6,6,1.1)
     disk('BlackOxide',x,y,-610,13.1,9,28,.8)
@@ -744,8 +786,9 @@ for name,x,mat in [('Throttle',173,'Grip'),('Mixture',225,'Red')]:
     cap = moving(name+'Cap','Nickel',x,y,-568)
     parents[cap] = name
     if name=='Throttle':
-        lathe(name,x,y,[(-590,10),(-586,13),(-581,17.5),(-578,18.6),(-568,18.6),
-                        (-565,16.5),(-564,14)],64,.25)
+        lathe(name,x,y,[(-590,10),(-586,13),(-581,17.5),(-578,18.6),(-576.5,18.6),(-576,18),
+                        (-575.5,18.6),(-570,18.6),(-569.5,18),(-569,18.6),
+                        (-568,18.6),(-565,16.5),(-564,14)],64,.37)
         disk(cap,x,y,-563.24,12.6,2.8,48,.51)
         disk(shaft,x,y,-563.06,11.8,1.2,48,.64)
         label('FRICTION',x,-382,-624,2.67)
@@ -881,17 +924,25 @@ v,u = np.mgrid[:256,:256] * (2*pi/256)
 woven = relief('Belt weave',np.cos(u*64)*.54+np.cos(v*32+np.sin(u*32))*.39,.33)
 hide = rng.normal(0,1,(256,256)).astype(np.float32)
 leather = relief('Seat hide',(hide+np.roll(hide,1,0)+np.roll(hide,1,1))*.39,.13)
+# 注塑握把的粗颗粒、皮革拼片的规则透气孔与板材细纹分开生成。
+rubber = relief('Molded grip',noise+.62*np.roll(noise,1,0)+.62*np.roll(noise,1,1),.085)
+perforations = np.exp(-3.5*(2-np.cos(u*16)-np.cos(v*16)))
+insert = relief('Seat perforation',.12*hide-2.65*perforations,.47)
 for mat in sorted(grain_materials | {'Plate','SwitchPanel','Case'}):
     normalmap = paint_grain if mat in shadows else grain
+    if mat in ('Ivory','Red','Green'):
+        normalmap = paint_grain
+    if mat=='Grip':
+        normalmap = rubber
     if mat.startswith('Seat'):
-        normalmap = woven if mat=='SeatWebbing' else leather
+        normalmap = woven if mat=='SeatWebbing' else insert if mat=='SeatInsert' else leather
     map_texture(mat,normalmap,'Normal')
     if mat in shadows:
         graph = materials[mat].node_tree
         tex = next(n for n in graph.nodes if n.type=='TEX_IMAGE')
         mapping = graph.nodes.new('ShaderNodeMapping')
         coords = graph.nodes.new('ShaderNodeTexCoord')
-        mapping.inputs['Scale'].default_value = {'Case':(5,3,1),'Plate':(14,7,1),'SwitchPanel':(9,4,1)}[mat]
+        mapping.inputs['Scale'].default_value = {'Case':(5,3,1),'Plate':(14,7,1),'SwitchPanel':(9,4,1),'LowerPanel':(14,2,1)}[mat]
         mapping.location = (-1190,-350)
         coords.location = (-1450,-350)
         graph.links.new(coords.outputs['UV'],mapping.inputs['Vector'])
@@ -899,8 +950,8 @@ for mat in sorted(grain_materials | {'Plate','SwitchPanel','Case'}):
     if mat not in shadows:
         continue
     x0,y0,width,height = {'Plate':(-270,22,896,448),'Case':(-150,0,300,200),
-                          'SwitchPanel':(-250,-90,576,216)}[mat]
-    resolution = 1536 if mat=='SwitchPanel' else 1024
+                          'SwitchPanel':(-250,-90,576,216),'LowerPanel':(-270,-296,896,128)}[mat]
+    resolution = 1536 if mat in ('SwitchPanel','LowerPanel') else 1024
     h = round(height*resolution/width)
     row,col = np.mgrid[:h,:resolution]
     x,y = x0+width*col/resolution,y0-height*row/h
@@ -933,7 +984,15 @@ for node,(verts,faces,uv) in geometry.items():
     mesh.update()
     assert not mesh.validate(),node
     mat = coating.get(node,node)
-    if not uv and mat in grain_materials:
+    if mat=='Grip':
+        # 握把转角大，沿面法线的主轴投影，避免侧面的橡胶颗粒被拉成长条。
+        layer = mesh.uv_layers.new()
+        coords = []
+        for face in mesh.polygons:
+            axis = max(range(3),key=lambda i:abs(face.normal[i]))
+            coords.extend(mesh.vertices[v].co[i]/.063 for v in face.vertices for i in range(3) if i!=axis)
+        layer.data.foreach_set('uv',coords)
+    elif not uv and mat in grain_materials:
         uv = [((x+z*.61)/63,(y-z*.39)/63) for x,y,z in verts]
     if uv:
         assert len(verts)==len(uv),node

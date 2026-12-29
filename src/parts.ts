@@ -13,7 +13,7 @@ const dials = ['Heading','Course','CourseInner','Altitude','AltitudeInner','Rang
 const overhead = ['FloodLeft','FloodRight','DomeSwitch'] as const
 export const names = [
   'Plate', 'Screen', 'FMS','FMSInner','MfdFMS','MfdFMSInner', 'Glass', 'MfdScreen', 'MfdGlass', 'Legend', 'StandbyInk', 'AvionicsInk',
-  'PedestalInk', 'CompassInk', 'FixedInk', 'Screw', 'TestLamp', 'Backup', 'Key', 'Standby',
+  'PedestalInk', 'CompassInk', 'FixedInk', 'Screw', 'TestLamp', 'Backup', 'Key', 'KeyRing', 'Standby',
   ...rockers, ...switches, ...knobs, ...dials, ...dials.map(n => `Mfd${n}` as const),
   'Throttle','Mixture','Flaps','FlapIndicator','AltStatic','CabinHeat','CabinAir','TrimWheel',
   'TrimPointer','ParkBrake','FuelShutoff','FuelSelector','Yoke','RightYoke','YokeMapLamp','YokeMapKnob',
@@ -65,6 +65,7 @@ export function positionParts(m: ReturnType<typeof parts>, p: Panel) {
   for (const id of overhead) m[id].position.y = (id === 'DomeSwitch' ? .310 : .312) + .0022*c[id]
   m.Standby.rotation.x = -.54*c.Standby
   m.Key.rotation.z = -.52*c.Key
+  m.KeyRing.rotation.z = -m.Key.rotation.z
   m.Backup.position.z = -.609 - .002*c.Backup
   m.Throttle.position.z = -.583 + .052*(1-c.Throttle)
   m.Mixture.position.z = -.583 + .045*(1-c.Mixture)

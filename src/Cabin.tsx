@@ -2,11 +2,11 @@ import { Bvh, Outlines, useGLTF } from '@react-three/drei'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import {
-  ConstantAlphaFactor, CustomBlending, Mesh, MeshStandardMaterial, OneMinusConstantAlphaFactor,
+  Mesh, MeshStandardMaterial,
   PointLight, Raycaster, Vector2, Vector3, type Object3D
 } from 'three'
-import { Reflector } from 'three/addons/objects/Reflector.js'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { g1000Glass } from './G1000Glass'
+import { useCockpitDisplay } from './CockpitDisplay'
 import { cockpitMaterials } from './cockpitMaterials'
 import { radioCell, describeHit, softkey, location, screenNodes, type Device } from './guide'
 import { capability, pilotKeys } from './devices'
@@ -68,21 +68,7 @@ function prepare(scene: Object3D) {
     cloned.push(material)
     return material
   }
-  // 两片玻璃共面，合并反射采样。反射中真实包含座椅、驾驶盘和侧窗。
-  const panes = [m.Glass, m.MfdGlass].map(pane => {
-    pane.visible = false
-    return pane.geometry.clone().translate(pane.position.x,pane.position.y,0)
-  })
-  const reflection = new Reflector(mergeGeometries(panes),{
-    textureWidth:640,textureHeight:384,multisample:0,clipBias:.00025,color:0xa6b4c6
-  })
-  reflection.position.z = m.Glass.position.z
-  reflection.renderOrder = 1
-  reflection.raycast = () => {}
-  Object.assign(reflection.material,{
-    transparent:true,depthWrite:false,blending:CustomBlending,
-    blendSrc:ConstantAlphaFactor,blendDst:OneMinusConstantAlphaFactor
-  })
+  const {reflection,update:updateGlass} = g1000Glass(m.Glass,m.MfdGlass)
   root.add(reflection)
   const mapLight = new PointLight('#ffc78a',0,.36)
   mapLight.position.set(.006,-.041,.006)
@@ -112,7 +98,7 @@ function prepare(scene: Object3D) {
   m.AvionicsInk.material=[lights.pfdKeys,lights.mfdKeys]
   const altimeter=standbyAltimeter()
   root.add(altimeter.face)
-  return { root, m, lights, cloned, reflection, altimeter, disposeMaterials }
+  return { root, m, lights, cloned, reflection, updateGlass, altimeter, disposeMaterials }
 }
 
 function Marker({device,root,pin,guiding}:{device:Device;root:Object3D;pin:Props['pin'];guiding:boolean}) {
@@ -164,7 +150,8 @@ function AudioLights({p}:{p:Panel}) {
 
 export function Cabin({ p, night, yoke, look, input, hover, ready, locked, device, guiding, inspect, recognize, readStandby, read, center, pin }: Props) {
   const { scene } = useGLTF('/c172/cockpit.glb', false, false)
-  const { root, m, lights, cloned, reflection, altimeter, disposeMaterials } = useMemo(() => prepare(scene), [scene])
+  const { root, m, lights, cloned, reflection, updateGlass, altimeter, disposeMaterials } = useMemo(() => prepare(scene), [scene])
+  const { quality } = useCockpitDisplay()
   const gl = useThree(s => s.gl)
   const camera = useThree(s => s.camera)
   const invalidate = useThree(s => s.invalidate)
@@ -193,7 +180,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
 
   useLayoutEffect(() => {
     const r = readings(p,night)
-    Object.assign(reflection.material, { blendAlpha: r.pfd === 'off' ? .19 : .078 })
+    updateGlass(r,quality)
     positionParts(m,p)
     altimeter.update(altimeterData(p).standbyAltitude,c.StandbyBaro,r.standby)
     lights.panel.emissiveIntensity = 1.18*r.flood
@@ -208,7 +195,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, devic
     lights.map.emissiveIntensity = r.mapLight*2.8
     lights.mapLight.intensity = r.mapLight*.055
     invalidate()
-  }, [c, p, m, lights, night, reflection, altimeter, invalidate])
+  }, [c, p, m, lights, night, updateGlass, quality, altimeter, invalidate])
 
   useLayoutEffect(() => {
     for (const grip of [m.Yoke,m.RightYoke]) {

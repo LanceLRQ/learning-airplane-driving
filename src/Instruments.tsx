@@ -13,6 +13,7 @@ import { airports } from './pfdNearest'
 import { destinations, mfdMenu, mfdPageKeysAvailable } from './mfdPages'
 import { flightModes, headingError, modeText, visibleModes, modeCenter, modeY } from './autopilot'
 import { drawMap } from './Mfd'
+import { useCockpitDisplay } from './CockpitDisplay'
 import { mhz, navMHz, lowVoltage, oilBand, ranges, readings, type Panel } from './panel'
 
 type Page = 'off' | 'boot' | 'primary' | 'backup' | 'map' | 'startup'
@@ -752,16 +753,20 @@ function rightPage(g:CanvasRenderingContext2D,d:Data) {
 }
 
 function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main:boolean) {
+  // 高画质探身时提高字形采样率，读数和点击仍共用 1024 × 768 的逻辑坐标。
+  const scale = useCockpitDisplay().quality === 'high' ? 1.5 : 1
   const display = useMemo(() => {
     const canvas = document.createElement('canvas')
-    canvas.width = 1024
-    canvas.height = 768
+    canvas.width = 1024 * scale
+    canvas.height = 768 * scale
+    const g = canvas.getContext('2d')!
+    g.scale(scale,scale)
     const map = new CanvasTexture(canvas)
     map.flipY = false
     map.anisotropy = 4
     map.colorSpace = SRGBColorSpace
-    return { g: canvas.getContext('2d')!, map, material: new MeshBasicMaterial({ map, toneMapped: false }) }
-  }, [])
+    return { g, map, material: new MeshBasicMaterial({ map, toneMapped: false }) }
+  }, [scale])
   useLayoutEffect(() => {
     const original = screen.material
     screen.material = display.material

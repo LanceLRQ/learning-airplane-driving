@@ -6,9 +6,9 @@
 
 机库选 Airbus A320neo 后点「顶板上电」，或从课程中心选「A320neo 上电」。直达 `/#/cockpit/a320`。选「抬头看顶板」从机长眼点寻找 ELEC，选「电源近看」俯身观察。顶板中列由上至下依次为防火、液压、燃油、电气和空调区，见 [V2 手册 PDF 21（印刷 20）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=21)。
 
-1. A 组看两侧电压窗，分别按 BAT 1、BAT 2 选 AUTO。窗内电压与白色 OFF 是不同的观察。EXT PWR 亮绿色 AVAIL 表示外电可用。按它选用，核对蓝色 ON。电瓶与外电的操作顺序不限。
+1. A 组分别点读左窗 BAT 1、右窗 BAT 2。白色 OFF 亮时才按对应电瓶键选 AUTO。窗内电压与白色 OFF 是不同的观察。EXT PWR 亮绿色 AVAIL 表示外电可用。按键选用，再点键上方只读铭牌核对蓝色 ON。电瓶与外电的操作顺序不限。
 2. 选 PFD，点读左屏自检。选 SD，点读中央下屏的 ELEC 页。将顶板灯态与电气图上实际连接的交流来源配对。改变电源后，重新读受影响的显示。
-3. B 组先试按没有 AVAIL 的 EXT PWR，查明条件后点「请求 GPU」模拟取得地面电源，再亲自选用。C 组请保留原供电，点读电压窗、主屏与下屏，看看已有 APU 供电时是否仍能看到 AVAIL。
+3. B 组先试按没有 AVAIL 的 EXT PWR，查明条件后点「请求 GPU」模拟取得地面电源，再亲自选用。C 组保留两只电瓶的 AUTO 和原有 APU 供电。分别点读两侧电压窗、外电铭牌、主屏和下屏，核对 AVAIL 与 APU GEN。
 
 拖动转头，滚轮和触控板双指滚动变焦。用 Tab 聚焦三维视区，用方向键瞄准，Shift 微调，Enter 操作，左右方括号键依次对准实物，加减键缩放，Home 回正。顶部可切日夜和开关合成触点声。「辨认控件」允许点键帽、铭牌或屏幕查阅，离开时回到原视角。无提示重做时先确认转为带练。展开操作记录可回放每一步。本机浏览器按起点保存核对标记，本轮操作记录只留在当前页面。
 
@@ -30,8 +30,8 @@
 
 打开 `/#/cockpit/a320`，在「上电对照」带练页选「地面能源」。五题都停在机位，双发未启动。先用视区下沿切换区域，直接操作三维实物。蓝色 ON、绿色 AVAIL、白色 OFF 与实际供电要分开看。进入启动或自检画面后，可用「推进模拟」看后续画面，等待时长不评分。
 
-1. **冷舱交接**　两只 BAT 选 AUTO，选用 EXT PWR，完成自检后点读 SD 的 ELEC 页。顶板下缘选 MASTER SW、START，看到 AVAIL 后核对 APU GEN 未选 OFF，解除外电选用，保留 GPU 连接。点读交接后的 ELEC 和 APU 页。试试取消 APU GEN 后再解除外电，恢复供电后重新核对。见[电气区，PDF 18（印刷 17）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=18)与[自检，45（44）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=45)。
-2. **无外电启动**　这一题不提供地勤电源。用双电瓶准备并启动 APU，完成自检。比较 START 窗、两只电瓶与交流母线。点中央台 [ECAM 页键，67（66）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=67)后再点读中央下屏，单纯选页不会改变供电。
+1. **冷舱交接**　两只 BAT 选 AUTO，选用 EXT PWR，完成自检后点读 SD 的 ELEC 页。顶板下缘选 MASTER SW、START。已有外电且显示可读时，可在 APU 页观察启动中的 N 和 EGT。看到 AVAIL 后核对 APU GEN 未选 OFF，解除外电选用，保留 GPU 连接。点读交接后的 ELEC 和 APU 页。试试取消 APU GEN 后再解除外电，恢复供电后重新核对。见[电气区，PDF 18（印刷 17）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=18)与[自检，45（44）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=45)。
+2. **无外电启动**　这一题不提供地勤电源。用双电瓶准备并启动 APU。下屏黑时先看 START 的 ON，推进到 AVAIL，再完成显示自检、点读稳定的 N 和 EGT。比较 START 窗、两只电瓶与交流母线。点中央台 [ECAM 页键，67（66）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=67)后再点读中央下屏，单纯选页不会改变供电。
 3. **动力排查**　比较 APU 页的转速 N、排气温度 EGT、发电和气源。看 [START 与 APU BLEED，70（69）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=70)，操作后交叉点读 BLEED 页与[中央上屏备忘，55（54）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=55)。平板可离线查 `/companion/#a320/apu-bleed`。
 4. **油泵与液压**　对照[顶板，54（53）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=54)与[燃油页，79（78）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=79)补齐两对翼泵，中央 XFR 只辨认。区分 BLUE 和 YELLOW 的 ELEC PUMP，点读 FUEL、HYD 和上屏 FOB。见[系统检查，102（101）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=102)。
 5. **灯光与标志**　操作 BEACON、NAV & LOGO、DOME 和 SEAT BELTS。比较夜间驾驶舱照明、拨杆位置和上屏备忘。各灯只演示两档。顶灯与旅客标志在[灯光面板，70（69）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=70)右下方。
@@ -61,8 +61,8 @@
 
 1. **资料与录入**　点读 [A/C STATUS 46（45）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=46) 的当前数据库。若已切页，按 DATA，再按左边第四个行选键 L4。看主飞行显示器 PFD 右下的 QNH。在 [INIT 49（48）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=49) 核对 FROM/TO，手输平板上的航班号。先点 MCDU 屏核对底行，再按 L3 写入 FLT NBR，重新点读。错行时先按 CLR 清除消息，再逐字退格。可另试在 R1 录入 `XXAA/XXBB` 或 `XXCC/XXDD`，切换机场对会清除旧离场。
 2. **修改离场**　按 [F-PLN 57（56）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=57)，从出发地按 L1 进入 LAT REV，再按 L1 打开 DEPARTURE。课堂已选 36 跑道。用左行键选一次不同的离场并点读，按 [L6 的 `*ERASE` 58（57）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=58) 放弃。B 已有临时修改，可直接读回后撤销。重新选任务单上的 SID，点读临时页，再按 R6 的 `INSERT*`。分别点读有效 F-PLN 和[导航屏 ND](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=59)，对照右上角航点与绿色航线。预览时黄虚线不改写当前目标。
-3. **交换频率**　在左 MCDU 后方的 [RMP 39（38）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=39) 看绿灯选台。先选左转或右转，再点双层旋钮，外圈改整数，内圈改小数。右窗 STBY/CRS 调好后，用双箭头换到左窗 ACTIVE。分别点读两个窗。误换另一台时，先换回原现用。
-4. **应答机码**　在发动机主开关右侧的 [ATC 41（40）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=41) 键盘按四位数字，保留前导零。未输完用 CLR 逐位退回。用左上旋钮选择工作模式，再点读码窗。右下角 TCAS 是另一组选择器。
+3. **交换频率**　在左 MCDU 后方的 [RMP 39（38）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=39) 看绿灯选台。先选左转或右转，再点双层旋钮，外圈改整数，内圈改小数。右窗 STBY/CRS 调好后，用双箭头换到左窗 ACTIVE。分别点读两个窗。误换另一台时，先换回原现用。RMP 只选择调谐的电台，游戏的发话台和接收音量另在 ACP 核对。
+4. **应答机码**　在发动机主开关右侧的 [ATC 41（40）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=41) 键盘先按 CLR 清掉已有完整代码，再输入四位 0–7 的数字，保留前导零。未输完可用 CLR 退一位，第四位输完才登记新码。用左上旋钮选择工作模式，再点读码窗。右下角 TCAS 是另一组选择器。
 
 **键鼠操作**　拖动转头，滚轮或触控板变焦。用底栏「MCDU 屏」近读行键，用「键盘」看清字母。Tab 到画布，用方括号依次瞄准、Enter 操作。点左 MCDU 屏或键帽后可直接键入字母、数字和斜线，Backspace 退格。Shift 加主键区 1 至 6 选左行，Alt 或 Option 加 1 至 6 选右行。点 ATC 码窗或键帽后用 0 至 7 输码。离开画布即停止接收键盘输入。
 
@@ -92,7 +92,7 @@
 - **航电修改**　两题均已通电。A 从暂存行的部分字符开始，B 从待确认离场开始。根据机上 EFB，核对航班资料、放弃一次临时离场、重改并确认、点读有效计划与 ND，再调频和设应答机。资料入口见「航电输入」和[离场 PDF 58（印刷 57）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=58)。
 - **模式纠错**　A 在 HDG 生效和 NAV 预位时修正交汇航向，B 用同一高度比较开放下降和管理下降。播放仪表，在每个观察点核对实际模式。接管段先交回手动，保留两侧 FD，接通指定 AP 与自动推力后，再用两处红钮分别退出。见「FCU 与模式」和[模式栏 PDF 17（印刷 16）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=17)。
 
-「撤销上步」回到上一幅。查词、求助或从考卷进入平板前，先确认转带练。已输入的字符和实际开关位置保留。「交卷现场」定位遗漏，选具体操作时刻可查当步的实物、屏幕和资料。「从此步补练」保留截至该步的操作和点读记录，末题须重新读回。「从原起点重考」恢复题目初值。独立、带练、补练按题分开，交卷记录保存在当前浏览器和站点。清理考卷会删除六题的全部交卷记录，保留旧课程和游戏自查。
+「撤销上步」回到上一幅。查词、求助或从考卷进入平板前，先确认转带练。已输入的字符和实际开关位置保留。「交卷现场」定位遗漏，选具体操作时刻可查当步的实物、屏幕和资料。「从此步补练」保留截至该步的操作和点读记录，末题须重新读回。「从原起点重考」恢复题目初值。独立、带练、补练按题分开，交卷记录保存在当前浏览器和站点。清理考卷会删除六题的全部交卷记录，保留旧课程和游戏自查。历史航电卷按当时的手工输码规则回放。补练该类旧卷会从原题起点重新取证。
 
 ## A320neo 分段伴学
 
@@ -108,7 +108,7 @@
 2. 搜「APU 引气」，在[顶板图 17，PDF 21（印刷 20）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=21)定位按钮。对照[启动示例，PDF 70（印刷 69）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=70)，先看下方 APU 的 AVAIL，再看上方引气选择的 ON。
 3. 搜 `NAV`，切换顶板、机长侧与中央台，找出航行灯、模式栏和无线电导航页。找不到时点「重置筛选」。
 
-手册分级中，「可操作」表示有动作示例，「可读」有可核对的显示，「仅辨认」用于认位置，「未证实」表示当前装机或动作还待核对。英文读回和中文讲解由课堂自编。页面载入后断网仍能查阅，重新打开索引或查看原文需联网。
+「网页课堂」筛选固定情景的能力。「有限演示」包括仅行程和可读，可以再缩小范围。卡片单列「资料用途」与游戏差异。搜「交流来源」，在顶板查 EXT PWR，在中央仪表查 SD。英文读回和中文讲解由课堂自编。页面载入后断网仍能查阅，重新打开索引或查看原文需联网。
 
 [微软目录](https://www.flightsimulator.com/aircraft-manuals/)所列 iniBuilds A320neo V2 手册 1.0.4 早于 MSFS 2024。[快速参考卡 1.0.1](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-QRC.pdf#page=1)可查分段，关车见[第二页](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-QRC.pdf#page=2)。检查单在[游戏 EFB 的 Aircraft 应用](https://docs.flightsimulator.com/msfs2024/retail/content-configuration/modular-simobjects/aircraft/checklists/checklists/)。窗边机载平板和中央台的 MCDU 另有用途。目标游戏版本、辅助和输入方式待核，详见[机型、版本差异和资产清单](../art/a320/SOURCES.md)。
 
@@ -159,7 +159,7 @@
 2. **分侧启动**　B 从已准备状态开始。在[前顶板](https://www.aviationhunt.com/b737-engine-start-panel/)点一只 ENGINE START 选择器到 GRD。读机长内屏同侧 START VALVE OPEN、MOTORING 与 N2。推进至 MOTORING 消失，在[推力座后下方](https://www.aviationhunt.com/boeing-737-control-stand/)拨同号手柄至 IDLE。复看 FF、EGT，推进后核实启动活门提示消失和转速稳定。另一侧也完成后点读双发，再按两台 CDU 间的 [MFD ENG](https://www.aviationhunt.com/b737-mfd-panel/)，点读副驾驶内屏滑油压力。
 3. **单侧排查**　C 和 D 各有一侧已请求启动但没有转速。对照左右管压、APU 引气和隔离阀，恢复后重新点读管压和发动机读数。若手柄提早拨到 IDLE，先退回 CUTOFF，重新观察预转。此处的纠错只适用于网页课堂。
 4. **启动后**　E 从双发稳定起步。分侧接入 [GEN 1 和 GEN 2](https://www.aviationhunt.com/b737-ground-power-and-bus-switching-panel/)，核对两扇 GEN OFF BUS。保持发动机引气，退出 APU 引气并停止 APU，推进冷却。PACK 和隔离阀回 AUTO，四个液压泵开关置 ON。点读主发动机指示、管压、MFD SYS 的 A 和 B 压力。
-5. **短停和结束使用**　F 已停稳并踩下脚蹬，拉起 PARKING BRAKE，点读红灯。请求 GPU 并接入外电。两根启动手柄分别回 CUTOFF。观察流量归零、转速回落，推进至停转，关防撞灯。点读机长内屏与 PFD，短停保留外电。G 从留电状态复核同样三处，再关两个 PACK、液压电泵和燃油泵。向 OFF 瞬拨 GRD PWR，撤走 GPU，开盖关 BAT。驻车手柄仍然拉起，失电后灯灭不能证明已解除驻车。
+5. **短停和结束使用**　F 已停稳并踩下脚蹬，拉起 PARKING BRAKE，点读红灯。看 GRD POWER AVAILABLE。已亮就保留 GPU。灯灭且本题提供地勤时才请求。最后一侧关断前要把供电交给外电，两根启动手柄分别回 CUTOFF。观察流量归零、转速回落，推进至停转，关防撞灯。点读机长内屏与 PFD，短停保留外电。G 从留电状态复核同样三处，再关两个 PACK、液压电泵和燃油泵。向 OFF 瞬拨 GRD PWR，撤走 GPU，开盖关 BAT。驻车手柄仍然拉起，失电后灯灭不能证明已解除驻车。
 
 可从操作记录回放并查阅原控件。无提示重做中查词、提示、平板和回放先确认转为带练，保留现场，成绩按情景和模式分开存储。平板离线速查可用 `/companion/#737/engine` 和 `/companion/#737/start-levers`。以上是原创固定读数和情景，仅供模拟学习，不含滑行、真实时间或故障程序。[资料和课堂界限](../art/737/SOURCES.md#双发与关车)列出适用范围，未核对同构建游戏，不计游戏成绩。
 
@@ -169,7 +169,7 @@
 
 1. **A　冷舱改航段**　到「电源近看」，合 BAT 护盖，瞬拨 GRD PWR 到 ON，自检时点「推进模拟」。到机长 CDU，按 RTE 后点屏读 LAB21。按 LEGS 再点屏，沿左侧看第一、二、三行。试输 NEROX，按 CLR 去掉 X，补 T，点屏核对最底行。按第二枚左行键 2L，点屏读 MOD，核对 EXEC 灯。此时机长内屏 ND 仍是原顺序。
 2. **撤回与执行**　按 ERASE 左边的 6L，点屏核对恢复的航段。再输入 NEROT、点读、按 2L、点读 MOD。按 EXEC 后点读 ACT LEGS 和机长内屏。有效顺序应为 LUMAB、NEROT、VESIK。B 换成 LAB42，手改第一行。可试用 NEK12 或 LUQ34 探索，输错时先用 CLR 消去提示，再修字符。误执行后可以重新改回。
-3. **C 至 E　调台与监听**　点「RTP」，按 VHF 2，看按键上沿灯条。外圈调兆赫，内圈微调，待用窗正确后按两窗间换频键。已在现用窗时保留原值。点读灯条和 ACTIVE。点「ACP」，机长侧 VHF 1 保留发话，自动方式按第二枚接收音量钮开关监听，左转或右转可调音量。选「点读」后再按该钮核对。试音字幕适用于静音练习。
+3. **C 至 E　调台与监听**　点「RTP」，按 VHF 2，看按键上沿灯条。外圈调兆赫，内圈微调，待用窗正确后按两窗间换频键。已在现用窗时保留原值。点读灯条和 ACTIVE。点「ACP」，机长侧 VHF 1 保留发话，先看 VHF 2 接收灯。灯灭才在自动方式按接收钮，E 组已开就保持。亮灯但音量为零时右转调高。选「点读」后再按该钮核对。试音字幕适用于静音练习。
 4. **F、G　应答机**　点「ATC」。数字键输入 0612，中途可按 CLR 退格。另一个起点保留代码，选 2 号设备，选择「左转」再点方式旋钮，逐档退到 STBY。选「点读」，分别点代码窗、选机杆帽和方式旋钮。
 
 Tab 聚焦画布后，方括号逐个瞄准，Enter 操作，Home 回正。CDU 可直接打字，退格对应 CLR，Shift 加主键盘 1 至 6 对应左行键，PageUp 与 PageDown 分别打开 RTE 与 LEGS。应答机题改用 0 至 7 和退格。点击「辨认控件」可查铭牌，平板同条目可用 `/companion/#737/erase`、`/companion/#737/acp`、`/companion/#737/xpdr`，伴学工具提示就绪后可离线阅读。无提示重做时，提示、查词、平板和回放先确认转为带练，保留操作，成绩分开记录。
@@ -197,10 +197,12 @@ Tab 聚焦画布后，方括号逐个瞄准，Enter 操作，Home 回正。CDU �
 | 题组 | A 组 | B 组 |
 |---|---|---|
 | 地面整套 | 冷舱接入外电，核实 APU 接手，再分侧启动、启动后检查，最后保留外电短停 | 1 号稳定而 2 号未转，查两针和隔离状态。恢复启动后完成同样的系统交接，再从短停做到断电 |
-| 航电修改 | 点读 LAB21，改第二点，第一次撤回，核对原计划后重新输入并执行。再调台、监听和登记代码 | 点读 LAB42，更正首点。复核已在现用频率却无声的第二台，再检查应答机机号、方式和原码 |
+| 航电修改 | 核实现成的 LAB21，点读后改第二点，第一次撤回，核对原计划后重新输入并执行。再调台、监听和登记代码 | 点读 LAB42，更正首点。复核已在现用频率却无声的第二台，再检查应答机机号、方式和原码 |
 | 模式纠错 | 已有等待模式。核对有效点、当前和等待栏，推进到跟随，保留调速只退自动驾驶 | 航线跟随已生效。比较保持、V/S、高度截获和到达，只退自动油门 |
 
-「查看提示」「辨认控件」「平板伴学」会先征求确认，转为带练后保留未完成的输入。交卷后按操作时刻回看实物、显示和当时的偏差。已修正的问题可跳到修正时刻。补练保留该步以前的操作和仪表，末段读回需要自己作答。原题重考会回到所选组的初始条件。
+「查看提示」「辨认控件」「平板伴学」会先征求确认，转为带练后保留未完成的输入。交卷后按操作时刻回看实物、显示和当时的偏差。已修正的问题可跳到修正时刻。补练保留该步以前的操作和仪表，末段读回需要自己作答。原题重考会回到所选组的初始条件。旧卷按当时规则回放。从旧卷补练会按现行规则核对所选时刻，分段成绩有差异时从原题起点开始。
+
+短停题即使最后重新看到 PFD 和停转读数，也要回看最后一侧关断前的供电来源。分侧启动题可回到偏差前，依次确认预转前准备、第一侧稳定和另一侧启动。
 
 只在当前站点的浏览器内分别保存独立、带练和补练考卷。刷新后重新选择原组，展开「考卷记录」查看。各标签分别保存交卷，坏档跳过并提示。存储受限时仍可当场复盘。「清理 737 MAX 8 考卷」只删除本机型六组考卷，保留各小课、游戏自查及其他机型。
 
@@ -218,7 +220,7 @@ Tab 聚焦画布后，方括号逐个瞄准，Enter 操作，Home 回正。CDU �
 
 ## 737 MAX 8 座舱面板索引
 
-从「飞机机库」选 Boeing 737 MAX 8，打开「座舱面板索引」，或直达 `/#/hangar/737/reference`。按主显示、遮光板、顶板、中央台、操纵盘和侧板筛选。方位图高亮对应区域。可用鼠标、触控板或 Tab 和 Enter 选择，Esc 回到查找结果。分级中「可操作」表示有设备动作可对照，「可读」指显示或指示，「仅辨认」用来找位置，「未证实」需复核装机或交互。本页不会操纵飞机、提交读数或计分。
+从「飞机机库」选 Boeing 737 MAX 8，打开「座舱面板索引」，或直达 `/#/hangar/737/reference`。按主显示、遮光板、顶板、中央台、操纵盘和侧板筛选。方位图高亮对应区域。可用鼠标、触控板或 Tab 和 Enter 选择，Esc 回到查找结果。按「网页课堂」可区分可操作、有限演示（含仅行程、可读）、仅辨认和未证实。卡片另列「资料用途」。搜「外电供电」，从顶板灯组切到主显示查 PFD，区分可用、选用与实际受电。本页不会操纵飞机、提交读数或计分。
 
 1. 搜「地面电源」或 `GPU`。从顶板找到 [GRD PWR 与 GRD POWER AVAILABLE](https://www.aviationhunt.com/b737-ground-power-and-bus-switching-panel/)。如果可用灯亮，但尚未接入，该看哪里？再假设另一台电源已让主屏亮起，改从两侧供电指示查证。
 2. 搜「引气」和 `APU GEN`，分别找管道压力和供电反馈。再搜 `ENG START`，在顶板和中央台之间切换，辨认旋钮、小手柄与同侧发动机读数。

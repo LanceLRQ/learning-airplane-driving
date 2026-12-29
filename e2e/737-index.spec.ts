@@ -5,7 +5,7 @@ test('机库选 737，区分外电与可用灯，切回空客、塞斯纳不串�
   const resources:string[]=[]
   page.on('request',r=>{if (/\.glb|\.pdf|^https:/.test(r.url())) resources.push(r.url())})
   await page.goto('/#/hangar/737')
-  await expect(page.getByText('737 MAX 8',{exact:false}).first()).toBeVisible()
+  await expect(page.getByRole('heading',{level:1,name:'Boeing 737 MAX 8',exact:true})).toBeVisible()
   const storage=await page.evaluate(()=>JSON.stringify(localStorage))
   const reference=page.getByRole('link',{name:'座舱面板索引'})
   await expect(reference).toHaveAttribute('href','#/hangar/737/reference')

@@ -20,12 +20,12 @@ export const maxGuide:Segment[]=[
     ['transfer-bus','左右灯窗各读一次，再看机长 PFD 的姿态和高度带。','两盏 TRANSFER BUS OFF 均灭，主屏有仪表。','没有指示电源时灯也可能灭。','主屏不亮时检查电源选择和自检。网页上电课省略自检，系统课保留。']
   ]},
   {id:'apu',related:['apu-low','source-off','transfer-bus','bus-transfer','ground-available','pfd'],title:'辅助动力与发电交接',goal:'先看辅助动力是否运转，再判断发电机是否接入。保留外电可用灯作对照。',steps:[
-    ['apu','确认电瓶与本题燃油条件后，拨到 START 并松手。','回到 ON。观察 LOW OIL PRESSURE 和 APU GEN OFF BUS 的变化。','控制杆位置只能说明请求。网页用推进模拟跨到下一组读数。','若仍在 ON 且没有启动反馈，检查供电并重新发起。不要照搬样本时长。'],
-    ['apu-gen','按题目分别向 ON 瞬拨中间两枚发电拨杆。','读两侧 SOURCE OFF、TRANSFER BUS OFF、APU GEN OFF BUS 和 PFD。','本题 BUS TRANSFER 在 AUTO，一侧来源未选时仍可能两路受电。','只有电瓶的题只接左侧，对比右侧来源灯亮而汇流条灯灭。'],
+    ['apu','地面系统 A、B 组确认电瓶与本题燃油条件后，拨到 START 并松手。C 组已运行，直接看第 2 步。','回到 ON。观察 LOW OIL PRESSURE 和 APU GEN OFF BUS 的变化。','控制杆位置只能说明请求。网页用推进模拟跨到下一组读数。','若仍在 ON 且没有启动反馈，检查供电并重新发起。不要照搬样本时长。'],
+    ['apu-gen','系统 A、C 组向 ON 瞬拨中间两枚 APU GEN。B 组只接左侧，右侧保持 OFF，引气保持关闭。','B 组右侧 SOURCE OFF 亮，TRANSFER BUS OFF 灭。A、C 组两侧来源灯灭。再对照 APU GEN OFF BUS 和 PFD。','本题 BUS TRANSFER 在 AUTO，一侧来源未选时仍可能两路受电。','B 组右侧来源灯也灭时，检查右侧 APU GEN 是否误接。'],
     ['apu-off-bus','看发电拨杆上方共用的蓝灯，再对照外电可用灯。','课堂交接后蓝色离线灯灭，外电可用灯仍可能亮。','发电机接入与地勤撤走是两件事。','先确认 APU 已运行。停机状态下不能靠暗灯判断接入。']
   ]},
   {id:'air',related:['air-temp','temp-source','duct','eng-bleed'],title:'供气、隔离与空调',goal:'在独立的气源题里，对照左有压、右无压和两侧都有压力。',steps:[
-    ['apu-bleed','确认辅助动力工作，操作 APU BLEED。','看 DUCT PRESS 两针，先读左管。','引气供给和发电接入需要各自核对。','如果 APU GEN 已接入但两针归零，检查气源开关和仪表供电。'],
+    ['apu-bleed','先读管压，确认 APU 已运行。系统 D 组打开 APU BLEED 至 ON。C、E 组已开，保留原位。','看 DUCT PRESS 两针，先读左管。','引气供给和发电接入需要各自核对。','如果 APU GEN 已接入但两针归零，检查气源开关和仪表供电。'],
     ['isolation','顺着面板气路线看隔离阀。右侧供气不足时比较 AUTO 与 OPEN。','连通后，在本题左侧有气的条件下，右针离零。','AUTO 的阀位随构型而变。','两侧 PACK 在 AUTO、发动机 BLEED 开时，本样本可能隔离两边。'],
     ['packs','在空调题给两侧 PACK 选 AUTO，把 AIR TEMP SOURCE 指向 R PACK。','看温度表变化，再核对右管压力。','取样旋钮只改变显示对象。','若读到左侧温度，先核实取样点。进入启动题要另外核对两个 PACK 的档位。']
   ]},
@@ -51,7 +51,7 @@ export const maxGuide:Segment[]=[
   ]},
   {id:'turn',related:['pfd','ground-available','transfer-bus','source-off','engine','beacon'],title:'停稳与短停',goal:'飞机已停稳，本题脚蹬已踩下。关车后仍需有电核对结果。',steps:[
     ['parking-brake','拉起 PARKING BRAKE，点读手柄底座旁的灯。','核对手柄和红灯。','手柄位置和有电的指示都要看。','若灯灭，先查电瓶，再核实手柄。'],
-    ['grd-pwr','核实 GPU 可用，向 ON 瞬拨 GRD PWR。','对照来源灯、汇流条灯和主屏。','关车前先核实替代供电。','无外电时在本题请求地勤，不能只凭可用灯判断带载。'],
+    ['grd-pwr','先读 GRD POWER AVAILABLE。已亮就保留 GPU，再向 ON 瞬拨 GRD PWR。','对照来源灯、汇流条灯和主屏。','最后一侧发动机关断前，核实外电已接手带载。','无外电时在本题请求地勤，不能只凭可用灯判断带载。'],
     ['start-levers','分侧退到 CUTOFF，按题关防撞灯。推进到停稳，重新点读双发和 PFD。','FF 先归零，N1、N2 随后归零，主屏仍有姿态。','无流量时转子仍可能在转。','关车前的读数不能证明已停。若曾失电，再次读到停转只证明当前状态。网页考核可回到失电前重做交接。']
   ]},
   {id:'secure',related:['pfd','engine','parking-brake','hyd','fuel','grd-pwr','bat-guard'],title:'结束使用',goal:'从已核实的短停继续，保留驻车。游戏收尾按本机型本局检查单核对。',steps:[

@@ -4,7 +4,7 @@
 
 在副屏打开 `/companion/#a320/guide/power` 或 `/companion/#737/guide/power`。展开步骤就能看金框内的「局部特写」。找不到开关时切到「周围位置」，操作后切到「仪表反馈」。点图放大，点关闭或按 Esc 回到原来的步骤。图片未加载时仍可读操作、反馈和排错说明。
 
-空客的 AVAIL 和波音的 GRD POWER AVAILABLE 只说明外电可用。A320neo 选用外电后，等自检结束，在中央下屏 ELEC 页核对电源到交流母线的连线。737 MAX 8 要比较两侧 SOURCE OFF 和 TRANSFER BUS OFF，再看机长主飞行屏有没有仪表。看图和查词都不会确认进度，做完一段再点「确认本段」。
+空客上电 A、B 组选用外电，C 组保留已有 APU 供电。先分别读 BAT 1、BAT 2 的电压窗，再点 EXT PWR 键上方的只读铭牌。去中央下屏 ELEC 核对实际来源，C 组应同时看到 AVAIL 和 APU GEN。737 先看 GRD POWER AVAILABLE，灯亮就保留 GPU，灯灭且本题能请求时才叫地勤。地面系统 B 没有地勤电源，改用 APU。接入后比较两侧 SOURCE OFF、TRANSFER BUS OFF 和机长主屏。看图和查词都不会确认进度，做完一段再点「确认本段」。
 
 图解来自[本项目的网页座舱](../public/companion/NOTICE.txt)，仅供模拟学习。图中灯光和页面是教学示意，操作和显示以本局游戏的机型、版本与检查单为准。
 
@@ -18,7 +18,7 @@
 
 ## 737 MAX 8 分段伴学
 
-从「坐进左座」 `/companion/#737/guide/seat` 开始，20 段共 55 步。侧窗和机长侧台只帮你认方向。检查单请在游戏 EFB 的 Aircraft 应用里打开，地勤服务也在游戏中请求。图上数字来自独立课堂样例，游戏操作按本局检查单核对。
+从「坐进左座」 `/companion/#737/guide/seat` 开始，20 段共 55 步。侧窗和机长侧台只帮你认方向。检查单请在游戏 EFB 的 Aircraft 应用里打开，地勤服务也在游戏中请求。图上数字来自独立课堂样例，游戏操作按本局检查单核对。航电课先查 VHF 2 接收灯，已开就保留。灯亮但无声时再查接收音量和网页静音。
 
 - 分侧启动 `/companion/#737/guide/start/2` 对照顶板 2 号选择器、推力座 2 号手柄与内屏右列。某一侧不转时，去 `/companion/#737/guide/recover` 比较两根管压指针。
 - 修改航段 `/companion/#737/guide/plan/2` 用 A 组练习。撤销后在 ACT LEGS 找 RINAX，执行后到导航屏核对 NEROT。应答机图分别展示 A 组输入代码和 B 组选机、选方式。
@@ -28,6 +28,8 @@
 ## C172 G1000
 
 以下内容适用于《微软模拟飞行 2024》默认 **Cessna 172 Skyhawk (G1000)**。选自由飞行、普通停机位、常温、低海拔、冷发动机、电池启动。入门五段练到启动后读表，综合伴学还可按段练到关车。要练滑行、起飞或本场起落，打开[飞行任务](FLIGHT.md)。传统仪表版、第三方改装机、热机、高原和故障场景需要其他流程。仅供游戏学习，不用作真实飞机操作依据。
+
+在控件图鉴搜「自动驾驶供电」可找到 BUS 2。选装 AP 断电后，左屏仍可能亮着。恢复供电后要重新接通、选择模式并点读当前显示。复查频率时看本局 Channel Spacing，课堂固定 25 kHz。应答机第四位的登记方式、右屏查频装载和 STD BARO 都要按该题起点核对。见[课堂航电带练](ACADEMY.md#气压与高度)。
 
 ## 第一次跟练
 
@@ -105,10 +107,13 @@ npm run preview -- --host 127.0.0.1
 
 ## 资料与适用范围
 
-入门五段于 2026 年 12 月 23 日核对，综合伴学于 12 月 27 日补充核对。以下资料分别用于核对机型、动作顺序和仪表含义。尚未逐项实测某个 MSFS 2024 构建。绑定、交互提示、告警时序、显示布局和选装设备以自己的游戏为准。
+入门五段于 2026 年 12 月 23 日核对，综合伴学于 12 月 27 日补充核对。三机速查中的「网页课堂」标示当前情景能做的事，「资料用途」说明原文能支持什么。自查只记录自己确认过的段落，课堂取证要在座舱点读。旧考卷按原规则复盘，补练读取现行题设。尚未逐项实测某个 MSFS 2024 构建。绑定、交互提示、告警时序、显示布局和选装设备以自己的游戏为准。
 
 | 范围 | 依据和差异 |
 |---|---|
+| C172 航电差异 | Garmin 190-02177-03 Rev. A 与微软公开的 G1000 NXi V2 快照用途不同。对照[Working Title 查频代码 366be505](https://github.com/microsoft/msfs-avionics-mirror/blob/366be5056166c639a2189e09e5af7143174fd910/src/workingtitle-instruments-g1000/html_ui/MFD/Components/UI/Nearest/Airports/FrequenciesGroup.tsx#L101-L109)，课堂分别演示四格选栏和直接装入待用。 |
+| 默认 A320neo | iniBuilds V2 手册 1.0.4 早于 MSFS 2024，用于对照[电压窗及外电](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=101)。2024 默认机另查[ACP 收发与音量](https://forum.inibuilds.com/topic/24063-how-to-transmitreceive-audio-for-atc-audio-control-panel/)和[应答机输码及模式](https://forum.inibuilds.com/topic/24091-how-to-set-transponder-xpdr-tcas-modes/)。接收灯色差异不评分。 |
+| 默认 737 MAX 8 | 微软 [SU2 1.4.20.0](https://www.flightsimulator.com/msfs2024-sim-update-2/)涉及电瓶关闭时外电行为，[SU7.2 1.9.24.0](https://www.flightsimulator.com/release-notes-sim-update-7-2-1-9-24-0-now-available/)涉及低温起动机。模拟课堂检查分侧预转、供气与连续换源，不以真实外温或等待秒数判分。 |
 | 选机与输入 | [微软机型表](https://flightsimulator.zendesk.com/hc/en-us/articles/12702272798364-Microsoft-Flight-Simulator-2024-FAQ)分列 G1000 版和传统版。[控制设置](https://flightsimulator.zendesk.com/hc/en-us/articles/16459737949980-Controller-Settings-FAQ)说明如何按名称、按输入搜索。[Sim Update 3](https://www.flightsimulator.com/sim-update-3-msfs-2024/) 调整过鼠标自由观察绑定，所以课程保留英文名称，避免写死按键 |
 | 机外与入座 | [Fly Away Simulation 的 MSFS 2024 图文说明](https://flyawaysimulation.com/ask/answers/start-cessna-172-msfs-2024/)和[玩家关于进气口保护罩的记录](https://forums.flightsimulator.com/t/cessna-172-engine-not-starting/676025/12)用于检查新手容易漏看的物品。只移除游戏当前显示且允许交互的物品 |
 | 控件位置与操作顺序 | [Cessna 172S NAV III，GFC 700，手册第 4 节，印刷页 4-11 至 4-13](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=129)用于核对电池启动、预注、连续供油和启动后检查。另参见[图 7-2](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=228)和[停车刹车](https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=260) |

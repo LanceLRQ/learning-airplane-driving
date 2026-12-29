@@ -52,24 +52,24 @@ export const maxPhotos:Record<string,PhotoRow[]>={
   apu:[
     ['apu',{
       area:max('roof',[51,81,5,9],'顶板下沿，两个 ENGINE START 旋钮左边是 APU 拨杆。'),
-      detail:max('master',[32,35,9,24],'朝 START 瞬拨，松手后看拨杆回到 ON。'),
+      detail:max('master',[32,35,9,24],'A、B 组朝 START 瞬拨，松手后看拨杆回到 ON。C 组已运行，先查离线灯。'),
       result:max('apu',[45,93,6,6],'启动中 LOW OIL PRESSURE 亮。等它熄灭，再看上方 APU GEN OFF BUS 蓝灯。')
     }],
     ['apu-gen',{
       area:max('generator',[41,85,18,10],'从 GRD PWR 往下找到四枚发电拨杆，APU GEN 用中间两枚。'),
-      detail:max('generator',[46,83,8,11],'中间蓝灯亮，APU 已运行。分别向 ON 瞬拨灯下左右两枚 APU GEN。'),
-      result:max('aux',[41,76,18,12],'左右两列的 TRANSFER BUS OFF 和 SOURCE OFF 都灭，中间蓝灯也灭。再核对主屏。')
+      detail:max('generator',[46,83,8,11],'确认 APU 已运行。A、C 组将灯下两枚 APU GEN 分别瞬拨至 ON。B 组只接左侧。'),
+      result:max('aux',[41,76,18,12],'图示 A 组，两侧来源灯和汇流条灯都灭。B 组右侧 SOURCE OFF 亮，TRANSFER BUS OFF 灭。再核对主屏。')
     }],
     ['apu-off-bus',{
-      area:max('generator',[41,62,18,30],'先看交接前的两处蓝灯。上方是外电可用，下方中间是 APU 发电机离线。'),
+      area:max('generator',[41,62,18,30],'图示 A 组，上方是外电可用，下方中间是 APU 发电机离线。B 组没有地勤外电。'),
       detail:max('generator',[47,82,6,6],'只认正中的 APU GEN OFF BUS。两边的蓝灯对应两台发动机发电机。'),
-      result:max('aux',[47,62,6,26],'交接后下方 APU GEN OFF BUS 熄灭，上方 GRD POWER AVAILABLE 仍亮。')
+      result:max('aux',[47,62,6,26],'交接后下方 APU GEN OFF BUS 熄灭。图示 A 组保留 GPU，上方 GRD POWER AVAILABLE 仍亮。B 组上方灯灭。')
     }]
   ],
   air:[
     ['apu-bleed',{
       area:max('offbleed',[51,28,21,38],'顶板右侧，沿 DUCT PRESS 圆表往下找三枚引气拨杆。'),
-      detail:max('offbleed',[57,55,7,10],'正中 APU BLEED 还在 OFF。确认 APU 已运行后选 ON。'),
+      detail:max('offbleed',[57,55,7,10],'图示 D 组，正中 APU BLEED 还在 OFF。确认 APU 已运行后选 ON。C、E 组保留 ON。'),
       result:max('pressure',[56,30,9,12],'本例气路已连通。DUCT PRESS 左针 L 为 38，右针 R 为 34 PSI。')
     }],
     ['isolation',{

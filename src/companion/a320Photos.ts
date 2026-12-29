@@ -35,40 +35,40 @@ export const a320Photos:Record<string,PhotoRow[]>={
   power:[
     ['bat-1',{
       area:air('roof',[43,42,14,9],'抬头找顶板 ELEC 区，两个电压窗之间是 BAT 1 和 BAT 2。'),
-      detail:air('off',[42,28,16,17],'白色 OFF 亮。依次按两只电瓶按钮，选到 AUTO。'),
+      detail:air('off',[42,28,16,17],'图中两只白色 OFF 都亮。分别按亮着 OFF 的电瓶键；已有供电的起点先看灯。'),
       result:air('bats',[31,28,38,17],'两个 OFF 都熄灭。分别点左窗读 BAT 1 的 26.5 V，右窗读 BAT 2 的 26.4 V。这时还要单独确认交流供电。')
     }],
     ['gpu',{
       area:air('left',[39,7,30,35],'向左看侧窗下沿，找机载平板 EFB。'),
-      detail:air('tablet',[18,15,64,71],'图中只标平板位置。在游戏的地面服务中请求 GPU。'),
+      detail:air('tablet',[18,15,64,71],'图中标出平板位置。已有 GPU 时保留，缺少时再查本局地面服务。'),
       result:air('bats',[57,54,9,17],'抬头看顶板 EXT PWR。绿色 AVAIL 表示外电可选。')
     }],
     ['ext-pwr',{
       area:air('roof',[45,49,12,9],'顶板 ELEC 下排，找 BUS TIE 和 GEN 2 之间的按钮。'),
-      detail:air('bats',[57,54,9,17],'看到 AVAIL 后按 EXT PWR。网页上电题还要点按键上方的铭牌，读回 ON。'),
-      result:air('elec',[36,35,25,36],'看中央下屏 ELEC，沿 EXT PWR 绿线核对 AC 1 和 AC 2。')
+      detail:air('bats',[57,54,9,17],'图为外电可用。A、B 组选用后点铭牌读 ON；C 组保留 APU，点铭牌读 AVAIL。'),
+      result:air('elec',[36,35,25,36],'图为 A、B 组的下屏 ELEC，沿 EXT PWR 绿线核对 AC 1 和 AC 2。C 组应沿线读到 APU GEN。')
     }]
   ],
   apu:[
     ['apu-master',{
       area:air('roof',[47,74,6,15],'抬头看顶板下沿正中，在两排灯光开关之间找 APU。'),
-      detail:air('lights',[45,79,9,17],'在 APU 小区找到 MASTER SW。图中灯窗还没亮，按一下主控。'),
-      result:air('master',[45,80,9,16],'主控下半窗显示蓝色 ON。接下来才是启动。')
+      detail:air('lights',[45,79,9,17],'A、B 组看 MASTER SW 的 ON，未亮才按，已亮就保留。C 组直接看第 4 步。'),
+      result:air('master',[45,80,9,16],'主控下半窗蓝色 ON 表示已选用。若 START 已显示 AVAIL，保留运行状态。')
     }],
     ['apu-start',{
       area:air('roof',[47,80,6,9],'在顶板 APU 小区，沿 MASTER SW 向下找 START。'),
-      detail:air('apukeys',[47,54,9,15],'选 START。只有电瓶时先看 ON 和 AVAIL，再等下屏完成自检。已有交流供电且显示可读时，可先看 APU 页过程值。'),
+      detail:air('apukeys',[47,54,9,15],'A、B 组尚未启动时选 START。只有电瓶时先看 ON 和 AVAIL，再等下屏完成自检。已有交流供电且显示可读时，可先看 APU 页过程值。'),
       result:air('apu',[38,30,16,42],'APU 页上方出现 AVAIL。下方两表是 N 和 EGT，这一幅为 100% 和 430°C。')
     }],
     ['apu-gen',{
       area:air('roof',[45,50,9,10],'回到顶板 ELEC 区，APU GEN 在 BUS TIE 左边。'),
-      detail:air('gen',[33,52,33,21],'检查 APU GEN 没有亮 OFF。退出外电选用后，右边的 EXT PWR 仍可能显示 AVAIL。'),
+      detail:air('gen',[33,52,33,21],'检查 APU GEN 没有亮 OFF。A 组先点读外电供电的 ELEC，再退出外电选用。保留地勤连接，右边 EXT PWR 显示 AVAIL。'),
       result:air('aux',[39,41,21,29],'下屏 ELEC 的绿色连线从 APU GEN 通向 AC 1 和 AC 2。')
     }],
     ['apu-bleed',{
       area:air('head',[47,64,6,8],'顶板 AIR COND 下排，找红色 RAM AIR 护盖右边的 APU BLEED。'),
-      detail:air('bleed',[45,41,9,15],'选 APU BLEED，看蓝色 ON，再用中央台的 BLEED 页键查供气。'),
-      result:air('air',[45,26,10,41],'下屏 BLEED 示例为 35 PSI，沿绿色气路向下找到 APU。再到上屏核对 APU BLEED。')
+      detail:air('bleed',[45,41,9,15],'B 组引气保持关闭。C 组选 APU BLEED，看蓝色 ON，再用 BLEED 页键查供气。'),
+      result:air('air',[45,26,10,41],'C 组下屏 BLEED 示例为 35 PSI，沿绿色气路向下找到 APU。再到上屏核对 APU BLEED。')
     }]
   ],
   services:[

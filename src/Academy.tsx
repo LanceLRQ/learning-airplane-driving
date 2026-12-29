@@ -372,6 +372,12 @@ function Logbook({data,warning,book,log,radioLog,avionicsLog}:Props) {
     <GroundHistory log={log}/>
     <GroundHistory log={radioLog} name="无线电"/>
     <GroundHistory log={avionicsLog} name="航电"/>
+    <h3>客机考卷记录</h3>
+    <p>进入对应机型，选原题，再展开「考卷记录」回看。平板「确认本段」只保存游戏自查。</p>
+    <div className="row">
+      <a className="ac-more" href="#/cockpit/a320/exam">A320neo 考卷<ArrowRight/></a>
+      <a className="ac-more" href="#/cockpit/737/exam">737 MAX 8 考卷<ArrowRight/></a>
+    </div>
     <p className="ac-note">{warning || '学习记录仅保存在当前浏览器。'}</p>
   </>
 }

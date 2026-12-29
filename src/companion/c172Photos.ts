@@ -18,7 +18,7 @@ const bothTanks:Row=['selector',frame('floor',[43,69,15,14],'转动两座之间�
 const shutoff:Row=['shutoff',at('shutoff','推入选油器上方的小红钮。'),frame('floor',[49,45,12,18],'红钮贴近底座，核对 FUEL SHUTOFF 铭牌。')]
 const cold=at('cold','入座后核对两块大屏都已熄灭。')
 const nose=at('nose','两个黑色进气口都无遮挡。轮挡和系留绳另在游戏里核对。')
-const lamp=frame('test-lit',[53.5,19.5,3.6,5.8],'保持 TEST 时看右侧绿灯，松手后拨杆回 OFF。')
+const lamp=frame('test-lit',[53.5,19.5,3.6,5.8],'保持 TEST 时右侧绿灯亮，松手回 OFF。网页只显示测试档位，灯亮不能说明电池容量。')
 const standby=at('single','备用供电后左屏亮起，等自检结束再读发动机栏。')
 const bank=at('battery','接通红色 MASTER 的 BAT、ALT 两片。','master-on')
 const volts=frame('zero',[24.5,62.8,10,6.4],'接入主电源后，M 列也有电压。')
@@ -38,7 +38,7 @@ const radios=at('avionics','先接左片 BUS 1，再接右片 BUS 2。','radio-o
 const boot=frame('c172-self',[38,40,24,14],'右屏开始自检。此时还不能读表。')
 const moved=frame('c172-map',[24,25,10.8,26.5],'右屏地图左侧，复读上方 RPM 和下方 OIL PRES。')
 const selfTest=frame('c172-self',[38,40,24,14],'SYSTEM SELF TEST 表示已得电，仪表还没就绪。')
-const busOn=frame('c172-bus2-on',[58,29,4.2,17],'BUS 2 已接通，保持供电。')
+const busOn=frame('c172-bus2-on',[58,29,4.2,17],'BUS 2 已接通，保持供电。右屏自检时还不能取读数，选装 AP 复电后需另行接通。')
 const readPower:Row=['eisStrip',frame('c172-volts',[24,25,11,51],'等地图出现，沿地图左侧的发动机栏往下读。'),
   frame('c172-volts',[24.4,62.8,10.2,6.4],'停机用电时，VOLTS 的 M 和 E 两列均有电压。')]
 const standbyFreq=at('com2Swap','青框在下排，右栏 120.825 仍是待用。')

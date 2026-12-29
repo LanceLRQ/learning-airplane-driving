@@ -47,7 +47,7 @@ export async function airlinerMistakes(aircraft:Airliner) {
       // 评分器接受本段读回时，会清空该段仍挂起的偏差。
       const accepted=review.frames.map(frame=>!!frame.accepted).lastIndexOf(true)
       review.frames.forEach((frame,i)=>{
-        if(i>accepted&&frame.issue&&!frame.fixedAt) issue(frame.issue,frame.title,'guide' in frame?frame.guide:frame.title===review.title?review.guide:undefined,
+        if(i>accepted&&frame.issue&&!frame.fixedAt) issue(frame.issue,frame.title,frame.guide,
           i+1,!!frame.missing,'answer' in frame.action)
       })
       if(review.pending&&!mistakes.some(m=>m.targetKey===[review.title,review.pending!.target,review.pending!.hint].join('/'))) issue(review.pending,review.title,review.guide,0,true,false)

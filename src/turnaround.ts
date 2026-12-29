@@ -61,37 +61,51 @@ function sample(flow:Flow,p:Panel,screen:Screen,row:number,at:number) {
   }
 }
 
-export function flowIssues(flow:Flow,p:Panel) {
+export type FlowCheck='supply'|'start'|'instruments'|'radio'|'plan'|'stop'|'secure'
+export function flowIssues(flow:Flow,p:Panel,record?:(id:FlowCheck,detail:string)=>void) {
   const {stage,checks,picks}=flow,c=p.controls,r=readings(p)
-  const missing=(rows:number[],names:string[])=>rows.map((row,i)=>picks.some(pick=>pick.row===row)?'':'缺少 '+names[i]+' 读回')
+  const fail=(id:FlowCheck|undefined,detail:string)=>{
+    if(!detail) return
+    issues.push(detail)
+    if(id) record?.(id,detail)
+  }
+  const missing=(row:number,id:FlowCheck,name:string)=>{
+    if(!picks.some(pick=>pick.row===row)) fail(id,'缺少 '+name+' 读回')
+  }
   const issues:string[]=[]
-  if (!c.ParkBrake) issues.push('停车刹车未锁定')
-  if (!c.FuelShutoff) issues.push('燃油切断阀未打开')
-  if (stage<5 && c.FuelSelector!==0) issues.push('选油器未在 BOTH')
+  if (!c.ParkBrake) fail(stage===5?'secure':undefined,'停车刹车未锁定')
+  if (!c.FuelShutoff) fail(stage===5?'stop':stage?'start':undefined,'燃油切断阀未打开')
+  if (stage<5 && c.FuelSelector!==0) fail(stage?'start':undefined,'选油器未在 BOTH')
   if (!stage) {
     if (p.engine!=='stopped' || c.Key || c.Bat || c.Standby || c.FuelPump || c.Bus1 || c.Bus2 || !atSetting('Mixture',c.Mixture,0))
-      issues.push('核对点火、主备电源、电泵与航电均关，混合比切断')
+      fail(undefined,'核对点火、主备电源、电泵与航电均关，混合比切断')
   } else if (stage<5) {
-    if (!checks.tested || c.Standby!==1) issues.push('核对 STBY BATT 的 TEST 和 ARM')
-    if (!checks.primed || !checks.startReady) issues.push('缺少准备齐全的预注点火，检查双路航电、电泵和 BCN')
-    if (!c.Beacon || c.FuelPump) issues.push('核对 BCN 开、电泵关')
-    if (!running(p)) issues.push('核对 BOTH、持续供油、稳定转速、滑油压力和充电')
-    if (stage===2) issues.push(...missing([170,366,604,680],['RPM','OIL PRES','VOLTS','AMPS']))
-    if (stage>=2 && (!c.Bus1 || r.backup)) issues.push('两路航电与双屏未就绪')
-    if (stage>=3) {
-      if (!monitoringCom2(p,r)) issues.push('核对 COM2 现用 120.825、监听、音量与 MIC 1')
-      if (Math.round(c.Baro)!==2996 || c.StandbyBaro!==2996 || p.altimeter.unit!=='IN') issues.push('两表未对齐 29.96 inHg')
-      if (p.direct.active?.id!=='SIMB') issues.push('直飞 SIMB 未激活')
+    if (!checks.tested || c.Standby!==1) fail('supply','核对 STBY BATT 的 TEST 和 ARM')
+    if (!checks.primed || !checks.startReady) fail('start','缺少准备齐全的预注点火，检查双路航电、电泵和 BCN')
+    if (!c.Beacon || c.FuelPump) fail('start','核对 BCN 开、电泵关')
+    if (!running(p)) fail('start','核对 BOTH、持续供油、稳定转速、滑油压力和充电')
+    if (stage===2) {
+      missing(170,'instruments','RPM');missing(366,'instruments','OIL PRES')
+      missing(604,'instruments','VOLTS');missing(680,'instruments','AMPS')
     }
-    if (stage===4) issues.push(...missing([3,13,14,17,20],['COM2 现用','RX','BARO','备用高度表','GPS 目标']))
+    if (stage>=2 && (!c.Bus1 || r.backup)) fail('supply','两路航电与双屏未就绪')
+    if (stage>=3) {
+      if (!monitoringCom2(p,r)) fail('radio','核对 COM2 现用 120.825、监听、音量与 MIC 1')
+      if (Math.round(c.Baro)!==2996 || c.StandbyBaro!==2996 || p.altimeter.unit!=='IN') fail('instruments','两表未对齐 29.96 inHg')
+      if (p.direct.active?.id!=='SIMB') fail('plan','直飞 SIMB 未激活')
+    }
+    if (stage===4) {
+      missing(3,'radio','COM2 现用');missing(13,'radio','RX')
+      missing(14,'instruments','BARO');missing(17,'instruments','备用高度表');missing(20,'plan','GPS 目标')
+    }
   } else {
-    issues.push(shutdownIssue(c,true))
-    if (!flow.cut || !picks.length) issues.push('先卸载慢车并用 MIXTURE 断油，点读停转的 0 RPM 后再关点火与电源')
+    fail('stop',shutdownIssue(c,true))
+    if (!flow.cut || !picks.length) fail('stop','先卸载慢车并用 MIXTURE 断油，点读停转的 0 RPM 后再关点火与电源')
     if (p.engine!=='stopped' || c.Key || c.Bat || c.Standby || !atSetting('Mixture',c.Mixture,0))
-      issues.push('核对 MIXTURE 切断、点火和主备电源关闭')
-    if (!c.FuelSelector) issues.push('停放时选油器选 LEFT 或 RIGHT')
+      fail('secure','核对 MIXTURE 切断、点火和主备电源关闭')
+    if (!c.FuelSelector) fail('secure','停放时选油器选 LEFT 或 RIGHT')
   }
-  return issues.filter(Boolean)
+  return issues
 }
 
 function transition(flow:Flow,a:Panel,b:Panel):Flow {

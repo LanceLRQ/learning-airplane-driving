@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { createActor } from 'xstate'
 import { panel, type Control, type FmsInput } from './panel'
 import { recorder } from './session'
@@ -204,4 +204,43 @@ test('双台同频同音量也能加听，未监听、静音、正在发话或�
   expect(run.flow.picks).toHaveLength(0)
   set('Mic1');cross()
   expect(run.flow.stage).toBe(5)
+})
+
+test.each(['准备','漏备用表','漏停转读数'] as const)('能力地图只归因地面综合实测的项目：%s',async(kind)=>{
+  const {readAbilityMap}=await import('./abilityMap')
+  const {run,start,avionics,cross,cut,park,read,set,session}=lesson()
+  start()
+  if(kind==='准备') {
+    for(const row of [680,604,366,170]) read(row)
+    set('Bus2');set('Bus1');session.step(30)
+    // 完成启动后读数，进入航电准备后交卷。
+    run.act({type:'next'})
+  } else {
+    avionics()
+    if(kind==='漏备用表') for(const row of [20,14,13,3]) read(row)
+    else {cross();cut();park()}
+  }
+  run.act({type:'submit'})
+  const key='c172.integration.v1:12345678-1234-1234-1234-123456789abc'
+  const record={id:'turnaround',kind:'independent',passed:false,date:990,events:run.snapshot().events}
+  const storage={[key]:JSON.stringify(record),key:()=>key,length:1,getItem:(k:string)=>k===key?JSON.stringify(record):null}
+  vi.stubGlobal('localStorage',storage)
+  try {
+    const {abilities}=await readAbilityMap('c172')
+    const checks=abilities.flatMap(a=>a.checks)
+    const state=(id:string)=>checks.find(c=>c.id===id)?.state
+    if(kind==='准备') {
+      expect(run.flow.stage).toBe(3)
+      expect(state('radio')).toBe('review')
+      expect(state('plan')).toBe('review')
+    } else if(kind==='漏备用表') {
+      expect(run.flow.result?.issues.join()).toContain('备用高度表')
+      expect(state('instruments')).toBe('review')
+      expect(state('radio')).not.toBe('review')
+      expect(state('plan')).not.toBe('review')
+    } else {
+      expect(state('stop')).toBe('review')
+      expect(state('secure')).not.toBe('review')
+    }
+  } finally {vi.unstubAllGlobals()}
 })

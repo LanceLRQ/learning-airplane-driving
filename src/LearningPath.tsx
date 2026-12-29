@@ -1,15 +1,17 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { ArrowRight, BookOpen, ChevronRight, CircleCheck, ClipboardCheck, ListChecks, RotateCcw, TabletSmartphone, Trash2 } from 'lucide-react'
 import { basics, chapters } from './basics'
 import { lessons, lessonTitles, recommended } from './courses'
-import type { Progress } from './progress'
 import { questions } from './questions'
 import { clearBook, measure, routePractice, type StudyBook } from './studyBook'
 import { Quiz } from './Quiz'
 import NextPractice from './NextPractice'
+import AbilityMapPanel from './AbilityMapPanel'
+import type { CurrentC172 } from './abilityMap'
+import { aircraftNames, readAircraft, selectAircraft, type Aircraft } from './homeStudy'
 import './learningPath.css'
 
-type Props={hash:string;data:Progress;book:StudyBook;setBook:(book:StudyBook)=>void}
+type Props=CurrentC172 & {hash:string;book:StudyBook;setBook:(book:StudyBook)=>void}
 
 function Mastery({book}:{book:StudyBook}) {
   const {total,correct,answered,attempts,wrong}=measure(book)
@@ -74,7 +76,8 @@ function BookHistory({book,setBook}:Pick<Props,'book'|'setBook'>) {
   </div>
 }
 
-export default function LearningPath({hash,data,book,setBook}:Props) {
+export default function LearningPath({hash,data,book,setBook,...logs}:Props) {
+  const [aircraft,setAircraft]=useState(readAircraft)
   const scope=routePractice(hash)
   if (scope) return <Quiz scope={scope} book={book} setBook={setBook}/>
   const current=recommended(data)
@@ -82,12 +85,20 @@ export default function LearningPath({hash,data,book,setBook}:Props) {
   const remaining=topics.filter(topic=>topic.correct<topic.total)
   return <div className="learning-page">
     <div className="route-hero">
-      <img src="/academy/night-close.webp" alt=""/>
+      <img src={aircraft==='c172'?'/academy/night-close.webp':'/academy/'+aircraft+'.webp'} alt=""/>
       <div className="ac-wrap">
         <h1>学习路线</h1>
-        <NextPractice data={data} book={book}/>
+        <fieldset className="ac-aircraft-switch" aria-label="学习机型">
+          {(['c172','a320','737'] as const).map(id=><label key={id}>
+            <input type="radio" name="path-aircraft" checked={aircraft===id} onChange={()=>{selectAircraft(id);setAircraft(id)}}/>
+            {aircraftNames[id]}
+          </label>)}
+        </fieldset>
+        {aircraft==='c172'?<NextPractice data={data} book={book}/>:
+          <a className="ac-outline" href={'/companion/#'+aircraft}><TabletSmartphone/>{aircraftNames[aircraft]} 游戏伴学</a>}
       </div>
     </div>
+    <AbilityMapPanel key={aircraft} aircraft={aircraft} data={data} {...logs}/>
     <div className="ac-wrap route-columns">
       <div className="route-stages">
         <div className="route-stage">
@@ -110,7 +121,7 @@ export default function LearningPath({hash,data,book,setBook}:Props) {
             })}
           </div>
         </div>
-        <div className="route-stage">
+        {aircraft==='c172' && <><div className="route-stage">
           <span className="stage-number">02</span>
           <div className="row"><h2>C172 座舱带练</h2><span>完成 {data.completed} / {lessons.length} 课</span></div>
           <a className="route-destination" href={'#/courses/'+(current==='exam'?5:current)}>
@@ -131,7 +142,7 @@ export default function LearningPath({hash,data,book,setBook}:Props) {
           <a className="route-destination" href="#/courses/exam">
             <ListChecks/><span>冷舱启动与仪表判读</span><span>考核说明</span><ChevronRight/>
           </a>
-        </div>
+        </div></>}
       </div>
       <div className="route-records">
         <Mastery book={book}/>

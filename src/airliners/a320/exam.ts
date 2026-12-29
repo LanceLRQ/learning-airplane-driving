@@ -27,6 +27,7 @@ type Frame={
   action:ExamAction
   state:Paper['round']['state']
   title:string
+  guide:string
   target:string
   screen?:string
   label:string
@@ -187,7 +188,7 @@ export function replayExam(id:ExamId,actions:ExamAction[],legacy=false) {
   for(const action of actions) {
     if(!validAction(paper.type,action)) throw Error('无效的座舱记录')
     const previous=paper
-    const {title,readout,pending}=item
+    const {title,guide,readout,pending}=item
     let frame:Frame
     if('answer' in action) {
       const issue=pending ?? (action.answer===item.correct?undefined:{
@@ -195,7 +196,7 @@ export function replayExam(id:ExamId,actions:ExamAction[],legacy=false) {
       })
       const target=issue?.target??readout
       const next=issue?undefined:nextPart(paper,id)
-      frame={action,state:paper.round.state,title,screen:evidenceScreen(paper,target,readout),target,issue,
+      frame={action,state:paper.round.state,title,guide,screen:evidenceScreen(paper,target,readout),target,issue,
         label:'读回 · '+item.choices[action.answer],missing:!!pending,accepted:!issue,completed:!issue&&!next}
       if(next) paper=next
     } else {
@@ -213,7 +214,7 @@ export function replayExam(id:ExamId,actions:ExamAction[],legacy=false) {
         issue={target,region:'启动面板',hint:'主开关已接通，发动机未带转。检查点火选择与引气，关回该侧再请求。'}
       if(paper.type==='avionics' && 'message' in before && paper.round.state.message && !before.message)
         issue={target,region:'左 MCDU',hint:paper.round.state.message+' · 先清消息，核对暂存行和目标栏。'}
-      frame={action,state,title,target,screen,label,issue}
+      frame={action,state,title,guide,target,screen,label,issue}
     }
     frames.push(frame)
     item=question(paper)

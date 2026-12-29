@@ -7,7 +7,7 @@ import { controlValue, radioFeedback } from './controlFeedback'
 import { diagnosticPanel, panel, type Panel } from './panel'
 import { validView, type PracticeView } from './seatViews'
 import { recorder, type Input } from './session'
-import { beginTurnaround, flowIssues, groundFlow, validInput, type Snapshot } from './turnaround'
+import { beginTurnaround, flowIssues, groundFlow, validInput, type FlowCheck, type Snapshot } from './turnaround'
 
 export function countsIndependent(kind:string) {
   return kind==='independent'
@@ -17,7 +17,7 @@ type Question=DiagnosticId|'turnaround'
 type Action={type:'identify';target:'Bat'|'Bus2'|'Listen2'|null}
 type Event=Omit<Snapshot['events'][number],'input'> & {input:Snapshot['events'][number]['input']|Action}
 type Reading=Exclude<Event['input'],Input>
-type Moment={at:number;camera?:PracticeView;p:Panel;stage:number;text:string;deviation?:string;recovered?:boolean;restart?:boolean}
+type Moment={at:number;camera?:PracticeView;p:Panel;stage:number;text:string;gaps?:{id:FlowCheck;detail:string}[];deviation?:string;recovered?:boolean;restart?:boolean}
 type Attempt={id:Question;events:Event[];kind:'independent'|'guided'|'drill';passed:boolean;date:number}
 export type Review=Attempt & {frames:Moment[];first:number;issues:string[]}
 
@@ -102,7 +102,8 @@ export function reviewAttempt(id:Question,events:Event[],date=Date.now()):Review
   for (const {input,at,camera} of events) {
     session.step(at-session.elapsed())
     const stage=turn?.flow.stage??0
-    const prior=turn && flowIssues(turn.flow,session.state())
+    const gaps:Moment['gaps']=input.type==='submit' && turn?[]:undefined
+    const prior=turn && flowIssues(turn.flow,session.state(),gaps?(id,detail)=>gaps.push({id,detail}):undefined)
     const before=short?.round
     dispatch(input,session,action=>{
       if (short) short.act(action)
@@ -110,6 +111,7 @@ export function reviewAttempt(id:Question,events:Event[],date=Date.now()):Review
     })
     const p=session.state()
     const frame:Moment={at,camera,p,stage,text:describe(input,p)}
+    if(gaps) frame.gaps=gaps
     // 13.3 保存了读数来源，但没有镜头。回看和补练使用同一表位。
     if (!camera && input.type==='read') frame.camera={view:input.row===17?'altimeter':input.screen,yoke:true}
     const phase=short && diagnosticPhase(short.round,p)

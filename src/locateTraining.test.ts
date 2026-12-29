@@ -40,7 +40,9 @@ describe('独立控件定位',()=>{
   })
   it('A320 铭牌不能按电瓶，拨错方向和副驾件不能通过',()=>{
     const state={...airbus('heading'),bat1:false}
-    expect(airbusHit(state,'bat-1Legend','press').success).toBe(false)
+    for(const name of ['bat-1Legend','bat-1Off','bat-1On']) {
+      expect(airbusHit(state,name,'press','bat-1')).toMatchObject({state,success:false})
+    }
     expect(airbusHit(state,'bat-1','press').state.bat1).toBe(true)
     expect(airbusHit(state,'hdg','left').success).toBe(false)
     expect(airbusHit(state,'hdg','right').state.selected.hdg).toBe(state.selected.hdg+1)

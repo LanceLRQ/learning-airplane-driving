@@ -6,7 +6,7 @@
 
 机库选 Airbus A320neo 后点「顶板上电」，或从课程中心选「A320neo 上电」。直达 `/#/cockpit/a320`。选「抬头看顶板」从机长眼点寻找 ELEC，选「电源近看」俯身观察。顶板中列由上至下依次为防火、液压、燃油、电气和空调区，见 [V2 手册 PDF 21（印刷 20）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=21)。
 
-1. A 组分别点读左窗 BAT 1、右窗 BAT 2。白色 OFF 亮时才按对应电瓶键选 AUTO。窗内电压与白色 OFF 是不同的观察。EXT PWR 亮绿色 AVAIL 表示外电可用。按键选用，再点键上方只读铭牌核对蓝色 ON。电瓶与外电的操作顺序不限。
+1. A 组分别点读左窗 BAT 1、右窗 BAT 2。白色 OFF 亮时才按对应电瓶键选 AUTO。窗内电压与白色 OFF 是不同的观察。EXT PWR 亮绿色 AVAIL 表示外电可用。点亮字或键上方铭牌可读灯态，点键帽中间的空白处才切换来源。选用后核对蓝色 ON。电瓶与外电的操作顺序不限。
 2. 选 PFD，点读左屏自检。选 SD，点读中央下屏的 ELEC 页。将顶板灯态与电气图上实际连接的交流来源配对。改变电源后，重新读受影响的显示。
 3. B 组先试按没有 AVAIL 的 EXT PWR，查明条件后点「请求 GPU」模拟取得地面电源，再亲自选用。C 组保留两只电瓶的 AUTO 和原有 APU 供电。分别点读两侧电压窗、外电铭牌、主屏和下屏，核对 AVAIL 与 APU GEN。
 
@@ -72,7 +72,9 @@
 
 从 `/#/cockpit/a320` 的上电带练页选「FCU 与模式」。双发已供电，窗外固定，只播放选定的空中仪表片段。A 从 8 000 ft 开始，B 从 9 000 ft 开始。机长 PFD 顶端的 [FMA，PDF 17（印刷 16）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=17) 从左向右是推力、纵向、横向、进近能力和接通状态。课堂把第四列留空。当前引导看上行绿色，预位看下行蓝色，最右列的颜色另有含义。
 
-先选「左转」「右转」「推入」「拉出」，再点 [FCU 实物旋钮，33（32）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=33)。按键直接点。用鼠标或触控板拖动转头，滚动放大。键盘 Tab 到画布后按方括号瞄准，数字 1 至 4 对应四个动作，Enter 操作。切到「PFD」或「FMA」，点任务指定的列取证。只看选择窗和灯，交卷时仍缺少读数。
+按住 HDG 或 ALT 上下拖动调预选，向上增大。抓住时可用滚轮精调，松手后滚动恢复变焦。将指针移到旋钮上，点旁边的「推入」或「拉出」。ALT 的 100 / 1000 选择环只转动。
+
+也可以先选「左转」「右转」「推入」「拉出」，再点 [FCU 实物旋钮，33（32）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=33)。按键直接点。用鼠标或触控板拖动转头，滚动放大。键盘 Tab 到画布后按方括号瞄准，数字 1 至 4 对应四个动作，Enter 操作。切到「PFD」或「FMA」，点任务指定的列取证。只看选择窗和灯，交卷时仍缺少读数。
 
 1. **航向与预位**　A 组旋转 HDG 到 242°，拉出选航向，推入请求跟回 RIVER。点第三列，区分正在引导的 HDG 和预位的 NAV。点「播放仪表」，到交汇时再点同一列。若只转一格到 241°，仪表会停在未交汇的状态，改正再试。对照[横向与指引参考，34（33）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=34)。
 2. **高度与截获**　B 组转 ALT 到 8 800 ft，拉出后点读 OP DES。保持同一数字，确认 NAV 生效，再推入 ALT。对照[下降示例，94（93）](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=94)，读 THR IDLE、DES 与蓝色 ALT。播放到 ALT* 点读，再播放至 ALT 保持。A 组改练爬升。步进环可选 100 或 1000 ft，手册对圈层的说法不一，具体操作待核。

@@ -1,6 +1,25 @@
-import { actionName } from './cockpit'
+import type { Dial } from '../Cockpit'
+import { actionName, type Action } from './cockpit'
 import { modeControls, modeReadings } from './modes'
 import { readLabels, type ModeRead, type ModeRound } from './modesLesson'
+
+export function fcuDials(apply:(node:'hdg'|'alt'|'alt-step',action:Action)=>void,ring?:100|1000) {
+  return (name:string):Dial|undefined=>{
+    const node=name.replace(/Line$/,'')
+    if(node!=='hdg' && node!=='alt' && node!=='alt-step') return
+    const dial:Dial={label:modeControls[node],turn:step=>{
+      // 一次拖动可跨过多格。重绘前也要记住环已到达的端点。
+      if(node==='alt-step') {
+        const next=step===1?1000:100
+        if(next===ring) return
+        ring=next
+      }
+      apply(node,step===1?'right':'left')
+    }}
+    if(node!=='alt-step') dial.press=action=>apply(node,action)
+    return dial
+  }
+}
 
 // 机长屏上的像素范围与绘制、键盘瞄准共用。进近能力列在本情景留空。
 export const fmaEdges=[164,366,496,611]

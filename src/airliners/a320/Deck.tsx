@@ -14,6 +14,7 @@ import ModesDeck from './ModesDeck'
 import AvionicsDeck from './AvionicsDeck'
 import SystemsDeck, { EnginesDeck } from './SystemsDeck'
 import { actionName, locatePart, movement, operations, panelViews, resolvePart, rest, walkViews, type Action, type Motion } from './cockpit'
+import { fcuDials } from './modesInput'
 import { answers, powerComplete, powerIndications, powerLesson, type PowerStart, type Touch } from './power'
 
 const walkTargets=['hdg','ap-1','speed','alt','vs','idg-1','idg-2','ram-air','apu-bleed','pfd','nd','ewd','sd',
@@ -49,6 +50,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
   const [aim,focus]=useState<View>()
   const [motion,move]=useState<Motion>(rest)
   const [action,setAction]=useState<Action>()
+  const ring=motion.node==='alt-step'?(motion.action==='right'?1000:100):undefined
   const [part,select]=useState('')
   const [demo,describeMotion]=useState('')
   const night=useCockpitDisplay().light==='night'
@@ -121,7 +123,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
     setAction(undefined)
     focus({...walkViews.回正})
   }
-  function demoHit(name:string) {
+  function demoHit(name:string,selected=action) {
     const hit=resolvePart(name)
     select(name)
     if(!hit) return describeMotion('此处没有可演示的机构。')
@@ -131,11 +133,10 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
     const title=hit.right?'副驾驶侧 '+item.label:node.endsWith('Reverser')?(node==='thrust-1Reverser'?'左反推片':'右反推片'):
       label==='ap-disc'?'AP DISC':label.startsWith('mcdu-')?'MCDU '+label.slice(5).toUpperCase():
       /^(idg|eng|ap|gen|thrust)-[12]$/.test(label)?label.toUpperCase().replace('-',' '):item.label
-    if(!choices.length) return describeMotion(title+' · 仅辨认')
-    const chosen=choices.length===1?choices[0]:action??choices[0]
-    const result=movement(motion,name,chosen)
-    if(result===motion) return describeMotion(title+' · 请改选'+choices.map(key=>actionName[key]).join('、'))
-    move(result)
+    if(!choices.length) return describeMotion(hit.lamp??title+' · 仅辨认')
+    const chosen=choices.length===1?choices[0]:selected??choices[0]
+    if(!choices.includes(chosen)) return describeMotion(title+' · 请改选'+choices.map(key=>actionName[key]).join('、'))
+    move(state=>movement(state,name,chosen))
     describeMotion(title+' · '+actionName[chosen])
     if(sound && audio.current) click(audio.current)
   }
@@ -149,7 +150,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
     if(walk) return demoHit(name)
     if(replay!==undefined) return
     if(id==='bat-1'||id==='bat-2'||id==='ext-pwr'||id==='voltage-1'||id==='voltage-2'||id==='external-read'||id==='pfd'||id==='sd') touch(id)
-    else feedback('该处仅作位置参照。')
+    else feedback(resolvePart(name)?.lamp??'该处仅作位置参照。')
   }
   function describe() {
     if(message) return message
@@ -168,7 +169,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
     return passed?'核对通过':guide?restore || '尚未吻合。检查条件、灯窗和显示。':'尚未吻合，请重新核对。'
   }
   const steps=[
-    [state.bat1 && state.bat2,'两只电瓶选 AUTO','分别看 BAT 1 和 BAT 2。按下白色 OFF 仍亮的按键，电压窗可单独读数。'],
+    [state.bat1 && state.bat2,'两只电瓶选 AUTO','点 BAT 1 和 BAT 2 的键帽中央，确认白色 OFF 熄灭。点亮字或电压窗只读。'],
     [r.externalRead && state.externalAvailable && (apu?!state.externalInUse:state.externalInUse),
       '核对 EXT PWR 灯态',
       apu?restore || '点外电键上方的 EXT PWR 铭牌，读回当前灯态。':
@@ -217,7 +218,8 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
   }}>
     {header(lookup,lookup?()=>inspect(false):()=>search())}
     <main>
-      <Cockpit lookup={lookup} label="A320neo 三维座舱" views={walk?walkViews:panelViews} aim={aim} night={night} targets={walk?walkTargets:targets} hit={hit}>
+      <Cockpit lookup={lookup} label="A320neo 三维座舱" views={walk?walkViews:panelViews} aim={aim} night={night} targets={walk?walkTargets:targets} hit={hit}
+        dial={walk&&!lookup?fcuDials(demoHit,ring):undefined}>
         <Model step={lookup||replay!==undefined?undefined:walk?Number(motion!==rest):r.history.length}
           state={walk?powered:state} night={night} press={walk?undefined:press} motion={walk?motion:undefined}/>
       </Cockpit>
@@ -252,7 +254,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
             {canReview && <p>EXT PWR　{lights.external??'灯灭'}　/　SD　{lights.source??'无显示'}</p>}
             <button onClick={()=>review(undefined)}>退出回放</button>
           </div>:<>
-            <p>{apu?'保留原来的供电，保持外电可用。分别点读两侧电压窗、外电键上方的铭牌、PFD 和 SD。':'两只电瓶选 AUTO，选用外电。分别点读两侧电压窗、EXT PWR 铭牌、PFD 和 SD。操作顺序不限。'}</p>
+            <p>{apu?'保留原来的供电，保持外电可用。分别点读两侧电压窗、外电灯窗或铭牌、PFD 和 SD。':'两只电瓶选 AUTO，选用外电。分别点读两侧电压窗、EXT PWR 灯窗或铭牌、PFD 和 SD。操作顺序不限。'}</p>
             {guide && <>
               <div className="air-progress">
                 {steps.map(([done,name])=><div key={name} className={done?'air-met':''}><CircleCheck/>{name}</div>)}

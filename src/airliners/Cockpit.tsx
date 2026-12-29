@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { useFrame, useThree } from '@react-three/fiber'
 import { renderScale, useCockpitDisplay } from '../CockpitDisplay'
 import { detour } from './eyePath'
+import { knobWheel } from '../knobWheel'
 import { useHeadTurn } from '../useHeadTurn'
 import { CockpitCanvas } from '../CockpitCanvas'
 import { AgXToneMapping, MathUtils, PCFShadowMap, PerspectiveCamera, Quaternion, Raycaster, Vector2, Vector3 } from 'three'
@@ -11,6 +12,8 @@ import './cockpit.css'
 
 type Point=[number,number,number]
 export type View={eye:Point;target:Point;up?:Point;fov:number;node?:string;offset?:Point}
+export type Dial={label:string;turn:(step:1|-1)=>void;press?:(action:'push'|'pull')=>void}
+type Spot={name:string;x:number;y:number;offset:number}
 type Props={
   label:string
   busy?:boolean
@@ -18,13 +21,16 @@ type Props={
   night:boolean
   targets:(string|View)[]
   hit:(name:string,uv?:Vector2)=>void
+  dial?:(name:string)=>Dial|undefined
   hold?:(name:string)=>((released:boolean)=>void)|undefined
   lookup:boolean
   aim?:View
   children:ReactNode
 }
 type SeatProps=Pick<Props,'label'|'lookup'> & {
-  shot:{current:Pick<Props,'targets'|'hit'|'hold'> & {view:View;sync?:()=>void;index:number;previous?:()=>void;save?:()=>void}}
+  interactive:boolean
+  show:(spot?:Spot)=>void
+  shot:{current:Pick<Props,'targets'|'hit'|'hold'|'dial'> & {view:View;spot?:Spot;sync?:()=>void;index:number;previous?:()=>void;save?:()=>void}}
   zoom:{current:((delta:number)=>void)|null}
   home:()=>void
 }
@@ -37,7 +43,7 @@ function settle(camera:PerspectiveCamera,target:PerspectiveCamera) {
 }
 
 // 所有输入最终经过同一条视线。只接受最近实体，保护盖、边框和其它物件能挡住后方按钮。
-function Seat({label,shot,home,zoom,lookup}:SeatProps) {
+function Seat({label,shot,home,zoom,lookup,interactive,show}:SeatProps) {
   const {gl,scene,invalidate,size}=useThree()
   const {interrupted}=useCockpitDisplay()
   const camera=useThree(s=>s.camera) as PerspectiveCamera
@@ -138,20 +144,53 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
       held?.(confirmed)
       held=undefined
     }
-    function pick(x:number,y:number,phase:'down'|'up'|'key') {
+    function pick(x:number,y:number) {
       if(moving.current) return
       camera.updateMatrixWorld()
       // 连续拨动时，机构已变位，下一帧绘制前也要按新位置拾取。
       scene.updateMatrixWorld()
       ray.setFromCamera(new Vector2(x,y),camera)
-      const first=ray.intersectObjects(scene.children,true).find(i=>i.object.visible)
-      const name=first?.object.name??''
-      if(phase!=='up') held=shot.current.hold?.(name)
-      if(phase!=='down'&&!held) shot.current.hit(name,first?.uv)
+      return ray.intersectObjects(scene.children,true).find(i=>i.object.visible)
     }
-    function pointerPick(e:PointerEvent,phase:'down'|'up') {
+    function pointerPick(e:PointerEvent) {
       const r=canvas.getBoundingClientRect()
-      pick((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height,phase)
+      return pick((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height)
+    }
+    let pendingLayer=0
+    function stopHover() {
+      clearTimeout(pendingLayer)
+    }
+    function hide() {
+      stopHover()
+      if(!shot.current.spot && !canvas.style.cursor) return
+      canvas.style.cursor=''
+      show()
+    }
+    function hover(e:PointerEvent) {
+      stopHover()
+      if(!shot.current.dial || e.buttons || lookup || interrupted) return
+      const spot=shot.current.spot
+      const x=e.offsetX,y=e.offsetY
+      const name=pointerPick(e)?.object.name??''
+      const dial=shot.current.dial(name)
+      const gap=Math.max(64,Math.min(88,canvas.clientHeight*.09))
+      const next={name,x,y,offset:y+gap+24<canvas.clientHeight?gap:-gap}
+      // 同一旋钮的刻线和帽体共用锚点。到推拉键的路径会穿过 ALT 外环，
+      // 仅保持按钮位置，真正按下仍按当前射线选层。
+      if(spot) {
+        const active=shot.current.dial(spot.name)
+        if(dial && active?.label===dial.label) return
+        const toward=(y-spot.y)*Math.sign(spot.offset)
+        if(active?.press && toward>0 && toward<=Math.abs(spot.offset)+22 &&
+          Math.abs(x-spot.x)<Math.min(80,toward+5)) {
+          // 停在外环仍须换层。指针继续行进或进入按钮时取消等待。
+          if(dial) pendingLayer=window.setTimeout(()=>show(next),160)
+          return
+        }
+      }
+      if(!dial) return hide()
+      canvas.style.cursor='ns-resize'
+      show(next)
     }
     function turn(dx:number,dy:number) {
       moving.current=false
@@ -160,6 +199,7 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
       invalidate()
     }
     function magnify(delta:number) {
+      hide()
       stop()
       moving.current=false
       // 只沿当前准星前探，转头后按新方向重测距离。拉远时退回基准眼点，仍看向同一处。
@@ -188,23 +228,36 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
       invalidate()
     }
     zoom.current=magnify
+    let grip:{steps:number;wheel:ReturnType<typeof knobWheel>}|undefined
     function wheel(e:WheelEvent) {
+      if(grip) {
+        stationary=false
+        if(e.ctrlKey||e.metaKey) return
+        e.preventDefault()
+        const step=grip.wheel(e)
+        if(step) shot.current.dial?.(origin)?.turn(step)
+        return
+      }
       if(drag || e.ctrlKey || e.metaKey) return
       e.preventDefault()
       const scale=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1
       magnify(MathUtils.clamp(e.deltaY*scale*.002,-.23,.23))
     }
+    let origin=''
     let drag:PointerEvent|undefined
     const orientation=camera.quaternion.clone()
     let rotating=false
     let stationary=false
     function cancel() {
+      grip=undefined
       release(false)
       if(drag) stop()
       drag=undefined
       rotating=false
     }
-    function blur() {
+    function blur(e?:Event) {
+      const next=e instanceof FocusEvent?e.relatedTarget:null
+      if(!(next instanceof HTMLElement && next.closest('.air-dial'))) hide()
       stop()
       if(drag && canvas.hasPointerCapture(drag.pointerId)) canvas.releasePointerCapture(drag.pointerId)
       cancel()
@@ -216,13 +269,31 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
       canvas.setPointerCapture(e.pointerId)
       stationary=!moving.current
       drag=e
-      if(stationary && e.button===0 && shot.current.hold) pointerPick(e,'down')
+      hide()
+      if(!stationary || e.button!==0) return
+      const name=pointerPick(e)?.object.name??''
+      origin=name
+      held=shot.current.hold?.(name)
+      if(!held && !lookup && shot.current.dial?.(name)) grip={steps:0,wheel:knobWheel()}
     }
     function move(e:PointerEvent) {
-      if(!drag || drag.pointerId!==e.pointerId) return
+      if(!drag) return hover(e)
+      if(drag.pointerId!==e.pointerId) return
+      if(held || grip) {
+        const r=canvas.getBoundingClientRect()
+        if(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom) return blur()
+      }
       const dx=e.clientX-drag.clientX,dy=e.clientY-drag.clientY
-      if(!rotating && Math.hypot(dx,dy)<5) return
-      if(held) release(false)
+      if(!rotating && !grip?.steps && Math.hypot(dx,dy)<5) return
+      if(grip) {
+        stationary=false
+        const steps=Math.round(-dy/9)
+        const step=steps>grip.steps?1:-1
+        for(let i=0;i<Math.abs(steps-grip.steps);i++) shot.current.dial?.(origin)?.turn(step)
+        grip.steps=steps
+        return
+      }
+      if(held) {stationary=false;return}
       if(rotating) camera.quaternion.copy(orientation)
       rotating=true
       const start=camera.quaternion.clone()
@@ -238,8 +309,15 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
       if(!drag || drag.pointerId!==e.pointerId) return
       if(stationary && !rotating && e.button===0 && Math.hypot(e.clientX-drag.clientX,e.clientY-drag.clientY)<5) {
         if(held) release(true)
-        else pointerPick(e,'up')
+        else {
+          const first=pointerPick(e)
+          const name=first?.object.name??''
+          const dial=grip && shot.current.dial?.(origin)
+          if(name===origin || dial && dial.label===shot.current.dial?.(name)?.label)
+            shot.current.hit(origin,first?.uv)
+        }
       } else release(false)
+      grip=undefined
       drag=undefined
       rotating=false
     }
@@ -249,7 +327,8 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
     function key(e:KeyboardEvent) {
       if(e.altKey||e.metaKey||e.ctrlKey) return
       if(e.key==='Enter'&&e.repeat) return
-      if(drag || held) cancel()
+      if(e.key!=='Tab') hide()
+      if(drag || held) blur()
       stop()
       const step=e.shiftKey?.003:.035
       switch(e.key) {
@@ -267,7 +346,12 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
             settle(camera,destination.current)
             invalidate()
           }
-          pick(0,0,'key')
+          {
+            const first=pick(0,0)
+            const name=first?.object.name??''
+            held=shot.current.hold?.(name)
+            if(!held) shot.current.hit(name,first?.uv)
+          }
           break
         case ']':case '[':{
           const {targets,index}=shot.current
@@ -298,6 +382,7 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
     canvas.addEventListener('webglcontextlost',blur)
     canvas.addEventListener('webglcontextrestored',restored)
     const menu=(e:MouseEvent)=>e.preventDefault()
+    canvas.addEventListener('pointerleave',stopHover)
     canvas.addEventListener('pointerdown',down)
     canvas.addEventListener('pointermove',move)
     canvas.addEventListener('pointerup',up)
@@ -310,10 +395,11 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
     canvas.addEventListener('wheel',wheel,{passive:false})
     canvas.addEventListener('contextmenu',menu)
     return ()=>{
-      cancel()
+      blur()
       zoom.current=null
       canvas.removeEventListener('webglcontextlost',blur)
       canvas.removeEventListener('webglcontextrestored',restored)
+      canvas.removeEventListener('pointerleave',stopHover)
       canvas.removeEventListener('pointerdown',down)
       canvas.removeEventListener('pointermove',move)
       canvas.removeEventListener('pointerup',up)
@@ -326,23 +412,32 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
       canvas.removeEventListener('wheel',wheel)
       canvas.removeEventListener('contextmenu',menu)
     }
-  },[gl,label,camera,invalidate,scene,zoom,shot,stop,glide,lookup])
+  },[gl,label,camera,invalidate,scene,zoom,shot,stop,glide,lookup,interactive,interrupted,show])
   return null
 }
 
-export default function Cockpit({label,busy,views,night,targets,hit,hold,children,lookup,aim}:Props) {
+export default function Cockpit({label,busy,views,night,targets,hit,hold,dial,children,lookup,aim}:Props) {
   // R3F 独立提交。按键的目标序列与动作必须和外层已经显示的模式同时切换。
-  const shot=useRef<SeatProps['shot']['current']>({view:views.回正,hit,hold,targets,index:-1})
+  const [spot,show]=useState<Spot>()
+  const control=spot && dial?.(spot.name)
+  function closeDial(from:HTMLElement) {
+    show(undefined)
+    from.closest('section')?.querySelector('canvas')?.focus({preventScroll:true})
+  }
+  const shot=useRef<SeatProps['shot']['current']>({view:views.回正,hit,hold,dial,targets,index:-1})
   useLayoutEffect(()=>{
     const current=shot.current
+    current.spot=spot
     current.hit=hit
     current.hold=hold
+    current.dial=dial
     if(current.targets!==targets) {
       current.targets=targets
       current.index=-1
     }
-  },[hit,hold,targets])
+  },[hit,hold,dial,targets,spot])
   const focus=useCallback((view:View)=>{
+    show(undefined)
     shot.current.save?.()
     shot.current.view=view
     shot.current.sync?.()
@@ -360,7 +455,7 @@ export default function Cockpit({label,busy,views,night,targets,hit,hold,childre
     setReport(r)
   },[])
   return <div className="viewport air-view" inert={busy||interrupted}>
-    <section ref={watchViewport} aria-label="机长视区" aria-busy={busy}>
+    <section onPointerLeave={()=>show(undefined)} ref={watchViewport} aria-label="机长视区" aria-busy={busy}>
         <CockpitCanvas night={night} airliner shadows="percentage" dpr={renderScale[quality].dpr} frameloop={measuring?'always':'demand'}
           gl={{antialias:true,powerPreference:'high-performance'}} camera={{near:.005,far:24}}
           onCreated={({gl})=>{
@@ -369,10 +464,23 @@ export default function Cockpit({label,busy,views,night,targets,hit,hold,childre
             gl.shadowMap.type=PCFShadowMap
             gl.shadowMap.autoUpdate=false
           }} fallback={<div className="placeholder">需要启用 WebGL 2。</div>}>
-          <Seat lookup={lookup} label={label} shot={shot} zoom={zoom} home={()=>focus(views.回正)}/>
+          <Seat show={show} interactive={!!dial||!!hold} lookup={lookup} label={label} shot={shot} zoom={zoom} home={()=>focus(views.回正)}/>
           {children}
           {measuring && <Probe done={done}/>}
         </CockpitCanvas>
+      {spot && control && !lookup && <div className="air-dial"
+        style={{left:'clamp(84px, '+spot.x+'px, 100% - 84px)',top:spot.y+spot.offset}}
+        onKeyDown={e=>{if(e.key==='Escape') closeDial(e.currentTarget)}}
+        onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget)) show(undefined)}}>
+        <span>{control.label}</span>
+        {control.press && (['push','pull'] as const).map(action=>{
+          const title=action==='push'?'推入':'拉出'
+          return <button key={action} aria-label={control.label+' '+title} onClick={e=>{
+            closeDial(e.currentTarget)
+            control.press?.(action)
+          }}>{title}</button>
+        })}
+      </div>}
       <span aria-hidden="true" className="air-aim"/>
     </section>
     <footer>

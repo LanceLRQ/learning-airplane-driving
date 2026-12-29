@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { initialModes, modeReadings, operateModes, type Modes, type ModeVariant } from './modes'
 import { createActor } from 'xstate'
 import { systemIndications } from './systems'
-import { modeDescription } from './modesInput'
+import { fcuDials, modeDescription } from './modesInput'
 import { modeLesson, nextModeCheck, type ModeTopic, type ModeEvent } from './modesLesson'
 
 function advance(s:Modes,n=24) {
@@ -269,4 +269,37 @@ test('交汇区改错选择后立即推入仍为预位，在下一帧前纠正�
   expect(modeReadings(wrong)).toMatchObject({lateral:'HDG',lateralArmed:'NAV'})
   const restored=operateModes(wrong,'hdg','left')
   expect(modeReadings(advance(restored))).toMatchObject({lateral:'NAV',lateralArmed:''})
+})
+
+test('FCU 帽与指针各只操作本层，选择环没有推拉，窗口和邻键不响应',()=>{
+  const sent:string[]=[]
+  const dial=fcuDials((node,action)=>sent.push(node+' '+action))
+  for(const node of ['hdg','alt','alt-step']) {
+    const cap=dial(node)!,line=dial(node+'Line')!
+    expect(cap.label).toBe(node==='alt-step'?'100 / 1000':node.toUpperCase())
+    expect(line.label).toBe(cap.label)
+    cap.turn(1)
+    line.turn(-1)
+    expect(sent.splice(0)).toEqual([node+' right',node+' left'])
+    if(node==='alt-step') {
+      expect(cap.press).toBeUndefined()
+      expect(line.press).toBeUndefined()
+    } else {
+      cap.press!('pull')
+      line.press!('push')
+      expect(sent.splice(0)).toEqual([node+' pull',node+' push'])
+    }
+  }
+  for(const name of ['fcu','exped','ap-1','altLabel','GlareLegend','speed','vs']) expect(dial(name)).toBeUndefined()
+})
+
+test('同一帧多格输入，双档选择环只记实际换档，内帽逐格保留',()=>{
+  const sent:string[]=[]
+  const dial=fcuDials((node,action)=>sent.push(node+' '+action),100)
+  for(const direction of [-1,1,1,1,-1,-1] as const) dial('alt-step')!.turn(direction)
+  expect(sent.splice(0)).toEqual(['alt-step right','alt-step left'])
+  for(const node of ['hdg','alt']) {
+    for(let n=0;n<3;n++) dial(node)!.turn(1)
+    expect(sent.splice(0)).toEqual(Array(3).fill(node+' right'))
+  }
 })

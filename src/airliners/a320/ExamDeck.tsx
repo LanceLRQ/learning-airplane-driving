@@ -18,7 +18,7 @@ import { avionicsReadings, isAvionics } from './avionics'
 import { feedback, keyLabels, keyToNode } from './avionicsInput'
 import { isModes, modeControls, modeReadings, operateModes, type ModeControl } from './modes'
 import { readLabels, type ModeRead } from './modesLesson'
-import { modeDescription, readModeArea } from './modesInput'
+import { fcuDials, modeDescription, readModeArea } from './modesInput'
 import { examCases, replayExam, retryActions, type ExamAction, type ExamId } from './exam'
 import { clearExams, examPrefix, kinds, loadExams, saveExam, type ExamEntry } from './examLog'
 import './exam.css'
@@ -202,20 +202,21 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
     play()
     if(!rotary && !/^(rmp-on|eng-|adirs-|trim-|park-brk|speed-brake|flaps|beacon|nav-logo|seat-belts|dome)/.test(node)) animate({id:node})
   }
-  function hit(name:string,uv?:{x:number;y:number}) {
+  function hit(name:string,uv?:{x:number;y:number},input=motion) {
     const part=resolvePart(name)
     const area=mode && readModeArea(name,uv)
     if(lookup) return choose(area?subject(area):part)
     if(frozen||dialog.current?.open||clear.current?.open) return
     if(area) return mark({id:area})
+    if(part?.lamp) return say(part.lamp)
     const node=part?.node
     const valid=node && !name.endsWith('Label') && (mode?node in modeControls:radio?
       node in keyLabels && !name.endsWith('Light') && !(name.endsWith('Legend') && ['bat-1','bat-2','ext-pwr'].includes(node)):
       node in engineLabels && (!name.endsWith('Legend')||node.startsWith('ecam-')||['eng-1','eng-2','park-brk'].includes(node)))
     if(!valid) return say(part?part.label+' · 仅辨认':'此处没有可操作的设备。')
     if(!isModes(state)) return touch(node)
-    if(node==='alt-step' && (motion==='push'||motion==='pull')) return say('100 / 1000 · 选择环只能左右转动。')
-    const action=['hdg','speed','vs','alt','alt-step'].includes(node)?motion:
+    if(node==='alt-step' && (input==='push'||input==='pull')) return say('100 / 1000 · 选择环只能左右转动。')
+    const action=['hdg','speed','vs','alt','alt-step'].includes(node)?input:
       node.startsWith('thrust-')?state.lever==='CL'?'advance':'retard':'press'
     mark({id:node,action})
     play()
@@ -250,7 +251,8 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
     }}>
     {header(lookup,lookup?()=>inspect(false):()=>request('lookup'))}
     <main>
-      <Cockpit label="A320neo 三维座舱" {...layouts[r.type]} aim={aim} hit={hit} lookup={lookup} night={night}>
+      <Cockpit label="A320neo 三维座舱" {...layouts[r.type]} aim={aim} hit={hit} lookup={lookup} night={night}
+        dial={frozen||!isModes(state)?undefined:fcuDials((node,action)=>hit(node,undefined,action),state.step)}>
         <Model step={frozen?undefined:actions.length}
           key={r.type} state={power} systems={state} night={night} press={press}/>
       </Cockpit>
@@ -342,7 +344,7 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
           <details><summary>操作与课堂范围</summary>
             <p>点画布上的开关和屏幕，选读回后切段。未做完也可交卷。方向键转头，方括号瞄准，Enter 操作，滚轮或双指滚动变焦。</p>
             {radio && <p>点左 MCDU 后打字。Shift 或 Alt 加 1–6 选左右行，退格清除。点 ATC 码窗后用退格清旧码，输入 0 至 7，最后单独核对模式。先选转向，再点旋钮。</p>}
-            {mode && <p>画布聚焦时用 1–4 选择左转、右转、推入或拉出，再点旋钮。播放到模式切换时画面停住。</p>}
+            {mode && <p>按住 HDG、ALT 或步进环，上下拖动或用滚轮精调，向上增大。指向 HDG 或 ALT 可点推入或拉出。画布聚焦时用 1–4 选择左转、右转、推入或拉出，再点旋钮。播放到模式切换时画面停住。</p>}
             <p>固定样本与虚构数据。读回只核实本题，未连接游戏，版本和交互差异待核。记录仅保存在本浏览器。</p>
           </details>
         </>}

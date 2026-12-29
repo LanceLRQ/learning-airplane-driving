@@ -157,7 +157,10 @@ export function resolvePart(name:string) {
   if(!item) return
   const keyName=keyNames[base] ?? /^(?:rmp|ecam|acp|xpdr)-(vhf[123]|[0-7]|[a-z]+)$/.exec(base)?.[1].toUpperCase()
   const label=keyName?item.label+' · '+keyName:item.label
-  return {node,id:item.id,item,label,right,view:viewFor(item,raw==='Elec'?'ElecPlate':raw)}
+  // 只读亮着的字窗，灯灭时拾取仍落到后面的键帽。
+  const light=/^(?:bat-[12]|ext-pwr|apu-\w+)(On|Off|Avail)$/.exec(name)?.[1]
+  const lamp=light && label+' · '+light.toUpperCase()
+  return {node,id:item.id,item,label,lamp,right,view:viewFor(item,raw==='Elec'?'ElecPlate':raw)}
 }
 
 export const actionName={press:'按下',push:'推入',pull:'拉出',left:'左转',right:'右转',open:'翻开保护盖',close:'合上保护盖',advance:'向前',retard:'向后'}
@@ -168,7 +171,7 @@ const covered=['idg-1','idg-2','ram-air']
 export function operations(name:string,state:Motion):Action[] {
   if(name.endsWith('Label')||name.startsWith('right-')) return []
   const part=resolvePart(name)
-  if(!part) return []
+  if(!part || part.lamp) return []
   const {node,id}=part
   if(node.endsWith('Guard')) return covered.includes(node.slice(0,-5))?[state.open===node?'close':'open']:[]
   if(covered.includes(node)) return state.open===node+'Guard'?['press']:[]

@@ -104,6 +104,7 @@ export default function AvionicsDeck({night,header,play,back,subject}:ComponentP
     const part=resolvePart(name)
     if(lookup) return choose(part)
     if(paused||record) return
+    if(part?.lamp) return say(part.lamp)
     if(!part || !keyLabels[part.node] || name.endsWith('Label') || name.endsWith('Light') ||
       (name.endsWith('Legend') && ['bat-1','bat-2','ext-pwr'].includes(part.node))) {
       say(part?part.label+' · 仅辨认':'此处没有可操作的设备。')

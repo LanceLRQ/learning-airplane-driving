@@ -189,6 +189,7 @@ function Classroom<S extends string,A extends EngineAction>({night,header,play,b
       return
     }
     if(paused || record) return
+    if(part?.lamp) return say(part.lamp)
     const node=part?.node
     if(!node || !nodes.includes(node) || name.endsWith('Label') ||
       (name.endsWith('Legend') && !node.startsWith('ecam-') && !['eng-1','eng-2','park-brk'].includes(node))) {

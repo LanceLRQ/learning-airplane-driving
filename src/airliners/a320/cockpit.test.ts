@@ -221,3 +221,19 @@ test('各课堂从三处只读面打开对应速查，认识座舱也不会按�
     expect(movement(rest,name,'press')).toBe(rest)
   }
 })
+
+test('顶板亮灯按实际字样只读，和按键、固定铭牌分开',()=>{
+  for(const [node,light] of [['ext-pwr','Avail'],['ext-pwr','On'],['bat-1','Off'],['bat-2','Off'],
+    ['apu-master','On'],['apu-start','On'],['apu-start','Avail'],['apu-bleed','On'],['apu-gen','Off']]) {
+    const name=node+light
+    const part=resolvePart(name)!
+    expect(part.id).toBe(node)
+    expect(part.lamp).toBe(part.label+' · '+light.toUpperCase())
+    expect(operations(name,rest)).toEqual([])
+    expect(resolvePart(node)?.lamp).toBeUndefined()
+    if(node.startsWith('apu-')) {
+      expect(operations(node+'Label',rest)).toEqual([])
+      expect(operations(node,rest)).toEqual(['press'])
+    }
+  }
+})

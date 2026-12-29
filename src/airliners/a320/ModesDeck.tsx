@@ -12,7 +12,7 @@ import { actionName, closeViews, locatePart, resolvePart, type Action } from './
 import { systemPower } from './systems'
 import { modeControls, operateModes, type ModeControl, type ModeVariant } from './modes'
 import { modeLesson, modeTask, modeTopics, nextModeCheck, type ModeTopic } from './modesLesson'
-import { modeDescription, readModeArea } from './modesInput'
+import { fcuDials, modeDescription, readModeArea } from './modesInput'
 
 const views:Record<string,View>={
   回正:closeViews.回正,
@@ -109,7 +109,7 @@ export default function ModesDeck({night,header,play,back,subject}:ComponentProp
       dialog.current?.showModal()
     } else open(help)
   }
-  function hit(name:string,uv?:{x:number;y:number}) {
+  function hit(name:string,uv?:{x:number;y:number},input=action) {
     const part=resolvePart(name)
     const area=readModeArea(name,uv)
     if(lookup) {
@@ -117,7 +117,7 @@ export default function ModesDeck({night,header,play,back,subject}:ComponentProp
       else choose(part)
       return
     }
-    if(paused || record || dialog.current?.open) return
+    if(paused || record || interrupted || dialog.current?.open) return
     run(false)
     setHint(0)
     say('')
@@ -130,8 +130,8 @@ export default function ModesDeck({night,header,play,back,subject}:ComponentProp
     const id=part.node as ModeControl
     const rotary=['speed','hdg','alt','alt-step','vs'].includes(id)
     const lever=id==='thrust-1'||id==='thrust-2'
-    if(id==='alt-step' && (action==='push'||action==='pull')) return say('100 / 1000 · 选择环只能左右转动。')
-    const motion=rotary?action:lever?(state.lever==='CL'?'advance':'retard'):'press'
+    if(id==='alt-step' && (input==='push'||input==='pull')) return say('100 / 1000 · 选择环只能左右转动。')
+    const motion=rotary?input:lever?(state.lever==='CL'?'advance':'retard'):'press'
     play()
     if(motion==='press'||motion==='push'||motion==='pull') animate({id,action:motion})
     send({type:'control',id,action:motion})
@@ -154,7 +154,8 @@ export default function ModesDeck({night,header,play,back,subject}:ComponentProp
   }}>
     {header(lookup,lookup?()=>inspect(false):()=>request('lookup'))}
     <main>
-      <Cockpit label="A320neo 三维座舱" views={views} targets={targets} night={night} lookup={lookup} aim={aim} hit={hit}>
+      <Cockpit label="A320neo 三维座舱" views={views} targets={targets} night={night} lookup={lookup} aim={aim} hit={hit}
+        dial={paused||record||lookup||interrupted?undefined:fcuDials((node,action)=>hit(node,undefined,action),state.step)}>
         <Model step={paused||record||lookup?undefined:r.history.length}
           state={power} systems={state} night={night} press={press}/>
       </Cockpit>
@@ -199,7 +200,7 @@ export default function ModesDeck({night,header,play,back,subject}:ComponentProp
             <div className="air-motion">{actions.map(k=><button key={k} aria-pressed={action===k} onClick={()=>select(k)}>{actionName[k]}</button>)}</div>
             <div className="row air-ground">
               <button onClick={()=>{say('');animate(undefined);run(!running)}}>{running?'停住仪表':'播放仪表'}</button>
-              <small>选动作，再点旋钮</small>
+              <small>选动作再点，HDG 和 ALT 也可拖动</small>
             </div>
             <p role="status" className={r.complete?'air-met':'air-result'}>{result}</p>
             <div className="air-question"><h2>模式读回</h2>
@@ -221,7 +222,7 @@ export default function ModesDeck({night,header,play,back,subject}:ComponentProp
           <div className="row"><button onClick={()=>request('tablet')}>平板速查</button><small>{saved}</small></div>
           <details>
             <summary>操作与课堂范围</summary>
-            <p>拖动转头，滚轮或双指变焦。Tab 切到画布，方括号瞄准，数字 1 至 4 选左转、右转、推入、拉出，Enter 操作。点主屏顶端对应列取证。点任一推力手柄，两杆在 MCT 和 CL 间同步切换。</p>
+            <p>按住 HDG、ALT 或步进环上下拖动，向上增大，也可用滚轮精调。指向 HDG 或 ALT 可点推入或拉出。也可先选动作，再点旋钮。拖动空白处转头，滚轮或双指变焦。Tab 切到画布，方括号瞄准，数字 1 至 4 选左转、右转、推入、拉出，Enter 操作。点主屏顶端对应列取证。点任一推力手柄，两杆在 MCT 和 CL 间同步切换。</p>
             <p>双发供电，窗外固定。无风片段限初始高度上下各 300 ft，右 FD 常开。交汇需 AP 跟随给定航向。播放到模式切换会停住，操作、查词与失焦也会停住。仅练节、英尺与单 AP，未模拟进近、告警或真实飞行。</p>
           </details>
           <small>固定情景 · 游戏待核，仅供模拟学习</small>

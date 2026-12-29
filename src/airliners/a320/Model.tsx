@@ -18,11 +18,9 @@ const switches=['bat-1','bat-2','ext-pwr']
 
 // 指示窗是活动按键的子网格。读电压时只取证，不按相邻电瓶。
 export function target(name:string,lookup:boolean) {
-  for(const id of switches) {
-    if(name===id+'Legend' && !lookup) return id==='ext-pwr'?'external-read':undefined
-    if(name.startsWith(id)) return id
-  }
-  if(name==='external-read') return lookup?'ext-pwr':name
+  for(const id of switches) if(name===id || lookup && name.startsWith(id)) return id
+  if(['external-read','ext-pwrLegend','ext-pwrAvail','ext-pwrOn'].includes(name))
+    return lookup?'ext-pwr':'external-read'
   if(name==='Voltage1'||name==='voltage-1') return lookup?'bat-1':'voltage-1'
   if(name==='Voltage2'||name==='voltage-2') return lookup?'bat-2':'voltage-2'
   if(['ElecPlate','ElecLegend','TopBus'].includes(name)) return 'elec'

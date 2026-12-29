@@ -31,7 +31,7 @@ export function c172Hit(state:Panel,device:Device|undefined,action:LocateAction,
 }
 
 export function airbusHit(state:Airbus,name:string,action:LocateAction,target?:string):LocateHit & {state:Airbus} {
-  if(/^bat-1(?:Off|On)?$/.test(name) && action==='press') {
+  if(name==='bat-1' && action==='press') {
     if(target && target!=='bat-1') return {state,success:false,feedback:'BAT 1 · AUTO 操作未执行，保持原位'}
     const next={...state,...airbusEngines(state,'bat-1')}
     return {state:next,id:'bat-1',success:next.bat1,feedback:'BAT 1 · '+(next.bat1?'AUTO，白色 OFF 熄灭':'OFF')}

@@ -56,3 +56,10 @@
 .air-motion button[aria-pressed=true] { border-color:var(--accent); color:var(--accent) }
 .air-view footer .tools { flex-shrink:1; min-width:0; overflow-x:auto; scrollbar-width:thin }
 .air-view footer .text { flex:none }
+.air-dial { position:absolute; translate:-50% -50%; display:flex; align-items:center; padding:4px;
+  background:#10191ff5; border:1px solid #536574; border-radius:7px; box-shadow:0 3px 10px #0006;
+  font-size:13px; font-weight:600; white-space:nowrap; pointer-events:none }
+.air-dial span { color:var(--accent); padding:1px 8px }
+.air-dial button { height:34px; min-width:47px; background:#293945; border-radius:4px; pointer-events:auto }
+.air-dial button+button { margin-left:3px }
+.air-dial button:hover { background:#3d5062 }

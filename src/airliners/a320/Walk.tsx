@@ -45,7 +45,7 @@ export default function Walk({hit,message,action,setAction,focus,reset,back,insp
         <button onClick={()=>inspect(card.id,part.view)}>查阅说明</button>
       </div>
     </div>}
-    <p>选择动作后点实物。自动模式下，按钮按下弹回，旋钮右转。再点手柄可反向移动，再点已打开的盖板可合上。</p>
+    <p>指向 HDG 或 ALT 可点推入或拉出，按住上下拖动可旋转。也可选择动作后点实物。自动模式下，按钮按下弹回，旋钮右转。再点手柄可反向移动，再点已打开的盖板可合上。</p>
     <details>
       <summary>键盘与触控板</summary>
       <p>拖动转头，双指滚动变焦。Tab 进入画布，方括号键在常用件间瞄准，方向键转头，Shift 微调。Enter 操作，Home 回正。用 Tab 选择动作后再操作实物。</p>

@@ -16,7 +16,7 @@ test('平板离线确认空客自查后，学院可回看空客旧卷，737 仍�
   await expect(step.getByRole('img')).toHaveJSProperty('naturalWidth',1520)
   await expect(step.locator('figcaption').first()).toContainText('C 组保留 APU')
   await step.getByRole('link').click()
-  await expect(page.getByRole('article')).toContainText('点键上方的铭牌只读灯态')
+  await expect(page.getByRole('article')).toContainText('点键帽选用或退出外电，点亮着的字样或键上方的铭牌只读灯态')
   await page.getByRole('button',{name:'回到本步'}).click()
   await page.getByRole('button',{name:'确认本段'}).click()
 

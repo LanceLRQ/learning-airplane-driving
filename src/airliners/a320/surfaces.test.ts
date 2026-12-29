@@ -78,8 +78,13 @@ test('左右屏、FCU 和 MCDU 的玻璃随各自画面独立变化，熄屏不�
     mat.emissiveMap=new Texture()
     panelFinish(item,true,day)
     expect(mat.roughness,name).toBeGreaterThan(off)
-    const intensity=mat.emissiveIntensity,sampling=mat.emissiveMap.anisotropy
+    const intensity=mat.emissiveIntensity,sampling=mat.emissiveMap.anisotropy,dayRoughness=mat.roughness
+    panelFinish(item,true,{light:'dusk',quality:'standard'})
+    const dusk=mat.roughness
     panelFinish(item,true,{light:'night',quality:'standard'})
+    expect(mat.roughness,name).toBe(dusk)
+    if(name==='fcu') expect(dusk).toBeGreaterThan(dayRoughness)
+    else expect(dusk,name).toBe(dayRoughness)
     expect(mat.emissiveIntensity,name).toBeGreaterThan(0)
     expect(mat.emissiveIntensity,name).toBeLessThan(intensity)
     expect(mat.emissiveMap.anisotropy,name).toBeLessThan(sampling)

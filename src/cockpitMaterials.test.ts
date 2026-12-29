@@ -43,6 +43,30 @@ test.each(samples)('$aircraft 近景区分烤漆、旋钮和金属，保留灯�
     expect(material.emissive).toEqual(original(name).material.emissive)
     expect(geometry).toBe(original(name).geometry)
   }
+  if(sample.aircraft==='c172') {
+    const cap=part('COMInner').material
+    expect(cap.color.r).toBeGreaterThan(original('COMInner').material.color.r)
+    expect(cap.emissive).toEqual(original('COMInner').material.emissive)
+    expect(part('MfdCOMInner').material.color).toEqual(original('MfdCOMInner').material.color)
+    for(const name of ['Alt','Bat']) {
+      const {color,uv2}=part(name).geometry.attributes
+      const seam=Array.from({length:color.count},(_,i)=>i).filter(i=>name==='Alt'?uv2.getX(i)>.99:uv2.getX(i)<.01)
+      expect(seam.length).toBeGreaterThan(0)
+      expect(Math.max(...seam.map(i=>color.getX(i)))).toBeLessThan(.5)
+    }
+  }
+  if(sample.aircraft==='737') {
+    const guard=part('bat-guard')
+    expect(guard.material.transparent).toBe(true)
+    const {color}=guard.geometry.attributes
+    const opacity=Array.from({length:color.count},(_,i)=>color.getW(i))
+    expect(Math.min(...opacity)).toBeGreaterThan(0)
+    expect(Math.min(...opacity)).toBeLessThan(1)
+    expect(Math.max(...opacity)).toBe(1)
+    expect(guard.geometry.attributes.position.array).toEqual(original('bat-guard').geometry.attributes.position.array)
+    expect(part('exit-guard').material.transparent).toBe(false)
+    expect(original('bat-guard').material.transparent).toBe(false)
+  }
   const ink=part(sample.untouched[2]).material.map!
   expect(ink.anisotropy).toBeGreaterThan(original(sample.untouched[2]).material.map!.anisotropy)
   const panel=part(sample.panels[0])

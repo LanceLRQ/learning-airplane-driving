@@ -175,7 +175,7 @@ const photos:Record<string,Row[]>={
     ['avionics',radios,moved]
   ],
   'workshop/turnaround/setup':[
-    ['com2',frame('c172-standby',[77.8,25.5,6.5,11],'选中下排，外圈调整数、内圈调小数。'),frame('c172-standby',[66,22,6.3,3.6],'青框内的待用频率已调到 120.825。')],
+    ['com2',frame('c172-standby',[77.8,23.7,6.5,13],'选中下排，外圈调整数、内圈调小数。'),frame('c172-standby',[66,22,6.3,3.6],'青框内的待用频率已调到 120.825。')],
     ['com2Swap',swapKey,frame('c172-swap',[59.4,22,15.7,3.7],'下排左栏变为 120.825，右栏变为 123.450。')],
     ['monitor2',frame('c172-swap',[92.5,19.8,3.7,5.3],'COM 2 灯灭时按一次。'),frame('c172-listened',[88.7,15.1,7.7,10],'第一排 MIC 1 和第二排 COM 2 都亮。')],
     ['baro',frame('c172-listened',[77.9,36.9,6.5,10.7],'转 CRS / BARO 的大外圈。'),baro],

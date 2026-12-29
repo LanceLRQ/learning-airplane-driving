@@ -58,6 +58,7 @@ export function cockpitMaterials(root:Object3D,aircraft:Aircraft) {
       if(/^(Mfd)?(Altitude|Course|FMS|Heading|COM|NAV|COMVolume|NAVVolume|Range)(Inner)?$/.test(name) || mat.name==='DimCap') surface='dial'
       if(['Alt','Bat','Bus1','Bus2','Standby','Backup'].includes(name)) surface='cap'
       if(name==='Button') mat.roughness=.37
+      if(name==='COMInner') mat.color.multiplyScalar(2.8)
     } else if(visor||overhead) {
       if(name==='VisorPanelFace') surface='visor'
       if(['ElecPlate','TopPanel','TopBone'].includes(name)) surface='paint'
@@ -86,10 +87,22 @@ export function cockpitMaterials(root:Object3D,aircraft:Aircraft) {
     mat.normalScale.multiplyScalar(panel?1.33:surface==='dial'?.66:.45)
     // 键帽侧壁和旋钮齿槽比正面少受环境光。用原倒角法线过渡，不覆盖刻字或指示线。
     if(!panel) {
-      const colors=new Float32BufferAttribute(new Float32Array(position.count*3),3)
+      const guard=aircraft==='737'&&name==='bat-guard'
+      if(guard) {
+        mat.transparent=true
+        mat.color.setHex(0x465367)
+        mat.roughness=.42
+      }
+      const channels=guard?4:3
+      const colors=new Float32BufferAttribute(new Float32Array(position.count*channels),channels)
       for(let i=0;i<position.count;i++) {
-        const shade=.52+.48*Math.max(0,geometry.attributes.normal.getZ(i))
-        colors.setXYZ(i,shade,shade,shade)
+        const face=Math.max(0,geometry.attributes.normal.getZ(i))
+        // 只压暗 MASTER 双片相对的窄倒角，保留原行程和两侧防滑筋。
+        const seam=name==='Alt'?uv.getX(i)>.99:name==='Bat'&&uv.getX(i)<.01
+        const shade=seam?.12:.52+.48*face
+        // BAT 盖正面可见杆帽，厚边和铰链阻光。整块网格仍遮挡鼠标射线。
+        if(guard) colors.setXYZW(i,shade,shade,shade,1-.51*face**4)
+        else colors.setXYZ(i,shade,shade,shade)
       }
       geometry.setAttribute('color',colors)
       mat.vertexColors=true

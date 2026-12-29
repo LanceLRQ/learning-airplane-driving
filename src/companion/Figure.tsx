@@ -17,7 +17,7 @@ function View({spot,photo,paired=false,close}:{spot:DetailSpot;photo?:string;pai
   const centerY=close?Math.max(49/scale,Math.min(100-49/scale,y+h/2)):cy
 
   return <div className="photo">
-    {missing ? <span className="no-image">{alt}</span> :
+    {missing ? <span className="no-image">{alt}{!navigator.onLine && "。此图未离线保存，联网后可到伴学工具补图。"}</span> :
       <div className="framing" style={{width:scale*100+'%',left:50-centerX*scale+'%',transform:'translateY(-'+centerY+'%)'}}>
         <img src={'/companion/'+(photo??scene.file)+'.webp'} width="1520" height="962"
           alt={alt} onError={()=>setMissing(true)}/>
@@ -38,7 +38,7 @@ export default function Figure({spot,photos,close=false}:Illustration & {close?:
 
 function Reading({frame}:{frame:PhotoFrame}) {
   const [missing,setMissing]=useState(false)
-  return missing?<p role="status">图片未加载，可按文字核对。</p>:
+  return missing?<p role="status">{navigator.onLine?'图片未加载，可按文字核对。':'此图未离线保存，可按文字核对。联网后到伴学工具补图。'}</p>:
     <div className="figure"><PhotoCrop frame={frame} alt={frame.caption} large onError={()=>setMissing(true)}/></div>
 }
 

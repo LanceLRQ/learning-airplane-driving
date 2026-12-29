@@ -3,37 +3,25 @@ import { Copy, SlidersHorizontal, Square, Sun, Volume2, X } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { createNarrator, type NarrationState } from '../narration'
 import { shareLink, type ShareTarget } from './sharing'
+import { failed, initialPack, prepareOffline, ready } from './offlineClient'
+import { isPack, packLabels, type OfflinePack } from './offlinePack'
 import './tools.css'
 
-const ready='本任务可离线阅读'
-const failed='离线准备失败，请联网阅读'
 const lightStatus={
   idle:'', unsupported:'当前环境不支持常亮', pending:'正在开启常亮…', on:'已开启常亮',
   off:'常亮已关闭', denied:'无法开启常亮，请检查系统设置'
-}
-
-async function prepareOffline():Promise<ServiceWorkerRegistration|string> {
-  if (!import.meta.env.PROD || !window.isSecureContext || !navigator.serviceWorker) {
-    return '当前环境仅支持在线阅读'
-  }
-  const registration=await navigator.serviceWorker.register('/companion/sw.js',{scope:'/companion/'})
-  const worker=registration.active ?? registration.installing ?? registration.waiting
-  if (!worker) return failed
-  return new Promise(resolve=>{
-    const check=()=>{
-      if (worker.state!=='activated' && worker.state!=='redundant') return
-      worker.removeEventListener('statechange',check)
-      resolve(worker.state==='activated'?registration:failed)
-    }
-    worker.addEventListener('statechange',check)
-    check()
-  })
 }
 
 export default function Tools({index,text}:{index:ShareTarget;text:string}):React.JSX.Element {
   const dialog=useRef<HTMLDialogElement>(null)
   const installation=useRef<Promise<ServiceWorkerRegistration|string>>(null)
   const [offline,setOffline]=useState('')
+  const [pack,setPack]=useState<OfflinePack>('all')
+  const [counts,setCounts]=useState<{done:number;total:number}|null>(null)
+  const disconnect=useRef<()=>void>(()=>{})
+  const currentPack:OfflinePack=typeof index==='string' && index.startsWith('a320')?'a320':
+    typeof index==='string' && index.startsWith('737')?'737':
+    typeof index==='string' && index.startsWith('compare/')?initialPack():'c172'
   const [copy,setCopy]=useState('')
   const link=shareLink(new URL(location.href),index)
   const destination=typeof index==='number'?'第 '+(index+1)+' 段':
@@ -51,6 +39,13 @@ export default function Tools({index,text}:{index:ShareTarget;text:string}):Reac
 
   useEffect(()=>()=>narrator.stop(),[narrator,text,index])
   useEffect(()=>{
+    function installProgress(event:MessageEvent) {
+      if (event.data?.type==='companion-install' && dialog.current?.open && !navigator.serviceWorker.controller) {
+        setOffline('正在准备离线内容…')
+        setCounts(event.data)
+      }
+    }
+    navigator.serviceWorker?.addEventListener('message',installProgress)
     installation.current=prepareOffline().catch(()=>failed)
     function stop() {
       narrator.stop()
@@ -62,41 +57,58 @@ export default function Tools({index,text}:{index:ShareTarget;text:string}):Reac
     window.addEventListener('pagehide',stop)
     document.addEventListener('visibilitychange',onVisibility)
     return ()=>{
+      disconnect.current()
+      navigator.serviceWorker?.removeEventListener('message',installProgress)
       window.removeEventListener('pagehide',stop)
       document.removeEventListener('visibilitychange',onVisibility)
       lock.current?.release()
     }
   },[narrator])
 
-  async function openTools() {
-    setCopy('')
-    setOffline('正在检查离线内容…')
-    const panel=dialog.current!
-    panel.showModal()
+  async function checkPack(selected:OfflinePack,repair=false) {
+    disconnect.current()
+    setPack(selected)
+    setCounts(null)
+    setOffline(repair?'正在准备离线内容…':'正在检查离线内容…')
+    let cancelled=false
+    disconnect.current=()=>{cancelled=true}
+    if (repair) installation.current=prepareOffline().catch(()=>failed)
     const registration=await installation.current
-    if (!panel.open) return
+    if (cancelled || !dialog.current?.open) return
     if (!registration || typeof registration==='string') return setOffline(registration || failed)
     const worker=registration.active
     if (!worker || worker!==navigator.serviceWorker.controller) return setOffline(failed)
     const {port1,port2}=new MessageChannel()
-    const timeout=window.setTimeout(()=>finish(false),3000)
-    function disconnect() {
+    let timeout:number
+    function armTimeout() {
+      window.clearTimeout(timeout)
+      timeout=window.setTimeout(()=>finish(failed),repair?90000:3000)
+    }
+    disconnect.current=()=>{
       window.clearTimeout(timeout)
       port1.close()
-      panel.removeEventListener('close',disconnect)
     }
-    panel.addEventListener('close',disconnect)
-    function finish(complete:boolean) {
-      disconnect()
-      setOffline(complete && worker===navigator.serviceWorker.controller?ready:failed)
+    function finish(message:string) {
+      disconnect.current()
+      setOffline(message)
     }
-    port1.onmessage=event=>finish(event.data===true)
-    port1.onmessageerror=()=>finish(false)
-    try {
-      worker.postMessage('check-companion',[port2])
-    } catch {
-      finish(false)
+    port1.onmessage=({data})=>{
+      if (!data || worker!==navigator.serviceWorker.controller) return finish(failed)
+      setCounts(data)
+      if (data.type==='progress') return armTimeout()
+      if (data.done===data.total) return finish(selected==='all'||selected===currentPack?ready:packLabels[selected]+' 图解可离线阅读')
+      finish(selected!=='all' && !data.pictures?packLabels[selected]+' 图解尚未下载':failed)
     }
+    port1.onmessageerror=()=>finish(failed)
+    armTimeout()
+    try { worker.postMessage({action:repair?'repair':'check',pack:selected},[port2]) }
+    catch { finish(failed) }
+  }
+
+  function openTools() {
+    setCopy('')
+    dialog.current!.showModal()
+    void checkPack(initialPack()==='all'?'all':currentPack)
   }
 
   async function toggleLight() {
@@ -120,7 +132,7 @@ export default function Tools({index,text}:{index:ShareTarget;text:string}):Reac
   }
 
   return <>
-    <dialog className="companion-tools" ref={dialog} aria-labelledby="tools-title">
+    <dialog className="companion-tools" ref={dialog} aria-labelledby="tools-title" onClose={()=>disconnect.current()}>
       <div className="tools-title">
         <h2 id="tools-title">伴学工具</h2>
         <button aria-label="关闭" onClick={()=>dialog.current?.close()}><X/></button>
@@ -137,8 +149,24 @@ export default function Tools({index,text}:{index:ShareTarget;text:string}):Reac
         {speech==='unavailable' && <p>本机中文语音不可用</p>}
         {speech==='preparing' && <p>正在准备朗读…</p>}
         {light!=='idle' && <p>{lightStatus[light]}</p>}
-        <p className={offline===ready?'tools-ready':''}>{offline}</p>
       </div>
+      <h3>离线阅读</h3>
+      {offline!=='当前环境仅支持在线阅读' && <div className="tools-row tools-packs">
+        <select aria-label="离线内容" value={pack} onChange={event=>{
+          if (isPack(event.target.value)) void checkPack(event.target.value)
+        }}>
+          {(['all','c172','a320','737'] as const).map(id=><option key={id} value={id}>{packLabels[id]}</option>)}
+        </select>
+        {(offline===failed || offline.includes('尚未下载')) &&
+          <button onClick={()=>void checkPack(pack,true)}>下载或修复</button>}
+      </div>}
+      <p role="status" className={offline===ready?'tools-ready':''}>{offline}</p>
+      {counts && <div className="tools-progress">
+        <progress aria-label="离线文件" max={counts.total} value={counts.done}/>
+        <span>{counts.done} / {counts.total} 个文件</span>
+      </div>}
+      {window.isSecureContext && navigator.serviceWorker &&
+        <a className="tools-pack-link" href="/companion/?offline=choose">按机型打开伴学</a>}
       <h3>在另一台设备打开</h3>
       {link ? <div className="tools-share">
         <QRCodeSVG className="tools-qr" value={link} marginSize={4} role="img" title="本段链接二维码"/>

@@ -36,7 +36,7 @@ export default function GuidePhotoViewer({photo,label}:{photo:GuidePhoto;label:s
 
   function picture(large:boolean) {
     return <figure className="guide-photos">
-      {missing===file ? <p role="status">图片未加载，可按文字核对。</p> :
+      {missing===file ? <p role="status">{navigator.onLine?'图片未加载，可按文字核对。':'此图未离线保存，可按文字核对。联网后到伴学工具补图。'}</p> :
         <div className="figure">
           <PhotoCrop frame={photo[view]} alt={label+' · '+views[view]} area={view==='area'}
             large={large} onError={()=>setMissing(file)}/>

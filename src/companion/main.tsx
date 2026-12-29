@@ -6,6 +6,8 @@ import { changeSession } from './session'
 import { currentSession, updateSession } from './currentSession'
 import { consumeSegmentLink } from './sharing'
 import './companion.css'
+import { openPack } from './offlineClient'
+import { packLabels } from './offlinePack'
 import Workshop from './Workshop'
 import Flights from './flight/Flights'
 
@@ -40,6 +42,15 @@ class ManualBoundary extends Component<{aircraft:string;children:ReactNode}> {
 }
 
 function openPage() {
+  if (new URLSearchParams(location.search).get('offline')==='choose') {
+    root.render(<div className="companion"><main className="wrap"><div className="recap">
+      <ManualTitle title="选择离线机型"/><h1>选择离线机型</h1>
+      <p>下载所选机型的图解，之后可在伴学工具中补充其他机型。</p>
+      <div className="actions offline-choices">{(['c172','a320','737','all'] as const).map(pack=>
+        <button key={pack} className="outlined" onClick={()=>openPack(pack)}>{packLabels[pack]}</button>)}</div>
+    </div></main></div>)
+    return
+  }
   const compare=/^#compare(?:\/(power|plan|nav|disconnect))?$/.exec(location.hash)
   if(compare) {
     inStartup=false

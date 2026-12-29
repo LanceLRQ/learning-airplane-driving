@@ -34,3 +34,10 @@
   .tools-row { gap:8px }
   .tools-row button { font-size:15px; gap:5px; padding:0 }
 }
+.tools-packs { align-items:stretch; margin-bottom:6px }
+.tools-packs select { min-height:44px; border:1px solid var(--line); border-radius:9px; padding:0 12px; font:inherit; color:var(--text); background:var(--surface) }
+.tools-progress { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:14px; color:var(--muted) }
+.tools-progress progress { width:100px; accent-color:var(--mint) }
+.tools-pack-link { display:inline-flex; align-items:center; min-height:44px; color:var(--gold) }
+
+.offline-choices { flex-wrap:wrap }

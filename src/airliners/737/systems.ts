@@ -70,7 +70,8 @@ export function systemIndications(s:Systems) {
   const air=s.apu==='running'&&sw['apu-bleed']
   const isolated=s.air.isolation===0||s.air.isolation===1&&sw['bleed-1']&&sw['bleed-2']&&!!s.air['pack-1']&&!!s.air['pack-2']
   const left=s.left?.phase==='running',right=s.right?.phase==='running'
-  const fromLeft=air||left&&sw['bleed-1'],fromRight=right&&sw['bleed-2']
+  const engineAir=[left&&sw['bleed-1'],right&&sw['bleed-2']]
+  const fromLeft=air||engineAir[0],fromRight=engineAir[1]
   const duct=ac?[fromLeft?38:fromRight&&!isolated?32:0,fromRight?36:fromLeft&&!isolated?34:0]:null
   const packs=[!!duct?.[0]&&!!s.air['pack-1'],!!duct?.[1]&&!!s.air['pack-2']]
   const hydA=left&&sw['hyd-0'],hydB=right&&sw['hyd-3']
@@ -91,7 +92,7 @@ export function systemIndications(s:Systems) {
     lamps['valve-2-0']=lamps['valve-2-1']=p.standby&&!s.right.idle
   }
   for(const pump of mainPumps) lamps[pump+'Low']=p.standby&&!(ac&&sw[pump])
-  return {...p,apuOnline:s.apu==='running',readable,lamps,air,isolated,duct,packs,temperature,
+  return {...p,apuOnline:s.apu==='running',readable,lamps,air,engineAir,isolated,duct,packs,temperature,
     fuel:readable?tanks:null,hyd:readable&&s.sys?[hydA||sw['hyd-1']?3000:0,hydB||sw['hyd-2']?2980:0]:null}
 }
 

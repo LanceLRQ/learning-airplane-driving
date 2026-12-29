@@ -2,13 +2,13 @@ import { FavoriteFilter, useFavorites } from '../../FavoriteControls'
 import type { ReadingView } from '../ReadingActions'
 import { ClassroomFilter } from '../../ClassroomFilter'
 import type { ClassroomLevel } from '../../classroom'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ChevronRight, Search } from 'lucide-react'
 import { controls, findControls, normalize, zones, type Zone } from './index'
 import { ControlReading } from './Reference'
 import '../lookup.css'
 
-export default function Lookup({id,choose,cockpit}:{cockpit:ReadingView;id?:string;choose:(id?:string,term?:string)=>void}) {
+export default function Lookup({id,choose,cockpit,principle}:{principle?:ReactNode;cockpit:ReadingView;id?:string;choose:(id?:string,term?:string)=>void}) {
   const favorites=useFavorites('737')
   const [only,setOnly]=useState(false)
   const [query,setQuery]=useState('')
@@ -28,6 +28,7 @@ export default function Lookup({id,choose,cockpit}:{cockpit:ReadingView;id?:stri
   return <div className="air-lookup">
     {active?<article tabIndex={-1} ref={article} aria-label={active.name}>
       <button onClick={()=>choose()}><ArrowLeft/>返回结果</button>
+      {principle}
       <ControlReading key={active.id} item={active} cockpit={cockpit} choose={choose}/>
       <p className="air-reference-note">MSFS 2024 默认机 · Asobo / Working Title。课堂自编，游戏待核，原文需联网。</p>
       <a target="_blank" rel="noreferrer" href={'/companion/#737/'+active.id}>在平板页打开同一条目</a>

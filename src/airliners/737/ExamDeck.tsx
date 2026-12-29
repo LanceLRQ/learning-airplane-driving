@@ -8,6 +8,7 @@ import Cockpit, { type View } from '../Cockpit'
 import { Model } from './Model'
 import { dragSwitch, groundHold, headingDial } from './direct'
 import Lookup from './Lookup'
+import { useGroundPrinciple } from './useGroundPrinciple'
 import { aimAt, locatePart, pickPart } from './cockpit'
 import type { Pulse } from './motion'
 import { systemIndications, systemPower, type Step } from './systems'
@@ -94,6 +95,9 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
   const saved=log.records.filter(item=>item.id===id)
   const frozen=paused||review||lookup
   const engines='eng'in state?state:undefined
+  const trace=useGroundPrinciple({
+    state:review?engines:undefined,frame:moment,lookup,card:card?.id,exitCard:()=>inspect(false),focus
+  })
   const avionics='page'in state?state:undefined
   const modes='autopilot'in state?state:undefined
   const systems='systems'in state?state.systems:state
@@ -133,6 +137,7 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
   },[id,review,readingKey])
 
   function reset(next:ExamId,mode:ExamEntry['kind']='solo',list:ExamAction[]=[],review=false,oldRules=false) {
+    trace.close()
     setLegacy(oldRules)
     setReadingKey(undefined)
     setId(next)
@@ -233,7 +238,7 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
       <aside><div className="air-rail air-exam" ref={rail}>
         {lookup?<><div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>{review?'回到复盘':'回到练习'}</button><span>只读 · 已暂停</span></div>
           {card?.side&&<p>{card.side}</p>}
-          <Lookup id={card?.id} cockpit={{view:card?.view,focus,covered:card?.id==='bat'&&!power.guardOpen,
+          <Lookup principle={trace.panel} id={card?.id} cockpit={{view:card?.view,focus,covered:card?.id==='bat'&&!power.guardOpen,
             status:currentReading(card?.id,power,systems,modes)}}
             choose={(id,term)=>choose(id?{id,view:layout.locate(id,term)}:undefined)}/>
         </>:<>
@@ -275,6 +280,7 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
               {!source&&selected.fixedAt&&<button className="exam-event" onClick={()=>jump(selected.fixedAt!)}>查看修正时刻<ChevronRight/></button>}
             </>}
             <p>{instruments(state)}</p>
+            {trace.panel}
             <div className="row">
               {part.view&&<button onClick={()=>focus(part.view)}>{submitted&&r.pending?'定位待改处':'定位实物'}</button>}
               <button onClick={()=>focus(layout.view(screen))}>对应屏幕</button>

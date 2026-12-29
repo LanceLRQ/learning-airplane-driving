@@ -12,6 +12,7 @@ import { Model } from './Model'
 import { dragSwitch, groundHold, headingDial } from './direct'
 import { directions, move, type Direction, type Motion, type Pulse } from './motion'
 import Lookup from './Lookup'
+import { useGroundPrinciple, fixedGroundStarts, type GroundSample } from './useGroundPrinciple'
 import ModesDeck from './ModesDeck'
 import ExamDeck from './ExamDeck'
 import AvionicsDeck from './AvionicsDeck'
@@ -57,6 +58,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
     select(undefined)
   }
   const [course,setCourse]=useState<'systems'|'engines'|'avionics'|'modes'>()
+  const [sample,setSample]=useState<GroundSample>()
   const night=useCockpitDisplay().light==='night'
   const [sound,setSound]=useState(false)
   const audio=useRef<AudioContext|null>(null)
@@ -73,6 +75,29 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
   const turn=useRef<HTMLDialogElement>(null)
   const pending=useRef<()=>void>(()=>{})
   const state=replay===undefined?r.state:r.history[replay].state
+  const trace=useGroundPrinciple({
+    state:guide&&!course&&(!subject||subject==='power')?state:undefined,
+    frame:replay,lookup,card:reading?.id,exitCard:()=>inspect(false),focus,
+    starts:Object.entries(cases).map(([id,label])=>({id,label,select:()=>reset(id as PowerStart)})),
+    enter:topic=>{
+      const card=reading?.id
+      let id:GroundSample|undefined
+      if(topic==='air') id=card==='air-temp'||card==='temp-source'||card==='packs'?'packs':'right'
+      else if(topic==='pumps') id='pumps'
+      else if(card==='apu'||card==='apu-gen') id='generator'
+      if(!id&&!motion) return true
+      const title=id?fixedGroundStarts[id]:'地面供电 · 外电可用'
+      if(!window.confirm('离开当前练习，切换到「'+title+'」固定起点？')) return false
+      setMotion(undefined)
+      setAction(undefined)
+      animate(undefined)
+      if(!id) {reset('available');return true}
+      inspect(false)
+      setSample(id)
+      setCourse(id==='right'?'engines':'systems')
+      return false
+    }
+  })
   const s=powerIndications(state)
   const passed=powerComplete(r)
   useLessonBookmark('737','power',r.start,passed,cases,undefined,(!subject||subject==='power')&&!course&&!motion&&!lookup)
@@ -96,6 +121,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
   },[passed,key,guide,r])
 
   function reset(start:PowerStart) {
+    trace.close()
     send({type:'reset',start})
     feedback('')
     animate(undefined)
@@ -121,6 +147,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
       if(sound && audio.current) contact(audio.current)
     }
     feedback('')
+    trace.read(id)
     send({type:'touch',id})
   }
   // 一次移动事件可跨多格。下一格基于前一格的结果，不能等画面提交才更新。
@@ -214,7 +241,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
   }
   if(course) {
     const Course=course==='modes'?ModesDeck:course==='avionics'?AvionicsDeck:course==='engines'?EnginesDeck:SystemsDeck
-    return <Course night={night} radio={sound?audio.current:null} header={header} back={()=>setCourse(undefined)}
+    return <Course night={night} sample={sample} radio={sound?audio.current:null} header={header} back={()=>{setCourse(undefined);setSample(undefined)}}
       play={()=>{if(sound&&audio.current) contact(audio.current)}}/>
   }
 
@@ -234,7 +261,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
         {lookup?<>
           <div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>回到练习</button><span>只读 · 已暂停</span></div>
           {reading?.side && <p>{reading.side}</p>}
-          <Lookup id={reading?.id} cockpit={{view:reading?.view,focus,covered:reading?.id==='bat'&&!(motion?motion['bat-guard']:state.guardOpen),
+          <Lookup principle={trace.panel} id={reading?.id} cockpit={{view:reading?.view,focus,covered:reading?.id==='bat'&&!(motion?motion['bat-guard']:state.guardOpen),
             status:motion?'固定受电示意，只演示机构行程':currentReading(reading?.id,state)}}
             choose={choose}/>
         </>:motion?<>
@@ -287,6 +314,7 @@ export default function Deck({subject,lookupId,lookupTerm}:{subject?:string;look
               setGuide(false)
             }}>{guide?'无提示重做':'重新带练'}</button>
           </div>
+          {trace.panel}
           {replay!==undefined?<div className="air-replay">
             <h2>回放 · 第 {replay+1} 步</h2>
             <p>BAT {state.battery?'ON':'OFF'} · 外电{s.available?'可用':'不可用'} · 当前交流来源 {s.source??'无'}</p>

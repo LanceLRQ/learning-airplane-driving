@@ -8,6 +8,7 @@ import { aimAt, closeViews, locatePart, pickPart } from './cockpit'
 import { Model } from './Model'
 import { dragSwitch, groundHold } from './direct'
 import Lookup from './Lookup'
+import { useGroundPrinciple, type GroundSample } from './useGroundPrinciple'
 import type { Pulse } from './motion'
 import { engineAction, engineFeedback, engineMotion, engineNodes } from './enginePanel'
 import { engineLabels, sides, type EngineAction, type EngineStart } from './engines'
@@ -16,7 +17,7 @@ import { systemAction, systemMotion, systemNodes } from './systemPanel'
 import { airSettings, systemLabels, systemPower, type Step, type SystemAction, type SystemStart } from './systems'
 import { nextSystemCheck, systemCases, systemComplete, systemLesson, systemReading, type SystemRound } from './systemsLesson'
 
-type Props={night:boolean;header:(active:boolean,toggle:()=>void)=>ReactNode;play:()=>void;back:()=>void}
+type Props={sample?:GroundSample;night:boolean;header:(active:boolean,toggle:()=>void)=>ReactNode;play:()=>void;back:()=>void}
 const views={
   回正:closeViews.回正,抬头看顶板:closeViews.抬头看顶板,电源近看:closeViews.电源近看,
   配电:aimAt('apu-off-bus'),启动:aimAt('apu'),气源:aimAt('isolation'),温度:aimAt('air-temp'),
@@ -74,7 +75,7 @@ export function groundEffect(play:()=>void,animate:(pulse?:Pulse)=>void,id:Engin
 
 export default function SystemsDeck(props:Props) {
   const task=useAirlinerTask()
-  const [snapshot,send]=useMachine(systemLesson,{input:task?.group==='systems'?task.question as SystemStart:'cold'})
+  const [snapshot,send]=useMachine(systemLesson,{input:task?.group==='systems'?task.question as SystemStart:props.sample&&props.sample!=='right'?props.sample:'cold'})
   useLessonBookmark('737','systems',snapshot.context.start,systemComplete(snapshot.context),systemCases)
   return <GroundDeck {...props} r={snapshot.context}
     change={start=>send({type:'reset',start:start as SystemStart})}
@@ -84,7 +85,7 @@ export default function SystemsDeck(props:Props) {
 
 export function EnginesDeck(props:Props) {
   const task=useAirlinerTask()
-  const [snapshot,send]=useMachine(engineLesson,{input:task?.group==='engines'?{start:task.question as EngineStart,stage:task.stage}:'cold'})
+  const [snapshot,send]=useMachine(engineLesson,{input:task?.group==='engines'?{start:task.question as EngineStart,stage:task.stage}:props.sample==='right'?'right':'cold'})
   useLessonBookmark('737','engines',snapshot.context.start,engineComplete(snapshot.context),engineCases,snapshot.context.stage)
   return <GroundDeck {...props} r={snapshot.context}
     change={start=>send({type:'reset',start:start as EngineStart})}
@@ -99,7 +100,7 @@ type Lesson=Props & {
   answer:(choice:number)=>void
 }
 
-function GroundDeck({night,header,play,back,r,change,operate,answer}:Lesson) {
+function GroundDeck({sample,night,header,play,back,r,change,operate,answer}:Lesson) {
   const engines='stage' in r
   const item=engines?engineBrief(r):systemCases[r.start]
   const cases=engines?engineCases:systemCases
@@ -123,6 +124,10 @@ function GroundDeck({night,header,play,back,r,change,operate,answer}:Lesson) {
   const recorded=useRef<SystemRound|EngineRound>(undefined)
   const record=replay===undefined?undefined:r.history[replay]
   const state=record?.state??r.state
+  const trace=useGroundPrinciple({
+    state:guide?state:undefined,initial:!!sample,start:r.start,frame:replay,lookup,card:reading?.id,exitCard:()=>inspect(false),focus,
+    starts:Object.entries(cases).map(([id,c])=>({id,label:c.title,select:()=>reset(id)}))
+  })
   const motors=hasEngines(state)?state:undefined
   const power=useMemo(()=>systemPower(state),[state.guardOpen,state.battery,state.externalAvailable,
     state.externalInUse,state.apu,state.apuGen[0],state.apuGen[1],state.left?.gen,state.right?.gen])
@@ -146,6 +151,7 @@ function GroundDeck({night,header,play,back,r,change,operate,answer}:Lesson) {
   },[complete,guide,key,r])
 
   function reset(start:string) {
+    trace.close()
     setRevision(n=>n+1)
     change(start)
     animate(undefined)
@@ -171,6 +177,7 @@ function GroundDeck({night,header,play,back,r,change,operate,answer}:Lesson) {
     groundEffect(play,animate,id,state,step)
     say('')
     setHint(0)
+    trace.read(id)
     operate(id,step)
   }
   function hit(name:string) {
@@ -200,7 +207,7 @@ function GroundDeck({night,header,play,back,r,change,operate,answer}:Lesson) {
         {lookup?<>
           <div className="row"><button onClick={()=>inspect(false)}><ArrowLeft/>回到练习</button><span>只读 · 已暂停</span></div>
           {reading?.side&&<p>{reading.side}</p>}
-          <Lookup id={reading?.id} cockpit={{view:reading?.view,focus,covered:reading?.id==='bat'&&!power.guardOpen,
+          <Lookup principle={trace.panel} id={reading?.id} cockpit={{view:reading?.view,focus,covered:reading?.id==='bat'&&!power.guardOpen,
             status:currentReading(reading?.id,power,state)}}
             choose={(id,term)=>{
               const sys=id==='mfd'&&(!engines||term?.endsWith('SYS'))
@@ -221,6 +228,7 @@ function GroundDeck({night,header,play,back,r,change,operate,answer}:Lesson) {
               setGuide(false)
             }}>{guide?'无提示重做':'重新带练'}</button>}
           </div>
+          {trace.panel}
           {record?<div className="air-replay">
             <h2>回放 · 第 {replay!+1} 步</h2>
             <p>{record.id?feedback(record):'作答 · '+item.choices[record.choice!]}</p>

@@ -4,6 +4,7 @@ import { controls, panelName } from '../airliners/a320'
 import { a320Guide, guideControls, guideLocation } from './a320Guide'
 import { useGuide } from './useGuide'
 import Tools from './Tools'
+import { classroomLabel } from '../classroom'
 import ManualTitle from './ManualTitle'
 import GuideChapter from './GuideChapter'
 
@@ -15,7 +16,7 @@ export default function AirManual({id=''}:{id?:string}) {
   const position=chapter?'guide/'+chapter.id+'/'+step:''
   const {progress,night,setNight,large,setLarge,warning,checked,toggle}=useGuide('a320',a320Guide,position,chapter)
   const related=chapter && guideControls(chapter)
-  const text=item?item.name+'。'+item.position+item.note:
+  const text=item?item.name+'。'+item.position+'网页课堂，'+classroomLabel(item.classroom)+'。'+(item.classroomNote??'')+'资料用途，'+item.note:
     current?current.slice(1).join(' '):''
   return <div className={'companion air-handbook'+(night?' night':'')+(large?' large':'')}>
     <ManualTitle title={chapter?chapter.title+' · A320neo 伴学':(item?item.label+' · ':'')+'A320neo 速查'}/>

@@ -223,7 +223,7 @@ const focusNode:Record<string,string>={
   'external-lights':'landing-l','heat':'window-heat-0','anti-ice':'anti-ice-0','alt-cabin':'alt-140',
   'disconnect-lights':'reset-0','brightness':'brightness-17','caution':'Warning',
   fuel:'fuel-fwd-1','center-fuel':'fuel-ctr-1',hyd:'hyd-1',irs:'irs-mode-1',engine:'nd','start-valve':'nd',fma:'pfd',
-  ident:'cdu','pos-init':'cdu',perf:'cdu-init',rte:'cdu-rte',legs:'cdu-legs',lsk:'lsk-1l',scratchpad:'cdu-clr',
+  ident:'cdu','pos-init':'cdu',perf:'cdu-n1',rte:'cdu-rte',legs:'cdu-legs',lsk:'lsk-1l',scratchpad:'cdu-clr',
   erase:'cdu',mfd:'mfd-eng','start-levers':'start-1',thrust:'thrust-1','at-disc':'at-disc-1',
   rtp:'rtp-active',acp:'mic-0',nav:'nav-act',panel:'panel-light',fire:'fire-1','aft-trim':'rudder-trim',
   cutout:'cutout-0','electric-trim':'trim-1',pedals:'pedal-l',oxygen:'mask'

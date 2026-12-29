@@ -3,7 +3,9 @@ import { ArrowLeft, Box, ChevronRight, Search, X } from 'lucide-react'
 import { devicePractice, practiceGroups, practiceHash } from '../courseRoutes'
 import { searchAtlas, type AtlasEntry } from './atlas'
 import { details, devices } from '../devices'
-import { levels, type verificationCases } from '../cockpitCoverage'
+import { ClassroomFilter } from '../ClassroomFilter'
+import { classroomLabel, type ClassroomLevel } from '../classroom'
+import type { verificationCases } from '../cockpitCoverage'
 import Figure, { Inspection } from './Figure'
 
 export default function ControlAtlas({initialQuery='',check,switchTopic}:{
@@ -11,13 +13,13 @@ export default function ControlAtlas({initialQuery='',check,switchTopic}:{
   check?:ReturnType<typeof verificationCases>[number]
   switchTopic:MouseEventHandler<HTMLAnchorElement>
 }) {
-  const [level,setLevel]=useState('')
+  const [level,setLevel]=useState<ClassroomLevel>()
   const [query,setQuery]=useState(check?.device ?? initialQuery)
   const [picked,setPicked]=useState<AtlasEntry>()
   const search=useRef<HTMLInputElement>(null)
   const detail=useRef<HTMLElement>(null)
   const last=useRef<HTMLButtonElement>(null)
-  const matches=searchAtlas(query).filter(e=>!level || e.level===level)
+  const matches=searchAtlas(query,level)
   const shown=picked ?? matches[0]
   const device=shown?.device
   const source=check && check.device===device?.name && Object.values(practiceGroups).flat().find(p=>p.scene===check.scene)
@@ -48,10 +50,7 @@ export default function ControlAtlas({initialQuery='',check,switchTopic}:{
       <div className="atlas-suggest">{['红色那个','油压','电瓶'].map(term=>
         <button key={term} aria-pressed={term===query} onClick={()=>filter(term)}>{term}</button>)}</div>
       <div className="atlas-scope">
-        <select aria-label="课堂范围" value={level} onChange={e=>{setLevel(e.target.value);setPicked(undefined)}}>
-          <option value="">全部课堂范围</option>
-          {levels.map(label=><option key={label}>{label}</option>)}
-        </select>
+        <ClassroomFilter includeUninstalled value={level} change={next=>{setLevel(next);setPicked(undefined)}}/>
         <a href="#coverage" onClick={switchTopic}>控件与游戏对照<ChevronRight/></a>
       </div>
       <div className="atlas-count" role="status">
@@ -61,10 +60,10 @@ export default function ControlAtlas({initialQuery='',check,switchTopic}:{
       <ul key={query+level} aria-label="控件列表">{matches.map(entry=>{
         const item=entry.device
         return <li key={item.no+item.name}>
-          <button aria-label={item.name+' · '+item.mark+(item.view?'':' · 选装未安装')} aria-current={shown===entry?'true':undefined}
+          <button aria-label={item.name+' · '+item.mark+(item.view?'':' · 选装未安装')} aria-description={classroomLabel(entry.classroom)} aria-current={shown===entry?'true':undefined}
             onClick={e=>{last.current=e.currentTarget;setPicked(entry)}}>
             {entry.spot?<Figure spot={entry.spot}/>:<span className="atlas-number">{item.no}</span>}
-            <span>{item.name}<small>{item.mark}{item.view && ' · '+entry.level}</small>{!item.view && <small>选装 · 未安装</small>}
+            <span>{item.name}<small>{item.mark}{item.view && ' · '+classroomLabel(entry.classroom)}</small>{!item.view && <small>选装 · 未安装</small>}
               {query.trim() && entry.spot && <small className="atlas-hint">{entry.position}</small>}
             </span>
             <ChevronRight/>
@@ -84,7 +83,7 @@ export default function ControlAtlas({initialQuery='',check,switchTopic}:{
         <dt>位置</dt><dd>{shown.position}</dd>
         <dt>{device.view?'用途':'选装'}</dt><dd>{shown.purpose}</dd>
         {shown.feedback && <><dt>反馈</dt><dd>{shown.feedback}</dd></>}
-        <dt>三维课堂</dt><dd>{shown.level}{shown.groundOnlyRecognition && ' · 地面仅辨认，自动驾驶短题按情景开放。'}{device.scope && ' · '+device.scope}</dd>
+        <dt>网页课堂</dt><dd>{classroomLabel(shown.classroom)}{shown.level==='动态读数' && ' · 动态读数'}{shown.groundOnlyRecognition && ' · 地面仅辨认，自动驾驶短题按情景开放。'}{device.scope && ' · '+device.scope}</dd>
       </dl>
       {device.view && <a className="atlas-locate" aria-label="在三维座舱定位" target="_blank" rel="noopener"
         href={'/#/cockpit/locate/'+encodeURIComponent(device.name)}><Box/>在三维座舱定位<small>电脑 · 新窗口</small></a>}

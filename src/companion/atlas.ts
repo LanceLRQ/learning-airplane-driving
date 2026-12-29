@@ -1,3 +1,4 @@
+import { matchesClassroom, type ClassroomLevel } from '../classroom'
 import { coverage, levels } from '../cockpitCoverage'
 import { details, findDevices, type Device } from '../devices'
 import type { DetailSpot } from './figures'
@@ -114,16 +115,18 @@ const candidates=new Map([
   ['主电瓶',['主电池']],['备用电瓶',['备用电池']],['AVIONICS',['航电电源']]
 ])
 
-export function searchAtlas(query:string):AtlasEntry[] {
+export function searchAtlas(query:string,level?:ClassroomLevel):AtlasEntry[] {
   const term=query.trim().toUpperCase().replace(/^图\s*(\d{1,2})$/,(_,n:string)=>n.padStart(2,'0'))
-  if (!term) return atlas
-  if (term==='待核' || term==='游戏待核') return atlas.filter(e=>e.game==='游戏待核')
-  if (levels.some(level=>level===term)) return atlas.filter(e=>e.level===term)
+  const entries=level?atlas.filter(e=>matchesClassroom(e.classroom,level)):atlas
+  if (!term) return entries
+  if (term==='可读' || term==='未证实') return entries.filter(e=>matchesClassroom(e.classroom,term))
+  if (term==='待核' || term==='游戏待核') return entries.filter(e=>e.game==='游戏待核')
+  if (levels.some(level=>level===term)) return entries.filter(e=>e.level===term)
   const alias=/^红色?的?(那个|把手|手柄|杆|柄|钮|旋钮)?$/.test(term) ? '红钮' : term
   const priority=candidates.get(alias) ?? []
   const matches=findDevices(term)
-  const first=priority.map(name=>atlas.find(entry=>entry.device.name===name)!)
-  const rest=atlas.filter(entry=>matches.includes(entry.device) && !first.includes(entry))
+  const first=priority.flatMap(name=>entries.filter(entry=>entry.device.name===name))
+  const rest=entries.filter(entry=>matches.includes(entry.device) && !first.includes(entry))
   if (!/^\d\d$/.test(term)) {
     const rank=({device}:AtlasEntry)=>device.name===term || device.mark===term ? 0 : details.includes(device) ? 1 : 2
     rest.sort((a,b)=>rank(a)-rank(b))

@@ -470,6 +470,8 @@
 .ac-ref-zones button, .ac-ref-filter .row { font-size: .88em; color: var(--muted); min-height: 44px }
 .ac-ref-zones button { padding: 0 .1em; border-bottom: 2px solid transparent }
 .ac-ref-zones button[aria-pressed=true] { color: var(--accent); border-color: currentColor }
+.ac-ref-filter .row { flex-wrap:wrap; gap:.4em }
+.ac-ref-filter select { min-height:44px; max-width:100%; border:1px solid var(--rule); border-radius:6px; color:inherit; background:var(--panel); font:inherit }
 .ac-ref-filter .row button { min-height: 40px }
 .ac-ref-filter .row svg { width: 1em }
 .ac-ref-filter ul { list-style: none; padding: 0; margin: 0; max-height: max(300px, 100dvh - var(--bar) - 26em); overflow: auto; overscroll-behavior: contain }

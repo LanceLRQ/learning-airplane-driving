@@ -6,6 +6,7 @@ import { controls, zones, type Control } from '../airliners/737'
 import { maxGuide, guideLocation } from './maxGuide'
 import { useGuide } from './useGuide'
 import Tools from './Tools'
+import { classroomLabel } from '../classroom'
 import ManualTitle from './ManualTitle'
 import GuideChapter from './GuideChapter'
 
@@ -17,7 +18,7 @@ export default function MaxManual({id=''}:{id?:string}) {
   const position=chapter?'guide/'+chapter.id+'/'+step:''
   const {progress,night,setNight,large,setLarge,warning,checked,toggle}=useGuide('737',maxGuide,position,chapter)
   const [reading,setReading]=useState<Control>()
-  const text=chapter&&current&&!item?current.slice(1).join(' '):reading?reading.name+'。'+reading.position+reading.note:''
+  const text=chapter&&current&&!item?current.slice(1).join(' '):reading?reading.name+'。'+reading.position+'网页课堂，'+classroomLabel(reading.classroom)+'。'+(reading.classroomNote??'')+'资料用途，'+reading.note:''
   return <div className={'companion max-manual'+(night?' night':'')+(large?' large':'')}>
     <ManualTitle title={chapter?chapter.title+' · 737 MAX 8 伴学':(reading?reading.label+' · ':'')+'737 MAX 8 速查'}/>
     <header><div className="wrap masthead">

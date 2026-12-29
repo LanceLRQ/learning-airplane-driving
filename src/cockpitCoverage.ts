@@ -7,7 +7,8 @@ const labels={
 export const levels=Object.values(labels)
 export const coverage=[...devices,...details].map(device=>{
   const level=labels[capability(device)]
-  return {device,level,game:'游戏待核',groundOnlyRecognition:level==='有限演示' && capability(device,null)==='仅辨认'}
+  const classroom=level==='动态读数'?'可读':level
+  return {device,level,classroom,game:'游戏待核',groundOnlyRecognition:level==='有限演示' && capability(device,null)==='仅辨认'} as const
 })
 
 export const scopeCounts=levels.map(level=>{

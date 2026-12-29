@@ -1,3 +1,5 @@
+import { ClassroomFilter } from '../../ClassroomFilter'
+import { classroomLabel, classroomNotes, type ClassroomLevel } from '../../classroom'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, ChevronRight, RotateCcw, Search, TabletSmartphone } from 'lucide-react'
 import { findControls, zones, type Control, type Zone } from './index'
@@ -40,13 +42,14 @@ export function ControlReading({item}:{item:Control}) {
   const area=zones[item.zone]
   return <>
     <div className="ac-reading-head">
-      <div><span>{area.name} · {item.scope}</span><h2>{item.label}</h2><strong>{item.name}</strong></div>
+      <div><span>{area.name}</span><h2>{item.label}</h2><strong>{item.name}</strong></div>
       <Locator zone={item.zone}/>
     </div>
     <p className="ac-readback" lang="en">{item.english}</p>
     <dl>
       <dt>从左座找</dt><dd>{area.view}。{item.position}</dd>
-      <dt>观察与读回</dt><dd>{item.note}</dd>
+      <dt>网页课堂 · {classroomLabel(item.classroom)}</dt><dd>{item.classroomNote??classroomNotes[item.classroom]}</dd>
+      <dt>资料用途 · {item.scope}</dt><dd>{item.note}</dd>
       <dt>地面供电课堂</dt><dd>{item.practice??'本题仅供查阅。'}</dd>
       {item.systems&&<><dt>地面系统</dt><dd>{item.systems}</dd></>}
       {item.engines&&<><dt>双发与关车</dt><dd>{item.engines}</dd></>}
@@ -66,6 +69,7 @@ type Tablet={item?:Control;related?:string[];choose:(item?:Control)=>void;onRead
 
 export default function Reference({tablet}:{tablet?:Tablet}) {
   const [query,setQuery]=useState('')
+  const [level,setLevel]=useState<ClassroomLevel>()
   const [zone,setZone]=useState<Zone>()
   const [local,setLocal]=useState<Control>()
   const search=useRef<HTMLInputElement>(null)
@@ -75,7 +79,7 @@ export default function Reference({tablet}:{tablet?:Tablet}) {
   const choose=tablet?tablet.choose:setLocal
   const [segment,scope]=useState(false)
   const related=tablet?.related
-  const results=findControls(query,zone).filter(c=>!related||!segment||related.includes(c.id))
+  const results=findControls(query,zone,level).filter(c=>!related||!segment||related.includes(c.id))
   const active=picked ?? results[0]
   const onRead=tablet?.onRead
 
@@ -109,7 +113,7 @@ export default function Reference({tablet}:{tablet?:Tablet}) {
       <h1>737 MAX 8 {tablet?'速查':'座舱面板索引'}</h1>
       <span>MSFS 2024 默认机 · Asobo · Working Title 航电</span>
     </div>
-    <p>仅供模拟查阅。分级描述设备用途，本页不操作飞机，游戏待核，不计分。</p>
+    <p>按固定网页情景筛选。资料用途另列，游戏待核，不计分。</p>
     <div className="ac-ref-body">
       <div className="ac-ref-filter">
         <label><Search/><input ref={search} type="search" aria-label="搜索控件" autoComplete="off"
@@ -124,13 +128,14 @@ export default function Reference({tablet}:{tablet?:Tablet}) {
             onClick={()=>filter(query,key)}>{zones[key].name}</button>)}
         </div>
         <div className="row">
+          <ClassroomFilter value={level} change={next=>{filter(query,zone);setLevel(next)}}/>
           <span role="status">{results.length} 项</span>
-          <button onClick={()=>{scope(false);filter('');search.current?.focus()}}><RotateCcw/>重置筛选</button>
+          <button onClick={()=>{scope(false);setLevel(undefined);filter('');search.current?.focus()}}><RotateCcw/>重置筛选</button>
         </div>
-        <ul key={JSON.stringify([zone,query])} aria-label="面板条目">
+        <ul key={JSON.stringify([zone,query,level])} aria-label="面板条目">
           {results.map(item=><li key={item.id}>
             <button aria-current={active===item?'true':undefined} onClick={e=>{last.current=e.currentTarget;choose(item)}}>
-              <span><strong>{item.label}</strong>{item.name}</span><small>{zones[item.zone].name}</small><ChevronRight/>
+              <span><strong>{item.label}</strong>{item.name}</span><small>{zones[item.zone].name} · {item.classroom}</small><ChevronRight/>
             </button>
           </li>)}
         </ul>

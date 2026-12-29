@@ -1,3 +1,5 @@
+import { ClassroomFilter } from '../../ClassroomFilter'
+import { classroomLabel, classroomNotes, type ClassroomLevel } from '../../classroom'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, ChevronRight, RotateCcw, Search } from 'lucide-react'
 import { checklists, findControls, manualPage, panelName, qrc, zones, type Control, type Zone } from './index'
@@ -50,8 +52,9 @@ export function ControlReading({item}:{item:Control}) {
     <p className="ac-readback" lang="en">{item.english}</p>
     <dl>
       <dt>从左座找</dt><dd>{right?'':area.view+'。'}{item.position}</dd>
+      <dt>网页课堂 · {classroomLabel(item.classroom)}</dt><dd>{item.classroomNote??classroomNotes[item.classroom]}</dd>
       <dt>手册 · {item.scope}</dt><dd>{item.note}</dd>
-      {item.difference && <><dt>复核提示</dt><dd>{item.difference}</dd></>}
+      {item.difference && <><dt>{item.mirrorOf?'机长侧资料与课例':'复核提示'}</dt><dd>{item.difference}</dd></>}
     </dl>
     <div className="ac-citations">
       <strong>iniBuilds · A320neo V2 手册 1.0.4</strong>
@@ -65,12 +68,13 @@ export function ControlReading({item}:{item:Control}) {
 
 export default function Reference() {
   const [query,setQuery]=useState('')
+  const [level,setLevel]=useState<ClassroomLevel>()
   const [zone,setZone]=useState<Zone>()
   const [picked,setPicked]=useState<Control>()
   const search=useRef<HTMLInputElement>(null)
   const detail=useRef<HTMLElement>(null)
   const last=useRef<HTMLButtonElement>(null)
-  const results=findControls(query,zone)
+  const results=findControls(query,zone,level)
   const active=picked ?? results[0]
 
   useLayoutEffect(()=>{
@@ -94,7 +98,7 @@ export default function Reference() {
       <h1>A320neo 座舱面板索引</h1>
       <span>MSFS 2024 默认机型 · iniBuilds</span>
     </div>
-    <p>仅供模拟查阅。分级按 V2 手册的用途标注，游戏待核，不计分。</p>
+    <p>按固定网页情景筛选。V2 手册用途另列，游戏待核，不计分。</p>
     <div className="ac-ref-body">
       <div className="ac-ref-filter">
         <label><Search/><input ref={search} type="search" aria-label="搜索控件" autoComplete="off"
@@ -105,13 +109,14 @@ export default function Reference() {
             onClick={()=>filter(query,key)}>{zones[key].name}</button>)}
         </div>
         <div className="row">
+          <ClassroomFilter value={level} change={next=>{filter(query,zone);setLevel(next)}}/>
           <span role="status">{results.length} 项</span>
-          <button onClick={()=>{filter('');search.current?.focus()}}><RotateCcw/>重置筛选</button>
+          <button onClick={()=>{setLevel(undefined);filter('');search.current?.focus()}}><RotateCcw/>重置筛选</button>
         </div>
-        <ul key={JSON.stringify([zone,query])} aria-label="面板条目">
+        <ul key={JSON.stringify([zone,query,level])} aria-label="面板条目">
           {results.map(item=><li key={item.id}>
             <button aria-current={active===item?'true':undefined} onClick={e=>{last.current=e.currentTarget;setPicked(item)}}>
-              <span><strong>{item.label}</strong>{item.name}</span><small>{panelName(item)}</small><ChevronRight/>
+              <span><strong>{item.label}</strong>{item.name}</span><small>{panelName(item)} · {item.classroom}</small><ChevronRight/>
             </button>
           </li>)}
         </ul>

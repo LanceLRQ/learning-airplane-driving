@@ -1,3 +1,5 @@
+import { ClassroomFilter } from '../../ClassroomFilter'
+import type { ClassroomLevel } from '../../classroom'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ChevronRight, Search } from 'lucide-react'
 import { controls, findControls, normalize, zones, type Zone } from './index'
@@ -6,11 +8,12 @@ import '../lookup.css'
 
 export default function Lookup({id,choose}:{id?:string;choose:(id?:string,term?:string)=>void}) {
   const [query,setQuery]=useState('')
+  const [level,setLevel]=useState<ClassroomLevel>()
   const [zone,setZone]=useState<Zone>()
   const search=useRef<HTMLInputElement>(null)
   const article=useRef<HTMLElement>(null)
   const active=controls.find(c=>c.id===id)
-  const results=findControls(query,zone)
+  const results=findControls(query,zone,level)
   useLayoutEffect(()=>{
     if(active) article.current?.focus()
     else search.current?.focus({preventScroll:true})
@@ -31,14 +34,15 @@ export default function Lookup({id,choose}:{id?:string;choose:(id?:string,term?:
           <option value="">全部区域</option>
           {(Object.keys(zones) as Zone[]).map(k=><option key={k} value={k}>{zones[k].name}</option>)}
         </select>
+        <ClassroomFilter value={level} change={setLevel}/>
         <span role="status">{results.length} 项</span>
-        <button onClick={()=>{setQuery('');setZone(undefined);search.current?.focus()}}>重置筛选</button>
+        <button onClick={()=>{setQuery('');setZone(undefined);setLevel(undefined);search.current?.focus()}}>重置筛选</button>
       </div>
       {!results.length && <p>没有匹配的控件。可重置筛选或查
         <a href="https://www.aviationhunt.com/b737-max-cockpit-panels/" target="_blank" rel="noreferrer"> MAX 面板目录</a>。</p>}
       {results.map(item=><button className="air-item" key={item.id} onClick={()=>choose(item.id,normalize(query))}
-        aria-label={item.label+' · '+item.name}>
-        <span><strong>{item.label}</strong>{item.name}</span><small>{zones[item.zone].name}</small><ChevronRight/>
+        aria-label={item.label+' · '+item.name} aria-description={item.classroom}>
+        <span><strong>{item.label}</strong>{item.name}</span><small>{zones[item.zone].name} · {item.classroom}</small><ChevronRight/>
       </button>)}
     </>}
   </div>

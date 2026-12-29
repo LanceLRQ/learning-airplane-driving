@@ -1,3 +1,5 @@
+import { ClassroomFilter } from '../ClassroomFilter'
+import type { ClassroomLevel } from '../classroom'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ChevronRight, Search } from 'lucide-react'
 import { controls, findControls, manualPage, panelName, zones, type Zone } from './a320'
@@ -8,9 +10,10 @@ type Props={picked?:string;choose:(id?:string,query?:string)=>void;tablet?:boole
 
 export default function Lookup({picked,choose,tablet,related}:Props) {
   const [query,setQuery]=useState('')
+  const [level,setLevel]=useState<ClassroomLevel>()
   const [zone,setZone]=useState<Zone>()
   const [local,filter]=useState(false)
-  const results=findControls(query,zone).filter(item=>!local||!related||related.includes(item.id))
+  const results=findControls(query,zone,level).filter(item=>!local||!related||related.includes(item.id))
   const active=controls.find(item=>item.id===picked)
   const card=useRef<HTMLElement>(null)
   const search=useRef<HTMLInputElement>(null)
@@ -35,13 +38,14 @@ export default function Lookup({picked,choose,tablet,related}:Props) {
           <option value="">全部区域</option>
           {(Object.keys(zones) as Zone[]).map(key=><option key={key} value={key}>{zones[key].name}</option>)}
         </select>
+        <ClassroomFilter value={level} change={setLevel}/>
         <span role="status">{results.length} 项</span>
-        <button onClick={()=>{setQuery('');setZone(undefined);filter(false);search.current?.focus()}}>重置筛选</button>
+        <button onClick={()=>{setQuery('');setZone(undefined);setLevel(undefined);filter(false);search.current?.focus()}}>重置筛选</button>
       </div>
       {!results.length && <p>没有匹配的控件。试试分区浏览，或查
         <a href={manualPage(3).url} target="_blank" rel="noreferrer">手册目录 · PDF 3 · 印刷 2</a>。</p>}
-      {results.map(item=><button className="air-item" key={item.id} aria-label={item.label+' · '+item.name} onClick={()=>choose(item.id,query)}>
-        <span><strong>{item.label}</strong>{item.name}</span><small>{panelName(item)}</small><ChevronRight/>
+      {results.map(item=><button className="air-item" key={item.id} aria-label={item.label+' · '+item.name} aria-description={item.classroom} onClick={()=>choose(item.id,query)}>
+        <span><strong>{item.label}</strong>{item.name}</span><small>{panelName(item)} · {item.classroom}</small><ChevronRight/>
       </button>)}
     </>}
   </div>

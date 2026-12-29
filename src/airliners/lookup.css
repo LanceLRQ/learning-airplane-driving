@@ -7,7 +7,7 @@
 .air-lookup input { border:0; width:100%; cursor:text }
 .air-lookup select { border:1px solid var(--line); border-radius:6px; padding:0 8px; height:44px }
 .air-lookup option { background:#161c26 }
-.air-filters { display:flex; justify-content:space-between; align-items:center; margin-block:1em }
+.air-filters { display:flex; flex-wrap:wrap; column-gap:.5em; justify-content:space-between; align-items:center; margin-block:1em }
 .air-lookup .air-item { display:grid; grid-template-columns:minmax(0,1fr) auto 18px; text-align:left; gap:.5em; padding:.7em .3em;
   width:100%; border-radius:0; border-bottom:1px solid var(--line); align-items:center }
 .air-item strong { display:block; font-size:1.08em; font-weight:600 }

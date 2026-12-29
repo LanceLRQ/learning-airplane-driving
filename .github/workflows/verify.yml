@@ -1,5 +1,13 @@
 name: 项目验证
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 快检通过后追加完整 Chrome 回归
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -7,19 +15,41 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: ${{ (inputs.full || (github.event_name == 'push' && github.ref == 'refs/heads/dev' && contains(github.event.head_commit.message, '[full-e2e]'))) && 180 || 40 }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+          package-manager-cache: false
       - run: npm ci
       - run: npm test
-      - run: node --test scripts/measure-baseline.test.mjs
+      - run: node --test scripts/*.test.mjs
       - run: npm run check:model
       - run: npm run build
-      - name: 使用运行器预装的 Google Chrome
-        run: google-chrome --version
-      - run: npm run e2e:ci
+      - name: 记录构建版本、运行器和预装的 Google Chrome
+        run: |
+          echo "::add-mask::$GITHUB_WORKSPACE"
+          git rev-parse HEAD
+          echo "$RUNNER_OS $RUNNER_ARCH $ImageOS $ImageVersion"
+          version=$(google-chrome --version)
+          echo "$version"
+          echo "CHROME_VERSION=${version##* }" >> "$GITHUB_ENV"
+      - name: Chrome 关键快检
+        id: quick
+        run: npm run e2e:ci
+      - name: Chrome 完整回归
+        id: full
+        if: inputs.full || (github.event_name == 'push' && github.ref == 'refs/heads/dev' && contains(github.event.head_commit.message, '[full-e2e]'))
+        run: time npm run e2e
+      - name: 保留失败用例的步骤和截图
+        if: failure() && (steps.quick.outcome == 'failure' || steps.full.outcome == 'failure')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: chrome-failures-${{ github.run_attempt }}
+          retention-days: 3
+          path: |
+            test-results/failures/*/steps.json
+            test-results/failures/*/test-failed-*.png

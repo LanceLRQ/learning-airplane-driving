@@ -140,7 +140,7 @@ async function companion(page, photos) {
   return {readyMs, cachedPaths: cached.length, companionPhotos: photos.length, offlineReload: true}
 }
 
-async function soak(browser, config, record, viewport) {
+async function soak(browser, config, record, viewport, setStage) {
   const context = await browser.newContext({viewport, deviceScaleFactor: 1})
   // 弱引用允许旧 renderer 正常回收，探针只在换机这一个页面安装。
   await context.addInitScript(() => {
@@ -179,6 +179,8 @@ async function soak(browser, config, record, viewport) {
   let from = 'c172'
   for (let cycle = 1; cycle <= config.cycles; cycle++) {
     for (const plane of ['a320','737','c172']) {
+      const scenario = 'switch.'+from+'.'+plane
+      setStage(scenario)
       const startMs = await page.evaluate(hash => {
         performance.clearResourceTimings()
         const start = performance.now()
@@ -187,7 +189,7 @@ async function soak(browser, config, record, viewport) {
       }, aircraft[plane].hash)
       const {endMs, ...scene} = await operate(page, plane)
       const {modelAndEnvironment, resourceCount, transferBytes} = await pageStats(page)
-      record({scenario: 'switch.'+from+'.'+plane, round: cycle, readyMs: endMs-startMs, ...scene,
+      record({scenario, round: cycle, readyMs: endMs-startMs, ...scene,
         resourceCount, transferBytes, modelAndEnvironment})
       await snapshot(plane, 'arrival', cycle)
       await wait(config.dwellSeconds * 1000)
@@ -195,6 +197,7 @@ async function soak(browser, config, record, viewport) {
       from = plane
     }
   }
+  setStage('switch.recovery')
   await session.send('HeapProfiler.collectGarbage')
   await snapshot('c172', 'postGC', config.cycles)
   if (config.check) checkRecoveredScene(snapshots[0], snapshots.at(-1))
@@ -214,6 +217,14 @@ async function run(config) {
   assert.ok(photos.length > 0, '缺少生产版伴学图解')
   const digest = bytes => createHash('sha256').update(bytes).digest('hex')
   const git = (...args) => execFileSync('git', args, {encoding:'utf8'}).trim()
+  // 生产快检在独立子进程中运行，父测试无法在浏览器关闭后补拍。
+  const screenshot = process.env.BASELINE_FAILURE_SCREENSHOT
+  const capture = async context => {
+    const page = context?.pages().at(-1)
+    if (screenshot && page) await page.screenshot({path:screenshot, timeout:5000})
+      .catch(() => console.error('未能截取失败页面'))
+  }
+  let stage
   const browser = await chromium.launch({channel:'chrome'})
   try {
     const samples = []
@@ -238,6 +249,7 @@ async function run(config) {
           record({scenario,round,readyMs:endMs,...scene,...await pageStats(page)})
         }
         for (const path of ['cold','warm']) {
+          stage = plane+'.'+path
           const page = await context.newPage()
           await page.goto(config.url+'/'+aircraft[plane].hash, {waitUntil:'commit'})
           await measure(page, path)
@@ -247,6 +259,9 @@ async function run(config) {
           }
           await page.close()
         }
+      } catch (error) {
+        await capture(context)
+        throw error
       } finally {
         await context.close()
       }
@@ -259,6 +274,7 @@ async function run(config) {
       gitHead: git('rev-parse','HEAD'), trackedChanges: Boolean(git('status','--porcelain','--untracked-files=no')),
       manifestSHA256: digest(manifest), workerSHA256: digest(sw)}
     for (let round=1; round<=config.samples; round++) {
+      stage = 'home'
       const home = await browser.newPage({viewport, deviceScaleFactor: 1})
       home.setDefaultTimeout(30000)
       await home.goto(config.url, {waitUntil:'commit'})
@@ -273,17 +289,24 @@ async function run(config) {
         await cockpit(plane, round)
         if (config.cache) await cockpit(plane, round, true)
       }
+      stage = 'companion.fullOffline'
       const page = await browser.newPage({viewport:tablet, deviceScaleFactor:1, hasTouch:true})
       page.setDefaultTimeout(30000)
       await page.goto(config.url+'/companion/', {waitUntil:'commit'})
       record({scenario:'companion.fullOffline',round,...await companion(page, photos)})
       await page.close()
     }
-    const snapshots = await soak(browser, config, record, viewport)
+    stage = 'switch.start'
+    const snapshots = await soak(browser, config, record, viewport, name => { stage = name })
+    stage = undefined
     const report = {schemaVersion:1,config,environment,samples,summary:summarize(samples),soak:snapshots}
     const json = JSON.stringify(report, null, 2)+'\n'
     if (config.output) await writeFile(config.output,json)
     else process.stdout.write(json)
+  } catch (error) {
+    if (screenshot && stage) console.error('baseline-failure', stage)
+    await capture(browser.contexts().at(-1))
+    throw error
   } finally {
     await browser.close()
   }

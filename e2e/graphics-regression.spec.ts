@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
 import { promisify } from 'node:util'
 import { expect, test, type Locator } from '@playwright/test'
 import reference from './cockpit-lighting.json' with {type:'json'}
@@ -89,8 +90,16 @@ test('六组机位参考拒绝其他机型或光照、镜像和横移一格', ()
 
 test('生产快检覆盖首页、三机冷暖与换机、伴学断网重开', async ({baseURL}, info) => {
   test.setTimeout(10 * 60 * 1000)
-  const {stderr} = await promisify(execFile)(process.execPath, [
-    'e2e/measure-baseline.mjs', '--url', baseURL!, '--quick', '--check', '--output', info.outputPath('baseline.json')
-  ])
-  process.stdout.write(stderr)
+  const screenshot = process.env.CI ? info.outputPath('baseline-failure.png') : undefined
+  try {
+    const {stderr} = await promisify(execFile)(process.execPath, [
+      'e2e/measure-baseline.mjs', '--url', baseURL!, '--quick', '--check', '--output', info.outputPath('baseline.json')
+    ], {env:{...process.env, BASELINE_FAILURE_SCREENSHOT:screenshot}})
+    process.stdout.write(stderr)
+  } catch (error) {
+    if (screenshot && existsSync(screenshot)) {
+      await info.attach('baseline-failure', {body:readFileSync(screenshot), contentType:'image/png'})
+    }
+    throw error
+  }
 })

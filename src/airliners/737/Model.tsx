@@ -17,11 +17,11 @@ import { boeingMechanisms } from './pose'
 import { displayGlass, legendLight } from './surfaces'
 import { systemIndications, type Systems } from './systems'
 
-type Props={step:number|undefined;state:PowerState; night:boolean; stroke?:{on:boolean}; motion?:Motion; pulse?:Pulse; systems?:Systems|Engines; avionics?:Avionics; modes?:Modes}
+type Props={step:number|undefined;onPose?:()=>void;state:PowerState; night:boolean; stroke?:{on:boolean}; motion?:Motion; pulse?:Pulse; systems?:Systems|Engines; avionics?:Avionics; modes?:Modes}
 type Part=Mesh<BufferGeometry,MeshStandardMaterial>
 const alarms:string[]=modeNodes.filter(id=>id.includes('reset-'))
 
-export function Model({step,state,night,stroke,motion,pulse,systems,avionics,modes}:Props) {
+export function Model({step,onPose,state,night,stroke,motion,pulse,systems,avionics,modes}:Props) {
   const {scene}=useGLTF('/737/cockpit.glb')
   const {gl,invalidate}=useThree()
   const {light,quality}=useCockpitDisplay()
@@ -142,6 +142,8 @@ export function Model({step,state,night,stroke,motion,pulse,systems,avionics,mod
     gl.shadowMap.needsUpdate=true
     invalidate()
   },[step,state,s,i,systems,motion,pulse,stroke,gl,meshes,pose,travel,invalidate])
+  // 视区在 R3F 提交新情景的实际杆位后才能重新接受操作。
+  useLayoutEffect(()=>onPose?.(),[onPose])
   // 地面演示保留原预选窗。空中固定样本另读机型的目标与实际值。
   const {heading=0,speed=0,altitude=0,vs=0,course=0,'right-course':right=0}=motion??{}
   // 拨动与显示无关的机械件时，不重建整套屏幕纹理。

@@ -14,6 +14,7 @@ function deck(page:Page) {
       await expect(canvas).toBeVisible({timeout:15000})
       await expect(page.locator('canvas')).toHaveCount(1)
       await page.getByLabel('系统情景').selectOption(start)
+      await expect(page.getByLabel('机长视区')).toHaveAttribute('aria-busy','false')
     },
     async aim(index:number,expected:string) {
       await canvas.press('Home')

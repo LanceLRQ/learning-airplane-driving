@@ -5,7 +5,10 @@ function deck(page:Page) {
   const status=page.getByRole('status')
   const button=(name:string)=>page.getByRole('button',{name,exact:true})
   const click=(name:string)=>button(name).click()
-  const select=(id:string)=>page.getByLabel('双发情景').selectOption(id)
+  const select=async(id:string)=>{
+    await page.getByLabel('双发情景').selectOption(id)
+    await expect(page.getByLabel('机长视区')).toHaveAttribute('aria-busy','false')
+  }
   return {
     canvas,status,button,click,select,
     async enter(id:string) {
@@ -374,4 +377,23 @@ test('双发课查 MFD SYS、ENG 和 BAT 各定位对应实物，开盖可单独
   await click('上拨 / 左转')
   await point(685,368,'已翻开 · BAT ON')
   await point(685,382,'BAT · OFF')
+})
+
+test('切换双发情景时旧姿态不记录操作，顶板就绪后在原坐标拨动引气',async({page})=>{
+  const {enter,click,point}=deck(page)
+  await enter('cold')
+  await click('气源')
+  // 在同一轮事件内确认，复现右栏已切换但三维模型尚未提交的间隙。
+  const blocked=await page.getByLabel('双发情景').evaluate((select:HTMLSelectElement)=>{
+    select.value='right'
+    select.dispatchEvent(new Event('change',{bubbles:true}))
+    const canvas=document.querySelector('canvas')!
+    canvas.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))
+    return document.elementFromPoint(762,850)!==canvas
+  })
+  await expect(page.getByText('操作记录 · 0')).toBeVisible()
+  expect(blocked).toBe(true)
+  await expect(page.getByLabel('机长视区')).toHaveAttribute('aria-busy','false')
+  await point(762,850,'APU BLEED · OFF')
+  await expect(page.getByText('操作记录 · 1')).toBeVisible()
 })

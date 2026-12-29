@@ -69,8 +69,8 @@ export const maxPhotos:Record<string,PhotoRow[]>={
   air:[
     ['apu-bleed',{
       area:max('offbleed',[51,28,21,38],'顶板右侧，沿 DUCT PRESS 圆表往下找三枚引气拨杆。'),
-      detail:max('offbleed',[58,55,7,11],'正中 APU BLEED 还在 OFF。确认 APU 已运行后选 ON。'),
-      result:max('pressure',[57,28,9,13],'本例气路已连通。DUCT PRESS 左针 L 为 38，右针 R 为 34 PSI。')
+      detail:max('offbleed',[57,55,7,10],'正中 APU BLEED 还在 OFF。确认 APU 已运行后选 ON。'),
+      result:max('pressure',[56,30,9,12],'本例气路已连通。DUCT PRESS 左针 L 为 38，右针 R 为 34 PSI。')
     }],
     ['isolation',{
       area:max('valve',[51,39,21,10],'在 L PACK 与 R PACK 之间找 ISOLATION VALVE。'),
@@ -85,14 +85,14 @@ export const maxPhotos:Record<string,PhotoRow[]>={
   ],
   pumps:[
     ['fuel',{
-      area:max('fuelhead',[34,71,14,22],'顶板左下角找 FUEL PUMPS。机长内屏先核对两边主箱有油、中央箱空。'),
+      area:max('fuelhead',[34,69,14,24],'顶板左下角找 FUEL PUMPS。机长内屏先核对两边主箱有油、中央箱空。'),
       detail:max('pumps',[53,59,8,21],'示例漏开 2 号箱 FWD。右边一对拨杆中，左边这枚上方的 LOW PRESSURE 亮。'),
       result:max('fuel',[32,59,36,23],'主箱四泵选 ON 后，下排四盏低压灯都灭。上方两只 CTR 保留 OFF。')
     }],
     ['hyd',{
       area:max('fuelhead',[60,38,8,11],'顶板气源区左边，找 HYD PUMPS 的两组框线。'),
-      detail:max('hyd',[29,37,20,12],'沿 A 框找从左数第二枚 ELEC 2。右边相邻的 ELEC 1 属于 B 系统。'),
-      result:max('hyd',[29,31,11,9],'A 侧 ELEC 2 上方低压灯灭，左边 ENG 1 的低压灯仍亮。')
+      detail:max('hyd',[31,37.5,19,11],'沿 A 框找从左数第二枚 ELEC 2。右边相邻的 ELEC 1 属于 B 系统。'),
+      result:max('hyd',[31,33,9.5,8],'A 侧 ELEC 2 上方低压灯灭，左边 ENG 1 的低压灯仍亮。')
     }],
     ['mfd',{
       area:max('panel',[57,26,10,15],'低头看两台 CDU 之间的小面板，MFD 键在右上方。'),
@@ -125,8 +125,8 @@ export const maxPhotos:Record<string,PhotoRow[]>={
   recover:[
     ['duct',{
       area:max('left',[51,28,21,38],'1 号未转题。看右侧气源区的管压表，再沿气路线往下找 APU BLEED。'),
-      detail:max('left',[57,28,9,13],'左针 L 在零位，右针 R 有压。确认 APU 已运行，再查中间的 APU BLEED。'),
-      result:max('leftair',[56,28,11,13],'接通 APU 引气后，左管从 0 回到 38 PSI，右管为 36 PSI。再读 1 号 N2。')
+      detail:max('left',[56,30,9,12],'左针 L 在零位，右针 R 有压。确认 APU 已运行，再查中间的 APU BLEED。'),
+      result:max('leftair',[56,30,9,12],'接通 APU 引气后，左管从 0 回到 38 PSI，右管为 36 PSI。再读 1 号 N2。')
     }],
     ['isolation',{
       area:max('cut',[51,28,21,21],'2 号未转题。管压表下方的隔离阀在 CLOSE。'),

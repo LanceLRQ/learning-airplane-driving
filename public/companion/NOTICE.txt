@@ -52,8 +52,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 左座课堂 · C172 G1000 伴学图解
-原有位置图与新增 c172-*.webp 取自本项目原创整机和座舱，按 GPL-3.0-only 分发。环境与模型来源见 art/c172/SOURCES.md。
-新增图均为 1520 × 962 的网页课堂示意，以下文件名省略 c172- 前缀与 .webp 后缀。
+图解取自本项目原创整机和座舱，按 GPL-3.0-only 分发。环境与模型来源见 art/c172/SOURCES.md。
+座舱图来自本项目日间标准画质的网页课堂，尺寸为 1520 × 962。机外图 door、nose 保留整机原图。
+入门位置图取自冷舱到双屏就绪的地面练习。配平、襟翼和主屏近照取自自由练习，音频与换频近照分别取自监听与发话、COM2 无声 A 组。
+以下排查及综合练习图的文件名省略 c172- 前缀与 .webp 后缀。
 右屏排查取自 A、B 两道短题，含 bus2-off、bus2-on、self、volts。入门接通两路航电后也用 self 展示自检。COM2 无声 B 组取 muted。
 航线与高度短题分别取 route-a、route-b、cdi、nav-a、nav-b 和 alt-a、alt-b、vs-a、vs-b。
 整套地面练习取 map、standby、swap、listened、baro、backup、activate、active、listen、idle、dark、coast、zero、left。
@@ -62,7 +64,7 @@ THE SOFTWARE.
 左座课堂 · 客机伴学图解
 air-a320-*.webp 和 air-737-*.webp 由本项目原创三维座舱与教学状态渲染，采用 GPL-3.0-only。
 图中窗外环境与座舱沿用原工程资源，参见 art/a320/SOURCES.md、art/737/SOURCES.md。
-机长位取景为 1520 × 962。外电图源为地面电源练习，另用侧台和机载平板视角标示设备位置。
+机长位使用日间标准画质，取景为 1520 × 962。外电图源为地面电源练习，另用侧台和机载平板视角标示设备位置。
 所有图像仅作网页课堂示意。游戏版本、地勤菜单和显示时序以实际游戏为准。
 
 A320neo 图源索引

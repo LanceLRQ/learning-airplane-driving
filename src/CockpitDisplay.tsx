@@ -70,7 +70,9 @@ export function DisplaySettings({saveNight}:{saveNight?:(night:boolean)=>void}) 
       aria-pressed={saveNight?night:undefined} title={toggle} onClick={()=>select(night?'day':'night')}>
       {night?<Sun/>:<Moon/>}{saveNight && toggle}
     </button>
-    <div onKeyDown={e=>{if(e.key==='Escape') e.stopPropagation()}}>
+    <div onKeyDown={e=>{
+      if(e.key==='Escape' && e.currentTarget.querySelector(':popover-open')) e.stopPropagation()
+    }}>
       <button className="tool display-toggle" aria-label="画面设置" popoverTarget="display-settings"
         title={'画面设置 · '+lightNames[light]+' · '+qualityNames[quality]}><SlidersHorizontal/><span>画面</span></button>
       <div popover="auto" id="display-settings">

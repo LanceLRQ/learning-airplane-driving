@@ -97,6 +97,9 @@ function GroundDeck({night,header,play,back,r,change,operate,answer}:Lesson) {
   const item=engines?engineBrief(r):systemCases[r.start]
   const cases=engines?engineCases:systemCases
   const nodes:EngineAction[]=engines?engineNodes:systemNodes
+  const [revision,setRevision]=useState(0)
+  const [applied,setApplied]=useState(0)
+  const busy=applied!==revision
   const [aim,focus]=useState<View>()
   const [direction,setDirection]=useState<Step>()
   const [pulse,animate]=useState<Pulse>()
@@ -136,6 +139,7 @@ function GroundDeck({night,header,play,back,r,change,operate,answer}:Lesson) {
   },[complete,guide,key,r])
 
   function reset(start:string) {
+    setRevision(n=>n+1)
     change(start)
     animate(undefined)
     setDirection(undefined)
@@ -163,6 +167,7 @@ function GroundDeck({night,header,play,back,r,change,operate,answer}:Lesson) {
     operate(id,step)
   }
   function hit(name:string) {
+    if(busy) return
     if(lookup) return card(name)
     if(paused||record) return
     const id=engines?engineAction(name):systemAction(name)
@@ -178,8 +183,8 @@ function GroundDeck({night,header,play,back,r,change,operate,answer}:Lesson) {
   }}>
     {header(lookup,()=>lookup?inspect(false):help(()=>{read(undefined);inspect(true)}))}
     <main>
-      <Cockpit label="737 MAX 8 三维座舱" lookup={lookup} views={engines?engineViews:views} aim={aim} targets={engines?engineTargets:targets} hit={hit} night={night}>
-        <Model step={paused||record||lookup?undefined:r.history.length}
+      <Cockpit label="737 MAX 8 三维座舱" busy={busy} lookup={lookup} views={engines?engineViews:views} aim={aim} targets={engines?engineTargets:targets} hit={hit} night={night}>
+        <Model step={paused||record||lookup?undefined:r.history.length} onPose={busy?()=>setApplied(revision):undefined}
           state={power} systems={state} motion={motion} pulse={record?undefined:pulse} night={night}/>
       </Cockpit>
       <aside><div className="air-rail">

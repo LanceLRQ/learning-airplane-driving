@@ -227,3 +227,18 @@ test('A320 退回原倍率或探身中转头后再次放大，准星仍命中选
   }
   await expect(page.getByText('操作记录 · 4')).toBeVisible()
 })
+
+test('辨认控件时第一次 Escape 只关画面设置，第二次退出辨认',async({page})=>{
+  await page.goto('/#/cockpit/a320')
+  const inspect=button(page,'辨认控件')
+  const settings=button(page,'画面设置')
+  await inspect.press('Enter')
+  await settings.press('Enter')
+  await expect(option(page,'日间')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(option(page,'日间')).toBeHidden()
+  await expect(settings).toBeFocused()
+  await expect(inspect).toHaveAttribute('aria-pressed','true')
+  await page.keyboard.press('Escape')
+  await expect(inspect).toHaveAttribute('aria-pressed','false')
+})

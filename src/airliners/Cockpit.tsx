@@ -13,6 +13,7 @@ type Point=[number,number,number]
 export type View={eye:Point;target:Point;up?:Point;fov:number;node?:string;offset?:Point}
 type Props={
   label:string
+  busy?:boolean
   views:Record<string,View>
   night:boolean
   targets:(string|View)[]
@@ -285,7 +286,7 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
   return null
 }
 
-export default function Cockpit({label,views,night,targets,hit,children,lookup,aim}:Props) {
+export default function Cockpit({label,busy,views,night,targets,hit,children,lookup,aim}:Props) {
   // R3F 独立提交。按键的目标序列与动作必须和外层已经显示的模式同时切换。
   const shot=useRef<SeatProps['shot']['current']>({view:views.回正,hit,targets,index:-1})
   useLayoutEffect(()=>{
@@ -312,8 +313,8 @@ export default function Cockpit({label,views,night,targets,hit,children,lookup,a
     measure(false)
     setReport(r)
   },[])
-  return <div className="viewport air-view">
-    <section aria-label="机长视区">
+  return <div className="viewport air-view" inert={busy}>
+    <section aria-label="机长视区" aria-busy={busy}>
       <Suspense fallback={<div className="placeholder" role="status">正在加载三维座舱</div>}>
         <Canvas shadows="percentage" dpr={renderScale[quality].dpr} frameloop={measuring?'always':'demand'}
           gl={{antialias:true,powerPreference:'high-performance'}} camera={{near:.005,far:24}}

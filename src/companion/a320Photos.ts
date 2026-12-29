@@ -18,8 +18,8 @@ export const a320Photos:Record<string,PhotoRow[]>={
     }],
     ['fcu',{
       area:air('seat',[52,26,34,18],'风挡下方，左侧有气压窗的是 EFIS，向右找 FCU。'),
-      detail:air('glareshield',[22,21,78,39],'从左到右认速度、航向、高度和垂直速度的窗口与旋钮。'),
-      result:air('course',[41,22,15,37],'以 HDG 为例，转动可选到 242。推拉切换引导方式，要另看主屏顶端的模式。')
+      detail:air('glareshield',[34,33,57,25],'从左到右认速度、航向、高度和垂直速度的窗口与旋钮。'),
+      result:air('course',[45,33,10,25],'以 HDG 为例，转动可选到 242。推拉切换引导方式，要另看主屏顶端的模式。')
     }],
     ['idg',{
       area:air('head',[36,49,9,10],'抬头看 ELEC 最左侧的红色小护盖，与上方的 FIRE 区分开。'),
@@ -118,7 +118,7 @@ export const a320Photos:Record<string,PhotoRow[]>={
   start:[
     ['eng-mode',{
       area:air('center',[45,51,9,10],'看中央台，双推力杆后方两只 ENG MASTER 中间偏下是模式旋钮。'),
-      detail:air('start',[42,39,16,20],'图中指针朝上指向 NORM。按题目转向右边的 IGN/START。'),
+      detail:air('start',[43,40,18,18],'图中指针朝上指向 NORM。按题目转向右边的 IGN/START。'),
       result:air('ignition',[52,43,7,4],'上屏右下方出现 IGNITION。此时两台发动机还没开始带转。')
     }],
     ['eng-2',{
@@ -128,14 +128,14 @@ export const a320Photos:Record<string,PhotoRow[]>={
     }],
     ['eng-1',{
       area:air('center',[44,50,6,8],'回到双推力杆后方，找左边的 ENG 1 MASTER。'),
-      detail:air('right',[35,18,32,23],'图中右侧已选，左侧仍在 OFF。右发稳定后，再选左侧 ENG 1。'),
+      detail:air('right',[35,17,32,24],'图中右侧已选，左侧仍在 OFF。右发稳定后，再选左侧 ENG 1。'),
       result:air('engines',[41,22,17,14],'AVAIL 消退后比较两侧。左列 FF 310、右列 320 kg/h，再向下看 ENG 页的两侧滑油压力。')
     }]
   ],
   after:[
     ['generators',{
       area:air('center',[44,51,10,10],'双发稳定后，回到两只 ENG MASTER 中间的模式旋钮。'),
-      detail:air('running',[42,39,16,20],'从 IGN/START 转回 NORM。依题退出辅助引气、APU 和黄电泵。'),
+      detail:air('running',[43,40,18,18],'从 IGN/START 转回 NORM。依题退出辅助引气、APU 和黄电泵。'),
       result:air('generator',[36,41,26,31],'ELEC 页核对 GEN 1 连到 AC 1、GEN 2 连到 AC 2。再查 BLEED 和 HYD。')
     }],
     ['speed-brake',{
@@ -210,7 +210,7 @@ export const a320Photos:Record<string,PhotoRow[]>={
   heading:[
     ['hdg',{
       area:air('armedfront',[73,6,8,15],'沿风挡下缘找 FCU，从左数第二只大旋钮是航向旋钮。'),
-      detail:air('course',[41,22,15,37],'A 组旋到 242°。拉出选 HDG，推入请求 NAV，再看机长主屏顶端。'),
+      detail:air('course',[45,33,10,25],'A 组旋到 242°。拉出选 HDG，推入请求 NAV，再看机长主屏顶端。'),
       result:air('armcourse',[48,20,9,12],'FMA 第三列，上行绿色 HDG 仍在引导航向，下行蓝色 NAV 等待交汇。')
     }],
     ['fma',{
@@ -222,7 +222,7 @@ export const a320Photos:Record<string,PhotoRow[]>={
   profile:[
     ['alt',{
       area:air('seat',[77,26,5,13],'在 FCU 中部的 AP 按钮右边找高度窗，下面是 ALT 旋钮。'),
-      detail:air('glareshield',[69,23,16,36],'看 100 / 1000 步进环。A 组从图中的 08000 转到 08200，再拉出 ALT。'),
+      detail:air('glareshield',[65,33,11,25],'看 100 / 1000 步进环。A 组从图中的 08000 转到 08200，再拉出 ALT。'),
       result:air('climb',[39,20,11,12],'第二列上行是 OP CLB，下行蓝色 ALT 预位。A 组此时还在向 8200 ft 爬升。')
     }],
     ['fma',{
@@ -239,8 +239,8 @@ export const a320Photos:Record<string,PhotoRow[]>={
   level:[
     ['reference',{
       area:air('front',[79,7,7,10],'在 FCU 正中找 AP 按钮上方的参考系切换键。'),
-      detail:air('reference',[56,27,13,19],'图中是 TRK 和 FPA。按下两组文字中间的小圆键切换。'),
-      result:air('glareshield',[56,27,13,9],'窗口中央改为 HDG 和 V/S。现在看垂直速度，单位是 ft/min。')
+      detail:air('reference',[56,37,9,12],'图中是 TRK 和 FPA。按下两组文字中间的小圆键切换。'),
+      result:air('glareshield',[56,37,9,5],'窗口中央改为 HDG 和 V/S。现在看垂直速度，单位是 ft/min。')
     }],
     ['vs',{
       area:air('seat',[81,26,6,13],'FCU 最右端是 V/S。按题目转到目标值，拉出旋钮。'),
@@ -251,7 +251,7 @@ export const a320Photos:Record<string,PhotoRow[]>={
   speed:[
     ['speed',{
       area:air('mct',[31,20,38,17],'先读主屏顶端的 MAN MCT 和蓝色 A/THR。左侧速度带上方的品红色 250 是管理目标。'),
-      detail:air('selected',[23,22,16,38],'找 FCU 最左端的 SPD。A 组转到 250，拉出旋钮，看过速度带再推入交回管理。'),
+      detail:air('selected',[35,33,10,25],'找 FCU 最左端的 SPD。A 组转到 250，拉出旋钮，看过速度带再推入交回管理。'),
       result:air('speed',[31,31,8,12],'左侧速度带上方的 250 是青色，表示已选择。推回管理后，同一处应变为品红色。')
     }],
     ['athr',{
@@ -263,7 +263,7 @@ export const a320Photos:Record<string,PhotoRow[]>={
   handover:[
     ['ap',{
       area:air('manualfront',[26,32,5,6],'先看机长主屏顶端，FMA 右列只有 1 FD 2。再到 FCU 中间找三个按钮。'),
-      detail:air('manualfcu',[56,45,15,25],'图中尚未接通。按题目在上排选 AP1 或 AP2，再按下排的 A/THR。'),
+      detail:air('manualfcu',[55,48,12,17],'图中尚未接通。按题目在上排选 AP1 或 AP2，再按下排的 A/THR。'),
       result:air('pfd',[60,20,9,12],'从上往下读最右列。A 组为 AP1、1 FD 2 和白色 A/THR。')
     }],
     ['sidestick',{

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useCockpitDisplay } from './CockpitDisplay'
 import { assess,capture,emptyChecks,invalidate,observe,
   type Answers,type Checks,type Screen,type Topic,type Verdict } from './assessment'
 import { assessGround, examPanel, examTransition, takeReading, type ExamRound } from './groundExam'
@@ -39,6 +40,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   {storage,setStorage,log,setLog,radioLog,setRadioLog,avionicsLog,setAvionicsLog}:ProgressState,switchWarning:string) {
   const {p,session} = aircraft
   const {data,warning} = storage
+  const {clear:clearDisplay} = useCockpitDisplay()
   const [avionics,setAvionics]=useState<AvionicsRound>()
   const [radio,setRadio]=useState<RadioRound>()
   const [round,setRound]=useState<ExamRound>()
@@ -223,7 +225,10 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     else if (pending==='clear') {
       const message = clearProgress()
       setStorage(message ? {data,warning:message} : {data:emptyProgress(),warning:''})
-      if (!message && (run || round || radio || avionics)) start('free')
+      if (!message) {
+        clearDisplay()
+        if (run || round || radio || avionics) start('free')
+      }
     } else if (pending==='retry') {
       if (avionics) startAvionics(avionics.paper,avionics.drill)
       else if (radio) startRadio(radio.paper,radio.drill)

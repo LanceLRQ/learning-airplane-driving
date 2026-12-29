@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useGLTF } from '@react-three/drei'
+import { renderScale, useCockpitDisplay } from '../../CockpitDisplay'
 import { useFrame, useThree } from '@react-three/fiber'
 import { type BufferGeometry, Mesh, MeshStandardMaterial } from 'three'
 import { cockpitMaterials } from '../../cockpitMaterials'
@@ -29,6 +30,9 @@ type ModelProps={state:PowerState;night:boolean;press?:{id:string;action?:Motion
 export function Model({state,night,press,motion,systems}:ModelProps) {
   const {scene}=useGLTF('/a320/cockpit.glb')
   const {gl,invalidate}=useThree()
+  const {light,quality}=useCockpitDisplay()
+  const dusk=light==='dusk'
+  const {shadow}=renderScale[quality]
   const {external,source}=powerIndications(state)
   const model=useMemo(()=>{
     const root=scene.clone()
@@ -213,13 +217,13 @@ export function Model({state,night,press,motion,systems}:ModelProps) {
       <pointLight position={[-.2,.21,-.123]} color="#ffd9b0" distance={1.68} intensity={ground?.dome?.54:0}/>
       <pointLight position={[-1.03,.12,-.28]} color="#ef2a13" distance={1.01} intensity={ground?.beacon?.18:0}/>
     </>}
-    <hemisphereLight args={['#e4f0ff','#d2ac8d',night?.28:.98]}/>
-    <directionalLight castShadow position={[-1.47,.35,.49]} intensity={night?.35:2.82}
-      color={night?'#8aa9ff':'#ffdfba'} shadow-mapSize={[2048,2048]} shadow-normalBias={.00036}
+    <hemisphereLight args={['#e4f0ff','#d2ac8d',night?.28:dusk?.48:.9]}/>
+    <directionalLight castShadow position={dusk?[-1.47,.12,.67]:[-1.47,.35,.49]} intensity={night?.35:dusk?2.24:2.92}
+      color={night?'#8aa9ff':dusk?'#ffa35c':'#ffe4c5'} shadow-mapSize={[shadow,shadow]} shadow-radius={shadow/1152} shadow-normalBias={.00036}
       shadow-bias={-.00008} shadow-camera-near={.05} shadow-camera-far={4}
       shadow-camera-left={-1.4} shadow-camera-right={1.4} shadow-camera-top={1.25} shadow-camera-bottom={-1.26}/>
-    <directionalLight color="#c8e0ff" position={[.58,-.8,.35]} intensity={night?.28:.77}/>
-    <pointLight position={[-.45,.08,-.22]} color="#ffac61" distance={1.16} intensity={night && source?.083:0}/>
-    <pointLight position={[-.1,-.06,-.48]} color="#ffba77" distance={1.08} intensity={night && source?.052:0}/>
+    <directionalLight color="#c8e0ff" position={[.58,-.8,.35]} intensity={night?.28:dusk?.46:.77}/>
+    <pointLight position={[-.45,.08,-.22]} color="#ffac61" distance={1.16} intensity={source?(night?.083:dusk?.045:0):0}/>
+    <pointLight position={[-.1,-.06,-.48]} color="#ffba77" distance={1.08} intensity={source?(night?.052:dusk?.029:0):0}/>
   </>
 }

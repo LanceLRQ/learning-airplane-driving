@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMachine } from '@xstate/react'
-import { ArrowLeft, ChevronRight, CircleCheck, Moon, RotateCcw, Search, Sun, Volume2, VolumeX } from 'lucide-react'
+import { ArrowLeft, ChevronRight, CircleCheck, RotateCcw, Search, Volume2, VolumeX } from 'lucide-react'
+import { DisplaySettings, useCockpitDisplay } from '../../CockpitDisplay'
 import Cockpit, { type View } from '../Cockpit'
 import Lookup from '../Lookup'
 import { Model, target } from './Model'
@@ -46,7 +47,7 @@ export default function Deck({subject}:{subject?:string}) {
   const [action,setAction]=useState<Action>()
   const [part,select]=useState('')
   const [demo,describeMotion]=useState('')
-  const [night,setNight]=useState(false)
+  const night=useCockpitDisplay().light==='night'
   const [sound,setSound]=useState(false)
   const audio=useRef<AudioContext|null>(null)
   const [guide,setGuide]=useState(true)
@@ -177,7 +178,7 @@ export default function Deck({subject}:{subject?:string}) {
         <button aria-pressed={reading} onClick={toggle}><Search/>辨认控件</button>
       </nav>
       <div className="tools">
-        <button className="tool" aria-label={night?'日间':'夜间'} onClick={()=>setNight(!night)}>{night?<Sun/>:<Moon/>}</button>
+        <DisplaySettings/>
         <button className="tool" aria-label="声音" aria-pressed={sound} disabled={typeof AudioContext==='undefined'} onClick={()=>{
           if(!sound) {
             audio.current??=new AudioContext()

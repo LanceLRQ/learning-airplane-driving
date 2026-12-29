@@ -1,5 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
+import { lightNames, qualityNames, useCockpitDisplay, type Display } from './CockpitDisplay'
 
 // 系统休眠时有些设备的高精度时钟会暂停，另用墙钟核对停顿。
 export const interrupted = (elapsed: number, wall: number) =>
@@ -15,18 +16,30 @@ export function summarize(values: number[]) {
   }
 }
 
-export type Measurement = ReturnType<typeof summarize> & {
+export type Measurement = ReturnType<typeof summarize> & Display & {
   width: number
   height: number
   calls: number
   triangles: number
   textures: number
-  night: boolean
 }
 
-type Props = { night: boolean; done: (report: Measurement | string) => void }
+export function Result({ value }: { value: Measurement }) {
+  return <dl className="readings" data-p95={value.p95} data-duration={value.ms}>
+    <dt>{lightNames[value.light]} · {qualityNames[value.quality]} · 绘制缓冲区</dt><dd>{value.width} × {value.height}</dd>
+    <dt>平均帧率</dt><dd>{value.fps.toFixed(1)} fps</dd>
+    <dt>帧间隔 P95</dt><dd>{value.p95.toFixed(2)} ms</dd>
+    <dt>最长帧</dt><dd>{value.max.toFixed(2)} ms</dd>
+    <dt>样本数</dt><dd>{value.samples.toLocaleString()}</dd>
+    <dt>绘制调用 / 纹理数</dt><dd>{value.calls} / {value.textures}</dd>
+    <dt>三角面数</dt><dd>{value.triangles.toLocaleString()}</dd>
+  </dl>
+}
 
-export function Probe({ night, done }: Props) {
+type Props = { done: (report: Measurement | string) => void }
+
+export function Probe({ done }: Props) {
+  const {light,quality} = useCockpitDisplay()
   const renderer = useThree(s => s.gl)
   const canvas = renderer.domElement
   // 反射包含第二次场景绘制，按画面帧统计所有通道。
@@ -39,7 +52,7 @@ export function Probe({ night, done }: Props) {
   },[renderer])
   const run = useRef({
     last: 0, wall: 0, start: 0, stopped: false, frames: [] as number[],
-    width: canvas.width, height: canvas.height, night
+    width: canvas.width, height: canvas.height, light, quality
   })
 
   useEffect(() => {
@@ -64,9 +77,9 @@ export function Probe({ night, done }: Props) {
     const { calls, triangles } = gl.info.render
     gl.info.reset()
     const now = performance.now()
-    if (s.width !== canvas.width || s.height !== canvas.height || night !== s.night) {
+    if (s.width !== canvas.width || s.height !== canvas.height || light !== s.light || quality !== s.quality) {
       s.stopped = true
-      done('分辨率或光照已改变，请重新测量。')
+      done(quality !== s.quality ? '画质已改变，请重新测量。' : '分辨率或光照已改变，请重新测量。')
       return
     }
     const wall = Date.now()
@@ -86,7 +99,7 @@ export function Probe({ night, done }: Props) {
     if (now - s.start < 60_000) return
     s.stopped = true
     done({
-      ...summarize(s.frames), width: s.width, height: s.height, night,
+      ...summarize(s.frames), width: s.width, height: s.height, light, quality,
       calls, triangles, textures: gl.info.memory.textures
     })
   })

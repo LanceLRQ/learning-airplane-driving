@@ -10,8 +10,8 @@ import { Broadcast } from './Broadcast'
 import { useSound } from './sound'
 import { AgXToneMapping, PCFShadowMap } from 'three'
 import {
-  ArrowLeft, ArrowUp, MousePointerClick, Hand, Pointer, Undo2, BookOpen, ChevronDown, CircleHelp, Expand, Eye, EyeOff, Minus, Moon, PanelRightOpen, Plus,
-  RotateCcw, ScanSearch, Shrink, Sun, Volume2, VolumeX, X
+  ArrowLeft, ArrowUp, MousePointerClick, Hand, Pointer, Undo2, BookOpen, ChevronDown, CircleHelp, Expand, Eye, EyeOff, Minus, PanelRightOpen, Plus,
+  RotateCcw, ScanSearch, Shrink, Volume2, VolumeX, X
 } from 'lucide-react'
 import { cue, type Guidance } from './coach'
 import { groups, items } from './catalog'
@@ -24,6 +24,7 @@ import { isAltimeterScene } from './altimeter'
 import { controls } from './parts'
 import { diagnosticPanel, readings, isMfdScene, isAvionicsScene, isRadioScene, isEngineScene, type RadioInput, type Command, type Control, type Panel, type Start } from './panel'
 import { Cabin } from './Cabin'
+import { DisplaySettings, renderScale, useCockpitDisplay } from './CockpitDisplay'
 import { Lighting } from './Lighting'
 import { Turnaround } from './TurnaroundPanel'
 import { beginTurnaround, type Snapshot } from './turnaround'
@@ -119,6 +120,7 @@ export default function Cockpit(props:Props) {
   const exam = study.exam || !!avionics && !avionics.result || !!radio && !radio.result || !!round && !round.result
   const active = run || round || radio || avionics
   const night = data.night
+  const {quality} = useCockpitDisplay()
   const review = !!active?.result || !!submitted || !!historyView
   const hideHelp = exam || !review && (diagnostic && !diagnostic.guided || turn && !turn.flow.guided)
   const state = moment?.p ?? frame?.snapshot ?? p
@@ -442,9 +444,7 @@ export default function Cockpit(props:Props) {
         <button disabled={exam || measuring || props.mode!=='free' && scene==='loading'} onClick={()=>setRecords(true)}><BookOpen/>学习记录</button>
       </nav>
       <div className="tools">
-        <button className="text" aria-label="夜间" aria-pressed={night} onClick={()=>study.save({...data,night:!night})}>
-          {night ? <Sun/> : <Moon/>}{night ? '切换日间' : '切换夜间'}
-        </button>
+        <DisplaySettings saveNight={night=>study.save({...data,night})}/>
         <button className="tool" title={!sound.available ? '浏览器不支持声音' : sound.enabled ? '静音' : '开启声音'}
           disabled={!sound.available} aria-label="声音" aria-pressed={sound.enabled} onClick={()=>{
               study.save({...data,sound:!sound.enabled})
@@ -463,7 +463,7 @@ export default function Cockpit(props:Props) {
         }}>
           <LoadBoundary failed={()=>setScene('failed')}>
             <Suspense fallback={<div className="placeholder" role="status">正在加载三维座舱</div>}>
-              <Canvas shadows="percentage" dpr={1} frameloop={measuring ? 'always' : 'demand'}
+              <Canvas shadows="percentage" dpr={renderScale[quality].dpr} frameloop={measuring ? 'always' : 'demand'}
                 gl={{ antialias:true, powerPreference:'high-performance' }}
                 camera={{position:[0,0,0],near:.007,far:30,fov:58}}
                 onCreated={({gl})=>{
@@ -506,7 +506,7 @@ export default function Cockpit(props:Props) {
                   }:undefined}
                   recognize={active || diagnostic || turn ? undefined : d=>{setMarker(undefined);setDevice(d);setActed(undefined);setHover(undefined);setSidebar(true)}}
                   pin={pin} hover={setHover} locked={playing || paused || review || goal?.kind==='home' || goal?.kind==='done'}/>
-                {measuring && <Probe done={done} night={night}/>}
+                {measuring && <Probe done={done}/>}
               </Canvas>
             </Suspense>
           </LoadBoundary>

@@ -23,7 +23,7 @@ import { capability, pilotKeys, type Device } from './devices'
 import { controlValue, navStatus } from './guide'
 import { audioKeys, comVolume, comPair, navVolume, navPair, isMfdScene, isAvionicsScene, isRadioScene, readings, type Command, type FmsInput, type Control, type Panel, type Start, type Ground } from './panel'
 import { audioButtons, groups, items, format, momentary } from './catalog'
-import type { Measurement } from './Probe'
+import { Result, type Measurement } from './Probe'
 import type { View } from './Seat'
 import type { useAircraft } from './session'
 
@@ -46,18 +46,6 @@ type Props = {
   measure: () => void
   report: Measurement | string | null
   ready: boolean
-}
-
-function Result({ value }: { value: Measurement }) {
-  return <dl className="readings" data-p95={value.p95} data-duration={value.ms}>
-    <dt>{value.night ? '夜间' : '日间'} · 绘制缓冲区</dt><dd>{value.width} × {value.height}</dd>
-    <dt>平均帧率</dt><dd>{value.fps.toFixed(1)} fps</dd>
-    <dt>帧间隔 P95</dt><dd>{value.p95.toFixed(2)} ms</dd>
-    <dt>最长帧</dt><dd>{value.max.toFixed(2)} ms</dd>
-    <dt>样本数</dt><dd>{value.samples.toLocaleString()}</dd>
-    <dt>绘制调用 / 纹理数</dt><dd>{value.calls} / {value.textures}</dd>
-    <dt>三角面数</dt><dd>{value.triangles.toLocaleString()}</dd>
-  </dl>
 }
 
 function Status({p}: {p: Panel}) {
@@ -588,7 +576,7 @@ export function Controls({ aircraft,ground,hint,quiet,onQuiet,locate,device,insp
       <div className="row"><h2>性能测量</h2>
         <button className="tool" aria-label="关闭" onClick={() => metrics.current?.close()}><X/></button>
       </div>
-      <p>保持窗口大小和光照不变，在前台记录 60 秒。依次正视、转头、俯身操作，每段约 20 秒。</p>
+      <p>保持窗口大小、光照和画质不变，在前台记录 60 秒。依次正视、转头、俯身操作，每段约 20 秒。</p>
       {report && (typeof report === 'string' ? <p>{report}</p> : <Result value={report}/>)}
       <button className="primary" disabled={!ready} onClick={() => { measure(); metrics.current?.close() }}>
         {measuring ? '取消本轮测量' : '开始测量 60 秒'}

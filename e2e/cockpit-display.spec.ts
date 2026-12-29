@@ -1,0 +1,137 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true})
+const option=(page:Page,name:string)=>page.getByRole('radio',{name,exact:true})
+const progress='learning-airplane-driving:c172-g1000:v1'
+
+for(const model of ['','/a320','/737']) test((model||'C172')+' 黄昏和画质切换保留驾驶位与操作，刷新后恢复偏好',async({page})=>{
+  await page.goto('/#/cockpit'+model)
+  const canvas=page.locator('canvas[aria-label$="三维座舱"]')
+  const tap=(name:string)=>button(page,name).click()
+  await expect(canvas).toHaveAttribute('width','1520',{timeout:15000})
+  await tap(model?'电源近看':'电源面板')
+  if(model) {
+    await canvas.press(']')
+    await canvas.press('Enter')
+  } else await tap('BAT')
+  await tap('画面设置')
+  await expect(option(page,'日间')).toBeChecked()
+  await expect(option(page,'标准')).toBeChecked()
+  await option(page,'黄昏').check()
+  await option(page,'性能').check()
+  await expect(canvas).toHaveAttribute('width','1330')
+  await option(page,'高画质').check()
+  await expect(canvas).toHaveAttribute('width','2280')
+  await expect(canvas).toHaveCSS('width','1520px')
+  await page.keyboard.press('Escape')
+  await expect(option(page,'黄昏')).toBeHidden()
+  if(model) await expect(page.getByText('操作记录 · 1')).toBeVisible()
+  else await expect(button(page,'BAT')).toHaveAttribute('aria-pressed','false')
+  expect(await page.evaluate(key=>localStorage.getItem(key),progress)).toBeNull()
+
+  await page.reload()
+  await expect(canvas).toHaveAttribute('width','2280')
+  await page.setViewportSize({width:360,height:800})
+  await tap('画面设置')
+  await expect(option(page,'黄昏')).toBeChecked()
+  await expect(option(page,'高画质')).toBeChecked()
+  await expect(option(page,'夜间')).toBeInViewport({ratio:1})
+  await option(page,'夜间').check()
+  await page.keyboard.press('Escape')
+  await tap(model?'日间':'夜间')
+  await tap('画面设置')
+  await expect(option(page,'日间')).toBeChecked()
+})
+
+test('旧档的夜间优先，机型间不串用显示设置或修改学习记录',async({page})=>{
+  await page.goto('/')
+  const old=JSON.stringify({completed:0,current:1,starts:{},attempts:[],total:0,passed:0,night:true,sound:false})
+  await page.evaluate(([key,value])=>localStorage.setItem(key,value),[progress,old])
+  await page.goto('/#/cockpit/a320')
+  await page.reload()
+  await button(page,'画面设置').click()
+  await option(page,'黄昏').check()
+  await option(page,'性能').check()
+  await page.keyboard.press('Escape')
+  await page.getByRole('link',{name:'C172 座舱'}).click()
+  await button(page,'画面设置').click()
+  await expect(option(page,'夜间')).toBeChecked()
+  await expect(option(page,'标准')).toBeChecked()
+  expect(await page.evaluate(key=>localStorage.getItem(key),progress)).toBe(old)
+})
+
+for(const [model,change] of [['','黄昏'],['/737','高画质']]) test('测量时改成'+change+'会作废本轮样本',async({page})=>{
+  await page.goto('/#/cockpit'+model)
+  await expect(page.locator('canvas[aria-label$="三维座舱"]')).toBeVisible({timeout:15000})
+  const tap=(name:string)=>button(page,name).click()
+  await tap('性能测量')
+  await tap('开始测量 60 秒')
+  await tap('画面设置')
+  await option(page,change).check()
+  await page.keyboard.press('Escape')
+  await tap('性能测量')
+  await expect(page.getByRole('dialog',{name:'性能测量'})).toContainText('重新测量')
+})
+
+test('无效偏好回退到日间标准，禁止写入时键盘切换仍会改变舷窗光照',async({page})=>{
+  await page.addInitScript(()=>{
+    localStorage.setItem('learning-airplane-driving:display:c172:light','noon')
+    localStorage.setItem('learning-airplane-driving:display:c172:quality','ultra')
+    Storage.prototype.setItem=()=>{throw new DOMException('full','QuotaExceededError')}
+  })
+  await page.goto('/#/cockpit')
+  await expect(page.getByLabel('C172 三维座舱')).toBeVisible({timeout:15000})
+  await button(page,'画面设置').press('Enter')
+  await expect(option(page,'日间')).toBeChecked()
+  await expect(option(page,'标准')).toBeChecked()
+  const sky=()=>page.screenshot({clip:{x:350,y:100,width:240,height:80}})
+  const day=await sky()
+  await option(page,'日间').press('ArrowRight')
+  await expect(option(page,'黄昏')).toBeChecked()
+  await expect(page.getByText(/画面设置仅本次有效/)).toBeVisible()
+  await expect.poll(async()=>(await sky()).equals(day)).toBe(false)
+  await page.keyboard.press('Escape')
+  await page.setViewportSize({width:320,height:750})
+  await expect(button(page,'画面设置')).toBeInViewport({ratio:1})
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320)
+})
+
+test('只有确认且成功清除记录时才重置 C172 画面偏好，客机设置保留',async({page})=>{
+  const tap=(name:string)=>button(page,name).click()
+  const clear=async(action:string)=>{
+    await tap('学习记录')
+    await tap('清除记录')
+    await tap(action)
+  }
+  const prefix='learning-airplane-driving:display:'
+  const saved=()=>page.evaluate(key=>['c172:light','c172:quality','737:light','a320:quality']
+    .map(item=>localStorage.getItem(key+item)),prefix)
+  await page.goto('/#/cockpit')
+  await page.evaluate(key=>{
+    localStorage.setItem(key+'737:light','night')
+    localStorage.setItem(key+'a320:quality','high')
+  },prefix)
+  await tap('画面设置')
+  await option(page,'黄昏').check()
+  await option(page,'性能').check()
+  await page.keyboard.press('Escape')
+  await clear('取消')
+  expect(await saved()).toEqual(['dusk','performance','night','high'])
+  await page.evaluate(()=>{
+    Storage.prototype.removeItem=()=>{throw new DOMException('blocked','SecurityError')}
+  })
+  await clear('确认清除')
+  expect(await saved()).toEqual(['dusk','performance','night','high'])
+  await tap('画面设置')
+  await expect(option(page,'黄昏')).toBeChecked()
+  await expect(option(page,'性能')).toBeChecked()
+  await page.reload()
+  await clear('确认清除')
+  expect(await saved()).toEqual([null,null,'night','high'])
+  for(const reload of [false,true]) {
+    if(reload) await page.reload()
+    await tap('画面设置')
+    await expect(option(page,'日间')).toBeChecked()
+    await expect(option(page,'标准')).toBeChecked()
+  }
+})

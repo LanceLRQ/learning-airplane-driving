@@ -6,6 +6,7 @@ import { turnaroundHash, diagnosticRoute, courseSection, drillRoute, practiceRou
 import { courseStatus, type Course } from './courses'
 import { readAvionicsLog, readGroundLog, readRadioLog } from './groundProgress'
 import { readProgress } from './progress'
+import { CockpitDisplay } from './CockpitDisplay'
 import './screen.css'
 import Academy from './Academy'
 
@@ -102,20 +103,22 @@ function Entry() {
 
   if (page==='max') return <CockpitBoundary key="737">
     <Suspense fallback={<div className="placeholder" role="status">正在加载 737 MAX 8 座舱</div>}>
-      <MaxDeck subject={subject}/>
+      <CockpitDisplay aircraft="737"><MaxDeck subject={subject}/></CockpitDisplay>
     </Suspense>
   </CockpitBoundary>
-  if (page==='a320') return <CockpitBoundary>
+  if (page==='a320') return <CockpitBoundary key="a320">
     <Suspense fallback={<div className="placeholder" role="status">正在加载 A320neo 座舱</div>}>
-      <A320Deck subject={subject}/>
+      <CockpitDisplay aircraft="a320"><A320Deck subject={subject}/></CockpitDisplay>
     </Suspense>
   </CockpitBoundary>
   if (page!=='cockpit') return <Academy avionicsLog={avionicsLog} log={log} radioLog={radioLog} page={page} hash={hash} {...storage} book={book} setBook={setBook} launch={launch}/>
   return <CockpitBoundary>
     <Suspense fallback={<div className="placeholder" role="status">正在加载座舱</div>}>
-      <Cockpit avionicsLog={avionicsLog} setAvionicsLog={setAvionicsLog} radioLog={radioLog} setRadioLog={setRadioLog} log={log} setLog={setLog} key={index}
-        reviewId={reviewId} practice={practice} turnaround={turnaround} diagnostic={diagnostic} drill={drill} bookmark={bookmark}
-        locate={hash.startsWith('#/cockpit/locate/')?hash.split('/')[3]:undefined} storage={storage} setStorage={setStorage} mode={mode} leave={leave}/>
+      <CockpitDisplay aircraft="c172" night={storage.data.night}>
+        <Cockpit avionicsLog={avionicsLog} setAvionicsLog={setAvionicsLog} radioLog={radioLog} setRadioLog={setRadioLog} log={log} setLog={setLog} key={index}
+          reviewId={reviewId} practice={practice} turnaround={turnaround} diagnostic={diagnostic} drill={drill} bookmark={bookmark}
+          locate={hash.startsWith('#/cockpit/locate/')?hash.split('/')[3]:undefined} storage={storage} setStorage={setStorage} mode={mode} leave={leave}/>
+      </CockpitDisplay>
     </Suspense>
   </CockpitBoundary>
 }

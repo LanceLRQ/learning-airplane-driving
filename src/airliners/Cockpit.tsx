@@ -1,9 +1,10 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Environment } from '@react-three/drei'
+import { renderScale, useCockpitDisplay } from '../CockpitDisplay'
+import { Airfield } from '../Lighting'
 import { AgXToneMapping, MathUtils, PCFShadowMap, PerspectiveCamera, Raycaster, Vector2, Vector3 } from 'three'
 import { Minus, Plus, Timer, X } from 'lucide-react'
-import { Probe, type Measurement } from '../Probe'
+import { Probe, Result, type Measurement } from '../Probe'
 import './cockpit.css'
 
 type Point=[number,number,number]
@@ -234,6 +235,7 @@ export default function Cockpit({label,views,night,targets,hit,children,lookup,a
     if(aim) focus(aim)
   },[aim,focus])
   const zoom=useRef<((delta:number)=>void)|null>(null)
+  const {quality}=useCockpitDisplay()
   const [measuring,measure]=useState(false)
   const [report,setReport]=useState<Measurement|string>()
   const metrics=useRef<HTMLDialogElement>(null)
@@ -244,7 +246,7 @@ export default function Cockpit({label,views,night,targets,hit,children,lookup,a
   return <div className="viewport air-view">
     <section aria-label="机长视区">
       <Suspense fallback={<div className="placeholder" role="status">正在加载三维座舱</div>}>
-        <Canvas shadows="percentage" dpr={1} frameloop={measuring?'always':'demand'}
+        <Canvas shadows="percentage" dpr={renderScale[quality].dpr} frameloop={measuring?'always':'demand'}
           gl={{antialias:true,powerPreference:'high-performance'}} camera={{near:.005,far:24}}
           onCreated={({gl})=>{
             gl.toneMapping=AgXToneMapping
@@ -252,11 +254,10 @@ export default function Cockpit({label,views,night,targets,hit,children,lookup,a
             gl.shadowMap.type=PCFShadowMap
             gl.shadowMap.autoUpdate=false
           }} fallback={<div className="placeholder">需要启用 WebGL 2。</div>}>
-          <Environment files="/scenery/airfield.hdr" background backgroundIntensity={night?.018:.79}
-            environmentIntensity={night?.085:.48} backgroundRotation={[0,2.45,0]} environmentRotation={[0,2.45,0]}/>
+          <Airfield airliner night={night}/>
           <Seat lookup={lookup} label={label} shot={shot} zoom={zoom} home={()=>focus(views.回正)}/>
           {children}
-          {measuring && <Probe night={night} done={done}/>}
+          {measuring && <Probe done={done}/>}
         </Canvas>
       </Suspense>
       <span aria-hidden="true" className="air-aim"/>
@@ -272,16 +273,8 @@ export default function Cockpit({label,views,night,targets,hit,children,lookup,a
     </footer>
     <dialog ref={metrics} aria-label="性能测量">
       <div className="row"><h2>性能测量</h2><button aria-label="关闭" className="tool" onClick={()=>metrics.current?.close()}><X/></button></div>
-      {measuring?<p>正在测量。保持窗口可见，不改变光照和尺寸。</p>:<>
-        {typeof report==='string'?<p>{report}</p>:report && <dl className="readings" data-p95={report.p95} data-duration={report.ms}>
-          <dt>{report.night?'夜间':'日间'} · 绘制缓冲区</dt><dd>{report.width} × {report.height}</dd>
-          <dt>平均帧率</dt><dd>{report.fps.toFixed(1)} fps</dd>
-          <dt>帧间隔 P95</dt><dd>{report.p95.toFixed(2)} ms</dd>
-          <dt>最长帧</dt><dd>{report.max.toFixed(2)} ms</dd>
-          <dt>样本数</dt><dd>{report.samples.toLocaleString()}</dd>
-          <dt>绘制调用 / 纹理数</dt><dd>{report.calls} / {report.textures}</dd>
-          <dt>三角面数</dt><dd>{report.triangles.toLocaleString()}</dd>
-        </dl>}
+      {measuring?<p>正在测量。保持窗口可见，不改变光照、画质和尺寸。</p>:<>
+        {typeof report==='string'?<p>{report}</p>:report && <Result value={report}/>}
         <button className="primary" onClick={()=>{measure(true);metrics.current?.close()}}>开始测量 60 秒</button>
       </>}
     </dialog>

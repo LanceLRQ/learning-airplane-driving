@@ -3,7 +3,10 @@ import { ArrowLeft, ArrowUpRight, X } from 'lucide-react'
 import { aircraftNames, type Aircraft } from './homeStudy'
 import { readMistakeBook } from './mistakeBook'
 import { readFavorites } from './favorites'
-import { companionPicks, pickGroups, type CompanionPick } from './companionPicks'
+import { ImportFile, ExportFile } from './companion/ExchangeFiles'
+import { issueLabels } from './companion/exchange'
+import { returnPractice } from './returnPractice'
+import { companionPicks, pickGroups, pickItems, type CompanionPick } from './companionPicks'
 import { chaptersFor, positionLink } from './companion/positions'
 import './companionList.css'
 
@@ -34,6 +37,18 @@ export default function CompanionList({aircraft}:{aircraft:Aircraft}) {
       <a className="ac-more" href={'#/courses/mistakes/'+aircraft}>座舱操作错题本<ArrowUpRight/></a>
     </div>
     {warnings.map(text=><p role="alert" key={text}>{text}</p>)}
+    <section className="list-return">
+      <h2>从游戏带回的疑问</h2>
+      <ImportFile kind="questions" aircraft={aircraft}>{items=>items.map((item,i)=>{
+        const {href,label,note}=returnPractice(aircraft,item)
+        return <div key={i} className="returned-question">
+          <div>{item.issue && <strong>{issueLabels[item.issue]}</strong>}{positionLink({aircraft,...item}).path}
+            {note && <p>{note}</p>}
+          </div>
+          <a href={href}>{label}<ArrowUpRight/></a>
+        </div>
+      })}</ImportFile>
+    </section>
     <div className="list-columns">
       <div>
         {!options && !warnings.length && <p role="status">正在读取本机记录…</p>}
@@ -55,6 +70,7 @@ export default function CompanionList({aircraft}:{aircraft:Aircraft}) {
       <section className="list-preview" aria-label="清单预览">
         <h2>清单预览 <small aria-live="polite">已选 {selected.length} 项</small></h2>
         <p>{groups.length?'各组分别核对起点，浅色标注的配套段落已补齐。':'勾选要带去游戏练习的项目，清单会按课程顺序补齐连续操作。'}</p>
+        <ExportFile kind="checklist" aircraft={aircraft} items={pickItems(aircraft,selected)}/>
         {groups.map(group=><div key={group.chapters[0].chapter} className="list-group">
           <h3>{group.title}</h3>
           {group.chapters.map(({chapter,picks})=><div key={chapter}>

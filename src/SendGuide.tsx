@@ -3,7 +3,7 @@ import { lazy, Suspense, useState } from 'react'
 import type { Position } from './companion/positions'
 
 const GuideDialog=lazy(()=>import('./GuideDialog'))
-export type GuideProps=Position & {control?:string;next?:string}
+export type GuideProps=Position & {control?:string;next?:string|string[]}
 
 export default function SendGuide(props:GuideProps) {
   const [open,setOpen]=useState(false)

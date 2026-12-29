@@ -3,8 +3,9 @@ import { chaptersFor } from './positions'
 import { workshopCards } from './workshopCards'
 import type { Aircraft } from '../homeStudy'
 
-export type PickItem={chapter:string;step?:number;issue?:'find'|'read'|'state'|'miss'|'order'|'confirm'|'check'}
-export type CompanionPick={id:string;source:'错项'|'收藏';title:string;reason:string;href?:string;item?:PickItem}
+import type { Item as PickItem } from './exchange'
+export type { PickItem }
+export type CompanionPick={id:string;source:'错项'|'收藏';title:string;reason:string;href?:string;prerequisite?:string;item?:PickItem}
 
 // 只有这些段落沿用上段机况。诊断 A/B、独立系统题、空中模式样本各有自己的起点。
 const sequences:Record<Aircraft,{title:string;ids:string[]}[]>={
@@ -23,7 +24,7 @@ const sequences:Record<Aircraft,{title:string;ids:string[]}[]>={
   ]
 }
 
-export function pickGroups(aircraft:Aircraft,selected:readonly CompanionPick[]) {
+export function pickGroups<T extends {item?:PickItem;prerequisite?:string}>(aircraft:Aircraft,selected:readonly T[]) {
   const needed=new Set(selected.flatMap(p=>p.item?[p.item.chapter]:[]))
   if(aircraft==='c172'&&needed.has('3')) needed.add('4')
   if(aircraft==='a320') {
@@ -32,12 +33,13 @@ export function pickGroups(aircraft:Aircraft,selected:readonly CompanionPick[]) 
   }
   if(aircraft==='737') {
     // 正常启动和单侧故障恢复都以双发稳定结束，不能把两个起点串起来。
+    for(const {prerequisite} of selected) if(prerequisite) needed.add(prerequisite)
     if(needed.has('post')&&!needed.has('recover')) needed.add('start')
     if(needed.has('start')) needed.add('air').add('pumps')
     if(needed.has('air')||needed.has('pumps')) needed.add('apu')
   }
 
-  const groups:{title:string;chapters:{chapter:string;picks:CompanionPick[]}[]}[]=[]
+  const groups:{title:string;chapters:{chapter:string;picks:T[]}[]}[]=[]
   for(const {id,title} of chaptersFor(aircraft)) {
     if(!needed.has(id)) continue
     const sequence=sequences[aircraft].find(s=>s.ids.includes(id))

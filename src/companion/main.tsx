@@ -11,6 +11,7 @@ import { packLabels } from './offlinePack'
 import Workshop from './Workshop'
 import Flights from './flight/Flights'
 
+const Carry=lazy(()=>import('./Carry'))
 const AirManual=lazy(()=>import('./AirManual'))
 const CompareManual=lazy(()=>import('./CompareManual'))
 const MaxManual=lazy(()=>import('./MaxManual'))
@@ -49,6 +50,14 @@ function openPage() {
       <div className="actions offline-choices">{(['c172','a320','737','all'] as const).map(pack=>
         <button key={pack} className="outlined" onClick={()=>openPack(pack)}>{packLabels[pack]}</button>)}</div>
     </div></main></div>)
+    return
+  }
+  const carry=location.hash.slice('#carry/'.length)
+  if(location.hash.startsWith('#carry/') && (carry==='c172'||carry==='a320'||carry==='737')) {
+    inStartup=false
+    root.render(<ManualBoundary key={'carry/'+carry} aircraft={packLabels[carry]}>
+      <Carry aircraft={carry}/>
+    </ManualBoundary>)
     return
   }
   const compare=/^#compare(?:\/(power|plan|nav|disconnect))?$/.exec(location.hash)

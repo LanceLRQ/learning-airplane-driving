@@ -1,0 +1,12 @@
+.save-question .sheet-heading h2 { margin:0 }
+.save-question .sheet-body { overflow-wrap:anywhere }
+.save-question label { display:block; color:var(--muted); margin-top:12px }
+.save-question .sheet-body select { display:block; width:100%; font:inherit; margin:5px 0 0; text-overflow:ellipsis }
+.save-question .primary { width:100%; margin-top:16px }
+.save-question [role=status] { color:var(--mint) }
+.save-question [role=alert] { color:var(--gold) }
+.save-question [role]:not(:empty) { margin-top:12px }
+.large .save-question :is(.sheet-body,.primary) { font-size:20px }
+@media(max-width:375px) {
+  .workshop.large .guide-actions svg { display:none }
+}

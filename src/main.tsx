@@ -107,7 +107,7 @@ function Locator({ seat, closeup }: { seat: Pick<ReturnType<typeof useSeat>,'pos
 }
 
 type Props = ProgressState & {coldTask?:Course;paperTask?:ReturnType<typeof c172ExamRoute>;avionicsDrill?:ReturnType<typeof avionicsDrillRoute>;mode:Course|'free'|'ground'|'radio'|'avionics';leave:RefObject<string>;locate?:string
-  reviewId?:string;practice?:GroundRound['scene'];turnaround?:boolean;diagnostic?:DiagnosticId;similar?:DiagnosticId;contrast?:C172Contrast;drill?:ReturnType<typeof drillRoute>;bookmark:(hash:string)=>void}
+  reviewId?:string;practice?:GroundRound['scene'];workshopPractice?:boolean;turnaround?:boolean;diagnostic?:DiagnosticId;similar?:DiagnosticId;contrast?:C172Contrast;drill?:ReturnType<typeof drillRoute>;bookmark:(hash:string)=>void}
 
 export default function Cockpit(props:Props) {
   const {quality,interrupted,watchViewport}=useCockpitDisplay()
@@ -246,11 +246,11 @@ export default function Cockpit(props:Props) {
       return props.bookmark(drill?'#/cockpit/drill/'+paper+'/'+drill:examHash('c172',paper))
     }
     if (run && (run.lesson==='exam'||props.coldTask)) return props.bookmark('#/cockpit/c172/cold/'+run.lesson)
-    if (turn) return props.bookmark(turnaroundHash)
+    if (turn) return props.bookmark(turnaroundHash+(props.workshopPractice?'/practice':''))
     if (short?.retryFrom) return props.bookmark(diagnosticHash(short.retryFrom)+'/similar')
-    if (diagnostic) return props.bookmark(diagnosticHash(diagnostic.id))
+    if (diagnostic) return props.bookmark(diagnosticHash(diagnostic.id)+(props.workshopPractice && short.drill?'/practice':''))
     props.bookmark(ground?practiceHash(ground.scene):'#/cockpit')
-  },[opened,directTask,ground?.scene,examRound?.paper,examRound?.drill,run?.lesson,!!run?.exercise,diagnostic?.id,short?.retryFrom,!!contrast,!!turn,!!historyView])
+  },[opened,directTask,ground?.scene,examRound?.paper,examRound?.drill,run?.lesson,!!run?.exercise,diagnostic?.id,short?.retryFrom,short?.drill,!!contrast,!!turn,!!historyView])
   const [measuring,setMeasuring] = useState(false)
   const [report,setReport] = useState<Measurement | string | null>(null)
   const [group,setGroup] = useState(0)
@@ -382,8 +382,10 @@ export default function Cockpit(props:Props) {
   }
   function startTurn(saved?:Snapshot) {
     reset('cold')
-    if(!saved) saveTaskBookmark('c172',turnaroundHash,'地面综合练习')
-    setTurn(beginTurnaround(aircraft.session,saved,()=>redraw(n=>n+1),()=>camera.current))
+    const lesson=beginTurnaround(aircraft.session,saved,()=>redraw(n=>n+1),()=>camera.current)
+    if(!saved && props.workshopPractice) lesson.act({type:'guide'})
+    else if(!saved) saveTaskBookmark('c172',turnaroundHash,'地面综合练习')
+    setTurn(lesson)
   }
   function startContrast(route:C172Contrast) {
     const {start,state}=contrastPanel(route)
@@ -394,6 +396,7 @@ export default function Cockpit(props:Props) {
   function startDiagnostic(id:DiagnosticId,events?:Review['events'],retryFrom?:DiagnosticId) {
     const {start,state}=diagnosticPanel(id)
     reset(start,state,false,true)
+    if(props.workshopPractice && !submitted) events??=[]
     if(!events) saveTaskBookmark('c172',diagnosticHash(id),integrationTitle(id))
     const lesson=beginDiagnostic(aircraft.session,id,()=>redraw(n=>n+1),()=>camera.current)
     if (events) lesson.practice(events,retryFrom)

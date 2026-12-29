@@ -1,5 +1,5 @@
 import { coldPractice, drillRoute, paperPractice } from './courseRoutes'
-import { courseInfo, lessonByFinding } from './courses'
+import { coldChapter, courseInfo, lessonByFinding } from './courses'
 import { items } from './catalog'
 import { deviceId, devices, details } from './devices'
 import { readProgress } from './progress'
@@ -34,7 +34,7 @@ function summaryEvidence(paper:keyof typeof paperNames,title:string):MistakeEvid
   if(paper==='cold') {
     const lesson=lessonByFinding.get(title)
     if(lesson) {
-      info.companionChapter=lesson===5&&['发电状态','航电与显示','供电'].includes(title)?'5':String(lesson-1)
+      info.companionChapter=coldChapter(lesson,title)
       if(title==='发动机') info.companionControl='rpm'
       if(title==='冷车预注') info.companionControl='fuel-flow'
       info.practiceHref=coldPractice([title])?.href
@@ -47,7 +47,10 @@ function summaryEvidence(paper:keyof typeof paperNames,title:string):MistakeEvid
     if(drill) {
       info.practiceHref=href
       info.principle=avionicsGoal(drill.paper)
-      if(drill.paper==='trackA') info.companionChapter='workshop/route-b'
+      if(drill.paper==='trackA') {
+        info.companionChapter=drill.target==='navSource'?'workshop/route-a':'workshop/route-b'
+        info.companionControl=drill.target
+      }
       if(drill.paper==='freqA'||drill.paper.startsWith('direct')||drill.paper.startsWith('alt')&&drill.target!=='altitude')
         info.companionChapter='workshop/turnaround/setup'
       if(drill.target==='baro') info.companionControl='Baro'

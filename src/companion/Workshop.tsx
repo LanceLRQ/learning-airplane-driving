@@ -2,6 +2,7 @@ import { QuickRead, useReadingMode } from './ReadingMode'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Eye, ListOrdered, Maximize2, Monitor, Moon, Search, Sun, X } from 'lucide-react'
 import GameCheck from './GameCheck'
+import SaveQuestion from './SaveQuestion'
 import Figure, { Inspection } from './Figure'
 import { c172Photo } from './c172Photos'
 import Tools from './Tools'
@@ -93,8 +94,12 @@ function Reader({place,done,save}:{place:Place;done:string[];save:(done:string[]
           <div className="cue"><Monitor/><div><span>在游戏里</span><p>{segment.action}</p></div></div>
           <div className="cue"><Eye/><div><span>看反馈</span><p>{segment.observe}</p></div></div>
         </>:<QuickRead mode={mode} segment={segment}/>}
-        <button className="outlined" ref={toggle} aria-expanded={expanded} aria-label={(expanded?'收起':'展开')+'详细步骤'}
-          onClick={()=>expand(!expanded)}><ListOrdered/>{expanded?'收起':'展开'}详细步骤<small>{steps.length}</small></button>
+        <div className="guide-actions">
+          <button className="outlined" ref={toggle} aria-expanded={expanded} aria-label={(expanded?'收起':'展开')+'详细步骤'}
+            onClick={()=>expand(!expanded)}><ListOrdered/>{expanded?'收起':'展开'}详细步骤<small>{steps.length}</small></button>
+          <SaveQuestion aircraft="c172" chapter={target} step={place.step}
+            title={segment.title} steps={steps.map(step=>step.title)}/>
+        </div>
       </div>
     </section>
     {expanded && <section className="steps">

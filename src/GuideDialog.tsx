@@ -12,7 +12,7 @@ export default function GuideDialog({aircraft,chapter,step,control,next,close}:G
   useEffect(()=>dialog.current!.showModal(),[])
   const target=control && !step?controlPosition(aircraft,control,chapter):{aircraft,chapter,step}
   const links=[positionLink(target)]
-  if(next) links.push(positionLink({aircraft,chapter:next}))
+  if(next) for(const id of [next].flat()) links.push(positionLink({aircraft,chapter:id}))
   const origin=shareOrigin(new URL(location.href))
   return createPortal(<dialog ref={dialog} className="guide-dialog" aria-label="带到游戏练"
     onClose={close} onKeyDown={e=>e.stopPropagation()}>

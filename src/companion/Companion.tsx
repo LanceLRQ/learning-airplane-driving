@@ -9,6 +9,7 @@ import { segments, type Instruction, type Issue, type Spot } from './course'
 import { changeSession, pendingIndex, type Action, type Session } from './session'
 import { updateSession } from './currentSession'
 import GameCheck from './GameCheck'
+import SaveQuestion from './SaveQuestion'
 import Figure, { Inspection } from './Figure'
 import { spotName } from './figures'
 import { c172Photo } from './c172Photos'
@@ -57,6 +58,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
   const expanded=!!details
   const row=useRef<HTMLLIElement>(null)
   const [sheet,show]=useState<Sheet>()
+  const [problemStep,setProblemStep]=useState<number>()
   const dialog=useRef<HTMLDialogElement>(null)
   const toggle=useRef<HTMLButtonElement>(null)
   const steps=useRef<HTMLHeadingElement>(null)
@@ -100,6 +102,11 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
     window.addEventListener('hashchange',followLink)
     return ()=>window.removeEventListener('hashchange',followLink)
   },[session,warning,details])
+
+  function ask(step=details?.step) {
+    setProblemStep(step)
+    show('problems')
+  }
 
   function change(action:Action,fromLink=false) {
     const updated=changeSession(fromLink?{...session,screen:'guide'}:session,action)
@@ -203,14 +210,14 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
               <button ref={toggle} className="outlined" aria-expanded={expanded} aria-controls={expanded?'steps':undefined} onClick={()=>setDetails(expanded?undefined:{})}>
                 <ListOrdered/>{expanded?'收起':'展开'}详细步骤<small>{segment.steps.length}</small>
               </button>
-              <button className="outlined" onClick={()=>show('problems')}><CircleHelp/>我卡住了</button>
+              <button className="outlined" onClick={()=>ask()}><CircleHelp/>我卡住了</button>
             </div>
           </div>
         </section>
         {expanded && <section className="steps" id="steps" aria-labelledby="steps-title">
           <div className="step-heading">
             <h2 ref={steps} tabIndex={-1} id="steps-title">{segment.name} · {segment.steps.length} 步</h2>
-            <button onClick={()=>show('problems')}><CircleHelp/>按现象求助</button>
+            <button onClick={()=>ask()}><CircleHelp/>按现象求助</button>
             <a href="#atlas" aria-label="步骤中查控件"><Search/><span>查控件</span></a>
             <button onClick={()=>{setDetails(undefined); toggle.current?.focus({preventScroll:true})}}>回概览<ChevronUp/></button>
           </div>
@@ -296,6 +303,8 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
               {item.symptom}<ChevronRight/>
             </button>)}
           </div>
+          <SaveQuestion manual aircraft="c172" chapter={String(index+1)} step={problemStep}
+            title={segment.name} steps={segment.steps.map(step=>step.title)}/>
         </>}
         {issue && <>
           <Figure spot={issue.spot}/>
@@ -315,7 +324,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
             guide={c172Photo(String(index+1),segment.steps.indexOf(detail),detail.spot)}/>
           <p><Emphasis text={detail.action}/></p><Evidence step={detail}/>
           <div className="actions">
-            <button className="outlined" onClick={()=>show('problems')}>我卡住了</button>
+            <button className="outlined" onClick={()=>ask(segment.steps.indexOf(detail)+1)}>我卡住了</button>
             <button className="primary" onClick={()=>show(undefined)}>回到步骤</button>
           </div>
         </>}

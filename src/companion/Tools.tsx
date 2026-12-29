@@ -152,6 +152,9 @@ export default function Tools({index,text,path}:{index:ShareTarget;text:string;p
         {speech==='preparing' && <p>正在准备朗读…</p>}
         {light!=='idle' && <p>{lightStatus[light]}</p>}
       </div>
+      <div className="tools-row">
+        <button onClick={()=>{location.hash='carry/'+(currentPack==='all'?'c172':currentPack)}}>清单与疑问</button>
+      </div>
       <BackupLauncher/>
       <h3>离线阅读</h3>
       {offline!=='当前环境仅支持在线阅读' && <div className="tools-row tools-packs">

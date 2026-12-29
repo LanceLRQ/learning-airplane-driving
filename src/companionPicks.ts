@@ -23,7 +23,8 @@ export function companionPicks(aircraft:Aircraft,mistakes:readonly Mistake[],fav
     // 仅定位题按控件默认落点查找。考卷和复盘须在原课内匹配，不能用回放帧号当作伴学步。
     const {companionChapter,companionControl}=m
     const target=companionChapter||m.source==='location'?item(companionControl,companionChapter,issues[m.category]):undefined
-    picks.push({id:m.id,source:'错项',title:m.paperTitle+' · '+m.title,reason:m.reason,item:target,href:m.locateHref??m.practiceHref})
+    const prerequisite=aircraft==='737'&&target?.chapter==='post'?(m.paper==='ground-B'?'recover':'start'):undefined
+    picks.push({id:m.id,prerequisite,source:'错项',title:m.paperTitle+' · '+m.title,reason:m.reason,item:target,href:m.locateHref??m.practiceHref})
   }
   const cards=aircraft==='c172'?findDevices('').map(d=>({id:deviceId(d),name:d.name,label:d.mark,
     href:d.view?'#/cockpit/locate/'+encodeURIComponent(d.name):undefined})):

@@ -82,8 +82,9 @@ function Entry() {
   const [mode,setMode] = useState<Course|'free'|'ground'|'radio'|'avionics'>('free')
   const leave = useRef('')
   const scroll = useRef<Partial<Record<keyof typeof titles,number>>>({})
-  const practice=practiceRoute(hash),drill=drillRoute(hash),diagnostic=diagnosticRoute(hash)
-  const turnaround=hash===turnaroundHash
+  const workshop=hash.replace(/\/practice$/,'')
+  const practice=practiceRoute(hash),drill=drillRoute(hash),diagnostic=diagnosticRoute(workshop)
+  const turnaround=workshop===turnaroundHash
   const similar=diagnosticIds().find(id=>hash===diagnosticHash(id)+'/similar')
   const contrast=contrastRoute(hash)
   const locate=locateRoute(hash)
@@ -185,7 +186,7 @@ function Entry() {
     <Suspense fallback={<div className="placeholder" role="status">正在加载座舱</div>}>
       <CockpitDisplay aircraft="c172" night={storage.data.night}>
         <Cockpit avionicsLog={avionicsLog} setAvionicsLog={setAvionicsLog} radioLog={radioLog} setRadioLog={setRadioLog} log={log} setLog={setLog} key={index}
-          coldTask={coldTask && courseStatus(storage.data,coldTask)!=='locked'?coldTask:undefined} paperTask={paperTask} avionicsDrill={avionicsDrill} reviewId={reviewId} practice={practice} turnaround={turnaround} diagnostic={diagnostic} similar={similar} contrast={contrast} drill={drill} bookmark={bookmark}
+          coldTask={coldTask && courseStatus(storage.data,coldTask)!=='locked'?coldTask:undefined} paperTask={paperTask} avionicsDrill={avionicsDrill} reviewId={reviewId} practice={practice} workshopPractice={workshop!==hash} turnaround={turnaround} diagnostic={diagnostic} similar={similar} contrast={contrast} drill={drill} bookmark={bookmark}
           locate={hash.startsWith('#/cockpit/locate/')?hash.split('/')[3]:undefined} storage={storage}
           setStorage={next=>setStorage({...next,unsaved:!!next.warning})} mode={mode} leave={leave}/>
       </CockpitDisplay>

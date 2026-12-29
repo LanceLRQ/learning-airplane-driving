@@ -83,7 +83,7 @@ it('地面关车、通信和航电按原题映射，不同起点和未收录的�
     ({paper,mistakes,date:i+1,duration:5,passed:false}))})
   setup({[prefix+'c172-ground:v1']:log(['stop','找错控件 · '+controls.Mixture.mark],['reserve','找错控件 · '+controls.Flaps.mark]),
     [prefix+'c172-radio:v1']:log(['comA','通信换频'],['comB','通信换频']),
-    [prefix+'c172-avionics:v1']:log(['altA','主表指示','备用高度表','预选高度'],['directB','直飞确认'],['trackB','导航来源'])})
+    [prefix+'c172-avionics:v1']:log(['altA','主表指示','备用高度表','预选高度'],['directB','直飞确认'],['trackA','导航来源','预位模式'],['trackB','导航来源'])})
   const book=await readMistakeBook('c172')
   const picks=companionPicks('c172',book.items,new Set())
   const target=(paper:string,title='')=>picks.find(p=>p.id===book.items.find(m=>m.paper===paper&&m.title.includes(title))?.id)
@@ -91,6 +91,8 @@ it('地面关车、通信和航电按原题映射，不同起点和未收录的�
   expect(target('reserve')).toMatchObject({item:undefined,href:expect.stringContaining('/locate/')})
   expect(target('comB')).toMatchObject({item:undefined,href:expect.stringContaining('/locate/')})
   expect(target('altA','预选高度')?.item).toBeUndefined()
+  expect(target('trackA','导航来源')?.item).toMatchObject({chapter:'workshop/route-a',step:1})
+  expect(target('trackA','预位模式')?.item).toMatchObject({chapter:'workshop/route-b',step:2})
   expect(target('trackB')?.item).toBeUndefined()
   expect([target('comA'),target('altA','主表'),target('altA','备用'),target('directB')].map(p=>p?.item?.step)).toEqual([2,4,5,6])
 })
@@ -106,6 +108,13 @@ it('空客的回放帧和伴学步独立，波音地面 B 卷从单发恢复，�
   const b=companionPicks('737',(await readMistakeBook('737')).items,new Set())
   expect(b[0].item?.chapter).toBe('recover')
   expect(pickItems('737',[...b,...select('post')]).map(i=>i.chapter)).toEqual(['recover','post'])
+})
+
+it('737 右发恢复后只剩交接错项，仍从单发恢复起步',async()=>{
+  const actions=[...['isolation','advance','start-2','advance','duct-press','nd','mfd-eng','right-nd'].map(id=>({id})),{answer:0}]
+  setup({[prefix+'737:exam:v1:B']:{id:'ground-B',date:5,kind:'solo',rules:2,actions}})
+  const post=companionPicks('737',(await readMistakeBook('737')).items,new Set()).filter(p=>p.item?.chapter==='post')
+  expect(pickItems('737',post).map(i=>i.chapter)).toEqual(['recover','post'])
 })
 
 it('客机按本机课表补齐供电、气源、泵和关车前提，正常与排错、单退 AP 和单退 A/T 分组',()=>{

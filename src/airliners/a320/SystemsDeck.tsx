@@ -100,7 +100,7 @@ export function EnginesDeck(props:Props) {
   const round=snapshot.context
   const item=engineTasks[round.stage]
   return <Classroom<EngineStart,EngineAction> {...props} round={round} send={send} cases={engineCases} stage={item.title}
-    chapter={{cold:'prepare',air:'start',one:'start',after:'after',parking:'parking',secure:'secure'}[round.start]}
+    chapter={{prep:'prepare',dual:'start',fault:'start',single:'start',after:'after',parking:'parking',secure:'secure'}[round.stage]}
     item={item} complete={round.complete} pending={nextEngineCheck(round)}/>
 }
 
@@ -276,8 +276,7 @@ function Classroom<S extends string,A extends EngineAction>({night,header,play,b
               <button disabled={isEngines(state)?!canAdvance(state):!state.selfTest && !state.starting} onClick={()=>touch('advance')}>推进模拟</button>
             </div>
             <p role="status" className={complete?'air-met':'air-result'}>{result}</p>
-            {complete && <SendGuide aircraft="a320" chapter={chapter} control={round.start==='bleed'?item.tablet:undefined}
-              next={stage && round.start==='cold'?'start':undefined}/>}
+            {complete && <SendGuide aircraft="a320" chapter={chapter} control={round.start==='bleed'?item.tablet:undefined}/>}
             {stage && complete && <ContrastLink topic="a320"/>}
             <div className="air-question"><h2>{item.question}</h2>
               {item.choices.map(choice=><button key={choice} aria-pressed={round.answer===choice} onClick={()=>{

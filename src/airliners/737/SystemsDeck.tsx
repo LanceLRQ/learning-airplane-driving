@@ -260,7 +260,7 @@ function GroundDeck({sample,night,header,play,back,r,change,operate,answer}:Less
             </div>
             <p role="status" className={complete?'air-met':'air-result'}>{result}</p>
             {complete && <SendGuide aircraft="737" chapter={engines?
-              {cold:'start',ready:'start',left:'recover',right:'recover',running:'post',turn:'turn',secure:'secure'}[r.start]:
+              r.start==='left'||r.start==='right'?'recover':r.stage:
               {cold:'apu',battery:'apu',generator:'apu',bleed:'air',packs:'air',pumps:'pumps'}[r.start]}
               step={r.start==='left'||r.start==='bleed'?1:r.start==='right'||r.start==='generator'?2:undefined}/>}
             {engines && complete && <ContrastLink topic="737"/>}

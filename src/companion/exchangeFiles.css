@@ -1,0 +1,14 @@
+button.exchange-action, .exchange-preview button {
+  display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 550;
+  padding: 10px 16px; margin-block: 12px; color: #161a21; background: var(--gold,var(--accent));
+  border: 1px solid transparent; border-radius: 8px; min-height: 44px;
+}
+.exchange-action svg { width: 18px; height: 18px }
+.exchange-preview { margin-bottom: 16px; padding: 16px; background: #ffffff08; border: 1px solid var(--line); border-radius: 12px; overflow-wrap: anywhere }
+.exchange-preview h3 { margin: 0; font-size: 1.08em }
+.exchange-inbox p { margin: 6px 0; color: var(--muted) }
+.exchange-preview ul { padding-left: 1.4em; max-height: 40dvh; overflow: auto }
+.exchange-preview li { margin-top: 6px }
+.exchange-preview>div { display: flex; gap: 10px; flex-wrap: wrap }
+.exchange-preview button:first-child { background: transparent; color: inherit; border-color: var(--muted) }
+button.exchange-action:enabled:hover, .exchange-preview button:enabled:hover { filter: brightness(1.1) }

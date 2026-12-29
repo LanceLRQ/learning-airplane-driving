@@ -1,0 +1,23 @@
+.carry.large { font-size: 20px }
+.carry header .wrap, .carry-title { display: flex; align-items: center; min-height: 62px; gap: 8px; flex-wrap: wrap }
+.carry header a { margin-right: auto; padding-left: 0 }
+.carry-title { justify-content: space-between; margin: 20px 0 }
+.carry-title h1 { font-size: 1.5em }
+.carry select { min-height: 44px; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 0 10px }
+.carry-sections { display: grid; grid-template-columns: 1.25fr 1fr; gap: max(28px,5vw); overflow-wrap: anywhere }
+.carry h2 { font-size: 1.2em }
+.carry-sections p { color: var(--muted); margin: 8px 0 }
+.carry-group { margin-top: 16px; padding: 16px; border-radius: 14px; background: var(--surface) }
+.carry-group h3 { color: var(--muted); font-size: .95em; margin-bottom: 8px }
+.carry-group>div { border-top: 1px solid var(--line); padding: 6px 0 }
+.carry-group a { color: var(--gold); display: flex; justify-content: start; padding: 0 }
+.carry-group a span { flex: 1; color: var(--text); font-weight: 600 }
+.carry-group small { margin-right: 10px; color: var(--mint); font-size: .94em }
+.carry label { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); cursor: pointer }
+.carry label strong { display: block; color: var(--mint) }
+.carry input { flex: none; margin: 4px 0; width: 21px; height: 21px; accent-color: var(--gold) }
+.carry [aria-pressed=true] { color: var(--gold); background: var(--surface) }
+@media (max-width: 850px) {
+  .carry-sections { grid-template-columns: minmax(0,1fr) }
+  .carry-title h1 { font-size: 1.28em }
+}

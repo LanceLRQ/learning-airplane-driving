@@ -1,3 +1,4 @@
+import SendGuide from './SendGuide'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { readWorkshop, workshopCards, workshopKey } from './companion/workshopCards'
@@ -84,7 +85,10 @@ export function IntegrationReview({principle,review,index,move,practice,retry}:{
           <p>{frame.text}</p>
           {frame.deviation && <p className={frame.recovered?'ok':'warn'}>{frame.recovered?'已纠正':'偏差'} · {frame.deviation}</p>}
         </div>
-        {segment && <p>下一次核对 · {segment.observe}</p>}
+        {segment && <>
+          <p>下一次核对 · {segment.observe}</p>
+          <SendGuide aircraft="c172" chapter={segment.target} next={segment.id==='start'?'workshop/turnaround/running':undefined}/>
+        </>}
         <div className="row ground-select">
           <label>回看时刻
             <select aria-label="回看时刻" value={index} onChange={e=>move(Number(e.currentTarget.value))}>

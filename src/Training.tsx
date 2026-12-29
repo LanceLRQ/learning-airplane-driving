@@ -1,3 +1,4 @@
+import { coldChapter } from './courses'
 import SendGuide from './SendGuide'
 import { ContrastLink } from './ContrastLink'
 import { useLayoutEffect, useRef, useState } from 'react'
@@ -179,6 +180,12 @@ function Review({study,aircraft,ready}:PickReview) {
   const checks = findings.filter(f=>!f.topic)
   const missed = findings.filter(f=>!f.ok)
   const targets = [...new Set(missed.map(f=>f.lesson))]
+  const chapters=new Set(missed.map(f=>coldChapter(f.lesson,f.title)))
+  if(!chapters.size || chapters.has('3') || chapters.has('4')) {
+    chapters.add('3')
+    chapters.add('4')
+  }
+  const [first,...rest]=[...chapters].sort()
   const last=releaseReview(run.moments)
   const missedStart = run.checks.startReady ? undefined : run.moments.filter(m=>m.missing).at(-1)
   const events = all ? run.moments : run.moments.filter(m=>m.important)
@@ -188,7 +195,7 @@ function Review({study,aircraft,ready}:PickReview) {
         {passed ? run.lesson==='exam' ? '通过' : '带练完成' : '未通过'}</span>
       <time>{timeLabel(run.duration)}</time>
     </div>
-    <SendGuide aircraft="c172" chapter="3" next="4"/>
+    <SendGuide aircraft="c172" chapter={first} next={rest}/>
     <div className="segments report-tabs">
       <button aria-pressed={!timeline} onClick={()=>{
         if (aircraft.playing) aircraft.replay()

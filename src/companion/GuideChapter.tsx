@@ -2,6 +2,7 @@ import { QuickRead, useReadingMode } from './ReadingMode'
 import { useEffect, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import GameCheck from './GameCheck'
+import SaveQuestion from './SaveQuestion'
 import GuidePhotoViewer from './GuidePhotoViewer'
 import { guidePhoto } from './guidePhotos'
 import './a320Guide.css'
@@ -58,6 +59,8 @@ export default function GuideChapter({model,chapters,chapter,step,done,checked,t
       </details>
     })}
     <div className="guide-heading">
+      <SaveQuestion aircraft={model} chapter={chapter.id} step={step}
+        title={chapter.title} steps={chapter.steps.map(([id])=>control(id).label)}/>
       <button className="guide-confirm" aria-pressed={checked} onClick={toggle}>{checked?'撤销本段确认':'确认本段'}</button>
       {next && <a href={'#'+prefix+next.id} onClick={()=>window.scrollTo(0,0)}>下一段 · {next.title}<ChevronRight/></a>}
     </div>

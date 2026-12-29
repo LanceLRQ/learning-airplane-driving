@@ -45,6 +45,10 @@ export function courseStatus(data:Progress,course:Course):'done'|'ready'|'locked
 }
 
 // 成绩只保存检查项标题。用正式考核逐项核对映射，旧版本中不认识的标题不推断。
+export function coldChapter(lesson:Lesson,title:string) {
+  return lesson===5 && ['发电状态','航电与显示','供电'].includes(title)?'5':String(Math.max(1,lesson-1))
+}
+
 export const lessonByFinding=new Map<string,Lesson>([
   ['停车与油路',2],['备用电源',3],['主开关与信标',3],
   ['冷车预注',4],['点火准备',4],['供油与点火',4],

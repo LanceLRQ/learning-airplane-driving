@@ -29,3 +29,10 @@
   .personal-list .ac-heading { gap: 12px }
   .personal-list .ac-heading .ac-more { margin-left: 0 }
 }
+.list-return { border-block: 1px solid var(--rule); padding: 16px 0; margin: 16px 0 28px }
+.list-return h2 { font-size: 1.15em }
+.list-return .exchange-action { color: var(--accent); background: var(--panel); border-color: #485161 }
+.returned-question { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px; margin: 12px 0 }
+.returned-question strong { color: #86d5c0; margin-right: .7em }
+.returned-question a { display: inline-flex; align-items: center; min-height: 40px; gap: 6px; color: var(--accent) }
+.returned-question svg { width: 16px; height: 16px }

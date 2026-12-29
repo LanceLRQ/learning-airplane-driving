@@ -50,7 +50,7 @@ export const maxGuide:Segment[]=[
     ['hyd-display','检查两路各自的发动机泵和电泵，选 SYS。','点读 A、B 两列 HYD PRESS。','上一段 ENG 页的 OIL PRESS 是滑油压力。','先核实显示页，再看各系统低压灯和泵位。']
   ]},
   {id:'turn',related:['pfd','ground-available','transfer-bus','source-off','engine','beacon'],title:'停稳与短停',goal:'飞机已停稳，本题脚蹬已踩下。关车后仍需有电核对结果。',steps:[
-    ['parking-brake','拉起 PARKING BRAKE，点读手柄右下方的灯。','核对手柄和红灯。','手柄位置和有电的指示都要看。','若灯灭，先查电瓶，再核实手柄。'],
+    ['parking-brake','拉起 PARKING BRAKE，点读手柄底座旁的灯。','核对手柄和红灯。','手柄位置和有电的指示都要看。','若灯灭，先查电瓶，再核实手柄。'],
     ['grd-pwr','核实 GPU 可用，向 ON 瞬拨 GRD PWR。','对照来源灯、汇流条灯和主屏。','关车前先核实替代供电。','无外电时在本题请求地勤，不能只凭可用灯判断带载。'],
     ['start-levers','分侧退到 CUTOFF，按题关防撞灯。推进到停稳，重新点读双发和 PFD。','FF 先归零，N1、N2 随后归零，主屏仍有姿态。','无流量时转子仍可能在转。','关车前的读数不能证明已停。若主屏熄灭，先恢复外电再查。']
   ]},

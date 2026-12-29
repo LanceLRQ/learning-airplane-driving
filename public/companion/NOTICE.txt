@@ -67,3 +67,17 @@ engines.ts 短停及离机　parked 为重新建立 APU 供气，down 为断油�
 avionics.ts 航电 A 组　seat、efb、status 为通电后座舱、任务单和数据库，preflight 为底行暂存，init 为写入航班号，temp 为临时离场，erased 为撤销，route 为插入后的导航屏，radio、tuned 为换频前后，xpdr、xcode、answer 为原码、输入新码与选择模式。
 modes.ts 空中仪表 A 组　front、glareshield、pfd、levers、flight 为 NAV 和自动推力工作，course、armedfront、armcourse 为航向 242° 与 NAV 预位，climb 为开放爬升，managed、managedfront 为管理爬升，capture、capturefront 为高度截获，hold 为保持，reference、vsp、level 为参考系、垂直速度与调平。
 modes.ts 速度与接管　selected 为速度窗选择，speed 为选择速度目标，mct、leverMct 为推力杆在 MCT，manualfront、manualfcu 为手动起点，仅保留双侧指引，stick 为侧杆位置，hand 为自动驾驶退出，disc 为随后退出自动推力和机长侧指引。
+
+737 MAX 8 图源索引
+下列名称对应 air-737-<名称>.webp。画面由本项目 public/737/cockpit.glb 和 src/airliners/737 下列课堂状态生成，取景与标记见 src/companion/maxPhotos.ts。
+power.ts 外电练习　roof、off 为冷舱，bats 为电瓶供电，absent 为无外电，avail 为外电可用，bus、pfd 为外电接入。
+systems.ts 辅助动力与气源　master、apu 为 APU 启动中，generator 为运行后待接入，aux 为发电交接后。offbleed 为 APU 引气关闭，valve 为左右隔离，pressure、temperature 为气路连通及右组件取样。
+systems.ts 泵组　fuelhead、pumps 为 2 号主箱前泵漏选，fuel、hyd、panel、sys 为补开前泵后 A 系统电泵建压。
+engines.ts 分侧启动　seat、head、console、tab、tablet、start、readyair 为启动准备。侧窗与侧台只标方向，未复现游戏 EFB。grd、spool 为 2 号预转，idle、first 为 2 号稳定，du、running、engine、enggen、posthead 为双发稳定且已选 ENG 页。
+engines.ts 单侧失气　left、leftair 为左侧缺气和恢复 APU 引气，cut、rightair 为右侧缺气和连通隔离阀。
+engines.ts 启动后及收尾　loaded、after、both 为双发供电、供气及 SYS 页，park 为驻车，turnhead、turnpower 为驻车后外电接入，coal 为两侧断油后仍有转速，stopped 为停转后外电保留，secured、securedair、securedfuel 为关闭空调和电泵，alloff 使用冷舱四屏对照撤电结果。
+avionics.ts 航段 A 组　cdu、rte、legs、original 为左 CDU、航班号、原计划与导航屏，pad、temp 为暂存与待执行修改，撤销后的 ACT 页和 legs 相同，active、route 为执行后的有效页与导航屏。
+avionics.ts 电台与应答机　aft、radio 为 A 组调到 VHF 2，tuned、listen 为换频与接收。code 为 A 组输入 0612，xmode、unit 为 B 组选 2 后从 XPNDR 转到 STBY。
+modes.ts 指引与航线　manualmcp、manual、guide 为机长指引，engage、cmd 为 CMD A 接通。hdg、beforelnav 为预位前，beforelnav 也用于预选高度前的相同模式，armlnav、heading、armed 为 LNAV 预位，mcp、nav、yoke 为 LNAV 跟随及驾驶盘位置。
+modes.ts 高度与速度　climbset、preset 为预选高度，vs、climb 为升降率模式，acq、hold 为截获和保持。speedmcp、throttle、auto 为自动油门预位，speedwindow、speed 为调速。
+modes.ts 断开与确认　restored 也用于两路断开练习前相同的 CMD 和 MCP SPD 主屏，ap、aplamp 为自动驾驶断开，thrustbtn、at、atlamp 为自动油门断开。两种提醒确认后灯组画面相同，复用 apclear 分别标记 A/P 和 A/T。bar 为横杆放下时尝试接通，主屏与 ap 相同，reset、restored 为抬杆后重新接通 CMD B。

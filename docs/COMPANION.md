@@ -16,6 +16,15 @@
 - 修改离场 `/companion/#a320/guide/plan` 先认黄色预览，分清左下的 `*ERASE` 与右下的 `INSERT*`，再核对 MCDU 和 ND 上的有效目标。
 - 区分两种断开 `/companion/#a320/guide/handover/2` 分别看侧杆和推力杆的红钮。每次回到主屏顶端，逐行核对右列保留了什么。
 
+## 737 MAX 8 分段伴学
+
+从「坐进左座」 `/companion/#737/guide/seat` 开始，20 段共 55 步。侧窗和机长侧台只帮你认方向。检查单请在游戏 EFB 的 Aircraft 应用里打开，地勤服务也在游戏中请求。图上数字来自独立课堂样例，游戏操作按本局检查单核对。
+
+- 分侧启动 `/companion/#737/guide/start/2` 对照顶板 2 号选择器、推力座 2 号手柄与内屏右列。某一侧不转时，去 `/companion/#737/guide/recover` 比较两根管压指针。
+- 修改航段 `/companion/#737/guide/plan/2` 用 A 组练习。撤销后在 ACT LEGS 找 RINAX，执行后到导航屏核对 NEROT。应答机图分别展示 A 组输入代码和 B 组选机、选方式。
+- 预位与截获 `/companion/#737/guide/nav` 先看主屏白色 LNAV 何时换到上行。再到 `/companion/#737/guide/vertical/3` 核对 ALT ACQ、ALT HOLD 和实际高度。
+- 单路断开 `/companion/#737/guide/ap` 和 `/companion/#737/guide/at` 对照驾驶盘红钮与推力手柄黑钮。按灯确认后，回读主屏保留的模式。
+
 ## C172 G1000
 
 以下内容适用于《微软模拟飞行 2024》默认 **Cessna 172 Skyhawk (G1000)**。选自由飞行、普通停机位、常温、低海拔、冷发动机、电池启动。入门五段练到启动后读表，综合伴学还可按段练到关车。要练滑行、起飞或本场起落，打开[飞行任务](FLIGHT.md)。传统仪表版、第三方改装机、热机、高原和故障场景需要其他流程。仅供游戏学习，不用作真实飞机操作依据。

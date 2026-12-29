@@ -1,3 +1,4 @@
+import { recordGraduation } from './graduation'
 import { clearTaskBookmark, c172ExamRoute, coldTaskRoute, examHash, saveTaskBookmark } from './taskBookmark'
 import { coldPractice } from './courseRoutes'
 import { lessonTitles } from './courses'
@@ -83,6 +84,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     setAvionicsLog(updateAvionicsLog(avionicsLog,{paper:avionics.paper,date:Date.now(),duration:result.duration,
       passed:!result.issues.length,mistakes:result.issues.map(f=>avionicsTargets[f.target])}))
     const first=result.issues[0]
+    recordGraduation('c172',avionics.paper,'independent',!first,first&&avionicsTargets[first.target])
     saveTaskBookmark('c172',first?'#/cockpit/drill/'+avionics.paper+'/'+first.target:examHash('c172',avionics.paper),
       (first?'补练 · ':'重考 · ')+avionicsExams[avionics.paper])
   }
@@ -152,6 +154,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     setLog(updateGroundLog(log,{paper:round.paper,date:Date.now(),duration:result.duration,
       passed:!result.issues.length,mistakes:result.issues.map(f=>f.kind+' · '+(f.target==='reading'?'判读':items[f.target].mark))}))
     const first=result.issues[0]
+    recordGraduation('c172',round.paper,'independent',!first,first&&first.kind+' · '+(first.target==='reading'?'判读':items[first.target].mark))
     saveTaskBookmark('c172',first?'#/cockpit/drill/'+round.paper+'/'+first.target:examHash('c172',round.paper),
       (first?'补练 · ':'重考 · ')+exams[round.paper])
   }
@@ -219,6 +222,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
       const latest = warning ? storage : readProgress()
       save(addAttempt(latest.warning ? data : latest.data,{date:Date.now(),duration,passed:result.passed,
         mistakes:result.findings.filter(f=>!f.ok).map(f=>f.title)}),latest)
+      recordGraduation('c172','cold','independent',result.passed,result.findings.find(f=>!f.ok)?.title)
       const link=coldPractice(result.findings.filter(item=>!item.ok).map(item=>item.title))
       saveTaskBookmark('c172',link?.href??'#/cockpit/c172/cold/exam',link?.label??'重考 · 冷舱独立考核')
     } else {

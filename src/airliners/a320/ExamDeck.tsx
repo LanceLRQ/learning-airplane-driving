@@ -1,3 +1,4 @@
+import { graduationHash, readGraduation, recordGraduation } from '../../graduation'
 import { airlinerReviewHash, examHash, firstReviewStep, saveTaskBookmark } from '../../taskBookmark'
 import { useAirlinerTask } from '../useLessonBookmark'
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
@@ -157,6 +158,7 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
     rail.current?.scrollTo(0,0)
   }
   function submit() {
+    recordGraduation('a320',id,kind,r.passed,r.passed?'':r.pending?.hint??r.question)
     const error=saveExam({id,kind,actions})
     warn(error)
     if(!error) update(loadExams())
@@ -263,6 +265,7 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
           </select>
           {(warning||log.warning) && <p role="alert">{warning||log.warning}</p>}
           {review?<div className="exam-report">
+            {readGraduation('a320').started && <a className="text" href={graduationHash('a320')}>返回毕业报告</a>}
             <p role="status" className={r.passed?'air-met':'air-result'}>{kinds[kind]}{r.passed?'通过':'未通过'} · {frames.length} 步</p>
             {legacy && <p>历史规则复盘。{radio?'这份旧航电题从原题起点按现行规则补练。':'补练按现行规则核对。'}</p>}
             {!r.passed && <div className="air-cue">

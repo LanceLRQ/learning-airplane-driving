@@ -1,3 +1,4 @@
+import { graduationHash } from './graduation'
 import { bookmarkEvent, coldTaskRoute, readTaskBookmark } from './taskBookmark'
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
@@ -156,7 +157,10 @@ function Home({data,launch,log,radioLog,avionicsLog}:Props) {
         {recent.link && recent.link.href!==action?.href &&
           <a className="practice-link" href={recent.link.href}>{recent.link.label}</a>}
       </div>}
-      <a className="ac-more" href={'#/courses/mistakes/'+aircraft}><BookOpen/>座舱操作错题本<ChevronRight/></a>
+      <div className="ac-revision">
+        <a className="ac-more" href={'#/courses/mistakes/'+aircraft}><BookOpen/>座舱操作错题本<ChevronRight/></a>
+        <a className="ac-more" href={graduationHash(aircraft)}>复习与毕业考核<ChevronRight/></a>
+      </div>
       {history.warning && <p className="ac-note">{history.warning}</p>}
       {cold && <div className="ac-related">
         <a className="ac-airliner" href="#/cockpit/a320">A320neo 座舱<ChevronRight/></a>

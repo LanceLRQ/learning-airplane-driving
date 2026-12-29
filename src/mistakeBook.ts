@@ -16,7 +16,7 @@ export type Mistake=Omit<MistakeAttempt,'mistakes'|'passed'> & MistakeEvidence &
 }
 
 // 只投影原机独立成绩。后来失败的其他项目不能证明这一项已通过。
-export async function readMistakeBook(aircraft:Aircraft):Promise<{items:Mistake[];warnings:string[]}> {
+export async function readMistakeBook(aircraft:Aircraft):Promise<{items:Mistake[];warnings:string[];lastPass?:Pick<MistakeAttempt,'paper'|'paperTitle'|'date'>}> {
   // 空存档的首页和路线无需加载机型回放器。
   const prefix='learning-airplane-driving:'+aircraft
   try {
@@ -58,5 +58,6 @@ export async function readMistakeBook(aircraft:Aircraft):Promise<{items:Mistake[
       }
     }
   }
-  return {items:[...grouped.values()],warnings:[...new Set(warnings.filter(Boolean))]}
+  const pass=attempts.find(item=>item.passed)
+  return {items:[...grouped.values()],lastPass:pass&&{paper:pass.paper,paperTitle:pass.paperTitle,date:pass.date},warnings:[...new Set(warnings.filter(Boolean))]}
 }

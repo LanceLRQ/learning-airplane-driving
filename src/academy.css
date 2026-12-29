@@ -570,3 +570,6 @@
   .ac-home .ac-has-review .ac-action { flex-basis: 100%; white-space: normal }
   .ac-related { text-align: left }
 }
+
+.ac-revision { display: flex; gap: 8px 24px; flex-wrap: wrap; padding: 16px 0 6px }
+.ac-revision a.ac-more { min-height: 36px; margin: 0 }

@@ -1,3 +1,5 @@
+import { graduationHash, graduationRoute } from './graduation'
+import GraduationPage from './GraduationPage'
 import { useRef, useState } from 'react'
 import { ArrowRight, BookOpen, ChevronRight, CircleCheck, ClipboardCheck, ListChecks, RotateCcw, TabletSmartphone, Trash2 } from 'lucide-react'
 import { basics, chapters } from './basics'
@@ -78,6 +80,8 @@ function BookHistory({book,setBook}:Pick<Props,'book'|'setBook'>) {
 
 export default function LearningPath({hash,data,book,setBook,...logs}:Props) {
   const [aircraft,setAircraft]=useState(readAircraft)
+  const graduate=graduationRoute(hash)
+  if(graduate) return <GraduationPage aircraft={graduate} data={data} book={book} {...logs}/>
   const scope=routePractice(hash)
   if (scope) return <Quiz scope={scope} book={book} setBook={setBook}/>
   const current=recommended(data)
@@ -94,6 +98,7 @@ export default function LearningPath({hash,data,book,setBook,...logs}:Props) {
             {aircraftNames[id]}
           </label>)}
         </fieldset>
+        <a className="grad-entry" href={graduationHash(aircraft)}>复习与毕业考核<ChevronRight/></a>
         {aircraft==='c172'?<NextPractice data={data} book={book}/>:
           <a className="ac-outline" href={'/companion/#'+aircraft}><TabletSmartphone/>{aircraftNames[aircraft]} 游戏伴学</a>}
       </div>

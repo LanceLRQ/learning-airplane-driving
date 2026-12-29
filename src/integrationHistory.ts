@@ -1,3 +1,4 @@
+import { recordGraduation } from './graduation'
 import { saveTaskBookmark } from './taskBookmark'
 import { createActor } from 'xstate'
 import { items } from './catalog'
@@ -207,6 +208,7 @@ export const historyPrefix='c172.integration.v1:'
 export function submitAttempt(id:Question,events:Event[]) {
   const review=reviewAttempt(id,events)
   const {date,kind,passed}=review
+  if(events.at(-1)?.input.type==='submit') recordGraduation('c172',id,kind,passed,review.issues[0])
   let warning=''
   try {
     const key=historyPrefix+crypto.randomUUID()

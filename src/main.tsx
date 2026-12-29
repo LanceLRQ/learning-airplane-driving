@@ -1,3 +1,4 @@
+import { graduationHash, readGraduation } from './graduation'
 import { isPilotScene } from './autopilot'
 import { isProcScene } from './procedures'
 import { isLegScene } from './activeLeg'
@@ -429,6 +430,7 @@ export default function Cockpit(props:Props) {
     items[current].name+' · '+items[current].mark+'  '+controlValue(current,p))
   const extra = moreViews.find(id=>id === seat.view)
 
+  const [graduationReturn]=useState(()=>!!readGraduation('c172').started && !!(props.coldTask==='exam'||props.paperTask||props.turnaround||props.reviewId))
   const back = <button className="brand" aria-label="返回学习首页" title="返回学习首页" onClick={()=>{
     if (notice && !window.confirm(notice)) return
     leave.current = ''
@@ -441,6 +443,7 @@ export default function Cockpit(props:Props) {
     <header inert={paused}>
       {paused ? <div/> : back}
       <nav aria-label="学习模式">
+        {graduationReturn && review && <button onClick={()=>{location.hash=graduationHash('c172')}}>返回毕业报告</button>}
         <button aria-pressed={!active && !historyView && !diagnostic && !turn} disabled={!ready} onClick={()=>{
           if (active || historyView || diagnostic || turn) return request('inspect')
           inspect(true)

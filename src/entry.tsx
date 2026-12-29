@@ -1,3 +1,4 @@
+import { graduationRoute } from './graduation'
 import { Component, lazy, Suspense, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { avionicsDrillRoute, airlinerTaskRoute, c172ExamRoute, coldTaskRoute, lessonNames } from './taskBookmark'
@@ -43,7 +44,7 @@ class CockpitBoundary extends Component<{children:ReactNode}> {
 function pageFor(hash:string) {
   if (/^#\/cockpit\/737(?:\/(exam|plan|nav|disconnect))?$/.test(hash)) return 'max'
   if (/^#\/cockpit\/a320(?:\/(exam|plan|nav|disconnect))?$/.test(hash)) return 'a320'
-  if (hash==='#/path' || routePractice(hash)) return 'path'
+  if (hash==='#/path' || graduationRoute(hash) || routePractice(hash)) return 'path'
   if (hash==='#/basics' || chapters.some(topic=>hash==='#/basics/'+topic)) return 'basics'
   if (hash==='#/cockpit' || /^#\/cockpit\/locate\/[^/]+$/.test(hash)) return 'cockpit'
   if (/^#\/courses\/mistakes(?:\/(?:c172|a320|737))?$/.test(hash)) return 'courses'
@@ -117,7 +118,7 @@ function Entry() {
   const topic=mistakes || reference || compare || airliner || hash==='#/courses/history' || page==='basics' || page==='path'?hash:''
   useLayoutEffect(()=>{
     document.title=mistakes?'座舱操作错题本 · 左座课堂':compare?'空客与波音对照 · 左座课堂':airliner&&subject?
-      (page==='max'?'737 MAX 8':'A320neo')+' '+subjectTitle+' · 左座课堂':reference?reference+' 座舱面板索引 · 左座课堂':routePractice(hash)?'知识练习 · 左座课堂':titles[page]
+      (page==='max'?'737 MAX 8':'A320neo')+' '+subjectTitle+' · 左座课堂':reference?reference+' 座舱面板索引 · 左座课堂':graduationRoute(hash)?'复习与毕业考核 · 左座课堂':routePractice(hash)?'知识练习 · 左座课堂':titles[page]
     window.scrollTo(0,topic?0:scroll.current[page] ?? 0)
   },[page,topic])
 

@@ -1,3 +1,4 @@
+import { graduationHash, readGraduation, recordGraduation } from '../../graduation'
 import { airlinerReviewHash, examHash, firstReviewStep, saveTaskBookmark } from '../../taskBookmark'
 import { useAirlinerTask } from '../useLessonBookmark'
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
@@ -145,6 +146,7 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
     rail.current?.scrollTo(0,0)
   }
   function submit() {
+    recordGraduation('737',id,kind,r.passed,r.passed?'':r.pending?.hint??r.question)
     const error=saveExam({id,kind,actions})
     warn(error)
     if(!error) update(loadExams())
@@ -237,6 +239,7 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
           </select>
           {(warning||log.warning)&&<p role="alert">{warning||log.warning}</p>}
           {review?<div className="exam-report">
+            {readGraduation('737').started && <a className="text" href={graduationHash('737')}>返回毕业报告</a>}
             <p role="status" className={r.passed?'air-met':'air-result'}>{kinds[kind]}{r.passed?'通过':'未通过'} · {frames.length} 步</p>
             {legacy&&<p>旧规则复盘按当时的读回判定。{restartRetry?'所选时刻的分段成绩与现行规则不同，补练从本题起点重新取证。':'从此步补练按现行规则重新核对。'}</p>}
             {!r.passed&&<div className="air-cue">

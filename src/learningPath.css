@@ -244,3 +244,26 @@
 .ability-dot:not([data-state=new]) { background: currentColor }
 .ability-grid small { display: block; color: var(--muted); margin-bottom: 4px; line-height: 1.5 }
 .ability-action { width: fit-content; font-size: .91em }
+
+.grad-entry,.grad-back,.grad-choices a,.grad-choices button,.grad-links a,.grad-restart {
+  display: inline-flex; align-items: center; gap: .45em; min-height: 44px; width: fit-content; color: var(--accent)
+}
+.grad-entry svg,.graduation svg { width: 1em; height: 1em; flex: none }
+.graduation { max-width: 1080px; padding-block: clamp(16px,3vw,40px) 60px }
+.graduation h1 { font-size: clamp(1.55rem,3vw,2.4rem); margin-block: .4em .9em }
+.grad-back,.grad-report p,.grad-choices p,.grad-report small { color: var(--muted) }
+.grad-choices { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px }
+.grad-choices article { display: flex; flex-direction: column; padding: 18px 20px 8px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel) }
+.grad-choices h2,.grad-report h2 { font-size: 1.2rem }
+.grad-choices p { flex: 1; margin: 8px 0; line-height: 1.6 }
+.grad-choices button,.grad-restart { border: 0; padding: 0; background: none; text-align: left }
+.grad-report { margin-top: 32px }
+.grad-heading,.grad-report li,.grad-links { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px }
+.grad-heading strong,.grad-report small { font-size: .92rem; font-weight: 500 }
+.grad-report [data-pass=true] { color: #83d4af }
+.grad-report ol { list-style: none; padding: 0; border-top: 1px solid var(--rule) }
+.grad-report li { border-bottom: 1px solid var(--rule); padding-block: 14px }
+.grad-report h3 { font-size: 1rem; margin-bottom: .25em }
+.grad-report p { margin: .45em 0 1em }
+.grad-report li p { margin: .3em 0 0 }
+@media(max-width:700px) { .grad-choices { grid-template-columns: 1fr } }

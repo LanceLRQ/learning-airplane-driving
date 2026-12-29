@@ -245,7 +245,8 @@ test('窄屏学习入口两列对齐',async({page})=>{
   for (const [container,count] of [['.ac-path',4],['.ac-courses',8]] as const) {
     const heading=page.locator(container+' > .ac-heading')
     await expect(heading).toBeVisible()
-    const entries=heading.locator(':scope > :visible')
+    if(count===8) await expect(heading.getByRole('group',{name:'学习机型'})).toBeInViewport({ratio:1})
+    const entries=heading.locator(':scope > :visible:not(fieldset)')
     await expect(entries).toHaveCount(count)
     const boxes=await entries.evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect()))
     expect(boxes).toHaveLength(count)

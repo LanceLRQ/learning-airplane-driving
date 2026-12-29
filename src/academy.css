@@ -579,3 +579,29 @@
 
 .ac-revision { display: flex; gap: 8px 24px; flex-wrap: wrap; padding: 16px 0 6px }
 .ac-revision a.ac-more { min-height: 36px; margin: 0 }
+
+.ac-pathways, .ac-options { display: flex; align-items: center; flex-wrap: wrap; gap: 0 clamp(20px, 3vw, 50px) }
+.ac-pathways { border-bottom: 1px solid var(--rule); margin-bottom: var(--gap) }
+.ac-pathways button { min-height: 46px; font-size: 1.1em; font-weight: 600; border-bottom: 2px solid transparent; color: var(--muted) }
+.ac-pathways [aria-pressed=true] { color: var(--accent); border-color: currentColor }
+.ac-options { margin-block: var(--gap) }
+.ac-options :is(a,button), .ac-followup { display: inline-flex; align-items: center; gap: .65em; min-height: 44px }
+.ac-options .lucide, .ac-current strong, .ac-options :is(a,button):hover { color: var(--accent) }
+.ac-courses .ac-aircraft-switch { margin: 0 }
+.ac-current { border-left: 3px solid var(--accent); padding: 1em 1.3em; margin-block: var(--gap); background: var(--panel) }
+.ac-current .row { flex-wrap: wrap; gap: 12px }
+.ac-current p { margin-top: .4em; line-height: 1.6; overflow-wrap: anywhere }
+.ac-current a.ac-action { color: #231909 }
+.ac-current .ac-home-history { margin-top: 12px; padding-top: 10px }
+@media(max-width:740px) {
+  .ac-courses .ac-aircraft-switch { grid-column: 1 / -1; margin-block: 8px }
+  .ac-pathways { justify-content: space-between; gap: 4px }
+  .ac-pathways button { font-size: 1em }
+  .ac-options { display: grid; grid-template-columns: 1fr 1fr; gap: 4px }
+  .ac-current .ac-action { width: 100% }
+}
+@media(min-width:980px) {
+  .ac-courses .ac-pathways { margin-bottom: 0 }
+  .ac-courses .ac-pathways button { font-size: 1em; min-height: 38px }
+  .ac-courses:has(.ac-pathways) .ac-resources .ac-more { min-height: 32px }
+}

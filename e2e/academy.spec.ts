@@ -54,7 +54,7 @@ test('从首页连学两课，重练第一课后刷新，第三课仍能从保�
   const zone=(label:string)=>page.getByLabel('控件分区').selectOption({label})
   const throttle=page.getByRole('slider',{name:'油门'})
   await page.goto('/')
-  await tap('开始学习')
+  await tap('开始第一课')
   await firstGoal(page)
   await tap('G1000')
   await hit(800,450)

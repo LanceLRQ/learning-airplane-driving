@@ -125,7 +125,7 @@ test('图鉴和座舱定位同一键，带练书签不携带个人进度',async(
 
 test('未知练习安全回首页，旧课预览保留锁定状态',async({page})=>{
   await page.goto('/#/cockpit/practice/hold-invalid')
-  await expect(button(page,'开始学习')).toBeVisible()
+  await expect(button(page,'开始第一课')).toBeVisible()
   await page.goto('/#/courses/5')
   await expect(page.getByRole('article')).toContainText('完成第 04 课后解锁')
   await link(page,'地面').click()

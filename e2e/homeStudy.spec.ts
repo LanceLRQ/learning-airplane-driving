@@ -8,7 +8,7 @@ test('手机用键盘选三机，更换课程、画面与入口，刷新后保�
   const model=(name:string)=>page.getByRole('radio',{name,exact:true})
   const hero=page.locator('.ac-home')
   await expect(model('C172')).toBeChecked()
-  await expect(hero.getByRole('button',{name:'开始学习'})).toBeVisible()
+  await expect(hero.getByRole('button',{name:'开始第一课'})).toBeVisible()
   await model('C172').press('ArrowRight')
   for(const [name,id,first] of [['A320neo','a320','顶板上电'],['737 MAX 8','737','地面供电']]){
     await expect(model(name)).toBeChecked()

@@ -60,7 +60,7 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
   const r=useMemo(()=>replayExam(id,actions,legacy),[id,actions,legacy])
   const {frames}=r
   const layout=layouts[r.type]
-  const [cursor,seek]=useState<number|undefined>(()=>original?firstReviewStep(frames):undefined)
+  const [cursor,seek]=useState<number|undefined>(()=>original?firstReviewStep(frames,location.hash):undefined)
   const review=cursor!==undefined
   // 0 是交卷现场，与最后一次操作可能有不同的补练目标。
   const submitted=cursor===0
@@ -110,7 +110,7 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
   useEffect(()=>{
     if(original) {
       saveTaskBookmark('737',airlinerReviewHash('737',id,original.key),'复盘 · '+cases.find(item=>item.id===id)!.title)
-      jump(firstReviewStep(frames))
+      jump(firstReviewStep(frames,location.hash))
     }
     const read=(e:StorageEvent)=>{if(!e.key||e.key.startsWith(examPrefix)) update(loadExams())}
     window.addEventListener('storage',read)

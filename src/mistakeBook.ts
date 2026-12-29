@@ -1,0 +1,51 @@
+import type { Aircraft } from './homeStudy'
+
+export const mistakeCategories=['位置','遗漏','顺序','误读','未确认','系统理解','待核对'] as const
+export type MistakeCategory=typeof mistakeCategories[number]
+export type MistakeEvidence={
+  title:string;category:MistakeCategory;reason:string;principle?:string
+  locateHref?:string;locateLabel?:string;practiceHref?:string;practiceLabel?:string;step?:number;targetKey?:string
+}
+export type MistakeAttempt={
+  paper:string;paperTitle:string;date:number;passed:boolean;retryHref:string;reviewHref?:string
+  source:'summary'|'integration'|'airliner';duration?:number;summary?:string[];mistakes:MistakeEvidence[]
+}
+export type Mistake=Omit<MistakeAttempt,'mistakes'|'passed'> & MistakeEvidence & {
+  id:string;aircraft:Aircraft;count:number;resolved:boolean;resolvedAt?:number
+}
+
+// 只投影原机独立成绩。后来失败的其他项目不能证明这一项已通过。
+export async function readMistakeBook(aircraft:Aircraft):Promise<{items:Mistake[];warnings:string[]}> {
+  // 空存档的首页和路线无需加载机型回放器。
+  const prefix='learning-airplane-driving:'+aircraft
+  try {
+    const keys=Array.from({length:localStorage.length},(_,i)=>localStorage.key(i))
+    const present=aircraft==='c172'?keys.some(key=>key?.startsWith(prefix+'-')||key?.startsWith('c172.integration.v1:')):
+      keys.some(key=>key?.startsWith(prefix+':exam:v1:'))
+    if(!present) return {items:[],warnings:[]}
+  } catch {return {items:[],warnings:['本机存储不可用，无法读取错题记录。']}}
+  const {attempts,warnings}=aircraft==='c172'?await (await import('./c172Mistakes')).c172Mistakes():
+    await (await import('./airlinerMistakes')).airlinerMistakes(aircraft)
+  const passingDates=new Map<string,number>()
+  const grouped=new Map<string,Mistake>()
+  for(const {mistakes,passed,...attempt} of attempts.sort((a,b)=>b.date-a.date)) {
+    if(passed) {
+      if(!passingDates.has(attempt.paper)) passingDates.set(attempt.paper,attempt.date)
+      continue
+    }
+    const seen=new Set<string>()
+    for(const issue of mistakes) {
+      const id=JSON.stringify([aircraft,attempt.paper,issue.category,issue.targetKey??issue.title])
+      if(seen.has(id)) continue
+      seen.add(id)
+      const existing=grouped.get(id)
+      if(existing) existing.count++
+      else {
+        const pass=passingDates.get(attempt.paper)
+        const resolvedAt=pass!==undefined && pass>attempt.date?pass:undefined
+        grouped.set(id,{...attempt,...issue,id,aircraft,count:1,resolved:resolvedAt!==undefined,resolvedAt})
+      }
+    }
+  }
+  return {items:[...grouped.values()],warnings:[...new Set(warnings.filter(Boolean))]}
+}

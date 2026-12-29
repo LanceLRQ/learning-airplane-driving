@@ -29,6 +29,7 @@ type Props = {
   launch:(mode:Course|'free'|'ground'|'radio'|'avionics')=>void
 }
 
+const MistakeBookPage=lazy(()=>import('./MistakeBookPage'))
 const IntegrationHistory=lazy(()=>import('./IntegrationHistoryPanel'))
 const courseList = [...lessons,'exam'] as const
 const covers:Record<Course,string> = {
@@ -155,6 +156,7 @@ function Home({data,launch,log,radioLog,avionicsLog}:Props) {
         {recent.link && recent.link.href!==action?.href &&
           <a className="practice-link" href={recent.link.href}>{recent.link.label}</a>}
       </div>}
+      <a className="ac-more" href={'#/courses/mistakes/'+aircraft}><BookOpen/>座舱操作错题本<ChevronRight/></a>
       {history.warning && <p className="ac-note">{history.warning}</p>}
       {cold && <div className="ac-related">
         <a className="ac-airliner" href="#/cockpit/a320">A320neo 座舱<ChevronRight/></a>
@@ -425,6 +427,7 @@ function Logbook({data,warning,book,log,radioLog,avionicsLog}:Props) {
       <p>最近答对 {stats.correct} / {stats.total} 题 · 待复习 {stats.wrong} 题</p>
       <a className="ac-more" href="#/path">查看学习路线和答题记录<ArrowRight/></a>
     </div>
+    <a className="ac-more" href={'#/courses/mistakes/'+readAircraft()}><BookOpen/>座舱操作错题本<ChevronRight/></a>
     <h3>最近考核</h3>
     {data.attempts.length===0 && <p>还没有交卷记录。交卷后可在这里回看最近十次的结果和错项。</p>}
     {data.attempts.map((item,i)=><div key={i} className="ac-test">
@@ -479,7 +482,12 @@ export default function Academy(props:Props) {
     </div>
     {notice && <div className="ac-warning" role="status">{notice}</div>}
     <main className="ac-content">
-      {page==='home' ? <Home {...props}/> : props.hash==='#/courses/history' ?
+      {page==='home' ? <Home {...props}/> : props.hash.startsWith('#/courses/mistakes') ?
+        <AcademyBoundary key={props.hash} section="座舱操作错题本">
+          <Suspense fallback={<div className="placeholder" role="status">正在读取错题</div>}>
+            <MistakeBookPage aircraft={(props.hash.split('/')[3] as Aircraft|undefined)??readAircraft()}/>
+          </Suspense>
+        </AcademyBoundary> : props.hash==='#/courses/history' ?
         <AcademyBoundary key={props.hash} section="综合练习记录">
           <Suspense fallback={<div className="placeholder" role="status">正在读取记录</div>}>
             <IntegrationHistory/>

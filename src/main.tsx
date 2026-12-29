@@ -30,6 +30,7 @@ import { Turnaround } from './TurnaroundPanel'
 import { beginTurnaround, type Snapshot } from './turnaround'
 import { Diagnostics } from './DiagnosticPanel'
 import { beginDiagnostic, drillTurn, readReview, submitAttempt, type Review } from './integrationHistory'
+import { linkedReviewStep } from './taskBookmark'
 import { IntegrationReview } from './IntegrationHistoryPanel'
 import { saveTaskBookmark, type c172ExamRoute, type avionicsDrillRoute } from './taskBookmark'
 import { practiceTitle, integrationTitle, turnaroundHash, diagnosticHash, type DiagnosticId, practiceHash, type drillRoute } from './courseRoutes'
@@ -326,7 +327,7 @@ export default function Cockpit(props:Props) {
     setYoke(view.yoke)
     seat.setPose(view.pose ?? views[view.view as View],view.view)
   }
-  function showHistory(review=submitted?.review,index=review?.first??0) {
+  function showHistory(review=submitted?.review,index=review&&props.reviewId?(linkedReviewStep(location.hash,review.frames.length-1)??review.first):review?.first??0) {
     aircraft.session.freeze()
     setHistoryView({review,index})
     const view=review?.frames[index]?.camera

@@ -43,6 +43,7 @@ function pageFor(hash:string) {
   if (hash==='#/path' || routePractice(hash)) return 'path'
   if (hash==='#/basics' || chapters.some(topic=>hash==='#/basics/'+topic)) return 'basics'
   if (hash==='#/cockpit' || /^#\/cockpit\/locate\/[^/]+$/.test(hash)) return 'cockpit'
+  if (/^#\/courses\/mistakes(?:\/(?:c172|a320|737))?$/.test(hash)) return 'courses'
   if (courseSection(hash) || /^#\/courses(?:\/(?:[1-5]|exam|history))?$/.test(hash)) return 'courses'
   if (/^#\/hangar\/compare(?:\/(power|plan|nav|disconnect))?$/.test(hash)) return 'hangar'
   if (/^#\/hangar(?:\/(?:c172(?:\/3d)?|(?:737|a320)(?:\/reference)?))?$/.test(hash)) return 'hangar'
@@ -68,7 +69,7 @@ function Entry() {
   const scroll = useRef<Partial<Record<keyof typeof titles,number>>>({})
   const practice=practiceRoute(hash),drill=drillRoute(hash),diagnostic=diagnosticRoute(hash)
   const turnaround=hash===turnaroundHash
-  const reviewId=/^#\/cockpit\/review\/([a-f0-9-]{36})$/.exec(hash)?.[1]
+  const reviewId=/^#\/cockpit\/review\/([a-f0-9-]{36})(?:\/step\/\d+)?$/.exec(hash)?.[1]
   const airTask=airlinerTaskRoute(hash),coldTask=coldTaskRoute(hash),paperTask=c172ExamRoute(hash),avionicsDrill=avionicsDrillRoute(hash)
   const c172Task=coldTask||paperTask||avionicsDrill||reviewId||practice||drill||diagnostic||turnaround
   const page=airTask?(airTask.aircraft==='737'?'max':'a320'):c172Task?'cockpit':pageFor(hash)
@@ -108,9 +109,10 @@ function Entry() {
   const subject=airTask?(airTask.group==='review'?'exam':airTask.group):hash.split('/')[3]
   const airliner=page==='max'||page==='a320'
   const subjectTitle=airTask&&airTask.group!=='review'&&airTask.group!=='exam'?lessonNames[airTask.group]:subject==='exam'?'独立重做':subject==='plan'?'航电输入':subject==='nav'?'模式确认':'断开'
-  const topic=reference || compare || airliner || hash==='#/courses/history' || page==='basics' || page==='path'?hash:''
+  const mistakes=hash.startsWith('#/courses/mistakes')
+  const topic=mistakes || reference || compare || airliner || hash==='#/courses/history' || page==='basics' || page==='path'?hash:''
   useLayoutEffect(()=>{
-    document.title=compare?'空客与波音对照 · 左座课堂':airliner&&subject?
+    document.title=mistakes?'座舱操作错题本 · 左座课堂':compare?'空客与波音对照 · 左座课堂':airliner&&subject?
       (page==='max'?'737 MAX 8':'A320neo')+' '+subjectTitle+' · 左座课堂':reference?reference+' 座舱面板索引 · 左座课堂':routePractice(hash)?'知识练习 · 左座课堂':titles[page]
     window.scrollTo(0,topic?0:scroll.current[page] ?? 0)
   },[page,topic])

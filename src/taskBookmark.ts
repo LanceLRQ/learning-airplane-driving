@@ -30,7 +30,8 @@ export function airlinerTaskRoute(hash:string):AirlinerTask|undefined {
   if(!hash.startsWith('#/')||base!=='cockpit'||model!=='a320'&&model!=='737') return
   const [group,id,stage]=parts
   if(kind==='exam'||kind==='review') {
-    if(!/^(ground|avionics|modes)-[AB]$/.test(group)||parts.length!==(kind==='exam'?1:2)) return
+    const withStep=kind==='review'&&parts.length===4&&parts[2]==='step'&&/^\d+$/.test(parts[3])
+    if(!/^(ground|avionics|modes)-[AB]$/.test(group)||!withStep&&parts.length!==(kind==='exam'?1:2)) return
     let recordKey:string|undefined
     if(kind==='review') {
       try {recordKey=decodeURIComponent(id)} catch {return}
@@ -140,6 +141,13 @@ export function clearTaskBookmark(aircraft:Aircraft,matches?:(href:string)=>bool
   } catch { /* 与原设置一致，拒存不会阻断课堂。 */ }
 }
 
-export function firstReviewStep(frames:{issue?:unknown;fixedAt?:number}[]) {
+export function linkedReviewStep(hash:string,last:number) {
+  const step=/^#\/cockpit\/(?:a320\/|737\/)?review\/.+\/step\/(\d+)$/.exec(hash)?.[1]
+  if(step!==undefined && Number(step)<=last) return Number(step)
+}
+
+export function firstReviewStep(frames:{issue?:unknown;fixedAt?:number}[],hash='') {
+  const step=linkedReviewStep(hash,frames.length)
+  if(step!==undefined) return step
   return frames.findIndex(frame=>frame.issue&&!frame.fixedAt)+1
 }

@@ -74,7 +74,7 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
   const [legacy,setLegacy]=useState(original?.legacy??false)
   const r=useMemo(()=>replayExam(id,actions,legacy),[id,actions,legacy])
   const {frames}=r
-  const [cursor,seek]=useState<number|undefined>(()=>original?firstReviewStep(frames):undefined)
+  const [cursor,seek]=useState<number|undefined>(()=>original?firstReviewStep(frames,location.hash):undefined)
   const review=cursor!==undefined
   // 0 表示交卷现场，1 起才是操作时刻。两者即使共享飞机状态，待改项也可能与尾帧不同。
   const submitted=cursor===0
@@ -109,7 +109,7 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
   useEffect(()=>{
     if(original) {
       saveTaskBookmark('a320',airlinerReviewHash('a320',id,original.key),'复盘 · '+cases.find(item=>item.id===id)!.title)
-      jump(firstReviewStep(frames))
+      jump(firstReviewStep(frames,location.hash))
     }
     const read=(e:StorageEvent)=>{if(!e.key||e.key.startsWith(examPrefix)) update(loadExams())}
     window.addEventListener('storage',read)

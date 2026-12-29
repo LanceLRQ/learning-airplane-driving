@@ -14,6 +14,9 @@ import type { Study } from './useTraining'
 
 type Props = {
   principle?:React.ReactNode
+  panelMode?:React.ReactNode
+  hidden:boolean
+  locked:boolean
   study:Study
   aircraft:ReturnType<typeof useAircraft>
   ready:boolean
@@ -234,7 +237,7 @@ function Review({study,aircraft,ready}:PickReview) {
 }
 type PickReview = {study:Study;aircraft:Props['aircraft'];ready:boolean}
 
-export function Training({principle,study,aircraft,ready,group,onGroup,close,home,records,locate,guidance,onGuidance,quiet}:Props) {
+export function Training({principle,panelMode,hidden,locked,study,aircraft,ready,group,onGroup,close,home,records,locate,guidance,onGuidance,quiet}:Props) {
   const {run,goal,exam,warning,request} = study
   const [controls,setControls] = useState(false)
   const scroll = useRef<HTMLDivElement>(null)
@@ -249,9 +252,10 @@ export function Training({principle,study,aircraft,ready,group,onGroup,close,hom
   const showPanel = !run?.result && (exam || goal?.kind==='operate' || goal?.kind==='confirm')
   const title = run?.result ? '本轮复盘' : exam ? '独立考核' : run?.exercise ? '针对练习' : '跟随教练'
   if (!run || !lesson) return null
-  return <aside className="study" aria-label={title}>
+  return <aside className="study cold-training" aria-label={title} hidden={hidden} inert={locked}>
     <div className="caption row">
       <h1>{title}</h1>
+      {panelMode}
       {!exam && <button className="text" onClick={records}><BookOpen/>课程目录</button>}
       <button className="tool" aria-label="收起侧栏" onClick={close}><X/></button>
     </div>

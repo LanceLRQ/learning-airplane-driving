@@ -17,6 +17,21 @@ section:focus-visible .reticle::before {
 .eyebrow { font-weight:550; color:var(--accent); letter-spacing:.05em }
 .study .settings { padding-top:26px; overscroll-behavior:contain }
 .study .caption h1 { flex:1 }
+.study .caption select { border:0; background:var(--raised); color:var(--grey); border-radius:5px; height:32px; font-size:12px; padding:0 4px }
+.app aside.study[hidden], .app .exit[hidden] { display:none }
+.immersive .cold-training:not([hidden]) { display:flex }
+.lesson-strip {
+  display:flex; align-items:center; flex-wrap:wrap; gap:0 16px; position:absolute; top:16px; left:20px;
+  padding:2px 14px; max-width:calc(100% - 96px); border:1px solid #ffffff25; border-radius:7px;
+  background:#101317ec; cursor:default;
+}
+.lesson-strip strong { font-weight:550 }
+.lesson-strip small { display:block; color:var(--grey) }
+.lesson-strip .text { gap:6px; color:var(--accent) }
+.lesson-strip .text:hover { color:white }
+.lesson-strip .lucide { width:16px }
+.app:has(.lesson-strip) :is(header,footer,aside.study)[inert] { opacity:.5 }
+.app:has(.lesson-strip) .broadcasts { left:auto; right:68px; transform:none }
 .study h2 { font-size:clamp(20px,1.4vw,25px); line-height:1.37; text-wrap:balance }
 .study h3, .records h3 { font-size:16px; font-weight:600; line-height:1.5; margin:0 }
 .study p { color:var(--grey); line-height:1.8; margin-top:10px; text-wrap:pretty }

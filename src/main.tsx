@@ -16,7 +16,7 @@ import {
   ArrowLeft, ArrowUp, MousePointerClick, Hand, Pointer, Undo2, BookOpen, ChevronDown, CircleHelp, Expand, Eye, EyeOff, Minus, PanelRightOpen, Plus,
   RotateCcw, ScanSearch, Shrink, Volume2, VolumeX, X
 } from 'lucide-react'
-import { cue, type Guidance } from './coach'
+import { cue, knowledge, type Guidance } from './coach'
 import { groups, items } from './catalog'
 import { radioFeedback, controlValue, explain, findDevices, resolveDevice, type Device } from './guide'
 import { capability, deviceId } from './devices'
@@ -81,11 +81,11 @@ const panels: Partial<Record<View,number>> = {
   ignition:1, air:5, center:8, map:4
 }
 
-function Locator({ seat }: { seat: ReturnType<typeof useSeat> }) {
+function Locator({ seat, closeup }: { seat: Pick<ReturnType<typeof useSeat>,'pose'|'view'|'reset'>; closeup?:boolean }) {
   const { pose, reset, view } = seat
   const x = 80 + (eye(pose)[0]-.173)*74, y = 60+pose.z*53
   const width = 42*Math.tan(pose.fov*Math.PI/360)
-  return <button className={view==='display' || view==='mfd'?'locator screen-view':'locator'} aria-label="视野定位图，点击回正" onClick={reset}>
+  return <button className={view==='display' || view==='mfd'?'locator screen-view':'locator'} aria-label={closeup?'视野定位图，返回原视角':'视野定位图，点击回正'} onClick={reset}>
     <svg viewBox="0 0 160 134" fill="none" stroke="#79838d" strokeWidth="1.35">
       <path d="M40 76H6V58L40 52M120 76h34V58l-34-6M41 72V35Q43 9 80 9T119 35V72Q119 121 91 125H69Q41 121 41 72Z"/>
       <path d="M43 28Q80 20 117 28M43 38H117M80 38V68M43 86H117M41 49h-7v25M119 49h7v25"/>
@@ -150,12 +150,41 @@ export default function Cockpit(props:Props) {
   const find = goal?.kind==='find'
   const assess = !!study.topic || !!avionics && !review || !!radio && !review || !!round && !review && (!round.drill || round.drill==='reading')
   const home = ()=>{
+    if (goal?.kind!=='home') setManual(true)
     seat.reset()
     if (goal?.kind==='home') study.mark()
   }
   const [yoke,setYoke] = useState(true)
   const [sidebar,setSidebar] = useState(true)
   const [immersive,setImmersive] = useState(false)
+  const [immersivePanel,setImmersivePanel] = useState(false)
+  const [autoHide,setAutoHide] = useState(false)
+  const [manual,setManual] = useState(false)
+  const [closeup,setCloseup] = useState<Device>()
+  const panelOpen = immersive ? immersivePanel : sidebar
+  const expand = useRef<HTMLButtonElement>(null)
+  const ask = useRef<HTMLButtonElement>(null)
+  const zoom = useRef<HTMLButtonElement>(null)
+  const panelMode = useRef<HTMLSelectElement>(null)
+  const returnTo = useRef<RefObject<HTMLElement|null>>(null)
+  useLayoutEffect(()=>{
+    returnTo.current?.current?.focus({preventScroll:true})
+    returnTo.current=null
+  },[immersive,panelOpen,closeup])
+  function showPanel(open:boolean) {
+    if (!open) setManual(true)
+    if (immersive) setImmersivePanel(open)
+    else setSidebar(open)
+  }
+  function exitImmersive() {
+    returnTo.current=expand
+    setImmersivePanel(false)
+    setImmersive(false)
+  }
+  function returnFromCloseup() {
+    returnTo.current=zoom
+    setCloseup(undefined)
+  }
   const [scene,setScene] = useState<'loading'|'ready'|'lost'|'failed'>('loading')
   const ready = scene==='ready' && !interrupted
   const holdView=paused && ready && !!p.afcs
@@ -196,15 +225,15 @@ export default function Cockpit(props:Props) {
     else if (mode!=='free') request(mode,()=>history.back())
   },[ready,paused,opened])
   const examRound=round ?? radio ?? avionics
-  const directTask=!!(props.reviewId || props.turnaround || props.practice || props.drill || props.avionicsDrill || props.paperTask || props.diagnostic)
+  const directTask=!!(props.coldTask || props.reviewId || props.turnaround || props.practice || props.drill || props.avionicsDrill || props.paperTask || props.diagnostic)
   // 原地换组只替换书签，不重建三维座舱。离开带练后不再保留过期起点。
   useLayoutEffect(()=>{
-    if (!opened || !directTask || historyView || run?.exercise) return
+    if (!opened || !directTask || historyView || run?.exercise || study.pending) return
     if (examRound) {
       const {paper,drill}=examRound
       return props.bookmark(drill?'#/cockpit/drill/'+paper+'/'+drill:examHash('c172',paper))
     }
-    if (run?.lesson==='exam') return props.bookmark('#/cockpit/c172/cold/exam')
+    if (run) return props.bookmark('#/cockpit/c172/cold/'+run.lesson)
     if (turn) return props.bookmark(turnaroundHash)
     if (diagnostic) return props.bookmark(diagnosticHash(diagnostic.id))
     props.bookmark(ground?practiceHash(ground.scene):'#/cockpit')
@@ -215,7 +244,7 @@ export default function Cockpit(props:Props) {
   const [selected,setDevice] = useState<Device>()
   const [inspecting,setInspecting] = useState(false)
   const [cardView,setCardView] = useState<{origin:PracticeView;previous?:PracticeView;meter?:Device}>()
-  const following = !!goal && guidance==='全程指引' && sidebar && !immersive
+  const following = !!goal && guidance==='全程指引'
   const showMarker = marker && marker.id===goal?.id
   const hint = ground && !playing ? groundStep(ground,p) : undefined
   const navFind=ground?.navFind
@@ -224,7 +253,7 @@ export default function Cockpit(props:Props) {
   const showHint = practiceTarget && marker?.id===(round?.drill ?? hint?.title)
   const target = goal && (showMarker || following) ? goal.target : showHint ? practiceTarget : cardView?.meter ?? selected
   const action = goal && showMarker && marker.demo ? cue(goal,p) : undefined
-  const device = target && !(playing && target.readout) ? resolveDevice(target,p) : undefined
+  const device = !closeup && target && !(playing && target.readout) ? resolveDevice(target,p) : undefined
   // DOM 先于三维帧切到下一步，旧帧不能把新目标标在上一个控件上。
   const pin = useMemo(()=>createRef<HTMLDivElement>(),[goal?.id,device?.mark])
   const knob=useRef<HTMLSpanElement>(null)
@@ -232,7 +261,12 @@ export default function Cockpit(props:Props) {
   const [acted,setActed] = useState<Control|RadioInput>()
   const help = useRef<HTMLDialogElement>(null)
   const more = useRef<HTMLDivElement>(null)
-  const seat = useSeat(interrupted)
+  const seat = useSeat(interrupted || !!closeup)
+  // 近看只替换当前画面的眼点，原来的转头角度和前倾量留在 seat。
+  const sight = closeup?.view ? {pose:views[closeup.view],view:closeup.view} : seat
+  useLayoutEffect(()=>{
+    if (seat.view==='free') setManual(true)
+  },[seat.view])
   useLayoutEffect(()=>{
     if(knob.current) knob.current.hidden=true
   },[seat.pose])
@@ -324,7 +358,8 @@ export default function Cockpit(props:Props) {
     const target=findDevices('').find(d=>d.view && (encodeURIComponent(d.name)===props.locate || deviceId(d)===props.locate))
     if (target) select(target)
   },[props.locate])
-  const focus = (view:View) => {
+  const focus = (view:View,fromCoach=false) => {
+    if (!fromCoach) setManual(true)
     if (!inspecting) {setDevice(undefined);setCardView(undefined)}
     setHover(undefined)
     seat.focus(view)
@@ -399,6 +434,9 @@ export default function Cockpit(props:Props) {
     setMarker(undefined)
     setSidebar(true)
     setImmersive(false)
+    setImmersivePanel(false)
+    setManual(false)
+    setCloseup(undefined)
     setCardView(undefined)
     setInspecting(readOnly)
     setYoke(true)
@@ -413,7 +451,7 @@ export default function Cockpit(props:Props) {
     if (!goal?.target) return
     setMarker({id:goal.id,demo})
     const {view} = resolveDevice(goal.target,p)
-    if (move && view) focus(view)
+    if (move && view) focus(view,true)
   }
   function locatePractice() {
     if (round?.drill==='reading') return focus(round.paper==='stop' || round.paper==='reserve'?'display':'mfd')
@@ -429,7 +467,7 @@ export default function Cockpit(props:Props) {
     if (practiceTarget.node==='Yoke') setYoke(true)
     seat.focus(practiceTarget.view)
   }
-  const lessonView = following && !paused && !study.pending && !records ? device?.view : undefined
+  const lessonView = following && sidebar && !immersive && !manual && !paused && !study.pending && !records ? device?.view : undefined
   // 持续拖动、按住点火或测试开关时保留当前视角，待松手后再跟到下一步。
   useLayoutEffect(()=>{
     if (!lessonView || p.controls.Key===4 || p.controls.Standby===-1) return
@@ -457,12 +495,17 @@ export default function Cockpit(props:Props) {
   useEffect(()=>{
     function escape(e:KeyboardEvent) {
       if (e.key !== 'Escape' || document.querySelector('dialog[open], :popover-open')) return
-      setImmersive(false)
+      if (closeup) return returnFromCloseup()
+      if (immersivePanel) {
+        returnTo.current=ask
+        return setImmersivePanel(false)
+      }
+      if (immersive) return exitImmersive()
       closeCard()
     }
     window.addEventListener('keydown',escape)
     return ()=>window.removeEventListener('keydown',escape)
-  },[cardView])
+  },[cardView,closeup,immersive,immersivePanel])
   const current = !historyView && !turn && !diagnostic && !isCdiScene(aircraft.start) && !p.altimeter.sample && !exam && !review && !find && !assess && (acted ?? hover)
   const label = current && (typeof current==='object' ? radioFeedback(current,p) :
     items[current].name+' · '+items[current].mark+'  '+controlValue(current,p))
@@ -506,7 +549,7 @@ export default function Cockpit(props:Props) {
     <span className="model">Cessna 172 · G1000</span>
   </button>
   return <div className={'app'+(night?' night':'')+(immersive?' immersive':'')}>
-    <header inert={paused}>
+    <header inert={paused || !!closeup}>
       {paused ? <div/> : back}
       <nav aria-label="学习模式">
         {graduationReturn && <button onClick={()=>{location.hash=graduationHash('c172')}}>返回毕业报告</button>}
@@ -545,15 +588,28 @@ export default function Cockpit(props:Props) {
           {sound.enabled ? <Volume2/> : <VolumeX/>}
         </button>
         {!hideHelp && <button className="tool" title="操作说明" aria-label="操作说明" onClick={()=>help.current?.showModal()}><CircleHelp/></button>}
-        <button className="tool" title="沉浸视图" aria-label="沉浸视图" onClick={()=>{closeCard();setImmersive(true)}}><Expand/></button>
+        <button ref={expand} className="tool" title="沉浸视图" aria-label="沉浸视图" onClick={()=>{closeCard();setManual(true);setImmersive(true)}}><Expand/></button>
       </div>
     </header>
     <main inert={paused && !holdView} className={study.pending==='avionics' || study.pending==='exam' || study.pending==='radio' || study.pending==='ground'?'awaiting-exam':undefined}>
       <div className="viewport">
-        <section ref={watchViewport} aria-label="左座视区" {...seat.bind} onKeyDown={e=>{
-          if (e.key==='Enter' && e.target===e.currentTarget && (assess || find || inspecting || ground || diagnostic || turn || principle.read)) center.current?.()
-          if (e.key==='Home' && e.target===e.currentTarget && goal?.kind==='home') study.mark()
-        }}>
+        <section ref={watchViewport} aria-label="左座视区" {...(closeup ? {tabIndex:0} : seat.bind)}
+          onPointerUpCapture={e=>{
+            // 等实物松手后再扩展画布，转头和操作视角工具时保留侧栏。
+            if (goal && autoHide && panelOpen && !closeup && e.button===0 && !seat.look.current &&
+              e.target instanceof HTMLCanvasElement && (find || assess || input.dragging())) showPanel(false)
+          }}
+          onKeyDown={e=>{
+            if (closeup || e.target!==e.currentTarget) return
+            if (e.key==='Enter' && !e.repeat && (assess || find || inspecting || ground || diagnostic || turn || principle.read)) {
+              center.current?.()
+              if (goal && autoHide) showPanel(false)
+            }
+            if (e.key==='Home') {
+              if (goal?.kind==='home') study.mark()
+              else setManual(true)
+            }
+          }}>
           <LoadBoundary failed={()=>setScene('failed')}>
               <CockpitCanvas night={night} shadows="percentage" dpr={renderScale[quality].dpr} frameloop={measuring ? 'always' : 'demand'}
                 gl={{ antialias:true, powerPreference:'high-performance' }}
@@ -566,7 +622,7 @@ export default function Cockpit(props:Props) {
                 }}
                 fallback={<div className="placeholder">此浏览器需要启用 WebGL 2。</div>}>
                 <Lighting night={night} p={state}/>
-                <Seat pose={seat.pose}/>
+                <Seat pose={sight.pose}/>
                 <Cabin p={state} knobs={knobs} recorded={aircraft.recorded} night={night} input={input} ready={loaded} yoke={yoke} look={seat.look}
                   device={device} guiding={!!goal || !!showHint || !!diagnostic?.hint} center={center} readStandby={!!turn}
                   read={principle.read ? (screen,row)=>{
@@ -587,7 +643,7 @@ export default function Cockpit(props:Props) {
                       {...ground,message:(d?'这是'+d.name+'。':'')+'再看一下铭牌和位置。'})
                   }:undefined}
                   recognize={active || diagnostic || turn ? undefined : d=>{setMarker(undefined);setDevice(d);setActed(undefined);setHover(undefined);setSidebar(true)}}
-                  pin={pin} knob={knob} hover={setHover} locked={playing || paused || review || goal?.kind==='home' || goal?.kind==='done'}/>
+                  pin={pin} knob={knob} hover={setHover} locked={!!closeup || playing || paused || review || goal?.kind==='home' || goal?.kind==='done'}/>
                 {measuring && <Probe done={done}/>}
               </CockpitCanvas>
           </LoadBoundary>
@@ -599,12 +655,29 @@ export default function Cockpit(props:Props) {
                 action.gesture==='hold'?<Pointer/>:action.gesture==='tap'?<MousePointerClick/>:<ArrowUp/>}
             </i>}
           </div>}
-          {!historyView && (turn || diagnostic || assess || find || inspecting || navFind!==undefined || ground && isAvionicsScene(ground.scene) || hint?.screen) && <div className="reticle" aria-hidden="true"/>}
-          {ready && seat.view !== 'home' && <Locator seat={{...seat,reset:home}}/>}
-          {immersive && <>
-            <button className="exit tool" onClick={()=>setImmersive(false)} aria-label="退出沉浸视图"><Shrink/></button>
-          </>}
-          {label && (acted || !immersive) && <output className="notice">{label}</output>}
+          {!closeup && !historyView && (turn || diagnostic || assess || find || inspecting || navFind!==undefined || ground && isAvionicsScene(ground.scene) || hint?.screen) && <div className="reticle" aria-hidden="true"/>}
+          {ready && sight.view !== 'home' && <Locator closeup={!!closeup} seat={{...sight,reset:closeup?returnFromCloseup:home}}/>}
+          {goal && (closeup || goal.target?.view || !panelOpen) && <div role="group" aria-label={panelOpen?'只读近看':'本步目标'} className="lesson-strip">
+            {!panelOpen && <div aria-live="polite">
+              <strong>{goal.title}</strong>
+              {study.picked && <small>{study.picked}</small>}
+            </div>}
+            {closeup && <span>{closeup.mark} · {knowledge(closeup,p).value}</span>}
+            {(closeup || goal.target?.view) && <button className="text" ref={zoom} onClick={()=>{
+              if (closeup) return returnFromCloseup()
+              setManual(true)
+              setCloseup(resolveDevice(goal.target!,p))
+            }}>{closeup?<><Undo2/>返回原视角</>:<><ScanSearch/>只读放大</>}</button>}
+            {!panelOpen && !closeup && <>
+              {goal.kind==='home' && <button className="text" onClick={home}>回到驾驶位</button>}
+              {goal.kind==='confirm' && <button className="text" onClick={study.mark}>已核对</button>}
+              <button className="text" ref={ask} onClick={()=>{returnTo.current=panelMode;showPanel(true)}}>
+                <CircleHelp/>{goal.kind==='done'?'查看小结':goal.kind==='answer'?'作答与求助':'求助'}
+              </button>
+            </>}
+          </div>}
+          {immersive && <button className="exit tool" autoFocus hidden={!!closeup} onClick={exitImmersive} aria-label="退出沉浸视图"><Shrink/></button>}
+          {!closeup && label && (acted || !immersive) && <output className="notice">{label}</output>}
           {immersive && !active && !playing && device && !acted && capability(device,p.afcs)==='仅辨认' &&
             <output className="notice">{device.mark} · {device.name} · 仅辨认　{device.note}</output>}
           {frame && <button className="replay" onClick={()=>study.setFrame(undefined)}>
@@ -613,7 +686,7 @@ export default function Cockpit(props:Props) {
             暂停于 {timeLabel(aircraft.session.elapsed())} · 继续练习</button>}
           {playing && <button className="replay" onClick={aircraft.replay}>正在回放 · 停止</button>}
         </section>
-        <footer>
+        <footer inert={!!closeup}>
           <div role="group" className="views" aria-label="预设视角">
             {mainViews.map(id=><button key={id} aria-pressed={seat.view === id} onClick={()=>id==='home' ? home() : focus(id)}>
               {id === 'display' ? 'G1000' : viewNames[id]}
@@ -643,11 +716,20 @@ export default function Cockpit(props:Props) {
           </div>
         </footer>
       </div>
-      {sidebar && run && <Training principle={principle.panel} key={run.id} study={study} aircraft={aircraft} ready={ready}
-        group={group} onGroup={setGroup} close={()=>setSidebar(false)} home={home}
+      {run && (goal || sidebar || immersivePanel) && <Training principle={principle.panel} key={run.id} study={study} aircraft={aircraft} ready={ready}
+        hidden={!panelOpen} locked={!!closeup}
+        panelMode={goal && <select aria-label="侧栏显示" ref={panelMode} value={autoHide?'实操时收起':'固定侧栏'}
+          onChange={e=>{
+            const hide=e.target.value==='实操时收起'
+            if (hide) setManual(true)
+            setAutoHide(hide)
+          }}>
+          <option>固定侧栏</option><option>实操时收起</option>
+        </select>}
+        group={group} onGroup={setGroup} close={()=>{if(goal) returnTo.current=ask;showPanel(false)}} home={home}
         records={()=>setRecords(true)} locate={locate}
-        guidance={guidance} onGuidance={v=>{setGuidance(v);setMarker(undefined)}}
-        quiet={!ready || paused || records || !!study.pending || immersive}/>}
+        guidance={guidance} onGuidance={v=>{setManual(false);setGuidance(v);setMarker(undefined)}}
+        quiet={!ready || paused || records || !!study.pending || !panelOpen || !!closeup}/>}
       {sidebar && round && <GroundExam principle={principle.panel} study={study} round={round} aircraft={aircraft} ready={ready} locate={locatePractice}
         group={group} onGroup={setGroup} close={()=>setSidebar(false)}/>}
       <div className="radio-dock" inert={holdView}>

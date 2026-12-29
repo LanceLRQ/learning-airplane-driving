@@ -68,6 +68,7 @@ export function boeingMechanisms(meshes:Record<string,Mesh>) {
     z('flood-light',-2.16*at('flood-light'))
 
     // 状态刷新不会重按。APU START 从当前位置下拨后弹回机型决定的 ON 或 OFF。
+    if(motion&&'grd-pwr' in motion) x('grd-pwr',at('grd-pwr')*.43)
     const trigger=pulse??stroke
     const hit=trigger!==last?pulse??(stroke&&{node:'grd-pwr',sign:stroke.on?1:-1}):undefined
     last=trigger

@@ -1,3 +1,4 @@
+import { LocateLinks } from '../../LocateLinks'
 import { locatePart } from './cockpit'
 import { FavoriteFilter, useFavorites, FavoriteButton } from '../../FavoriteControls'
 import { ReadingActions, ReadingDetails, ReadingMap, type ReadingView } from '../ReadingActions'
@@ -49,6 +50,7 @@ export function ControlReading({item,choose,cockpit,term}:{item:Control;term?:st
       <ReadingMap><Locator zone={item.zone}/></ReadingMap>
     </div>
     <FavoriteButton aircraft="737" id={item.id}/>
+    <LocateLinks aircraft="737" id={item.id}/>
     {choose&&<ReadingActions aircraft="737" id={item.id} term={term} controls={controls} choose={choose} cockpit={cockpit}/>}
     <ReadingDetails compact={!!cockpit}>
       <p className="ac-readback" lang="en">{item.english}</p>

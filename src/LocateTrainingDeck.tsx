@@ -23,7 +23,8 @@ export default function LocateTraining({aircraft,target,independent,single}:{sin
   const list=solo?[solo]:locateTargets[aircraft],start=Math.max(0,list.findIndex(t=>t.id===target))
   const current=list[(start+step)%list.length],finished=step===list.length
   const setup=current.setup??(aircraft==='c172'?'发动机停转，主电池与双屏已接通':undefined)
-  const labels=aircraft==='c172' && current.setup?{...locateActions,press:'点按 / 按住',right:'右转 / 推入'}:locateActions
+  const labels=aircraft==='c172' && current.setup?{...locateActions,press:'点按 / 按住',right:'右转 / 推入'}:
+    current.id==='grd-pwr'?{...locateActions,left:'向 OFF 拨',right:'向 ON 拨'}:locateActions
   const Scene=scenes[aircraft]
   function reset(next:LocateLevel) {
     setLevel(next);setRound(n=>n+1);setStep(0);setPassed(false);setAction('press');report('')

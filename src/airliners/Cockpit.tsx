@@ -18,12 +18,13 @@ type Props={
   night:boolean
   targets:(string|View)[]
   hit:(name:string,uv?:Vector2)=>void
+  hold?:(name:string)=>((released:boolean)=>void)|undefined
   lookup:boolean
   aim?:View
   children:ReactNode
 }
 type SeatProps=Pick<Props,'label'|'lookup'> & {
-  shot:{current:Pick<Props,'targets'|'hit'> & {view:View;sync?:()=>void;index:number;previous?:()=>void;save?:()=>void}}
+  shot:{current:Pick<Props,'targets'|'hit'|'hold'> & {view:View;sync?:()=>void;index:number;previous?:()=>void;save?:()=>void}}
   zoom:{current:((delta:number)=>void)|null}
   home:()=>void
 }
@@ -132,14 +133,25 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
     canvas.setAttribute('aria-label',label)
     canvas.tabIndex=0
     const ray=new Raycaster()
-    function pick(x=0,y=0) {
+    let held:((released:boolean)=>void)|undefined
+    function release(confirmed:boolean) {
+      held?.(confirmed)
+      held=undefined
+    }
+    function pick(x:number,y:number,phase:'down'|'up'|'key') {
       if(moving.current) return
       camera.updateMatrixWorld()
       // 连续拨动时，机构已变位，下一帧绘制前也要按新位置拾取。
       scene.updateMatrixWorld()
       ray.setFromCamera(new Vector2(x,y),camera)
       const first=ray.intersectObjects(scene.children,true).find(i=>i.object.visible)
-      shot.current.hit(first?.object.name??'',first?.uv)
+      const name=first?.object.name??''
+      if(phase!=='up') held=shot.current.hold?.(name)
+      if(phase!=='down'&&!held) shot.current.hit(name,first?.uv)
+    }
+    function pointerPick(e:PointerEvent,phase:'down'|'up') {
+      const r=canvas.getBoundingClientRect()
+      pick((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height,phase)
     }
     function turn(dx:number,dy:number) {
       moving.current=false
@@ -187,6 +199,7 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
     let rotating=false
     let stationary=false
     function cancel() {
+      release(false)
       if(drag) stop()
       drag=undefined
       rotating=false
@@ -197,17 +210,19 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
       cancel()
     }
     function down(e:PointerEvent) {
-      if(!e.isPrimary || drag) return
+      if(!e.isPrimary || drag || held) return
       stop()
       canvas.focus({preventScroll:true})
       canvas.setPointerCapture(e.pointerId)
       stationary=!moving.current
       drag=e
+      if(stationary && e.button===0 && shot.current.hold) pointerPick(e,'down')
     }
     function move(e:PointerEvent) {
       if(!drag || drag.pointerId!==e.pointerId) return
       const dx=e.clientX-drag.clientX,dy=e.clientY-drag.clientY
       if(!rotating && Math.hypot(dx,dy)<5) return
+      if(held) release(false)
       if(rotating) camera.quaternion.copy(orientation)
       rotating=true
       const start=camera.quaternion.clone()
@@ -222,15 +237,19 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
     function up(e:PointerEvent) {
       if(!drag || drag.pointerId!==e.pointerId) return
       if(stationary && !rotating && e.button===0 && Math.hypot(e.clientX-drag.clientX,e.clientY-drag.clientY)<5) {
-        const r=canvas.getBoundingClientRect()
-        pick((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height)
-      }
+        if(held) release(true)
+        else pointerPick(e,'up')
+      } else release(false)
       drag=undefined
       rotating=false
     }
+    function keyUp(e:KeyboardEvent) {
+      if(e.key==='Enter'&&!drag) release(true)
+    }
     function key(e:KeyboardEvent) {
       if(e.altKey||e.metaKey||e.ctrlKey) return
-      if(drag) cancel()
+      if(e.key==='Enter'&&e.repeat) return
+      if(drag || held) cancel()
       stop()
       const step=e.shiftKey?.003:.035
       switch(e.key) {
@@ -242,14 +261,13 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
         case '-':magnify(.14);break
         case 'Home':shot.current.index=-1;reset.current();break
         case 'Enter':
-          if(e.repeat) break
           // 快速确认时先完成转场，再从终点沿准星拾取。鼠标仍需点在静止的实物上。
           if(moving.current) {
             moving.current=false
             settle(camera,destination.current)
             invalidate()
           }
-          pick()
+          pick(0,0,'key')
           break
         case ']':case '[':{
           const {targets,index}=shot.current
@@ -288,6 +306,7 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
     canvas.addEventListener('blur',blur)
     window.addEventListener('blur',blur)
     canvas.addEventListener('keydown',key)
+    canvas.addEventListener('keyup',keyUp)
     canvas.addEventListener('wheel',wheel,{passive:false})
     canvas.addEventListener('contextmenu',menu)
     return ()=>{
@@ -303,6 +322,7 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
       canvas.removeEventListener('blur',blur)
       window.removeEventListener('blur',blur)
       canvas.removeEventListener('keydown',key)
+      canvas.removeEventListener('keyup',keyUp)
       canvas.removeEventListener('wheel',wheel)
       canvas.removeEventListener('contextmenu',menu)
     }
@@ -310,17 +330,18 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
   return null
 }
 
-export default function Cockpit({label,busy,views,night,targets,hit,children,lookup,aim}:Props) {
+export default function Cockpit({label,busy,views,night,targets,hit,hold,children,lookup,aim}:Props) {
   // R3F 独立提交。按键的目标序列与动作必须和外层已经显示的模式同时切换。
-  const shot=useRef<SeatProps['shot']['current']>({view:views.回正,hit,targets,index:-1})
+  const shot=useRef<SeatProps['shot']['current']>({view:views.回正,hit,hold,targets,index:-1})
   useLayoutEffect(()=>{
     const current=shot.current
     current.hit=hit
+    current.hold=hold
     if(current.targets!==targets) {
       current.targets=targets
       current.index=-1
     }
-  },[hit,targets])
+  },[hit,hold,targets])
   const focus=useCallback((view:View)=>{
     shot.current.save?.()
     shot.current.view=view

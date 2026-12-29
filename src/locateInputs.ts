@@ -48,14 +48,14 @@ export function airbusHit(state:Airbus,name:string,action:LocateAction,target?:s
   return {state,success:false,feedback:part?.label??'未选中可辨认的实物'}
 }
 
-export function boeingHit(state:Boeing,name:string,action:LocateAction):LocateHit & {state:Boeing} {
+export function boeingHit(state:Boeing,name:string,action:LocateAction,target?:string):LocateHit & {state:Boeing} {
   const part=pickPart(name)
-  if(part.node==='bat-guard' && action==='press') {
+  if((!target||target==='bat-guard') && part.node==='bat-guard' && action==='press') {
     const systems=boeingEngines(state.systems,'bat-guard')
     return {state:{...state,systems},id:'bat-guard',success:systems.guardOpen,
       feedback:'BAT · 护盖'+(systems.guardOpen?'已打开':'已合上')}
   }
-  if(part.node==='heading' && action!=='press') {
+  if((!target||target==='heading') && part.node==='heading' && action!=='press') {
     const next=boeingModes(state,'heading',action==='right'?'forward':'back')
     return {state:next,id:'heading',success:action==='right' && next.heading!==state.heading,
       feedback:'HEADING · '+(modeReading(next,'heading')??'无读数')}

@@ -29,17 +29,17 @@ export const tasks:Record<Paper,Task>={
     settings:{ParkBrake:1,Standby:1,Landing:1,Flaps:1,Bat:0,Key:0}
   },
   stop:{
-    goal:'正常关车至停转取证点。保持驻车和主电源，油门慢车、航电和点火关闭，核对停转与燃油流量。',
+    goal:'从运转且驻车的起点练到停转取证。保持主电源，收慢车、关航电，用混合比断油，停转后关闭点火，核对 RPM 与 FFLOW。本题只考到有电取证。',
     question:'发动机与供油是什么状态？',
     options:['已停转，燃油流量为零','仍在转动，燃油流量为零','持续运转，仍有燃油流量'],
-    answer:0,explanation:'有电的屏幕上，RPM 与 FFLOW 都归零。只看流量不能排除惯性转动。这是取证点，还未完成停放。',
+    answer:0,explanation:'有电的屏幕上，RPM 与 FFLOW 都归零。只看流量不能排除惯性转动。本题只取停转证据。完整关车另练断油前卸载、取证后关电和停放检查。',
     settings:{Throttle:0,Bus1:0,Bus2:0,Mixture:0,Key:0,ParkBrake:1,Bat:1,FuelShutoff:1}
   },
   charge:{
     goal:'保持驻车、双路点火和发动机运转。恢复主电池充电，点亮滑行灯，确认襟翼完全收起。',
     question:'哪条证据说明充电恢复？',
     options:['主母线有电压，M 电流为负','升至发电电压，M 电流为正','只有必要母线有示值，S 电流为负'],
-    answer:1,explanation:'VOLTS 显示发电电压，AMPS 中主电池 M 电流为正。仅凭开关位置不能确认充电。',
+    answer:1,explanation:'VOLTS 显示发电电压，AMPS 中主电池 M 电流为正。备用电池需另读 S。固定负载下的安培数不作为游戏判据。',
     settings:{Alt:1,Taxi:1,Flaps:0,ParkBrake:1,Key:3}
   }
 }

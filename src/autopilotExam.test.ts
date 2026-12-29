@@ -342,3 +342,15 @@ test('断开 B，新一轮自动断开不能继续使用前一轮绿色 AP',()=>
   signal(false)
   expect(missed()).toEqual(['engaged'])
 })
+
+test('AP 考核断 BUS 2 后不能沿用切换前证据或追认无电点读，须重新建立题设',()=>{
+  const {mode,set,read,missed,result,tape}=exam('pilotA')
+  read(31);mode('AP');read(30,31,32)
+  expect(missed()).toEqual([])
+  set('Bus2',0);read(31)
+  expect(result().passed).toEqual([])
+  set('Bus2',1);tape.step(30)
+  expect(result().passed).toEqual([])
+  mode('FD');read(31);mode('AP');read(30,31,32)
+  expect(missed()).toEqual([])
+})

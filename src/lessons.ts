@@ -132,7 +132,7 @@ export function goalFor(lesson:Lesson,p:Panel,checks:Checks,marks:string[],answe
   }
 
   if (r.testLamp) return step('lamp','operate',devices[2],'绿灯亮了，松开开关','松手后 TEST 会回到 OFF，下一步再接通备用电源。',
-    '测试灯只在按住测试位时点亮。','看备用电池开关右侧。','看见绿色 TEST 灯就松开鼠标和 Shift。')
+    '测试灯只在按住测试位时点亮。','看备用电池开关右侧。','本网页观察到绿灯即可松开。游戏按本局检查单观察测试结果。')
   if (!checks.tested) return step('test','operate','Standby','测试备用电池','按住时看灯，松开后核对回位。课堂不检测电池容量。',
     '测试是暂时动作，松手就会复位。','看主屏下方的 STBY BATT 和右侧小灯。','若在 ARM 先拨回 OFF，按住 Shift 再按住红色拨杆，观察 TEST 绿灯。')
   if (c.Standby!==1) return step('arm','operate','Standby','接通备用电源','ARM 允许备用电池给必要设备供电。',
@@ -143,11 +143,11 @@ export function goalFor(lesson:Lesson,p:Panel,checks:Checks,marks:string[],answe
     if (c.Bat) return step('isolate','operate','Bat','暂时断开主电池','主电池已接通，先单独看备用电池如何供电。',
       '备用电池在 ARM 时能维持主屏。','看左座红色 MASTER 双联开关。','关掉右半片 BAT，保持 STBY BATT 在 ARM。')
     if (r.pfd!=='on') return boot()
-    return step('standby-amps','confirm',680,'看备用电池的电流方向','主屏亮起时，STBY BATT 提醒你备用电池正在放电。',
-      '电流为负表示电池正在向外供电。','看主屏左侧仪表区下部的 AMPS。','核对 M BATT S 右列 S 为 '+r.standbyAmps+' A，左列暂时无读数。')
+    return step('standby-amps','confirm',680,'看备用电池的电流方向','本题只接备用电源。先读必要母线 E 的电压，再看备用电池 S 的电流方向。',
+      '电流为负表示电池正在向外供电。','看主屏左侧仪表区下部的 AMPS。','核对 M BATT S 右列 S 为 '+r.standbyAmps+' A，左列 M 为横线，表示没有示值。')
   }
   if (!c.Bat) return step('bat','operate','Bat','接通主电池','主电池给主母线供电，电泵和起动机都需要它。',
-    '主电池接手后，备用电池电流会回到零。','看主屏下方红色双联开关。','接通 MASTER 右半片 BAT。')
+    '本网页固定负载下，S 显示 0 A。游戏中按本局检查单另读 S，核对是否回充。','看主屏下方红色双联开关。','接通 MASTER 右半片 BAT。')
   if (!c.Alt) return step('alt','operate','Alt','接通发电机开关','接通发电机后，还要有足够的发动机转速才能充电。',
     '可以用主电池电流的正负判断充放电。','看红色 MASTER 的另一半。','接通 MASTER 左半片 ALT，保持右半片 BAT 接通。')
   if (!c.Beacon) return step('beacon','operate','Beacon','打开防撞信标灯','BCN 是机外警示灯，和两路航电分开控制。',
@@ -167,7 +167,7 @@ export function goalFor(lesson:Lesson,p:Panel,checks:Checks,marks:string[],answe
       const recover = p.prime>=readyPrime
       if (!c.FuelPump) return step('pump','operate','FuelPump','打开电动燃油泵',
         recover ? '电泵关早了。重新开泵，才能核对预注时的 FFLOW。' :
-          checks.primed ? '上次预注已用掉。停机后重新预注，才能再次点火。' : '先让电泵建立供油条件，接着用红杆控制流量。',
+          checks.primed ? '上次预注已用掉。停机后重新预注，才能再次点火。' : '本题从冷机开始预注。确认游戏中的冷暖机条件后，按本局检查单操作。',
         '泵工作时，切断混合比仍会让流量为零。','看左座开关排下排的白色拨杆。','将 FUEL PUMP 拨到 ON。')
       if (!supplied(c)) return step('prime','operate','Mixture',recover ? '推入红杆恢复流量' : '推入红杆开始预注',
         recover ? '刚才切断了供油。推回红杆，等 FFLOW 恢复后再核对。' : '预注让发动机在刚点火时有少量燃油可用。',
@@ -207,12 +207,12 @@ export function goalFor(lesson:Lesson,p:Panel,checks:Checks,marks:string[],answe
   }
   const low = lowVoltage(r.mainVolts) || lowVoltage(r.essentialVolts)
   if (low || pending('volts')) return step('volts',low ? 'operate' : 'confirm',604,'检查电压与低压告警','两列电压分别对应主母线和必要母线。',
-    '主母线低压时，主屏会显示 LOW VOLTS。','看'+where+'下部的 VOLTS 和主屏告警区。','核对 M BUS E 为 '+value(604)+'，主屏无 LOW VOLTS。')
+    '本例结合电压读 LOW VOLTS。告警时序以本局显示为准。','看'+where+'下部的 VOLTS 和主屏告警区。','核对 M BUS E 为 '+value(604)+'，主屏无 LOW VOLTS。')
   const charging = r.charging && (r.amps ?? 0)>0
-  if (!charging || pending('amps')) return step('amps',charging ? 'confirm' : 'operate',680,'核对主电池电流方向','再看电流方向，判断主电池是否正在充电。',
+  if (!charging || pending('amps')) return step('amps',charging ? 'confirm' : 'operate',680,'核对主电池电流方向','M 为正表示主电池充电。S 单独显示备用电池电流，本例为零。',
     '正号表示充电，负号表示放电。','看'+where+'，VOLTS 下方的 AMPS。','核对 M BATT S 为 '+value(680)+'，看左列 M 的正号。')
   if (!c.Bus1) return step('bus1','operate','Bus1','接通第一路航电','启动后再让航电设备用电。',
-    '两路航电有各自的开关。','看主屏下方白色 AVIONICS 双联开关。','接通左半片 BUS 1。')
+    '左屏也可由必要母线供电，屏亮时仍须核对 BUS 1 的位置。','看主屏下方白色 AVIONICS 双联开关。','接通左半片 BUS 1。')
   if (!c.Bus2) return step('bus2','operate','Bus2','接通第二路航电','本练习的副屏由第二路航电供电。',
     '接通后会先看到副屏自检。','看白色 AVIONICS 双联开关。','接通右半片 BUS 2。')
   if (r.mfd!=='on' || pending('dual')) return step('dual',r.mfd==='on' ? 'confirm' : 'operate',devices[9],

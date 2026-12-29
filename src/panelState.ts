@@ -272,7 +272,7 @@ export function electrical(c: typeof initial) {
     main, essential, av1, av2,
     pfd:primary, adcAhrs:primary, nav1:primary, engineData:primary,
     com1:essential, standbyLights:essential, frontFans:av1,
-    mfd:av2, mfdFan:av2, nav2:av2, com2:av2, xpdr:av2, audio:av2
+    autopilot:av2, mfd:av2, mfdFan:av2, nav2:av2, com2:av2, xpdr:av2, audio:av2
   }
 }
 const starter = (c: typeof initial) => !!c.Bat && c.Key === 4
@@ -364,7 +364,7 @@ export function setControl(p: Panel, event: Extract<Command,{type:'SET'}>): Pane
   if (power.audio!==electrical(p.controls).audio || !power.com1) c.PttL=c.PttR=0
   return {
     ...p, controls:c,
-    afcs:!power.pfd && p.afcs?{...directorOff(p.afcs),alert:undefined}:
+    afcs:p.afcs && !power.autopilot && electrical(p.controls).autopilot?{...directorOff(p.afcs),alert:undefined}:
       p.afcs?.vertical==='ALTS' && c.Altitude!==p.controls.Altitude?pitchHold(p.afcs):p.afcs,
     eis:c.Backup!==p.controls.Backup || !power.pfd && p.eis.display!=='home' || !power.mfd && p.eis.mfd!=='home'
       ? {...defaultEis,sample:p.eis.sample} : p.eis,
@@ -482,7 +482,7 @@ export function readings(p: Panel, night = false) {
     3*lights.Landing + 2*lights.Taxi + lights.Beacon + lights.NavLight + 2*lights.Strobe +
     lights.FloodLeft + lights.FloodRight + lights.DomeSwitch + Number(mapLight>0)
   return {
-    power, audio, nav1, nav2, disconnectTone, pfd, mfd, xpdr:power.xpdr && pfd==='on' && mfd==='on', backup, eis, charging, steady: p.steadyTicks===30 && settled(p,c), testLamp: c.Standby === -1,
+    power, audio, nav1, nav2, disconnectTone, pfd, mfd, pilotReady:power.autopilot && pfd==='on', xpdr:power.xpdr && pfd==='on' && mfd==='on', backup, eis, charging, steady: p.steadyTicks===30 && settled(p,c), testLamp: c.Standby === -1,
     rpm: visible ? p.rpm : null, oil: visible ? p.oil : null, flow: visible ? flow : null,
     mainVolts: c.Bat ? voltage : null,
     // 备用供电示例沿用静态电池电压，M 无示例读数，不表示测得零伏。

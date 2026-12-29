@@ -53,7 +53,7 @@ export const panel = setup({
   on: {
     TRACK: { actions: assign(({context,event}) => {
       const {afcs}=context
-      if (!afcs?.track || readings(context).pfd!=='on') return {}
+      if (!afcs?.track || !readings(context).pilotReady) return {}
       const {approach}=context.plan
       if (event.path && !(approach?.active && approach.lpv)) return {}
       const {dots=afcs.track.dots,path=afcs.track.path}=event
@@ -62,15 +62,16 @@ export const panel = setup({
     }) },
     DISC: { actions: assign(({context}) => {
       const {afcs}=context
-      return afcs && readings(context).pfd==='on'?{afcs:disconnect(afcs)}:{}
+      return afcs && readings(context).pilotReady?{afcs:disconnect(afcs)}:{}
     }) },
     GUIDANCE: { actions: assign(({context,event}) => {
       const {afcs}=context
-      return afcs && readings(context).pfd==='on'?{afcs:setGuidance(afcs,event.available)}:{}
+      return afcs && readings(context).pilotReady?{afcs:setGuidance(afcs,event.available)}:{}
     }) },
     AFCS: { actions: assign(({context,event}) => {
       const {afcs}=context
-      if (!afcs || readings(context)[event.screen==='display'?'pfd':'mfd']!=='on') return {}
+      const r=readings(context)
+      if (!afcs || !r.pilotReady || event.screen==='mfd' && r.mfd!=='on') return {}
       if (event.key==='NAV' || event.key==='APR') return {afcs:trackMode(context,event.key)}
       return {afcs:pressMode(afcs,event.key,altimeterData(context).indicated)}
     }) },

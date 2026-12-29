@@ -184,3 +184,48 @@ test('备份布局的模式栏跟随姿态仪，右屏不能代替左屏读回',
   expect(groundRead(round,p,'mfd',row,2).picks).toHaveLength(0)
   expect(groundRead(round,p,'display',row,3).picks).toEqual([{row:31,at:3,label:'AP 栏',value:'AP',screen:'display'}])
 })
+
+test('只有 BUS 2 失电时暂停 AP 带练，左屏和第一电台仍可操作',()=>{
+  const actor=createActor(panel,{input:'hold'}).start()
+  const p=()=>actor.getSnapshot().context
+  const round:GroundRound={scene:'hold',picks:[],headingSynced:true}
+  actor.send({type:'SET',id:'Bus1',value:0})
+  expect(p().afcs?.ap).toBe(true)
+  actor.send({type:'AFCS',key:'HDG',screen:'display'})
+  const before=p()
+  const off={type:'SET',id:'Bus2',value:0} as const
+  actor.send(off)
+  const paused=groundTransition(round,before,p(),off)
+  expect(groundStep(paused,p()).help).toContain('BUS 2')
+  expect(paused.headingSynced).toBeFalsy()
+  expect(p().afcs).toMatchObject({ap:false,fd:false,alert:undefined})
+  const unpowered=p().afcs
+  for (const screen of ['display','mfd'] as const)
+    for (const key of ['AP','FD','HDG','ALT'] as const) actor.send({type:'AFCS',key,screen})
+  actor.send({type:'DISC'})
+  actor.send({type:'TICK',ticks:30})
+  expect(p().afcs).toEqual(unpowered)
+  expect(instrumentData(p())).toMatchObject({pfd:'backup',mfd:'off',modes:null})
+  expect(groundRead(paused,p(),'display',31,0).picks).toEqual([])
+  actor.send({type:'SET',id:'Heading',value:123})
+  actor.send({type:'COM',screen:'display',action:'swap',steps:1})
+  expect(p().controls.Heading).toBe(123)
+  expect(p().com.active1).toBe(before.controls.COM)
+  actor.send({type:'SET',id:'Bus2',value:1})
+  actor.send({type:'TICK',ticks:30})
+  expect(p().afcs?.ap).toBe(false)
+  actor.send({type:'AFCS',screen:'mfd',key:'AP'})
+  expect(p().afcs?.ap).toBe(true)
+})
+
+test('备用单供时拒绝模拟指引故障与航线截获条件',()=>{
+  for (const scene of ['disconnect-alt','track'] as const) {
+    const actor=createActor(panel,{input:scene}).start()
+    actor.send({type:'SET',id:'Bat',value:0})
+    const off=actor.getSnapshot().context
+    expect(readings(off)).toMatchObject({pfd:'on',mfd:'off',amps:null,standbyAmps:-3})
+    actor.send({type:'GUIDANCE',available:false})
+    actor.send({type:'TRACK',dots:.5})
+    expect(actor.getSnapshot().context.afcs).toEqual(off.afcs)
+  }
+})

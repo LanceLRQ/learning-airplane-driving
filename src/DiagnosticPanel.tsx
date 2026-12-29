@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { ChevronDown, Keyboard, Pause, Play, RefreshCw, Square, X } from 'lucide-react'
 import { PanelControls, PilotControls } from './Controls'
+import { pilotPowerStep } from './autopilotGround'
 import { diagnosticGroups, type DiagnosticId } from './courseRoutes'
 import { diagnostics, diagnosticPhase, type DiagnosticRound } from './diagnostics'
 import { details, explain, type Device } from './guide'
@@ -29,6 +30,7 @@ export function Diagnostics({round,drill,result,submit,review,aircraft,start,hin
   const {id,before,after,guided}=round
   const question=diagnostics[id]
   const phase=diagnosticPhase(round,p)
+  const blocked=p.afcs && pilotPowerStep(p)
   const status={
     check:'取证 '+before.length+' / '+question.before.length,
     retry:'起点已改变。恢复起点后再取证，或重新开始。',
@@ -67,7 +69,7 @@ export function Diagnostics({round,drill,result,submit,review,aircraft,start,hin
           <h3 className={phase==='done'?'ok':''}>{result && !result.passed?'未通过':status[phase]}</h3>
           {before.length>0 && <div className="sample">初查 · {before.map(e=>e.label+' '+e.value).join(' / ')}</div>}
           {after.length>0 && <div className="sample">{round.captured?'截获前复读':'复读'} · {after.map(e=>e.label+' '+e.value).join(' / ')}</div>}
-          {round.message && <p role="status">{round.message}</p>}
+          {(blocked || round.message) && <p role="status">{blocked?.help ?? round.message}</p>}
         </>}
       </div>
       {result ? <>
@@ -103,14 +105,14 @@ export function Diagnostics({round,drill,result,submit,review,aircraft,start,hin
     </div>
     {!result && <div className="study-actions">
       <span>交卷后记入本机记录</span>
-      <button className="primary" disabled={disabled} onClick={()=>confirm.current?.showModal()}>交卷</button>
+      <button className="primary" disabled={disabled || !!blocked} onClick={()=>confirm.current?.showModal()}>交卷</button>
     </div>}
     <dialog className="decision" ref={confirm} aria-label="提交排查练习">
       <h2>现在交卷？</h2>
       <p>按交卷时的机况和读数记录结果，之后可回看和补练。</p>
       <div className="row">
         <button className="text" onClick={()=>confirm.current?.close()}>继续练习</button>
-        <button className="primary" disabled={disabled} onClick={()=>{confirm.current?.close();submit()}}>确认交卷</button>
+        <button className="primary" disabled={disabled || !!blocked} onClick={()=>{confirm.current?.close();submit()}}>确认交卷</button>
       </div>
     </dialog>
   </aside>

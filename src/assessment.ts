@@ -149,7 +149,7 @@ export function invalidate(answers:Answers, before:Panel, after:Panel):Answers {
 
 export function assess(p:Panel, checks:Checks, answers:Answers):Verdict {
   const c = p.controls, r = readings(p)
-  const steady = p.engine==='running' && r.steady && c.Key===3 && supplied(c)
+  const steady = r.rpm!==null && p.engine==='running' && r.steady && c.Key===3 && supplied(c)
   const green = greenOil(p.oil)
   const charging = r.charging && r.amps!==null && r.amps>0
   const findings:Finding[] = []
@@ -159,11 +159,11 @@ export function assess(p:Panel, checks:Checks, answers:Answers):Verdict {
   }
   check(2,'停车与油路','停车刹车已锁定，选油器在 BOTH，油路通畅',
     !c.ParkBrake && '停车刹车未锁定',c.FuelSelector!==0 && '选油器未在 BOTH',!c.FuelShutoff && '燃油切断阀已关闭')
-  check(3,'备用电源','TEST 灯亮过，开关已在 ARM',
+  check(3,'备用电源','已观察网页 TEST 灯并拨到 ARM，灯只反映拨杆位置',
     !checks.tested && '未观察到 TEST 灯亮起',c.Standby!==1 && '备用电源未在 ARM')
   check(3,'主开关与信标','BAT、ALT 和 BCN 已接通',
     !c.Bat && 'BAT 未接通',!c.Alt && 'ALT 未接通',!c.Beacon && '防撞信标 BCN 未打开')
-  check(4,'冷车预注','停机时已完成预注',!checks.primed && '预注未完成。停机时打开电泵并推入混合比，观察 FFLOW')
+  check(4,'冷车预注','本题冷机起点已完成预注',!checks.primed && '预注未完成。停机时打开电泵并推入混合比，观察 FFLOW')
   check(4,'点火准备','本次点火前已完成预注和开关检查',
     !checks.startReady && '未记录到准备齐全的点火。停机后重新预注，锁定停车刹车，选 BOTH 并打开油路，接通 BAT、ALT 和 BCN，关闭两路航电和电泵')
   check(4,'供油与点火','供油已维持，电泵已关，钥匙在 BOTH',
@@ -196,7 +196,7 @@ export function assess(p:Panel, checks:Checks, answers:Answers):Verdict {
       'OIL PRES '+oil.value+'。'+(green ? '指针在绿色区，滑油压力已建立。' :
       p.oil===0 ? '压力未建立。' : '指针尚未进入绿色区。'),
     power:'VOLTS '+value(604)+'，AMPS '+value(680)+'。'+(charging ?
-      '主电池 M 电流为正，发电机在供电并给主电池充电。' :
+      '主电池 M 为正，发电机正给主电池充电。备用电池的充放电情况另读 S。' :
       r.amps!==null && r.amps<0 ? '主电池 M 电流为负，正在放电。' :
       r.standbyAmps!==null && r.standbyAmps<0 ? '备用电池 S 电流为负，正在放电。' : '暂时无法确认主电池充电。')
   }

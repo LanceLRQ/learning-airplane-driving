@@ -31,10 +31,17 @@ export function pilotTask(scene:PilotScene) {
   return '在左屏点读横向、AP 栏和纵向。'+(scene==='pilot'?'单独关、开 FD，再接通 AP。':'断开 AP，再单独关、开 FD。')+'重新点读三栏。'
 }
 
+export function pilotPowerStep(p:Panel):GroundStep|undefined {
+  const {power,pfd}=readings(p)
+  if (!power.main) return {title:'恢复主电源',help:'本题需要 BAT 和 BUS 2。接通 BAT，仅靠备用电池点亮左屏无法练习 AP。',target:explain('Bat')}
+  if (!power.autopilot) return {title:'恢复 BUS 2 供电',help:'接通白色 AVIONICS 右片 BUS 2，再按题设选择模式并重新点读。复电后 AP 保持断开。',target:explain('Bus2')}
+  if (pfd!=='on') return {title:'等左屏完成自检',help:'出现姿态仪后，按题设选择模式并重新点读。'}
+}
+
 export function pilotStep(scene:PilotScene,round:GroundRound,p:Panel):GroundStep {
-  const {pfd,backup}=readings(p)
-  if (pfd==='off') return {title:'恢复左屏供电',help:'无电时不能判断模式。先接通 BAT。',target:explain('Bat')}
-  if (pfd==='boot') return {title:'等左屏完成自检',help:'出现姿态仪后再核对模式栏。'}
+  const blocked=pilotPowerStep(p)
+  if (blocked) return blocked
+  const {backup}=readings(p)
   if (isDisconnectScene(scene)) return disconnectStep(round,p,backup)
   if (isTrackScene(scene)) return trackStep(round,p)
   if (isHoldScene(scene) || isClimbScene(scene)) {
@@ -99,10 +106,11 @@ export function pilotRead(scene:PilotScene,round:GroundRound,p:Panel,screen:Scre
 }
 
 export function pilotTransition(round:GroundRound,before:Panel,after:Panel,input?:Command):GroundRound {
+  if (!readings(after).pilotReady)
+    return readings(before).pilotReady?{scene:round.scene,picks:[]}:round
   if (isDisconnectScene(round.scene)) {
     if (!input) return round
     const {scene,picks}=round,a=before.afcs!,b=after.afcs!
-    if (readings(after).pfd!=='on') return {scene,picks:[]}
     if (a.ap && !b.ap) return {scene,picks:[],discPhase:input.type==='DISC'?'manual':undefined}
     if (input.type==='DISC' && a.alert && !b.alert && (round.discPhase==='manual' || a.alert.kind==='automatic' && picks.length===1))
       return {scene,picks,discPhase:'confirmed'}
@@ -112,7 +120,7 @@ export function pilotTransition(round:GroundRound,before:Panel,after:Panel,input
   if (isTrackScene(round.scene)) {
     if (!input) return round
     const {scene,picks}=round,a=before.afcs!,b=after.afcs!
-    if (readings(after).pfd!=='on' || before.plan.points!==after.plan.points || before.direct.active!==after.direct.active)
+    if (before.plan.points!==after.plan.points || before.direct.active!==after.direct.active)
       return {scene,picks:[]}
     // 保留已完成的对照。只在原预位正常转为生效时，沿用切换前的读数。
     let keep=picks.length
@@ -138,7 +146,6 @@ export function pilotTransition(round:GroundRound,before:Panel,after:Panel,input
   }
   if (isHoldScene(round.scene)) {
     if (!input) return round
-    if (readings(after).pfd!=='on') return {scene:round.scene,picks:[]}
     const a=before.afcs!,b=after.afcs!,c=after.controls
     const picks=round.picks.filter(({row})=>{
       if (row===34) return before.controls.Heading===c.Heading
@@ -151,7 +158,6 @@ export function pilotTransition(round:GroundRound,before:Panel,after:Panel,input
       message:picks.length<round.picks.length?'设定或模式已变，请补读受影响的栏位。':undefined}
   }
   if (before.afcs===after.afcs || !input) return round
-  if (readings(after).pfd!=='on') return {scene:round.scene,picks:[],message:'供电中断，恢复后请重新读回。'}
   const first=round.picks.length>=3
   let fdTrial=round.fdTrial
   if (first && input?.type==='AFCS' && input.key==='FD') {
@@ -287,7 +293,7 @@ function trackStep(round:GroundRound,p:Panel):GroundStep {
   if (direct.display || direct.mfd) return closeDirect(direct.display?'display':'mfd')
   if (plan.display || plan.mfd) return closePlan(plan.display?'display':'mfd')
   if (p.nearest.list) return key('CLR','收起机场窗口','按左屏 CLR 逐层退出，露出导航源。')
-  const restart={title:'恢复本组初值',help:'点「重新开始」，从 SIMA → SIMC 对比程序和跟随模式。'}
+  const restart={restart:true,title:'恢复本组初值',help:'点「重新开始」，从 SIMA → SIMC 对比程序和跟随模式。'}
   if (direct.active || plan.points.length!==2 || plan.points[0].id!=='SIMA' || plan.points[1].id!=='SIMC' ||
       (approach?!plan.approach?.lpv:plan.approach)) return restart
   if (proc.display || proc.mfd) {

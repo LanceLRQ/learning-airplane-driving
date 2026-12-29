@@ -11,7 +11,7 @@ import { goalFor,matches,type Lesson } from './lessons'
 import { addAttempt,clearProgress,emptyProgress,finishLesson,readProgress,writeProgress,type Progress } from './progress'
 import { appendMoment,type Moment } from './timeline'
 import type { Device } from './guide'
-import type { Panel,Start } from './panel'
+import { readings,type Panel,type Start } from './panel'
 import type { useAircraft } from './session'
 
 export type Run = {
@@ -72,7 +72,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     session.listen((at,a,b,input)=>setAvionics(r=>r && avionicsTransition(r,a,b,at,input)))
   }
   function finishAvionics() {
-    if (!avionics || avionics.result || avionics.drill || session.frozen() || aircraft.paused) return
+    if (!avionics || avionics.result || avionics.drill || session.frozen() || aircraft.paused || p.afcs && !readings(p).pilotReady) return
     session.freeze()
     const result=assessAvionics(avionics,p,session.elapsed())
     setAvionics({...avionics,result})

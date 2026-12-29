@@ -48,14 +48,22 @@ export function pilotMoments(at:number,a:Panel,b:Panel,input?:Input):Moment[] {
 }
 
 export function assessPilot(card:Card,{drill,moments}:AvionicsRound,start:Panel,final:Moment) {
-  const proof:Partial<Record<Target,Moment>>={},wrong:Partial<Record<Target,Moment>>={}
-  const corrected:Partial<Record<Target,{deviation:Moment;correction:Moment}>>={}
+  let proof:Partial<Record<Target,Moment>>={},wrong:Partial<Record<Target,Moment>>={}
+  let corrected:Partial<Record<Target,{deviation:Moment;correction:Moment}>>={}
   let pendingAlert:Moment|undefined
   let previous=start
   for (const m of moments) {
     const {snapshot:p,input,pick,attempted}=m
-    const a=previous.afcs!,b=p.afcs!,ready=readings(p).pfd==='on'
-    const ap=ready && b.ap,handFlying=ready && b.fd && !b.ap
+    if (!readings(p).pilotReady) {
+      proof={}
+      corrected={}
+      wrong={}
+      pendingAlert=undefined
+      previous=p
+      continue
+    }
+    const a=previous.afcs!,b=p.afcs!
+    const ap=b.ap,handFlying=b.fd && !b.ap
     const manual=handFlying && !b.alert
     function miss(id:Target) {
       wrong[id] ??= m
@@ -76,7 +84,7 @@ export function assessPilot(card:Card,{drill,moments}:AvionicsRound,start:Panel,
     if (card.kind==='pilot') {
       const engage=card.scene==='pilot'
       const before=engage?manual:ap,after=engage?ap:handFlying
-      read('apBefore',31,before,ready && b.fd && !before)
+      read('apBefore',31,before,b.fd && !before)
       read('lateral',30,after && a.lateral===b.lateral)
       read('engaged',31,after && !b.alert,before && !proof.engaged)
       read('vertical',32,after && a.vertical===b.vertical && a.reference===b.reference)
@@ -86,14 +94,14 @@ export function assessPilot(card:Card,{drill,moments}:AvionicsRound,start:Panel,
       const distance=(n:number)=>Math.abs((n-card.heading+540)%360-180)
       if (distance(p.controls.Heading)>distance(previous.controls.Heading)) miss('bug')
       if (Math.abs(p.controls.Altitude-card.altitude)>Math.abs(previous.controls.Altitude-card.altitude)) miss('selected')
-      read('bug',34,ready && heading)
-      read('selected',16,ready && p.controls.Altitude===card.altitude)
+      read('bug',34,heading)
+      read('selected',16,p.controls.Altitude===card.altitude)
       read('lateral',30,ap && heading && b.lateral==='HDG')
       read('vertical',32,ap && b.vertical==='ALT' && b.reference===altitude && altimeterData(p).indicated===altitude)
     } else if (card.kind==='track') {
       const {dots,mode,path}=b.track!
       const {target,from,faf}=guidance(p)
-      const gps=ready && !p.navSource && dots!==null && !!target
+      const gps=!p.navSource && dots!==null && !!target
       read('navSource',18,gps)
       if (card.scene==='track') {
         const route=ap && gps && mode==='NAV' && from?.id==='SIMA' && target.id==='SIMC'
@@ -116,7 +124,7 @@ export function assessPilot(card:Card,{drill,moments}:AvionicsRound,start:Panel,
       const alert=auto?'automatic':'manual'
       // 新告警待确认时回看本轮断开。直到确认或再次漏过，保留上一次漏确认的偏差。
       if (b.alert?.kind===alert && !a.alert) pendingAlert=m
-      if (!ready || b.alert && !a.alert || !auto && b.ap) {
+      if (b.alert && !a.alert || !auto && b.ap) {
         if (proof.ack) miss('ack')
         if (proof.alert) miss('alert')
       }

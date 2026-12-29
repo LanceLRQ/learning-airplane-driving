@@ -365,11 +365,12 @@ export function PanelControls({p,send,group,onGroup,device,focus,disabled,startP
 export function PilotControls({p,send,disabled,start}:Operate & {disabled:boolean;start:Start}) {
   const track=p.afcs?.track,climb=isClimbScene(start),alternate=start.endsWith('-alt')
   const keys=pilotKeys(p.afcs)
+  const {pilotReady,mfd}=readings(p)
   return <>
-    <fieldset className={track?'track-keys':climb?'climb-keys':undefined} disabled={disabled} aria-label="自动驾驶屏框">
+    <fieldset className={track?'track-keys':climb?'climb-keys':undefined} disabled={disabled || !pilotReady} aria-label="自动驾驶屏框">
       {(['display','mfd'] as const).map(screen=>{
         const side=screen==='display'?'左框':'右框'
-        const off=readings(p)[screen==='display'?'pfd':'mfd']!=='on'
+        const off=screen==='mfd' && mfd!=='on'
         return <div className="segments" key={screen}>
           {(track || climb) && <span>{side}</span>}
           {keys.map(key=>
@@ -379,16 +380,16 @@ export function PilotControls({p,send,disabled,start}:Operate & {disabled:boolea
       })}
     </fieldset>
     <div className="segments">
-      <button disabled={disabled || readings(p).pfd!=='on'} onClick={()=>send({type:'DISC'})}>AP DISC</button>
+      <button disabled={disabled || !pilotReady} onClick={()=>send({type:'DISC'})}>AP DISC</button>
     </div>
-    {start==='disconnect-alt' && <fieldset disabled={disabled || readings(p).pfd!=='on'} className="track-conditions">
+    {start==='disconnect-alt' && <fieldset disabled={disabled || !pilotReady} className="track-conditions">
       <legend>课堂条件 · 默认指引</legend>
       <div className="segments">
         <button aria-pressed={!p.afcs?.guidanceAvailable} onClick={()=>send({type:'GUIDANCE',available:false})}>指引失效</button>
         <button aria-pressed={p.afcs?.guidanceAvailable} onClick={()=>send({type:'GUIDANCE',available:true})}>恢复指引</button>
       </div>
     </fieldset>}
-    {track && <fieldset disabled={disabled || readings(p).pfd!=='on'} className="track-conditions">
+    {track && <fieldset disabled={disabled || !pilotReady} className="track-conditions">
       <legend>课堂条件</legend>
       <div className="segments">
         {([1.5,.5,2,null] as const).map(dots=><button key={String(dots)} aria-pressed={track.dots===dots}

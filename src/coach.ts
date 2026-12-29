@@ -41,7 +41,7 @@ export function knowledge(d:Device,p:Panel) {
     const mistake=d.readout===366?'油压反映的是润滑。区分滑油压力、燃油流量和剩余油量。':
       d.readout===281?'预注时电泵也能让流量表出现数字，发动机可能还没转。':
       d.readout===170?'起动机也会带动螺旋桨。松开钥匙后再看转速是否保持。':
-      d.readout===604?'横线表示无示例值，不代表测得零伏。备用供电旧例 E 23.8 V 偏低。判断充放电还要看电流。':
+      d.readout===604?'横线表示无示值。核对主母线 M 和必要母线 E 后，再看两块电池的电流方向。':
       '读电流要区分左右两列。左侧 M 是主电池，右侧 S 是备用电池，横线表示不可读。'
     return {value:sample.value,mistake}
   }

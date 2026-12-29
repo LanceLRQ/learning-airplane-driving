@@ -6,7 +6,7 @@ import { captureCdi } from './cdiGround'
 import type { DiagnosticId } from './courseRoutes'
 import { guidance } from './flightPlan'
 import { instrumentData } from './Instruments'
-import { readings, type Panel } from './panel'
+import { electrical, readings, type Panel } from './panel'
 export { diagnosticIds } from './courseRoutes'
 
 type Target=number|'Bus2'|'Bat'|'Listen2'
@@ -108,6 +108,8 @@ export function diagnosticTransition(round:DiagnosticRound,before:Panel,after:Pa
       readings(after).mfd!=='boot' && !round.before.some(e=>e.target===37)))
     return {...round,before:[],after:[],missed:true,message:undefined}
   if (!round.before.length) return round
+  if (after.afcs && !readings(after).pilotReady)
+    return {...round,before:[],after:[],captured:false,message:'供电中断。恢复题设后重新初查，或选「重新开始」。'}
   // 已经完成 VS 复读后自然进入截获，保留当时的对照。漏读者不可用 ALTS 补交 VS。
   if (id.startsWith('altitude') && after.afcs?.ap && after.engine==='running' &&
       after.controls.Altitude===4000 && after.afcs.reference===4000 && !readings(after).backup &&
@@ -120,7 +122,7 @@ export function diagnosticTransition(round:DiagnosticRound,before:Panel,after:Pa
   const checked=round.before.length===diagnostics[id].before.length
   const changed=(entries:Evidence[])=>entries.some(e=>evidence(after,e.target,e.screen ?? 'display',e.at)?.value!==e.value)
   if (!checked && (!state.initial || changed(round.before.filter(e=>e.target!==37))) ||
-      checked && id==='mfd-a' && !after.controls.Bus2 && before.controls.Bus2)
+      checked && id==='mfd-a' && (!after.controls.Bat || electrical(before.controls).av2 && !electrical(after.controls).av2))
     return {...round,before:[],after:[],message:'现场已变化，请重新取证。'}
   if (round.captured || round.after.length && (!state.fixed || changed(round.after)))
     return {...round,captured:false,after:[],message:'读数已过期，请在恢复后复读。'}

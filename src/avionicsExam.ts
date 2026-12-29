@@ -91,7 +91,8 @@ export function avionicsTransition(round:AvionicsRound,a:Panel,b:Panel,at:number
 export function readAvionics(round:AvionicsRound,p:Panel,screen:Screen,row:number,at:number):AvionicsRound {
   if (round.result) return round
   // 航电题只接受退出弹窗后的发动机取证。旧课可直接读取没有被遮挡的仪表。
-  const pick=(p.afcs && captureMode(p,screen,row,at)) ?? captureNavigation(p,screen,row,at) ?? captureAltitude(p,screen,row,at) ?? captureCdi(p,screen,row,at) ??
+  const pick:Pick=p.afcs && !readings(p).pilotReady?{screen,row:0,at,label:'AP 练习',value:'供电条件不足，暂停取证'}:
+    (p.afcs && captureMode(p,screen,row,at)) ?? captureNavigation(p,screen,row,at) ?? captureAltitude(p,screen,row,at) ?? captureCdi(p,screen,row,at) ??
     captureCom(p,screen,row,at) ?? capture(p,screen,eisAvailable(p,screen)?row:0,at)
   const title=(row===17?'':screen==='display'?'PFD · ':'MFD · ')+(pick.row?pick.label:row===20 && screen==='mfd'?'右屏顶栏':'点选位置')
   const event:Observation={at,title,detail:pick.value,lesson:5,important:true,snapshot:p,pick,attempted:row}

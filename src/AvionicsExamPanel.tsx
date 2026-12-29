@@ -4,6 +4,7 @@ import { PanelControls, PilotControls } from './Controls'
 import { Timeline } from './Training'
 import { navigationTopics } from './companion/topics'
 import { assessAvionics, avionicsGoal, cards, isNavigationCard, targets, type AvionicsRound } from './avionicsExam'
+import { pilotPowerStep } from './autopilotGround'
 import { PaperPractice } from './GroundHistory'
 import { avionicsExams } from './groundProgress'
 import type { useAircraft } from './session'
@@ -73,6 +74,7 @@ export function AvionicsExam(props:Props) {
   const issue=drill && assessAvionics(round,aircraft.p,aircraft.session.elapsed()).issues[0]
   const picks=moments.filter(m=>m.pick)
   const latest=picks.at(-1)
+  const blocked=aircraft.p.afcs && pilotPowerStep(aircraft.p)
   const card=cards[paper],kind=card.kind
   const reference=isNavigationCard(card)?navigationTopics[card.kind]:undefined
   return <aside className="study ground-exam" aria-label={title}>
@@ -95,9 +97,10 @@ export function AvionicsExam(props:Props) {
       </div>}
       {result && <PaperPractice paper={paper}/>}
       {result?<Review {...props}/>:<>
+        {blocked && <p role="status">{blocked.help}</p>}
         {drill && <>
           <h3>只练{targets[drill]} · 不计成绩</h3>
-          <p className={issue?'quiet':'ok'} role="status">{issue?issue.detail:'补练完成'}</p>
+          <p className={issue?'quiet':'ok'} role="status">{blocked?'暂停取证':issue?issue.detail:'补练完成'}</p>
         </>}
         <p className="quiet" aria-live="polite">{latest?'已点选 '+picks.length+' 次 · '+timeLabel(latest.at):'点选仪表，或用准星对准后按 Enter。'}</p>
         {aircraft.p.afcs && <PilotControls p={aircraft.p} send={aircraft.send} disabled={disabled} start={card.scene}/>}
@@ -111,7 +114,7 @@ export function AvionicsExam(props:Props) {
       <button className="text" onClick={()=>request('free')}>{result?'自由练习':drill?'退出补练':'退出考核'}</button>
       {drill?<button className="primary" disabled={disabled} onClick={()=>startAvionics(paper)}>返回原题重考</button>:
         result?<button className="primary" disabled={disabled} onClick={()=>request('avionics')}>重考或换题</button>:
-          <button className="primary" disabled={disabled} onClick={()=>request('submit')}><Send/>提交考核</button>}
+          <button className="primary" disabled={disabled || !!blocked} onClick={()=>request('submit')}><Send/>提交考核</button>}
     </div>
   </aside>
 }

@@ -370,3 +370,17 @@ test('充电读数不变也要重核已断开的航电路径，其他有效证�
   expect(a.answers().oil?.stale).toBeUndefined()
   expect(a.submit().passed).toBe(false)
 })
+
+test('发动机仍转但两屏全黑，自检期间也不能以隐藏 RPM 证明持续运转',()=>{
+  const a=aircraft()
+  a.prepare();a.prime();a.start()
+  const running=()=>a.submit().findings.find(f=>f.title==='持续运转')
+  expect(running()?.ok).toBe(true)
+  a.set('Standby',0);a.set('Bat',0)
+  expect(a.state().engine).toBe('running')
+  expect(running()?.ok).toBe(false)
+  a.set('Bat',1)
+  expect(running()?.ok).toBe(false)
+  a.tick(30)
+  expect(running()?.ok).toBe(true)
+})

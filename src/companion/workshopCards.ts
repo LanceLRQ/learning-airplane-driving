@@ -72,7 +72,7 @@ const short:Record<DiagnosticId,Guide>={
         why:'左屏也可由备用电池供电，左亮不能证明主电源已接。',
         feedback:'右片 BAT 在 ON，右屏纯黑。',check:'BAT 未开先回冷舱通电段。若已有自检字样，改查 B 组。'},
       {spot:'avionics',mark:'AVIONICS / BUS 2',title:'恢复右屏供电',position:'红色 MASTER 右侧，白色双联开关右片。',
-        action:'读 BUS 2 的档位。从 OFF 拨到 ON。',why:'第二路航电给右屏、COM2 和音频板供电。',
+        action:'读 BUS 2 的档位。从 OFF 拨到 ON。',why:'本网页第二路航电给右屏、COM2、音频板和选装 AP 供电。',
         feedback:'右屏出现开机或自检画面。',check:'仍黑就复核上游电源、亮度与机型配置。已开不用反复断电。'},readPower]
   },
   'mfd-b':{
@@ -150,7 +150,7 @@ const ground:(Guide & {id:Stage;title:string})[]=[
     action:'先通读。测试备用电池、通电，开泵推富。流量稳定就拉回切断、关泵。转 START，点火即松手并推富。',
     observe:'钥匙回 BOTH，RPM 持续，立即看 OIL PRES 升入绿区。异常就停。',steps:[
       {spot:'standby',mark:'STBY BATT',title:'测试备用电池',position:'红色 MASTER 正上方拨杆，旁边有圆形测试灯。',
-        action:'主电源仍关。按本局提示保持 TEST，看灯后松开，再拨 ARM。',why:'TEST 检查电池，ARM 让备用电源待命。',
+        action:'主电源仍关。按本局提示保持 TEST，看灯后松开，再拨 ARM。',why:'网页绿灯只反映 TEST 档位。游戏按本局检查单观察测试结果，ARM 让备用电源待命。',
         feedback:'测试时绿灯亮，ARM 后左屏启动。',check:'灯不亮或左屏无响应先停下，核对拨杆档位和本局检查单。'},
       {spot:'reserve',mark:'VOLTS / AMPS',title:'确认备用供电',position:'左屏左下角，电压看 E，电流看 S。',
         action:'等自检结束，读必要母线电压和备用电池电流。',why:'主电源尚未接入，备用电池单独带负载。',
@@ -181,7 +181,7 @@ const ground:(Guide & {id:Stage;title:string})[]=[
         feedback:'转速持续非零，课堂可参考约 1000 RPM。',check:'若转速回零或油压异常，先停止本轮。不要把 OIL TEMP 温度当压力。'},
       {spot:'power',mark:'VOLTS / AMPS',title:'检查发电与充电',position:'左屏发动机栏下部。电压 M、E 分别是主母线和必要母线。电流 M、S 分别看主备电池。',
         action:'读出两路电压，再看电流正负和 LOW VOLTS 告警。',why:'接入更多负载前先确认发电正常。',
-        feedback:'电压比启动前升高，课堂主电池 M 电流为正，无持续低压告警。',check:'持续放电就复查 MASTER 的 ALT 和 BAT，先不接航电。'},
+        feedback:'电压比启动前升高，课堂主电池 M 电流为正。备用电池要另读 S，游戏以本局回充和告警显示为准。',check:'持续放电就复查 MASTER 的 ALT 和 BAT，先不接航电。'},
       {spot:'avionics',mark:'AVIONICS',title:'接通两路航电',position:'红色主开关旁边的白色双联开关。',
         action:'先接左片 BUS 1，再接右片 BUS 2。自检后如有资料页，按页面提示用 ENT 确认。',
         why:'第二路接通后右屏才能启动。',feedback:'地图显示，发动机栏从左屏移到右屏左侧。复读 RPM 和 OIL PRES。',

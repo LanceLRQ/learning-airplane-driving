@@ -168,6 +168,8 @@ test('旋钮同步与设定、模式和当前值分别取证，误点、遮挡�
   expect(round.headingSynced).toBeFalsy()
   send({type:'SET',id:'Bus2',value:1})
   send({type:'TICK',ticks:24})
+  expect(p().afcs?.ap).toBe(false)
+  send({type:'AFCS',key:'AP',screen:'display'})
   send({type:'SET',id:'Heading',value:352})
   expect(step().target?.node).toBe('Heading')
   send({type:'HDG'})

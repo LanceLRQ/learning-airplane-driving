@@ -63,6 +63,7 @@ export type GroundStep = {
   title:string
   help:string
   complete?:boolean
+  restart?:boolean
   target?:Device
   screen?:Screen
   row?:number
@@ -130,7 +131,7 @@ export function groundStep(round:GroundRound,p:Panel):GroundStep {
     if (picks.length===1) return read('mfd',680,'检查电流方向','点 VOLTS 下方的 AMPS。左列 M 是主电池，右列 S 是备用电池。')
   }
   return {title:'双屏已恢复',help:scene==='mfd-off'?'两条母线有电压，主电池电流为负。停机时用的是主电池。':
-    dual?'手动备份能重复显示发动机栏。右屏自检时，左屏会自动保留这一栏。':'主电池已接手，备用电池待命。右屏需要主电源和 BUS 2，单靠 ARM 点不亮。'}
+    dual?'手动备份能重复显示发动机栏。右屏自检时，左屏会自动保留这一栏。':'主电池已接手。本例 S 为 0 A。右屏需要主电源和 BUS 2，单靠 ARM 点不亮。'}
 }
 
 export function groundRead(round:GroundRound,p:Panel,screen:Screen,row:number,at:number):GroundRound {

@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode, type RefCallback } from 'react'
 import { Moon, SlidersHorizontal, Sun, Sunset } from 'lucide-react'
 
 export const lightNames={day:'日间',dusk:'黄昏',night:'夜间'}
@@ -13,8 +13,8 @@ type Quality=keyof typeof qualityNames
 export type Display={light:Light;quality:Quality}
 type Settings=Display & {turn:'auto'|'off'}
 const defaults:Settings={light:'day',quality:'standard',turn:'auto'}
-const DisplayContext=createContext<Settings & {change:(next:Partial<Settings>)=>void;clear:()=>void;unsaved:boolean}>({
-  ...defaults,change:()=>{},clear:()=>{},unsaved:false
+const DisplayContext=createContext<Settings & {change:(next:Partial<Settings>)=>void;clear:()=>void;unsaved:boolean;interrupted:boolean;watchViewport:RefCallback<HTMLElement>}>({
+  ...defaults,change:()=>{},clear:()=>{},unsaved:false,interrupted:false,watchViewport:()=>{}
 })
 export const useCockpitDisplay=()=>useContext(DisplayContext)
 
@@ -33,6 +33,29 @@ export function CockpitDisplay({aircraft,night,children}:Props) {
     } catch {return defaults}
   })
   const [unsaved,warn]=useState(false)
+  const [graphics,setGraphics]=useState<'active'|'lost'|'restored'>('active')
+  const interrupted=graphics!=='active'
+  const dialog=useRef<HTMLDialogElement>(null)
+  // 丢失和恢复事件不冒泡。在座舱视区捕获，可覆盖画布刚创建、模型仍在加载的时段。
+  const watchViewport=useCallback((node:HTMLElement|null)=>{
+    if(!node) return
+    const lost=(event:Event)=>{event.preventDefault();setGraphics('lost')}
+    const restored=()=>setGraphics('restored')
+    node.addEventListener('webglcontextlost',lost,true)
+    node.addEventListener('webglcontextrestored',restored,true)
+    return ()=>{
+      node.removeEventListener('webglcontextlost',lost,true)
+      node.removeEventListener('webglcontextrestored',restored,true)
+      setGraphics('active')
+    }
+  },[])
+  useLayoutEffect(()=>{
+    if(!interrupted) return
+    const node=dialog.current!
+    node.showModal()
+    node.focus()
+    return ()=>node.close()
+  },[interrupted])
   // C172 的夜间开关沿用原进度档，清除偏好后不能从另一份记录恢复夜间。
   const light=night?'night':settings.light
   function change(updates:Partial<Settings>) {
@@ -54,7 +77,15 @@ export function CockpitDisplay({aircraft,night,children}:Props) {
       warn(false)
     } catch {warn(true)}
   }
-  return <DisplayContext value={{...settings,light,change,clear,unsaved}}>{children}</DisplayContext>
+  return <DisplayContext value={{...settings,light,change,clear,unsaved,interrupted,watchViewport}}>
+    {children}
+    {interrupted && <dialog ref={dialog} tabIndex={-1} aria-label="三维画面中断" onCancel={e=>e.preventDefault()}>
+      <h2>座舱已暂停</h2>
+      <p role="alert">{graphics==='lost'?'三维画面中断，已暂停。正在等待浏览器恢复图形设备。':'三维画面已恢复，可以从原处继续。'}</p>
+      <p><a href="#/">返回学习首页</a></p>
+      <button className="primary" disabled={graphics==='lost'} onClick={()=>setGraphics('active')}>继续练习</button>
+    </dialog>}
+  </DisplayContext>
 }
 
 export function DisplaySettings({saveNight}:{saveNight?:(night:boolean)=>void}) {

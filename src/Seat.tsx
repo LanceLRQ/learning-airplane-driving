@@ -1,7 +1,7 @@
 import { useHeadTurn } from './useHeadTurn'
 import { useThree } from '@react-three/fiber'
 import {
-  useEffect, useEffectEvent, useLayoutEffect, useRef, useState,
+  useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState,
   type HTMLAttributes, type SetStateAction,
 } from 'react'
 
@@ -77,7 +77,7 @@ export function Seat({ pose }: { pose: Pose }) {
   return null
 }
 
-export function useSeat() {
+export function useSeat(interrupted:boolean) {
   const [pose, updatePose] = useState<Pose>(rest)
   const [view, setView] = useState<keyof typeof views | 'free'>('home')
   const { smooth, stop, glide } = useHeadTurn()
@@ -128,7 +128,7 @@ export function useSeat() {
   const lean = (by: number) => setPose(s => leanBy(s, by))
 
   const down = useEffectEvent((e: KeyboardEvent) => {
-    if (owner.current || e.altKey || e.ctrlKey || e.metaKey) return
+    if (interrupted || owner.current || e.altKey || e.ctrlKey || e.metaKey) return
     if (e.key === ' ') space.current = true
     if (e.target !== document.body && !(e.target instanceof HTMLCanvasElement)
       && !(e.target instanceof HTMLElement && e.target.tagName === 'SECTION')) return
@@ -147,6 +147,25 @@ export function useSeat() {
     e.preventDefault()
   })
 
+  const blur=useCallback(()=>{
+    stop()
+    const drag=owner.current
+    if(drag) {
+      // 转头时视区捕获指针，按住实物时由画布捕获。
+      for(const node of [drag.view,drag.view.querySelector('canvas')]) {
+        if(node?.hasPointerCapture(drag.id)) node.releasePointerCapture(drag.id)
+      }
+    }
+    owner.current=null
+    space.current=false
+  },[stop])
+  useLayoutEffect(()=>{
+    if(!interrupted) return
+    cancelAnimationFrame(frame.current)
+    frame.current=0
+    blur()
+  },[interrupted,blur])
+
   useEffect(() => {
     function up(e: KeyboardEvent) {
       if (e.key === ' ') space.current = false
@@ -155,13 +174,6 @@ export function useSeat() {
       if (owner.current?.id !== e.pointerId) return
       if (e.type === 'pointercancel') stop()
       owner.current = null
-    }
-    function blur() {
-      stop()
-      const drag = owner.current
-      if (drag?.view.hasPointerCapture(drag.id)) drag.view.releasePointerCapture(drag.id)
-      owner.current = null
-      space.current = false
     }
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)
@@ -176,7 +188,7 @@ export function useSeat() {
       window.removeEventListener('pointercancel', release, true)
       window.removeEventListener('blur', blur)
     }
-  }, [])
+  }, [blur])
 
   const bind: HTMLAttributes<HTMLElement> = {
     tabIndex: 0,

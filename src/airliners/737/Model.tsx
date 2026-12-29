@@ -24,7 +24,7 @@ const alarms:string[]=modeNodes.filter(id=>id.includes('reset-'))
 export function Model({step,onPose,state,night,stroke,motion,pulse,systems,avionics,modes}:Props) {
   const {scene}=useGLTF('/737/cockpit.glb',false,false)
   const {gl,invalidate}=useThree()
-  const {light,quality}=useCockpitDisplay()
+  const {light,quality,interrupted}=useCockpitDisplay()
   const dusk=light==='dusk'
   const {shadow}=renderScale[quality]
   const {root,meshes,disposeMaterials,pose}=useMemo(()=>{
@@ -126,11 +126,11 @@ export function Model({step,onPose,state,night,stroke,motion,pulse,systems,avion
       invalidate()
     }
     blink()
-    if(!modes.paused&&alarms.some(id=>lights[id])) {
+    if(!interrupted&&!modes.paused&&alarms.some(id=>lights[id])) {
       const timer=window.setInterval(blink,480)
       return ()=>window.clearInterval(timer)
     }
-  },[modes,night,meshes,invalidate])
+  },[modes,night,meshes,invalidate,interrupted])
 
   const travel=useMechanics(step,!!motion&&!systems)
   useLayoutEffect(()=>{

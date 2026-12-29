@@ -67,7 +67,7 @@ export type Command =
   | { type: 'SET'; id: Control; value: number; screen?:'display'|'mfd' }
   | { type: 'TICK'; ticks: number }
   | { type: 'RESET'; input: Start }
-  | { type: 'RELEASE'; id?:'PttL'|'PttR' }
+  | { type: 'RELEASE'; id?:'PttL'|'PttR'; cause?:'interruption' }
   | { type: 'RESTORE'; state: Panel }
 
 export type Panel = {

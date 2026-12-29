@@ -1,12 +1,12 @@
 import { useMachine } from '@xstate/react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import type { ActorRefFrom } from 'xstate'
 import { constrain, panel, type Command, type Panel, type Start } from './panel'
 
 export type Input = Exclude<Command,{type:'RESET'|'TICK'|'RESTORE'}>
 type Observer = (at:number, before:Panel, after:Panel, input?:Input)=>void
 
-// 只记录玩家输入和它在模拟时钟上的位置。回放复用同一状态机，不记录屏幕或摄像机。
+// 按模拟时钟记录输入和中断回位。回放复用同一状态机，不记录屏幕或摄像机。
 export function recorder(actor: ActorRefFrom<typeof panel>) {
   const state = () => actor.getSnapshot().context
   let origin = state()
@@ -116,17 +116,19 @@ export function recorder(actor: ActorRefFrom<typeof panel>) {
   }
 }
 
-export function useAircraft() {
+export function useAircraft(interrupted:boolean) {
   const [state, , actor] = useMachine(panel,{input:'powered'})
   const session = useMemo(() => recorder(actor),[actor])
-  const [paused,setPaused] = useState(false)
+  const [userPaused,setPaused] = useState(false)
+  const paused=userPaused || interrupted
   const [playing,setPlaying] = useState(false)
   const [start,setStart] = useState<Start>('powered')
   const stopPlayback = useCallback(()=>{
     session.stop()
-    session.release()
+    session.send({type:'RELEASE',cause:'interruption'})
     setPlaying(false)
   },[session])
+  useLayoutEffect(()=>{if(interrupted) stopPlayback()},[interrupted,stopPlayback])
   const pause = useCallback(()=>{
     stopPlayback()
     setPaused(true)

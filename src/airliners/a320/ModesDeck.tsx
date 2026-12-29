@@ -1,3 +1,4 @@
+import { useCockpitDisplay } from '../../CockpitDisplay'
 import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { useMachine } from '@xstate/react'
@@ -39,6 +40,7 @@ export default function ModesDeck({night,header,play,back,subject}:ComponentProp
   const [press,animate]=useState<{id:string;action:Action}>()
   const [action,select]=useState<Action>('right')
   const [running,run]=useState(false)
+  const {interrupted}=useCockpitDisplay()
   const [guide,setGuide]=useState(true)
   const [hint,setHint]=useState(0)
   const [paused,pause]=useState(false)
@@ -69,7 +71,7 @@ export default function ModesDeck({night,header,play,back,subject}:ComponentProp
   },[key,r.complete,guide])
 
   useEffect(()=>{
-    if(!running) return
+    if(!running || interrupted) return
     const stop=()=>run(false)
     window.addEventListener('blur',stop)
     const timer=window.setTimeout(()=>{
@@ -82,7 +84,7 @@ export default function ModesDeck({night,header,play,back,subject}:ComponentProp
       if(state.navActive!==next.navActive || state.vertical!==next.vertical) stop()
     },280)
     return ()=>{window.removeEventListener('blur',stop);window.clearTimeout(timer)}
-  },[running,state,send])
+  },[running,state,send,interrupted])
 
   function reset(topic=r.topic,variant=r.variant) {
     send({type:'reset',topic,variant})

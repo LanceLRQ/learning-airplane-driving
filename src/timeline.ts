@@ -20,6 +20,7 @@ const setting = (p:Panel,id:Control) => id==='NAVVolume'?navVolume(p):id==='COMV
 export { timeLabel } from './timeLabel'
 
 export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,input?:Input):Moment[] {
+  if (input?.type==='RELEASE' && input.cause==='interruption') return list
   const a = before.controls, c = after.controls
   if (input?.type==='AFCS' || input?.type==='TRACK' || input?.type==='DISC' || input?.type==='GUIDANCE') return list // 冷舱课没有空中模式
   if (input?.type==='EIS') {

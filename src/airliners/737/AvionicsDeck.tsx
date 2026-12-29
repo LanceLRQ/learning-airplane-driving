@@ -1,3 +1,4 @@
+import { useCockpitDisplay } from '../../CockpitDisplay'
 import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMachine } from '@xstate/react'
@@ -57,8 +58,9 @@ export function avionicsEffect(play:()=>void,animate:(pulse?:Pulse)=>void,id:Avi
 }
 
 export function useRadioSample(radio:Props['radio'],signal:ReturnType<typeof radioReception>) {
+  const {interrupted}=useCockpitDisplay()
   useEffect(()=>{
-    if(!signal||!radio) return
+    if(!signal||!radio||interrupted) return
     // 本地编制的短促试音。换频、关闭接收或静音即时切断。
     const buffer=radio.createBuffer(1,Math.round(radio.sampleRate*.68),radio.sampleRate)
     const samples=buffer.getChannelData(0)
@@ -71,7 +73,7 @@ export function useRadioSample(radio:Props['radio'],signal:ReturnType<typeof rad
     source.connect(radio.destination)
     source.start()
     return ()=>source.stop()
-  },[radio,signal?.caption,signal?.volume])
+  },[radio,signal?.caption,signal?.volume,interrupted])
 }
 
 export default function AvionicsDeck({night,header,play,back,radio}:Props) {

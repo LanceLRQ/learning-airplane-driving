@@ -1,5 +1,6 @@
 import { graduationHash, readGraduation, recordGraduation } from '../../graduation'
 import { airlinerReviewHash, examHash, firstReviewStep, saveTaskBookmark } from '../../taskBookmark'
+import { useCockpitDisplay } from '../../CockpitDisplay'
 import { useAirlinerTask } from '../useLessonBookmark'
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { ArrowLeft, ChevronRight, RotateCcw } from 'lucide-react'
@@ -90,6 +91,7 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
   const [lookup,inspect]=useState(false)
   const [card,choose]=useState<Card>()
   const [running,run]=useState(false)
+  const {interrupted}=useCockpitDisplay()
   const [paused,pause]=useState(false)
   const [warning,warn]=useState('')
   const [readingKey,setReadingKey]=useState(task?.recordKey)
@@ -102,7 +104,7 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
   const evidence=selected??r
   const part=subject(evidence.target,evidence.screen)
   const screen=evidence.screen && subject(evidence.screen)
-  const frozen=paused||review||lookup
+  const frozen=paused||review||lookup||interrupted
   const mode=r.type==='modes'
   const radio=r.type==='avionics'
   const live=selected?.accepted===true?r.passed?'读回已记录，可以交卷。':'本段已核对。':

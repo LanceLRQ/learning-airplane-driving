@@ -20,14 +20,14 @@ export default function LocateC172({question,action,accept,locked}:LocateScenePr
   const [previous,setPrevious]=useState(question)
   const [yoke,showYoke]=useState(true)
   const center=useRef<(()=>void)|null>(null),pin=useRef<HTMLDivElement>(null)
-  const seat=useSeat()
-  const {quality,light}=useCockpitDisplay(),night=light==='night'
+  const {quality,light,interrupted,watchViewport}=useCockpitDisplay(),night=light==='night'
+  const seat=useSeat(interrupted)
   if(previous!==question) {
     setPrevious(question)
     setPanel(initialPanel('powered'))
   }
   return <div className="viewport locate-c172">
-    <section aria-label="左座视区" {...seat.bind} onKeyDown={e=>{
+    <section ref={watchViewport} aria-label="左座视区" {...seat.bind} onKeyDown={e=>{
       if(e.key==='Enter' && !e.repeat && e.target===e.currentTarget) {e.preventDefault();center.current?.()}
     }}>
       <CockpitCanvas night={night} shadows="percentage" dpr={renderScale[quality].dpr} frameloop="demand"
@@ -42,7 +42,7 @@ export default function LocateC172({question,action,accept,locked}:LocateScenePr
         <Seat pose={seat.pose}/>
         <Cabin p={p} night={night} yoke={yoke} knobs={knobs} look={seat.look}
           ready={noop} hover={noop} input={inspectInput} guiding={false} pin={pin} recorded={false}
-          locked={locked} center={center} inspect={device=>{
+          locked={locked||interrupted} center={center} inspect={device=>{
             const result=c172Hit(p,device,action)
             setPanel(result.state)
             accept(result)

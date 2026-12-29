@@ -38,6 +38,7 @@ function settle(camera:PerspectiveCamera,target:PerspectiveCamera) {
 // 所有输入最终经过同一条视线。只接受最近实体，保护盖、边框和其它物件能挡住后方按钮。
 function Seat({label,shot,home,zoom,lookup}:SeatProps) {
   const {gl,scene,invalidate,size}=useThree()
+  const {interrupted}=useCockpitDisplay()
   const camera=useThree(s=>s.camera) as PerspectiveCamera
   const reset=useRef(home)
   useLayoutEffect(()=>{reset.current=home})
@@ -101,7 +102,7 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
   },[lookup,camera,invalidate,shot,stop])
 
   useFrame((_,dt)=>{
-    if(!moving.current) return
+    if(interrupted || !moving.current) return
     const c=destination.current
     const blend=1-Math.exp(-15*Math.min(.045,dt))
     camera.position.lerp(via.current??c.position,blend)
@@ -179,7 +180,11 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
       drag=undefined
       rotating=false
     }
-    function blur() {stop();cancel()}
+    function blur() {
+      stop()
+      if(drag && canvas.hasPointerCapture(drag.pointerId)) canvas.releasePointerCapture(drag.pointerId)
+      cancel()
+    }
     function down(e:PointerEvent) {
       if(!e.isPrimary || drag) return
       stop()
@@ -257,6 +262,12 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
       }
       e.preventDefault()
     }
+    function restored() {
+      gl.shadowMap.needsUpdate=true
+      invalidate()
+    }
+    canvas.addEventListener('webglcontextlost',blur)
+    canvas.addEventListener('webglcontextrestored',restored)
     const menu=(e:MouseEvent)=>e.preventDefault()
     canvas.addEventListener('pointerdown',down)
     canvas.addEventListener('pointermove',move)
@@ -271,6 +282,8 @@ function Seat({label,shot,home,zoom,lookup}:SeatProps) {
     return ()=>{
       cancel()
       zoom.current=null
+      canvas.removeEventListener('webglcontextlost',blur)
+      canvas.removeEventListener('webglcontextrestored',restored)
       canvas.removeEventListener('pointerdown',down)
       canvas.removeEventListener('pointermove',move)
       canvas.removeEventListener('pointerup',up)
@@ -305,7 +318,7 @@ export default function Cockpit({label,busy,views,night,targets,hit,children,loo
     if(aim) focus(aim)
   },[aim,focus])
   const zoom=useRef<((delta:number)=>void)|null>(null)
-  const {quality}=useCockpitDisplay()
+  const {quality,interrupted,watchViewport}=useCockpitDisplay()
   const [measuring,measure]=useState(false)
   const [report,setReport]=useState<Measurement|string>()
   const metrics=useRef<HTMLDialogElement>(null)
@@ -313,8 +326,8 @@ export default function Cockpit({label,busy,views,night,targets,hit,children,loo
     measure(false)
     setReport(r)
   },[])
-  return <div className="viewport air-view" inert={busy}>
-    <section aria-label="机长视区" aria-busy={busy}>
+  return <div className="viewport air-view" inert={busy||interrupted}>
+    <section ref={watchViewport} aria-label="机长视区" aria-busy={busy}>
         <CockpitCanvas night={night} airliner shadows="percentage" dpr={renderScale[quality].dpr} frameloop={measuring?'always':'demand'}
           gl={{antialias:true,powerPreference:'high-performance'}} camera={{near:.005,far:24}}
           onCreated={({gl})=>{

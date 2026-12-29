@@ -697,3 +697,16 @@ test('误放襟翼时锁驻车或调到配平正端，收回后须先恢复再�
   s.set('TrimWheel',0)
   expect(s.goal().title).toBe('地面构型检查完成')
 })
+
+test.each([['Roll','releaseRoll','roll','pitch'],['Pitch','releasePitch','pitch','down']] as const)(
+  '%s 被图形中断回中后，要重新操作才能完成松盘步骤',(id,held,retry,next)=>{
+    const p=initialPanel('configuration')
+    const centered={...p,controls:{...p.controls,ParkBrake:1,Flaps:0},flapAngle:0}
+    const pulled={...centered,controls:{...centered.controls,[id]:.5}}
+    const round:GroundRound={scene:'configuration',phase:held,picks:[]}
+    const paused=groundTransition(round,pulled,centered,{type:'RELEASE',cause:'interruption'})
+    expect(paused.phase).toBe(retry)
+    expect(groundTransition(paused,centered,centered).phase).toBe(retry)
+    const redo=groundTransition(paused,centered,pulled,{type:'SET',id,value:.5})
+    expect(groundTransition(redo,pulled,centered,{type:'RELEASE'}).phase).toBe(next)
+  })

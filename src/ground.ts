@@ -175,7 +175,14 @@ export function groundTransition(round:GroundRound,before:Panel,after:Panel,inpu
   if (isMfdScene(scene)) return mfdTransition(scene,round,before,after,input)
   if (isAvionicsScene(scene)) return nearestTransition(scene,round,before,after,input)
   if (isRadioScene(scene)) return radioTransition(scene,round,before,after,input)
-  if (scene==='configuration') return configurationTransition(round,before,after)
+  if (scene==='configuration') {
+    // 中断时两轴自动回中。重新偏转后才能由玩家完成松盘步骤。
+    if (input?.type==='RELEASE' && input.cause==='interruption') {
+      if (round.phase==='releaseRoll') return {...round,phase:'roll'}
+      if (round.phase==='releasePitch') return {...round,phase:'pitch'}
+    }
+    return configurationTransition(round,before,after)
+  }
   if (scene==='lights') return lightTransition(round,before,after)
   if (isEngineScene(scene)) return engineTransition(round,before,after)
   const a=before.controls,c=after.controls

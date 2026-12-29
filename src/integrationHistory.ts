@@ -80,7 +80,7 @@ function describe(input:Event['input'],p:Panel) {
     case 'drill':return '进入补练'
     case 'next':return '确认本段'
     case 'submit':return '交卷'
-    case 'RELEASE':return '松开'
+    case 'RELEASE':return input.cause==='interruption'?'中断时控件自动回位':'松开'
     case 'GUIDANCE':return input.available?'恢复指引':'指引失效'
     case 'TRACK':return '导航偏差'
     default:return input.type

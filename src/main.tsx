@@ -105,8 +105,9 @@ type Props = ProgressState & {coldTask?:Course;paperTask?:ReturnType<typeof c172
   reviewId?:string;practice?:GroundRound['scene'];turnaround?:boolean;diagnostic?:DiagnosticId;drill?:ReturnType<typeof drillRoute>;bookmark:(hash:string)=>void}
 
 export default function Cockpit(props:Props) {
-  const live = useAircraft()
-  const { p,session,pause,paused,playing } = live
+  const {quality,interrupted,watchViewport}=useCockpitDisplay()
+  const live = useAircraft(interrupted)
+  const { p,session,paused,playing } = live
   const [knobs,setKnobs]=useState<RadioKnobs>({})
   const send=useCallback((event:Command)=>{
     const before=session.state()
@@ -132,7 +133,6 @@ export default function Cockpit(props:Props) {
   const exam = study.exam || !!avionics && !avionics.result || !!radio && !radio.result || !!round && !round.result
   const active = run || round || radio || avionics
   const night = data.night
-  const {quality} = useCockpitDisplay()
   const review = !!active?.result || !!submitted || !!historyView
   const hideHelp = exam || !review && (diagnostic && !diagnostic.guided || turn && !turn.flow.guided)
   const state = moment?.p ?? frame?.snapshot ?? p
@@ -154,7 +154,7 @@ export default function Cockpit(props:Props) {
   const [sidebar,setSidebar] = useState(true)
   const [immersive,setImmersive] = useState(false)
   const [scene,setScene] = useState<'loading'|'ready'|'lost'|'failed'>('loading')
-  const ready = scene==='ready'
+  const ready = scene==='ready' && !interrupted
   const holdView=paused && ready && !!p.afcs
   const [opened,setOpened] = useState(false)
   const leave = props.leave
@@ -221,7 +221,7 @@ export default function Cockpit(props:Props) {
   const [acted,setActed] = useState<Control|RadioInput>()
   const help = useRef<HTMLDialogElement>(null)
   const more = useRef<HTMLDivElement>(null)
-  const seat = useSeat()
+  const seat = useSeat(interrupted)
   const camera=useRef<PracticeView>({view:'home',yoke:true})
   useLayoutEffect(()=>{
     camera.current={view:seat.view,yoke,pose:seat.view==='free' || seat.pose!==views[seat.view]?seat.pose:undefined}
@@ -245,8 +245,7 @@ export default function Cockpit(props:Props) {
   },[frame])
   const loaded = useCallback((available:boolean) => {
     setScene(available ? 'ready' : 'lost')
-    if (!available) pause()
-  },[pause])
+  },[])
   const done = useCallback((r: Measurement | string) => {
     setReport(r)
     setMeasuring(false)
@@ -484,7 +483,7 @@ export default function Cockpit(props:Props) {
     </header>
     <main inert={paused && !holdView} className={study.pending==='avionics' || study.pending==='exam' || study.pending==='radio' || study.pending==='ground'?'awaiting-exam':undefined}>
       <div className="viewport">
-        <section aria-label="左座视区" {...seat.bind} onKeyDown={e=>{
+        <section ref={watchViewport} aria-label="左座视区" {...seat.bind} onKeyDown={e=>{
           if (e.key==='Enter' && e.target===e.currentTarget && (assess || find || inspecting || ground || diagnostic || turn)) center.current?.()
           if (e.key==='Home' && e.target===e.currentTarget && goal?.kind==='home') study.mark()
         }}>
@@ -624,10 +623,9 @@ export default function Cockpit(props:Props) {
     </main>
     {records && <Records study={study} ready={ready} close={()=>setRecords(false)}/>}
     {study.pending && <Confirm study={study} ready={ready && !paused}/>}
-    {paused && !holdView && <div className="pause">
+    {paused && !interrupted && !holdView && <div className="pause">
       {back}
-      {scene==='lost' ? <div role="alert">三维画面中断，已暂停。正在等待浏览器恢复图形设备。</div> :
-        <button className="primary" autoFocus onClick={aircraft.resume}>继续练习</button>}
+      <button className="primary" autoFocus onClick={aircraft.resume}>继续练习</button>
     </div>}
     {!hideHelp && <dialog ref={help} aria-label="操作说明">
       <div className="row"><h2>座舱操作</h2><button className="tool" aria-label="关闭" onClick={()=>help.current?.close()}><X/></button></div>

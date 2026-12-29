@@ -203,7 +203,8 @@ export function validInput(input:unknown):boolean {
     case 'read':return screen && 'row' in input && Number.isInteger(input.row)
     case 'SET':return 'id' in input && typeof input.id==='string' && Object.hasOwn(initial,input.id) &&
       'value' in input && Number.isFinite(input.value) && (!('screen' in input) || screen)
-    case 'RELEASE':return !('id' in input) || input.id==='PttL' || input.id==='PttR'
+    case 'RELEASE':return (!('id' in input) || input.id==='PttL' || input.id==='PttR') &&
+      (!('cause' in input) || input.cause==='interruption')
     case 'CRS':case 'HDG':return !('screen' in input) || screen
     case 'EIS':case 'PFD':case 'XPDR':return (input.type!=='EIS' || screen) && 'key' in input &&
       typeof input.key==='number' && Number.isInteger(input.key) && input.key>=1 && input.key<=12

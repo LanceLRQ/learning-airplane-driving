@@ -1,3 +1,4 @@
+import { useCockpitDisplay } from '../../CockpitDisplay'
 import { useAirlinerTask, useLessonBookmark } from '../useLessonBookmark'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMachine } from '@xstate/react'
@@ -41,8 +42,9 @@ export function modeEffect(play:()=>void,animate:(pulse?:Pulse)=>void,id:ModeAct
 }
 
 export function useAlert(radio:Props['radio'],alert:boolean) {
+  const {interrupted}=useCockpitDisplay()
   useEffect(()=>{
-    if(!alert||!radio) return
+    if(!alert||!radio||interrupted) return
     // 本地合成的短促非音乐提示，红色 A/P 指示在静音时仍可读。
     const buffer=radio.createBuffer(1,Math.round(radio.sampleRate*.68),radio.sampleRate)
     const samples=buffer.getChannelData(0)
@@ -56,7 +58,7 @@ export function useAlert(radio:Props['radio'],alert:boolean) {
     source.connect(radio.destination)
     source.start()
     return ()=>source.stop()
-  },[radio,alert])
+  },[radio,alert,interrupted])
 }
 
 export default function ModesDeck({night,header,play,back,radio,subject}:Props&{subject?:string}) {

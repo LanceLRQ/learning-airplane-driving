@@ -244,3 +244,15 @@ test.each(['准备','漏备用表','漏停转读数'] as const)('能力地图只
     }
   } finally {vi.unstubAllGlobals()}
 })
+test('中断回位的保存现场与复盘一致，旧记录仍显示玩家松手',()=>{
+  const {session,run,set}=lesson()
+  set('Key',4)
+  session.step(7)
+  session.send({type:'RELEASE',cause:'interruption'})
+  const saved=run.snapshot()
+  expect(decodeTurnaround(JSON.stringify(saved))).toEqual(saved)
+  const review=reviewAttempt('turnaround',saved.events)
+  expect(review.frames.at(-1)).toMatchObject({p:saved.p,text:'中断时控件自动回位'})
+  const legacy=saved.events.map(event=>event.input.type==='RELEASE'?{...event,input:{type:'RELEASE'} as const}:event)
+  expect(reviewAttempt('turnaround',legacy).frames.at(-1)).toMatchObject({p:saved.p,text:'松开'})
+})

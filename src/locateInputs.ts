@@ -30,13 +30,14 @@ export function c172Hit(state:Panel,device:Device|undefined,action:LocateAction,
   return {state,success:false,feedback:device?.mark??'未选中可辨认的实物'}
 }
 
-export function airbusHit(state:Airbus,name:string,action:LocateAction):LocateHit & {state:Airbus} {
+export function airbusHit(state:Airbus,name:string,action:LocateAction,target?:string):LocateHit & {state:Airbus} {
   if(/^bat-1(?:Off|On)?$/.test(name) && action==='press') {
+    if(target && target!=='bat-1') return {state,success:false,feedback:'BAT 1 · AUTO 操作未执行，保持原位'}
     const next={...state,...airbusEngines(state,'bat-1')}
     return {state:next,id:'bat-1',success:next.bat1,feedback:'BAT 1 · '+(next.bat1?'AUTO，白色 OFF 熄灭':'OFF')}
   }
   const part=resolvePart(name)
-  if(part?.node==='hdg' && !name.endsWith('Legend') && action!=='press') {
+  if((!target||target==='hdg') && part?.node==='hdg' && !name.endsWith('Legend') && action!=='press') {
     const next=airbusModes(state,'hdg',action),value=modeReadings(next)?.headingWindow
     return {state:next,id:'hdg',success:action==='right' && !!value && next.selected.hdg!==state.selected.hdg,
       feedback:'HDG · '+(value??'无读数')}

@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
-import Cockpit from './airliners/Cockpit'
+import Cockpit, { type View } from './airliners/Cockpit'
 import { useCockpitDisplay } from './CockpitDisplay'
 import { Model as Airbus } from './airliners/a320/Model'
 import { Model as Boeing } from './airliners/737/Model'
-import { panelViews, resolvePart, walkViews } from './airliners/a320/cockpit'
+import { closeViews as airbusClose, panelViews, resolvePart, walkViews } from './airliners/a320/cockpit'
 import { aimAt, closeViews } from './airliners/737/cockpit'
-import { initialModes as airbusStart } from './airliners/a320/modes'
+import { airbusLocateHit, airbusSample } from './airbusLocate'
+import { airbusTargets } from './airbusTargets'
+import { isModes } from './airliners/a320/modes'
 import { initialModes as boeingStart } from './airliners/737/modes'
 import { systemPower as airbusPower } from './airliners/a320/systems'
 import { systemPower as boeingPower } from './airliners/737/systems'
@@ -13,7 +15,9 @@ import { modeMotion } from './airliners/737/modePanel'
 import { airbusHit, boeingHit } from './locateInputs'
 import type { LocateSceneProps } from './LocateTrainingDeck'
 
-const airbusViews={回正:walkViews.回正,顶板:panelViews.电源近看,遮光板:walkViews.FCU,脚舱:walkViews.脚舱}
+const airbusViews={回正:walkViews.回正,顶板:panelViews.电源近看,遮光板:walkViews.FCU,脚舱:walkViews.脚舱,
+  引气与灯光:{...airbusClose.引气与灯光,fov:60},中央仪表:airbusClose.中央仪表,
+  中央台:airbusClose.启动面板,机长主屏:panelViews.PFD,副驾:walkViews.副驾}
 const airbusAims=['bat-1','bat-2','ext-pwr','hdg','speed','voltage-1','voltage-2','pedals'].map(name=>{
   if(name.startsWith('voltage')) return {...panelViews.电源近看,node:name}
   return resolvePart(name)!.view
@@ -21,10 +25,16 @@ const airbusAims=['bat-1','bat-2','ext-pwr','hdg','speed','voltage-1','voltage-2
 const boeingViews={回正:closeViews.回正,顶板:closeViews.电源近看,遮光板:closeViews.遮光板,机长侧台:closeViews.机长侧台}
 const boeingAims=['bat-guard','grd-pwr','heading','speed','meters','tiller'].map(aimAt)
 
-const airbusSample=()=>({...airbusStart('heading'),bat1:false})
+const extraAirbusAims:View[]=[...airbusAims,
+  ...['external-read','ewd','apu-master','apu-start','apu-gen','apu-bleed','eng-1','eng-mode','eng-2','fcu','right-pfd']
+    .map(name=>resolvePart(name)!.view),
+  {...panelViews.SD,node:'sd',offset:[-.046,-.036,0]},
+  {...panelViews.PFD,node:'pfd',offset:[.011,.081,0]}
+]
 
-export function LocateAirbus({question,action,accept,locked}:LocateSceneProps) {
-  const [state,setState]=useState(airbusSample)
+export function LocateAirbus({target,question,action,accept,locked}:LocateSceneProps) {
+  const extra=airbusTargets.some(t=>t.id===target)
+  const [state,setState]=useState(()=>airbusSample(target))
   const [previous,setPrevious]=useState(question)
   const power=useMemo(()=>airbusPower(state),[state])
   const [stroke,setStroke]=useState(0)
@@ -32,14 +42,15 @@ export function LocateAirbus({question,action,accept,locked}:LocateSceneProps) {
   const night=useCockpitDisplay().light==='night'
   if(previous!==question) {
     setPrevious(question)
-    setState(airbusSample())
+    setState(airbusSample(target))
     setStroke(0)
     animate(undefined)
   }
-  return <Cockpit label="A320neo 三维座舱" lookup={false} views={airbusViews} night={night} targets={airbusAims} hit={name=>{
+  return <Cockpit label="A320neo 三维座舱" lookup={false} views={airbusViews} night={night}
+    targets={extra?extraAirbusAims:airbusAims} hit={(name,uv)=>{
     if(locked) return
-    const result=airbusHit(state,name,action)
-    if(result.id==='bat-1') animate({id:result.id})
+    const result=!extra && isModes(state)?airbusHit(state,name,action,target):airbusLocateHit(state,target,name,action,uv)
+    if(result.id==='bat-1' || result.id?.startsWith('apu-')) animate({id:result.id})
     if(result.state!==state) setStroke(s=>s+1)
     setState(result.state)
     accept(result)

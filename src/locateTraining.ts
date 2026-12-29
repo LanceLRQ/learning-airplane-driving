@@ -1,3 +1,4 @@
+import { airbusTargets } from './airbusTargets'
 import { c172Targets } from './c172Targets'
 
 export const locateAircraft={c172:'C172 G1000',a320:'A320neo','737':'737 MAX 8'}
@@ -26,7 +27,7 @@ export const locateTargets:Record<LocateAircraft,LocateTarget[]>={
   ]
 }
 
-export const extraTargets:Record<LocateAircraft,LocateTarget[]>={c172:c172Targets,a320:[],'737':[]}
+export const extraTargets:Record<LocateAircraft,LocateTarget[]>={c172:c172Targets,a320:airbusTargets,'737':[]}
 export function allLocateTargets(aircraft:LocateAircraft) {
   return [...locateTargets[aircraft],...extraTargets[aircraft]]
 }

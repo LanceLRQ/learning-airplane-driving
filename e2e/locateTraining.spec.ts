@@ -76,14 +76,14 @@ for(const [aircraft,model,aims,heading,read,identify] of [
   })
 }
 
-test('前题误按电瓶后，新目标从 OFF 开始，保留上一题的实物准星',async({page})=>{
+test('只读题误按电瓶不动作，新目标从 OFF 开始，保留上一题的实物准星',async({page})=>{
   await page.goto('/#/locate-training/a320/pedals')
   const canvas=page.getByLabel('A320neo 三维座舱'),status=page.getByRole('status')
   await expect(canvas).toBeVisible({timeout:20000})
   const original=await canvas.elementHandle()
   await canvas.press(']')
   await canvas.press('Enter')
-  await expect(status).toContainText('BAT 1 · AUTO')
+  await expect(status).toContainText('BAT 1 · AUTO 操作未执行')
   await expect(status).toContainText('再试一次')
   await canvas.press('[')
   await canvas.press('Enter')

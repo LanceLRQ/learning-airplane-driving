@@ -133,18 +133,27 @@ test('按住 TEST 或 START 离开画布，未松鼠标就回到 OFF 或 BOTH',a
   }
 })
 
-test('实物 START 越界中断不把自动回位记成主动松手',async({page})=>{
-  const {tap,canvas,move}=await cockpit(page)
+for(const cause of ['越界','Tab 离开视区']) test('实物 START '+cause+'中断不把自动回位记成主动松手',async({page})=>{
+  const {tap,canvas,move,pressed}=await cockpit(page)
   await tap('独立考核')
   await tap('开始考核')
+  if(cause!=='越界') await tap('操纵面板')
   await tap('更多视角')
   await tap('点火与断路器')
   for(let i=0;i<3;i++) await canvas.click({position:{x:812,y:440}})
   await move(812,440)
   await page.mouse.down()
-  await page.mouse.move(1755,210)
+  if(cause==='越界') await page.mouse.move(1755,210)
+  else {
+    await pressed('START')
+    await page.keyboard.press('Tab')
+    await expect(page.getByLabel('左座视区')).not.toBeFocused()
+    await pressed('BOTH')
+    expect(await canvas.evaluate(el=>el.hasPointerCapture(1))).toBe(false)
+  }
   await page.mouse.up()
   for(const name of ['提交考核','确认交卷','时间线','全部操作']) await tap(name)
   await expect(page.locator('.moments')).toContainText('按住点火')
+  await expect(page.locator('.moments li').filter({hasText:'按住点火'})).toHaveCount(1)
   await expect(page.locator('.moments')).not.toContainText('松开点火')
 })

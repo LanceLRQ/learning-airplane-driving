@@ -184,7 +184,7 @@ test('第 4 课只操作三维座舱，点读预注和稳定转速',async({page}
   await expect(page.locator('.summary')).toContainText('自己完成')
 })
 
-test('START 失焦自动回位，不能当作亲手松匙，核对后再来恢复通电起点',async({page})=>{
+for(const cause of ['失焦','切窗']) test('START '+cause+'自动回位，不能当作亲手松匙，核对后再来恢复通电起点',async({page})=>{
   await open(page)
   await tap(page,'操纵面板')
   await page.getByLabel('控件分区').selectOption({label:'发动机'})
@@ -197,8 +197,17 @@ test('START 失焦自动回位，不能当作亲手松匙，核对后再来恢�
   await button(page,'START').focus()
   await page.keyboard.down('Space')
   await page.waitForTimeout(1800)
-  await red.focus()
+  if(cause==='失焦') await red.focus()
+  else await page.evaluate(()=>{
+    window.dispatchEvent(new Event('blur'))
+    window.dispatchEvent(new Event('focus'))
+  })
   await page.keyboard.up('Space')
+  if(cause==='切窗') {
+    await expect(button(page,'继续练习')).toBeVisible()
+    await tap(page,'继续练习')
+    await expect(page.locator('.coach-hint,.pin')).toHaveCount(0)
+  }
   await expect(button(page,'BOTH')).toHaveAttribute('aria-pressed','true')
   await red.press('End')
   await tap(page,'需要帮助')

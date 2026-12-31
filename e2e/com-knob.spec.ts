@@ -64,16 +64,15 @@ test('左屏 COM 先缩放，再选 COM2，锁住两层逐格调回，与面板�
 
 test('COM 指针越界、取消、失焦和暂停后不续调，鼠标与键盘仍可操作',async({page})=>{
   const {canvas,button,point,standby,layer}=await setup(page)
-  for(const cause of ['leave','pointercancel','blur','pause']) {
+  for(const cause of ['leave','pointercancel','Tab','blur','pause']) {
     await point(1255)
     await page.mouse.down()
     if(cause==='leave') await point(-10,45)
     if(cause==='pointercancel') await canvas.dispatchEvent(cause,{pointerId:1,bubbles:true})
+    if(cause==='Tab') await page.keyboard.press('Tab')
     if(cause==='blur') await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
-    if(cause==='pause') {
-      await button('暂停练习').press('Enter')
-      await button('继续练习').press('Enter')
-    }
+    if(cause==='pause') await button('暂停练习').press('Enter')
+    if(cause==='pause' || cause==='blur') await button('继续练习').press('Enter')
     await expect(layer).toBeHidden()
     expect(await canvas.evaluate(el=>el.hasPointerCapture(1))).toBe(false)
     await point(1255,-9)

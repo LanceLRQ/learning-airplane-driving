@@ -224,3 +224,20 @@ test('短按跨过同一旋钮的刻线仍算一次，往返拖回原位不追�
   await expect(status(page)).toHaveText('HDG · 左转')
   await expect(button(page,'查看回放 · 3')).toBeVisible()
 })
+
+test('FCU 近看中缩小视区，旧位置的推拉按钮不能继续操作',async({page})=>{
+  await open(page,'FCU 与模式')
+  await button(page,'FCU').click()
+  const c=canvas(page)
+  await c.hover({position:alt})
+  const pull=button(page,'ALT 拉出')
+  await expect(pull).toBeVisible()
+  await page.setViewportSize({width:1600,height:960})
+  await expect(c).toHaveAttribute('height','842')
+  await expect(pull).toHaveCount(0)
+  const box=(await c.boundingBox())!
+  await c.hover({position:{x:box.width/2+(alt.x-760)*box.height/962,y:alt.y*box.height/962}})
+  await pull.click()
+  await expect(status(page)).toHaveText('ALT · 拉出')
+  await expect(button(page,'查看回放 · 1')).toBeVisible()
+})

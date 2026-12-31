@@ -502,6 +502,22 @@ test('键盘准星只读取所见表面，黑屏、有效零和带电未启动�
   await expect(page.locator('.moments')).toContainText('自检')
 })
 
+test('切窗中断交卷确认时，返回后仍需本人交卷',async({page})=>{
+  await open(page)
+  await exam(page)
+  await click(page,'提交考核')
+  await button(page,'确认交卷').focus()
+  await page.evaluate(()=>{
+    window.dispatchEvent(new Event('blur'))
+    window.dispatchEvent(new Event('focus'))
+  })
+  await expect(button(page,'确认交卷')).toBeDisabled()
+  await click(page,'继续作答')
+  await click(page,'继续练习')
+  await expect(page.locator('.summary')).toHaveCount(0)
+  await expect(button(page,'提交考核')).toBeEnabled()
+})
+
 test('切后台释放起动钥匙，切换模式时主动放弃才退出',async({page})=>{
   await open(page)
   await exam(page)

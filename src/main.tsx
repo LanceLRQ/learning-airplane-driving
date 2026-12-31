@@ -291,7 +291,10 @@ export default function Cockpit(props:Props) {
   const [acted,setActed] = useState<Control|RadioInput>()
   const help = useRef<HTMLDialogElement>(null)
   const more = useRef<HTMLDivElement>(null)
-  const seat = useSeat(interrupted || !!closeup)
+  const seat = useSeat(interrupted || !!closeup,()=>{
+    input.cancel()
+    if(knob.current) knob.current.hidden=true
+  })
   // 近看只替换当前画面的眼点，原来的转头角度和前倾量留在 seat。
   const sight = closeup?.view ? {pose:views[closeup.view],view:closeup.view} : seat
   useLayoutEffect(()=>{

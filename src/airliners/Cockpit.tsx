@@ -136,6 +136,7 @@ function Seat({label,shot,home,zoom,lookup,interactive,show}:SeatProps) {
     invalidate()
   })
 
+  // 视区改变后机位会重新投影，旧的抓取和推拉按钮随原坐标一起失效。
   useEffect(()=>{
     const canvas=gl.domElement
     canvas.setAttribute('aria-label',label)
@@ -424,7 +425,7 @@ function Seat({label,shot,home,zoom,lookup,interactive,show}:SeatProps) {
       canvas.removeEventListener('wheel',wheel)
       canvas.removeEventListener('contextmenu',menu)
     }
-  },[gl,label,camera,invalidate,scene,zoom,shot,stop,glide,lookup,interactive,interrupted,show])
+  },[gl,label,camera,invalidate,scene,zoom,shot,stop,glide,lookup,interactive,interrupted,show,size.width,size.height])
   return null
 }
 

@@ -348,6 +348,7 @@ test('不看组别练 COM2 求助取消与确认、暂停失焦、旧书签、�
   await expect(panel).not.toContainText('已求助')
   await press('暂停练习');await press('继续练习')
   await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
+  await press('继续练习')
   await press('收起侧栏');await press('展开侧栏')
   await expect(panel).toContainText('COM 2 监听 灭')
   await press('打开带练');await press('转为带练')

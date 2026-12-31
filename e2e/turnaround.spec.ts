@@ -132,6 +132,29 @@ test('从冷舱连续完成六段，真实屏幕及圆表读回，刷新恢复�
   await expect(lesson.locator('.sample')).toHaveCount(0)
 })
 
+test('整套地面练习切窗中断交卷，重新进入后可继续作答',async({page})=>{
+  const {start,tap,button,lesson}=controls(page)
+  await start()
+  await tap('交卷')
+  const dialog=page.getByRole('dialog',{name:'提交地面练习'})
+  await button('确认交卷').focus()
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{value:true,configurable:true})
+    document.dispatchEvent(new Event('visibilitychange'))
+    Reflect.deleteProperty(document,'hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect(button('确认交卷')).toBeDisabled()
+  // 原生模态框仍在顶层。用鼠标确认背后的 main 设为 inert 后，玩家仍能点到返回按钮。
+  const back=dialog.getByRole('button',{name:'继续练习'})
+  const box=(await back.boundingBox())!
+  await page.mouse.click(box.x+box.width/2,box.y+box.height/2)
+  await expect(dialog).not.toBeVisible()
+  await tap('继续练习')
+  await expect(lesson).toContainText('冷舱检查')
+  await expect(button('交卷')).toBeEnabled()
+})
+
 test('窄屏可达，缺项交卷定位、补练和原五课隔离',async({page})=>{
   const {lesson,tap,submit,panel,group}=controls(page)
   await page.setViewportSize({width:320,height:760})

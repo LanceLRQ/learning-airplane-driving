@@ -24,12 +24,13 @@ export default function LocateC172({target,question,action,accept,locked}:Locate
   const [yoke,showYoke]=useState(true)
   const center=useRef<(()=>void)|null>(null),pin=useRef<HTMLDivElement>(null)
   const {quality,light,interrupted,watchViewport}=useCockpitDisplay(),night=light==='night'
-  const seat=useSeat(interrupted)
   if(previous!==question) {
     setPrevious(question)
     setPanel(c172Sample(target))
   }
   const held=p.controls.Key===4 || p.controls.Standby===-1
+  function cancel() { setPanel(c172Sample(target)) }
+  const seat=useSeat(interrupted,held?cancel:undefined)
   const source=useRef<number|'keyboard'>('keyboard')
   const booting=target==='bus-2' && readings(p).mfd==='boot'
   useEffect(()=>{
@@ -47,7 +48,6 @@ export default function LocateC172({target,question,action,accept,locked}:Locate
     }
     function onKey(e:KeyboardEvent) { if(source.current==='keyboard' && e.key==='Enter') release() }
     function onPointer(e:PointerEvent) { if(source.current===e.pointerId && e.button===0) release() }
-    function cancel() { setPanel(c172Sample(target)) }
     function escape(e:KeyboardEvent) {if(e.key==='Escape') cancel()}
     window.addEventListener('pointerup',onPointer)
     window.addEventListener('keydown',escape)

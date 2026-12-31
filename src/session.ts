@@ -111,6 +111,8 @@ export function recorder(actor: ActorRefFrom<typeof panel>) {
     state,reset,send,step,replay,stop,release,playing:()=>!!saved,recorded,duration:()=>end,
     listen(fn:Observer) { observer=fn },
     active:()=>!!saved || !frozen && (!!observer || !idle || recorded()),
+    // 切到其他窗口时保留训练时机，自由观察只在按住点火或测试档时暂停。
+    pauseOnBlur:()=>!frozen && (!!observer || !saved && (state().controls.Key===4 || state().controls.Standby===-1)),
     freeze() { release(); frozen=true },
     frozen:()=>frozen, elapsed:()=>clock
   }
@@ -134,12 +136,18 @@ export function useAircraft(interrupted:boolean) {
     setPaused(true)
   },[stopPlayback])
   useEffect(() => {
+    function blur(event:FocusEvent) {
+      // 切窗时控件可能先失焦，须在它自动回位前读取档位。页内 Tab 只取消操纵。
+      if (event.target!==window && document.hasFocus()) return
+      if (session.pauseOnBlur()) pause()
+      else stopPlayback()
+    }
     function visibility() {
       last = performance.now()
       if (document.hidden && session.active()) pause()
     }
     document.addEventListener('visibilitychange',visibility)
-    window.addEventListener('blur',stopPlayback)
+    window.addEventListener('blur',blur,true)
     let last = performance.now()
     const timer = window.setInterval(() => {
       if (paused || document.hidden) return
@@ -151,7 +159,7 @@ export function useAircraft(interrupted:boolean) {
     return () => {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange',visibility)
-      window.removeEventListener('blur',stopPlayback)
+      window.removeEventListener('blur',blur,true)
     }
   },[pause,paused,session,stopPlayback])
   return {

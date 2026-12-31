@@ -133,8 +133,8 @@ export function ControlRow({p,id,send,focus,exam,blind}: Operate & {id:Control;f
       {!hidden && <input type="range" id={id} aria-label={name} min={low} max={high} step={step}
         value={value} aria-valuetext={display} onChange={e => set(e.currentTarget.valueAsNumber)}
         style={{backgroundSize: (value-low)/(high-low)*100+'% 100%'}}
-        onPointerUp={hold ? release : undefined} onPointerCancel={hold ? release : undefined}
-        onKeyUp={hold ? release : undefined} onBlur={hold ? release : undefined}/>}
+        onPointerUp={hold ? release : undefined} onPointerCancel={hold ? interrupt : undefined}
+        onKeyUp={hold ? release : undefined} onBlur={hold ? interrupt : undefined}/>}
       {(id==='COM' || id==='NAV') && <div className="com-input">
         <div className="segments">
           <button onClick={()=>tune('push')}>{id} PUSH 1–2</button>

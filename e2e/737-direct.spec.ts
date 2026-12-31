@@ -196,3 +196,17 @@ for(const course of ['地面系统','航电输入']) test(course+'的外电按�
   await expect(status).toContainText('OFF 请求')
   await count(3)
 })
+
+test('按住外接电源时视区改变，旧位置松手不接入，重新拨动才记一次',async({page})=>{
+  const {canvas,click,status,start,count}=await enter(page)
+  await click('电源近看')
+  await start(760,765)
+  await page.setViewportSize({width:1600,height:960})
+  await expect(canvas).toHaveAttribute('height','842')
+  await page.mouse.up()
+  await count(0)
+  const box=(await canvas.boundingBox())!
+  await canvas.click({position:{x:box.width/2,y:box.height*701/962}})
+  await expect(status).toContainText('GRD PWR · ON 请求')
+  await count(1)
+})

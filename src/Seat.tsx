@@ -77,7 +77,7 @@ export function Seat({ pose }: { pose: Pose }) {
   return null
 }
 
-export function useSeat(interrupted:boolean) {
+export function useSeat(interrupted:boolean, cancelInput?:()=>void) {
   const [pose, updatePose] = useState<Pose>(rest)
   const [view, setView] = useState<keyof typeof views | 'free'>('home')
   const { smooth, stop, glide } = useHeadTurn()
@@ -193,6 +193,11 @@ export function useSeat(interrupted:boolean) {
   const bind: HTMLAttributes<HTMLElement> = {
     tabIndex: 0,
     onContextMenu: e => e.preventDefault(),
+    onBlur(e) {
+      if (e.target!==e.currentTarget) return
+      blur()
+      cancelInput?.()
+    },
     onPointerDownCapture(e) {
       if (e.target !== e.currentTarget && !(e.target instanceof HTMLCanvasElement)) return
       if (owner.current) return e.stopPropagation()

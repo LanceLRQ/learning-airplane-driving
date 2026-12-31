@@ -175,7 +175,7 @@ export function Turnaround({principle,run,submit,review,recordWarning,aircraft,s
       <p>{!drill && stage<5?'尚未练完六段。':''}交卷后可查看遗漏并单独补练。</p>
       <div className="row">
         <button className="text" onClick={()=>confirm.current?.close()}>继续练习</button>
-        <button className="primary" onClick={()=>{
+        <button className="primary" disabled={disabled} onClick={()=>{
           confirm.current?.close()
           locate()
           submit()

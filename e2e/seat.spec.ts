@@ -140,7 +140,7 @@ test('跨网格拖动只调光，航电两片、灯光、电泵与待测开关�
 })
 
 test('驾驶盘挡住钥匙，隐藏后可逐档拧到 START，松手和取消回到 BOTH',async ({page})=>{
-  const {tap,click,pressed,canvas,move} = await cockpit(page)
+  const {tap,click,pressed,canvas,move,reading} = await cockpit(page)
   await tap('电源面板')
   const position = {x:800,y:857}
   await canvas.click({position})
@@ -158,7 +158,18 @@ test('驾驶盘挡住钥匙，隐藏后可逐档拧到 START，松手和取消�
   await move(800,857)
   await page.mouse.down()
   await pressed('START')
-  await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
+  await expect(reading('rpm')).toHaveText('210')
+  await page.evaluate(()=>{
+    // 切窗时聚焦的视区可能先于 window 失焦。
+    Object.defineProperty(document,'hasFocus',{configurable:true,value:()=>false})
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    window.dispatchEvent(new Event('blur'))
+    Reflect.deleteProperty(document,'hasFocus')
+  })
+  await expect(button(page,'继续练习')).toBeVisible()
+  await page.waitForTimeout(500)
+  await expect(reading('rpm')).toHaveText('210')
+  await button(page,'继续练习').press('Enter')
   await pressed('BOTH')
   await page.mouse.up()
   await canvas.click({position,modifiers:['Shift']})

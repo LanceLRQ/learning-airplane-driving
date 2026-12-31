@@ -31,6 +31,7 @@ test('左 ACP 加听 · 实物误用、换频恢复、静音试音、只读回�
   const {panel,sample,click,tap,status}=await open(page)
   await click('RMP')
   await tap(480,391,'选中 VHF 2')
+  await expect(panel).not.toContainText(/初查先读|先读 RMP|复读 ACTIVE/)
   await tap(765,294,'双窗已交换')
   await tap(765,294,'双窗已恢复')
   await tap(524,286,'ACTIVE 124.100')
@@ -49,6 +50,7 @@ test('左 ACP 加听 · 实物误用、换频恢复、静音试音、只读回�
   await click('切换接收')
   await tap(730,848,'接收已开 · 机内音量 2')
   await expect(sample).toBeVisible()
+  await expect(panel).not.toContainText(/复读 ACTIVE|确认发话台/)
   await tap(760,481,'ACTIVE 124.100')
   await tap(730,848,'点读 · VHF 2 接收已开')
   await tap(654,780,'发话 VHF 1')
@@ -76,6 +78,7 @@ test('第二起点 · 求助无变位，再次切换关掉接收，拖动只调�
   await click('换个起点')
   await expect(panel).not.toContainText(/接收关闭|接收已开|机内音量 0/)
   await click('请求帮助')
+  await expect(panel).toContainText('接收已开，只需调高机内音量')
   await click('关闭提示')
   await expect(panel).toContainText('已求助')
   for(const text of ['ACTIVE 124.100','STBY/CRS 125.700','接收已开 · 机内音量 0']) {
@@ -83,6 +86,7 @@ test('第二起点 · 求助无变位，再次切换关掉接收，拖动只调�
     await canvas.press('Enter')
     await expect(status).toContainText(text)
   }
+  await expect(panel).not.toContainText(/初查先读|调高机内音量|点读左 RMP/)
   await click('切换接收')
   await canvas.press('Enter')
   await expect(status).toContainText('接收关闭 · 机内音量 0')

@@ -61,7 +61,6 @@ function Listen({start,reset}:{start:ListenStart;reset:(swap:boolean)=>void}) {
     </div>:<>
       <h1>保留当前发话台，加听第二台</h1>
       <small>点座舱实物，或用 [ ] 选位、Enter 点按。</small>
-      {history.length>1&&<p>{i.sample?'复读 ACTIVE、接收旋钮和发话键。':'初查先读 RMP 两窗，再读 ACP 接收旋钮。'}</p>}
       <div>
         <h2>选好用途，再点 VHF 2 旋钮</h2>
         <div className="air-motion" role="group" aria-label="旋钮用途">

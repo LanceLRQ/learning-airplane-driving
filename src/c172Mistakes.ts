@@ -3,6 +3,7 @@ import { coldChapter, courseInfo, lessonByFinding } from './courses'
 import { items } from './catalog'
 import { deviceId, devices, details } from './devices'
 import { readProgress } from './progress'
+import { readColdNote } from './coldNote'
 import { avionicsExams, exams, radioExams, readAvionicsLog, readGroundLog, readRadioLog } from './groundProgress'
 import { targets as avionicsTargets, avionicsGoal } from './avionicsExam'
 import { tasks } from './groundExam'
@@ -108,6 +109,11 @@ export async function c172Mistakes() {
       retryHref:paper==='cold'?'#/cockpit/c172/cold/exam':examHash('c172',paper),
       mistakes:(mistakes.length?mistakes:passed?[]:['未记录错项']).map(title=>summaryEvidence(paper,title))
     }))
+  const note=readColdNote(cold.data)
+  if(note) for(const issue of attempts[0].mistakes) {
+    if(issue.title==='点火准备' && note.beacon) issue.reason='点火时 BCN 未开（仅本机）。'
+    if(issue.title==='滑油压力' && note.flow) issue.reason='选中了燃油流量，本项要看 OIL PRES 色区（仅本机）。'
+  }
   try {
     if(!Object.keys(localStorage).some(key=>key.startsWith('c172.integration.v1:'))) return {attempts,warnings}
   } catch {return {attempts,warnings:[...warnings,'本机存储不可用，无法读取综合练习记录。']}}

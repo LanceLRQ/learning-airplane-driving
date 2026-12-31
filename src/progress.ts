@@ -17,7 +17,8 @@ export type Progress = {
   attempts:Attempt[]; total:number; passed:number; night:boolean; sound:boolean
 }
 
-const key = 'learning-airplane-driving:c172-g1000:v1'
+export const progressKey = 'learning-airplane-driving:c172-g1000:v1'
+export const coldNoteKey = 'learning-airplane-driving:c172-cold-note:v1'
 const controls = Object.keys(initial) as Control[]
 export const storageUnavailable = '本机存储不可用，进度仅本次有效。'
 const damaged = '本机记录损坏，已保留原记录，新进度仅本次有效。'
@@ -171,7 +172,7 @@ export function validProgress(value:unknown):value is Progress {
 export function readProgress():{data:Progress; warning:string} {
   let raw
   try {
-    raw = localStorage.getItem(key)
+    raw = localStorage.getItem(progressKey)
     if (raw===null) return {data:emptyProgress(),warning:''}
     const data:unknown = JSON.parse(raw)
     if (validProgress(data)) return {data,warning:''}
@@ -190,16 +191,21 @@ export function writeProgress(data:Progress,base=emptyProgress()):string {
   if (!validProgress(data) || old.completed>data.completed || old.total>data.total || old.passed>data.passed)
     return '已保留原记录，新进度仅本次有效。'
   try {
-    localStorage.setItem(key,JSON.stringify(data))
+    localStorage.setItem(progressKey,JSON.stringify(data))
     return ''
   } catch {
     return '本机保存失败，新进度仅本次有效。'
   }
 }
 
+export function clearColdNote(store:Pick<Storage,'removeItem'>) {
+  try { store.removeItem(coldNoteKey) } catch { /* 附注可丢弃，不影响正式记录。 */ }
+}
+
 export function clearProgress():string {
   try {
-    localStorage.removeItem(key)
+    localStorage.removeItem(progressKey)
+    clearColdNote(localStorage)
     return ''
   } catch {
     return '本机记录未能清除，操作仅本次有效。'

@@ -1,3 +1,4 @@
+import { clearColdNote, progressKey } from './progress'
 import { backupRule, validateBackupRows, validateGraduationDates, type BackupRow } from './backupFormats'
 
 type Store=Pick<Storage,'getItem'|'setItem'|'removeItem'|'length'|'key'>
@@ -77,4 +78,5 @@ export function restoreBackup(plan:Awaited<ReturnType<typeof previewBackup>>,sto
     if(error instanceof Error && error.message===conflict) throw error
     throw Error('存储空间不足或浏览器拒绝写入，已撤回本次恢复。')
   }
+  if(applied.some(([key])=>key===progressKey)) clearColdNote(store)
 }

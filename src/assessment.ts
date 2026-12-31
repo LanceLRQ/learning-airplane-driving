@@ -17,10 +17,11 @@ export type Answers = Partial<Record<Topic,Answer>>
 export type Finding = { title:string; ok:boolean; detail:string; lesson:2|3|4|5; topic?:Topic; explanation?:string }
 export type Verdict = { passed:boolean; findings:Finding[] }
 
+const unavailable='读数不可用'
 export const questions:Record<Topic,{title:string; prompt:string; options:string[]}> = {
-  engine:{title:'发动机',prompt:'发动机现在怎样运转？',options:['未运转','仅带转','持续运转','读数不可用']},
-  oil:{title:'滑油压力',prompt:'滑油压力建立了吗？',options:['压力未建立','压力在绿色区','读数不可用']},
-  power:{title:'供电',prompt:'谁在供电？主电池在充电吗？',options:['电池供电','发电机供电，主电池充电','读数不可用']}
+  engine:{title:'发动机',prompt:'发动机现在怎样运转？',options:['未运转','仅带转','持续运转',unavailable]},
+  oil:{title:'滑油压力',prompt:'滑油压力建立了吗？',options:['压力未建立','压力在绿色区',unavailable]},
+  power:{title:'供电',prompt:'谁在供电？主电池在充电吗？',options:['电池供电','发电机供电，主电池充电',unavailable]}
 }
 
 // 点火会消耗预注量。用消耗前的油量和点火时的实际档位判断，后补的动作不改写历史。
@@ -124,6 +125,12 @@ function matches(p:Panel, pick:Pick) {
   return current.row===pick.row && current.label===pick.label && current.value===pick.value
 }
 
+export function pickedFuelFlow(p:Panel,answer?:Answer) {
+  if (!answer || answer.stale || answer.choice===unavailable || answer.picks.length!==1) return false
+  const [pick]=answer.picks
+  return pick.row===281 && matches(p,pick)
+}
+
 export function invalidate(answers:Answers, before:Panel, after:Panel):Answers {
   const a = before.controls, b = after.controls
   const old = readings(before), now = readings(after)
@@ -206,7 +213,7 @@ export function assess(p:Panel, checks:Checks, answers:Answers):Verdict {
     let reason = ''
     if (!answer?.picks.length) reason = '还未选择仪表'
     else if (answer.stale) reason = '先前的读数已过期'
-    else if (!d.eis && answer.choice==='读数不可用')
+    else if (!d.eis && answer.choice===unavailable)
       reason = '已正确识别读数不可用，还需要启动后的证据'
     else if (answer.picks.length!==wanted.length || wanted.some(row=>!answer.picks.some(p=>p.row===row)))
       reason = '所选仪表不对或不完整'

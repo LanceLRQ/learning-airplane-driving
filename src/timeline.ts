@@ -12,7 +12,7 @@ import { capture, startIssues } from './assessment'
 import { format, items, momentary } from './catalog'
 import { comPair, comVolume, mhz, navPair, navVolume, navMHz, greenOil, readyPrime, readings, supplied, throttleOpen, type Control, type Panel } from './panel'
 
-export type Moment = {at:number; title:string; detail:string; lesson:2|3|4|5; important:boolean; snapshot:Panel; beforeRelease?:Panel; missing?:string[]}
+export type Moment = {at:number; title:string; detail:string; lesson:2|3|4|5; important:boolean; snapshot:Panel; startPressed?:boolean; beforeRelease?:Panel; ignition?:boolean; missing?:string[]}
 type Drag = {id:Control; before:Panel; both?:boolean}
 const yoke = (id:Control) => id==='Roll' || id==='Pitch'
 const setting = (p:Panel,id:Control) => id==='NAVVolume'?navVolume(p):id==='COMVolume'?comVolume(p):p.controls[id]
@@ -216,8 +216,10 @@ export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,in
   }
   if (!title) return list
   const moment:Moment & {drag?:Drag} = {at,title,detail:notes.join('。')+'。',lesson,important,snapshot:after}
+  if (a.Key!==4 && c.Key===4) moment.startPressed=true
   if (a.Key===4 && c.Key!==4) moment.beforeRelease=before
   if (drag) moment.drag=drag
+  if (missing) moment.ignition=true
   if (missing?.length) moment.missing=missing
   return [...list,moment]
 }

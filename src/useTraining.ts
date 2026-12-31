@@ -1,5 +1,6 @@
 import { assessSegment, newSegment, observeSegment, pickSegment, type Segment } from './segmentPractice'
 import { recordGraduation } from './graduation'
+import { saveColdNote } from './coldNote'
 import { clearTaskBookmark, c172ExamRoute, coldTaskRoute, examHash, saveTaskBookmark } from './taskBookmark'
 import { lessonTitles } from './courses'
 import { defaults, readCoach, writeCoach, type CoachSettings } from './coach'
@@ -261,8 +262,9 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     if (run.lesson==='exam') {
       // 交卷只追加本次结果。存储不可用时继续沿用本页的记录。
       const latest = warning ? storage : readProgress()
-      save(addAttempt(latest.warning ? data : latest.data,{date:Date.now(),duration,passed:result.passed,
-        mistakes:result.findings.filter(f=>!f.ok).map(f=>f.title)}),latest)
+      const next=addAttempt(latest.warning ? data : latest.data,{date:Date.now(),duration,passed:result.passed,
+        mistakes:result.findings.filter(f=>!f.ok).map(f=>f.title)})
+      if (save(next,latest)==='saved') saveColdNote(next,run,p)
       recordGraduation('c172','cold','independent',result.passed,result.findings.find(f=>!f.ok)?.title)
       clearTaskBookmark('c172',href=>href==='#/cockpit/c172/cold/exam')
     } else {

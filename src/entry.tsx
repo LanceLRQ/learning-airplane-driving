@@ -1,4 +1,4 @@
-import { rememberContrast } from './ContrastLink'
+import { jetReturn, rememberContrast } from './ContrastLink'
 import { openCockpit } from './openCockpit'
 import { selectAircraft } from './homeStudy'
 import { graduationRoute } from './graduation'
@@ -51,8 +51,8 @@ class CockpitBoundary extends Component<{children:ReactNode}> {
 }
 
 function pageFor(hash:string) {
-  if (/^#\/cockpit\/737(?:\/(walk|exam|plan|nav|disconnect|contrast\/[ab]|lookup\/[a-zA-Z0-9-]+(?:\?q=[^/]+)?))?$/.test(hash)) return 'max'
-  if (/^#\/cockpit\/a320(?:\/(walk|exam|plan|nav|disconnect|contrast\/[ab]|lookup\/[a-zA-Z0-9-]+(?:\?q=[^/]+)?))?$/.test(hash)) return 'a320'
+  if (/^#\/cockpit\/737(?:\/(walk|exam|plan|nav|disconnect|contrast\/(?:[ab]|practice)|lookup\/[a-zA-Z0-9-]+(?:\?q=[^/]+)?))?$/.test(hash)) return 'max'
+  if (/^#\/cockpit\/a320(?:\/(walk|exam|plan|nav|disconnect|contrast\/(?:[ab]|practice)|lookup\/[a-zA-Z0-9-]+(?:\?q=[^/]+)?))?$/.test(hash)) return 'a320'
   if (hash==='#/path' || graduationRoute(hash) || routePractice(hash)) return 'path'
   if (hash==='#/basics' || chapters.some(topic=>hash==='#/basics/'+topic)) return 'basics'
   if (hash==='#/cockpit' || /^#\/cockpit\/locate\/[^/]+$/.test(hash)) return 'cockpit'
@@ -83,11 +83,12 @@ function Entry() {
   const [book,setBook] = useState(readBook)
   const [{hash,index},setRoute] = useState(()=>{
     const lesson=segmentRoute(location.hash)
-    return {hash:lesson?'#/courses/'+lesson:diagnosticReturn(location.hash)??historyHash(),index:history.state?.index??0}
+    return {hash:lesson?'#/courses/'+lesson:diagnosticReturn(location.hash)??jetReturn(location.hash)??historyHash(),index:history.state?.index??0}
   })
   const changedDuringLesson=useRef(false)
   const [mode,setMode] = useState<Course|'free'|'ground'|'radio'|'avionics'>('free')
   const leave = useRef('')
+  const previous=useRef(location.hash)
   const scroll = useRef<Partial<Record<keyof typeof titles,number>>>({})
   const workshop=hash.replace(/\/practice$/,'')
   const practice=practiceRoute(hash),drill=drillRoute(hash),diagnostic=diagnosticRoute(workshop)
@@ -154,6 +155,8 @@ function Entry() {
     document.title=personal?'个人伴学清单 · 左座课堂':mistakes?'座舱操作错题本 · 左座课堂':compare?'空客与波音对照 · 左座课堂':airliner&&walk?(page==='max'?'737 MAX 8':'A320neo')+' 认识座舱 · 左座课堂':airliner&&subject?
       (page==='max'?'737 MAX 8':'A320neo')+' '+subjectTitle+' · 左座课堂':reference?reference+' 座舱面板索引 · 左座课堂':graduate?'复习与毕业考核 · 左座课堂':routePractice(hash)?'知识练习 · 左座课堂':titles[page]
     window.scrollTo(0,topic?0:scroll.current[page] ?? 0)
+    if(jetReturn(previous.current)===hash) document.getElementById(previous.current)?.focus()
+    previous.current=hash
   },[page,topic])
 
   function launch(choice:Course|'free'|'ground'|'radio'|'avionics') {
@@ -177,7 +180,7 @@ function Entry() {
     const Contrast=page==='max'?MaxContrast:A320Contrast
     return <CockpitBoundary key={hash}>
       <Suspense fallback={<div className="placeholder" role="status">正在加载启动排查</div>}>
-        <CockpitDisplay aircraft={page==='max'?'737':'a320'}><Contrast group={hash.endsWith('/a')?'a':'b'}/></CockpitDisplay>
+        <CockpitDisplay aircraft={page==='max'?'737':'a320'}><Contrast group={hash.endsWith('/practice')?undefined:hash.endsWith('/a')?'a':'b'}/></CockpitDisplay>
       </Suspense>
     </CockpitBoundary>
   }

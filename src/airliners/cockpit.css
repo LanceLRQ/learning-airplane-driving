@@ -32,6 +32,10 @@
 .air-rail details button,.air-rail details p { margin-top:8px }
 .air-rail details [aria-current] { color:var(--accent) }
 .air-rail .air-lookup { overflow:visible; flex:none }
+.air-practice { gap:12px }
+.air-practice .primary { margin:0; flex:none; min-height:40px; color:var(--side) }
+.air-practice .row .primary { width:auto; padding-inline:16px; color:var(--side) }
+.air-practice .primary:hover { background:var(--accent) }
 .air-rail article { outline:none }
 .air-deck aside { min-width:0 }
 @media(max-width:1100px) {

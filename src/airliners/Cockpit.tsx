@@ -20,6 +20,7 @@ type Props={
   views:Record<string,View>
   night:boolean
   targets:(string|View)[]
+  onTarget?:(index:number)=>void
   hit:(name:string,uv?:Vector2)=>void
   dial?:(name:string)=>Dial|undefined
   drag?:(name:string)=>((step:1|-1)=>void)|undefined
@@ -31,7 +32,7 @@ type Props={
 type SeatProps=Pick<Props,'label'|'lookup'> & {
   interactive:boolean
   show:(spot?:Spot)=>void
-  shot:{current:Pick<Props,'targets'|'hit'|'hold'|'dial'|'drag'> & {view:View;spot?:Spot;sync?:()=>void;index:number;previous?:()=>void;save?:()=>void}}
+  shot:{current:Pick<Props,'targets'|'onTarget'|'hit'|'hold'|'dial'|'drag'> & {view:View;spot?:Spot;sync?:()=>void;index:number;previous?:()=>void;save?:()=>void}}
   zoom:{current:((delta:number)=>void)|null}
   home:()=>void
 }
@@ -366,6 +367,7 @@ function Seat({label,shot,home,zoom,lookup,interactive,show}:SeatProps) {
           const next=e.key===']'?index+1:Math.max(index,0)-1
           shot.current.index=(next+targets.length)%targets.length
           const target=targets[shot.current.index]
+          shot.current.onTarget?.(shot.current.index)
           if(typeof target!=='string') {
             shot.current.view=target
             shot.current.sync?.()
@@ -424,7 +426,7 @@ function Seat({label,shot,home,zoom,lookup,interactive,show}:SeatProps) {
   return null
 }
 
-export default function Cockpit({label,busy,views,night,targets,hit,hold,dial,drag,children,lookup,aim}:Props) {
+export default function Cockpit({label,busy,views,night,targets,onTarget,hit,hold,dial,drag,children,lookup,aim}:Props) {
   // R3F 独立提交。按键的目标序列与动作必须和外层已经显示的模式同时切换。
   const [spot,show]=useState<Spot>()
   const control=spot && dial?.(spot.name)
@@ -437,6 +439,7 @@ export default function Cockpit({label,busy,views,night,targets,hit,hold,dial,dr
     const current=shot.current
     current.spot=spot
     current.hit=hit
+    current.onTarget=onTarget
     current.hold=hold
     current.dial=dial
     current.drag=drag
@@ -444,7 +447,7 @@ export default function Cockpit({label,busy,views,night,targets,hit,hold,dial,dr
       current.targets=targets
       current.index=-1
     }
-  },[hit,hold,dial,drag,targets,spot])
+  },[hit,hold,dial,drag,targets,onTarget,spot])
   const focus=useCallback((view:View)=>{
     show(undefined)
     shot.current.save?.()

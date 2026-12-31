@@ -27,10 +27,18 @@ export function ContrastLink({topic}:{topic:Topic}) {
   </a>
 }
 
+export function jetReturn(hash:string) {
+  if(hash===prefix('a320')+'/practice'||hash===prefix('737')+'/practice') return '#/courses/integrated'
+}
+
 export function ContrastMenu() {
   return <section className="ac-contrast" aria-label="按现象对照补练">
     <p>选择你看到的现象，在座舱核对两种起点。补练不计分。</p>
     <div>{(['mfd','start','rpm','charge','a320','737'] as const).map(topic=>
-      <ContrastLink key={topic} topic={topic}/>)}</div>
+      topic==='a320'||topic==='737'?<div className="ac-jet-start" key={topic}>
+        <ContrastLink topic={topic}/>
+        <button id={prefix(topic)+'/practice'} aria-label={(topic==='737'?'737 MAX 8':'A320neo')+' · 不看组别练'}
+          onClick={()=>{location.hash=prefix(topic)+'/practice'}}>不看组别练</button>
+      </div>:<ContrastLink key={topic} topic={topic}/>)}</div>
   </section>
 }

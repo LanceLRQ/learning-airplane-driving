@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { checkStart, type StartEntry } from './startPractice'
 import { airbusPoint, airbusStart } from './a320/startContrast'
 import { engineReadings, operateEngines as airbus } from './a320/engines'
 import { systemIndications } from './a320/systems'
@@ -54,3 +55,32 @@ test('波音同一内屏的地图、1 号列、2 号 EGT、油量和自检不能
   expect(boeingPoint(s,'eng-start-1')).toBe('eng-start-1')
   expect(boeingPoint(s,'eng-start-2')).toBe('eng-start-2')
 })
+
+test('另一侧、护盖、瞬时请求和独立读窗均不能充当右发修正',()=>{
+  for(const group of ['a','b'] as const) {
+    const a=airbusStart(group),b=boeingStart(group)
+    expect(airbusPoint(a,'eng-1')).toBe('eng-1')
+    for(const id of ['eng-2Label','apu-bleedOn','apu-startAvail','idg-1Guard'])
+      expect(airbusPoint(a,id)).toBeUndefined()
+    for(const id of ['bat-guard','grd-pwr','grd-on','grd-off','eng-start-2-grdLabel','isolationWindow','start-2'])
+      expect(boeingPoint(b,id)).toBeUndefined()
+  }
+})
+
+for(const [model,checks] of [
+  ['空客',[['BLEED','SD · BLEED'],['right','右发 N2']]],
+  ['波音',[['duct-press','DUCT PRESS'],['nd','2 号 N2']]]
+] as const) {
+  for(const answer of [0,1]) test(model+'起点 '+answer+' 的判断、修正与同侧复读相互独立',()=>{
+    const reads=checks.map(([read,text])=>({read,text}))
+    const grade=(history:StartEntry[],restored=true)=>checkStart(history,answer,restored,checks)
+    const wrong={choice:1-answer,text:'误选'},correct={choice:answer,text:'改选'}
+    const fix={action:true,text:'实际变位'}
+    expect(grade(reads,false).issue).toContain('没有选择')
+    expect(grade([...reads,correct],false).issue).toContain('仍未带转')
+    expect(grade([...reads,wrong,fix,...reads]).issue).toContain('不符')
+    expect(grade([...reads,correct,fix,reads[0]]).issue).toContain(checks[1][1])
+    expect(grade([...reads,correct,fix,...reads,fix,reads[1]]).issue).toContain(checks[0][1])
+    expect(grade([...reads,wrong,correct,fix,...reads])).toEqual({issue:'',first:1-answer,choice:answer})
+  })
+}

@@ -584,7 +584,7 @@ export default function Academy(props:Props) {
         </AcademyBoundary> : props.hash.startsWith('#/courses/mistakes') ?
         <AcademyBoundary key={props.hash} section="座舱操作错题本">
           <Suspense fallback={<div className="placeholder" role="status">正在读取错题</div>}>
-            <MistakeBookPage aircraft={(props.hash.split('/')[3] as Aircraft|undefined)??readAircraft()}/>
+            <MistakeBookPage data={props.data} aircraft={(props.hash.split('/')[3] as Aircraft|undefined)??readAircraft()}/>
           </Suspense>
         </AcademyBoundary> : props.hash==='#/courses/history' ?
         <AcademyBoundary key={props.hash} section="综合练习记录">

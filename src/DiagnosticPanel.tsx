@@ -1,10 +1,11 @@
+import { c172ExamRoute, coldTaskRoute, readTaskBookmark } from './taskBookmark'
 import SendGuide from './SendGuide'
 import { useRef } from 'react'
 import { ChevronDown, Keyboard, Pause, Play, RefreshCw, Square, X } from 'lucide-react'
 import { GuideButton } from './StudyDialogs'
 import { PanelControls, PilotControls } from './Controls'
 import { pilotPowerStep } from './autopilotGround'
-import { diagnosticGroups, diagnosticHash, observationTopics, type DiagnosticId } from './courseRoutes'
+import { diagnosticGroups, diagnosticHash, diagnosticRoute, observationTopics, turnaroundHash, type DiagnosticId } from './courseRoutes'
 import { diagnostics, diagnosticPhase, type DiagnosticRound } from './diagnostics'
 import { details, explain, type Device } from './guide'
 import type { beginObservation } from './diagnosticPractice'
@@ -134,6 +135,7 @@ export function Diagnostics({principle,round,drill,result,submit,review,aircraft
 
 
 type ObservationProps=Pick<Props,'aircraft'|'group'|'onGroup'|'inspect'|'inspecting'|'close'|'locate'|'principle'> & {
+  origin?:string
   run:ReturnType<typeof beginObservation>
   restart:(change?:boolean,start?:boolean)=>void
   update:()=>void
@@ -141,7 +143,7 @@ type ObservationProps=Pick<Props,'aircraft'|'group'|'onGroup'|'inspect'|'inspect
   seek:(index?:number)=>void
 }
 
-export function Observation({run,aircraft,group,onGroup,inspect,inspecting,close,locate,principle,restart,update,index,seek}:ObservationProps) {
+export function Observation({origin,run,aircraft,group,onGroup,inspect,inspecting,close,locate,principle,restart,update,index,seek}:ObservationProps) {
   const {id,topic,waiting,result,initial,final,checked,hint,guided}=run
   const mfd=topic==='mfd'
   const {p,paused}=aircraft
@@ -191,7 +193,11 @@ export function Observation({run,aircraft,group,onGroup,inspect,inspecting,close
             </>}
           </>}
           <a className="practice-link" href={diagnosticHash(id)+'/practice'}>回到原题带练</a>
-          <a className="practice-link" href={diagnosticHash(id)}>离开本轮，进入原题独立排查</a>
+          <a className="practice-link" href={diagnosticHash(id)} onClick={event=>{
+            const prior=readTaskBookmark('c172')?.href
+            if (prior && (diagnosticRoute(prior) || c172ExamRoute(prior) || coldTaskRoute(prior)==='exam' || prior===turnaroundHash) &&
+                !window.confirm('从本题开头独立排查？这会切换续学任务，未交卷的操作不会保留。')) event.preventDefault()
+          }}>离开本轮，进入原题独立排查</a>
         </>:<>
           <div className="segments">
             <button aria-pressed={inspecting} onClick={inspect}>{inspecting?'取消指认':'指认开关'}</button>
@@ -222,7 +228,7 @@ export function Observation({run,aircraft,group,onGroup,inspect,inspecting,close
           </details>
         </>}
       </>}
-      <a className="practice-link" href={'#/courses/integrated/'+topic}>返回「{title}」</a>
+      <a className="practice-link" href={origin??'#/courses/integrated/'+topic}>{origin?'回到错题本':'返回「'+title+'」'}</a>
     </div>
     {!waiting && <div className="metrics row">
       <button className="text" onClick={()=>restart()}><RefreshCw/>本段再来</button>

@@ -1,20 +1,35 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Box, ChevronRight, RotateCcw } from 'lucide-react'
+import { observationHash } from './courseRoutes'
+import { lessonByFinding } from './courses'
 import { aircraftNames, type Aircraft } from './homeStudy'
-import { mistakeCategories, readMistakeBook, type MistakeCategory } from './mistakeBook'
+import { mistakeCategories, readMistakeBook, type Mistake, type MistakeCategory } from './mistakeBook'
+import { rememberPracticeOrigin, takePracticeOrigin } from './practiceOrigin'
+import { segmentStart, type Progress } from './progress'
 import { timeLabel } from './timeLabel'
 import './mistakeBook.css'
 
-export default function MistakeBookPage({aircraft}:{aircraft:Aircraft}) {
+export default function MistakeBookPage({aircraft,data}:{aircraft:Aircraft;data:Progress}) {
   const [category,setCategory]=useState<MistakeCategory|''>('')
   const [resolved,setResolved]=useState(false)
-  const [book,setBook]=useState<Awaited<ReturnType<typeof readMistakeBook>>>()
+  const [book,setBook]=useState<Awaited<ReturnType<typeof readMistakeBook>> & {focus?:string}>()
+  const card=useRef<HTMLElement>(null)
+  useEffect(()=>{card.current?.focus()},[book])
   useEffect(()=>{
     let revision=0
+    let origin=takePracticeOrigin()
     function read() {
       const current=++revision
       readMistakeBook(aircraft).then(result=>{
-        if(current===revision) setBook(result)
+        if(current!==revision) return
+        if(!origin || aircraft!=='c172') return setBook(result)
+        const {id,date,category,resolved}=origin
+        origin=undefined
+        const item=result.items.find(row=>row.id===id && row.date===date)
+        setCategory(category)
+        setResolved(item?.resolved??resolved)
+        if(!item) result.warnings.push('原错项已更新或移除，无法定位。')
+        setBook({...result,focus:item?.id})
       },()=>{
         if(current===revision) setBook({items:[],warnings:['未能加载本机错题记录，请刷新重试。']})
       })
@@ -23,6 +38,17 @@ export default function MistakeBookPage({aircraft}:{aircraft:Aircraft}) {
     window.addEventListener('storage',read)
     return ()=>{revision++;window.removeEventListener('storage',read)}
   },[aircraft])
+  function practice(item:Mistake) {
+    if(aircraft!=='c172') return
+    const lesson=item.paper==='cold'?lessonByFinding.get(item.title):undefined
+    const topic=item.paper==='com2-a'||item.paper==='com2-b'?'com2':item.paper==='mfd-a'||item.paper==='mfd-b'?'mfd':undefined
+    const href=topic?observationHash(topic):(lesson===3 || lesson===4 || lesson===5) && segmentStart(data,lesson)?'#/cockpit/segment/'+lesson:undefined
+    if(!href) return
+    return <a href={href} onClick={event=>{
+      if(!event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && event.button===0)
+        rememberPracticeOrigin(href,item,category)
+    }}>{topic?'不看组别练':'只看任务，再练一段'}<ChevronRight/></a>
+  }
   const filtered=book?.items.filter(item=>!category||item.category===category)
   const rows=filtered?.filter(item=>item.resolved===resolved)
   return <section className="ac-wrap ac-courses mistake-book">
@@ -46,7 +72,8 @@ export default function MistakeBookPage({aircraft}:{aircraft:Aircraft}) {
       </button>)}
     </div>
     {book?.warnings.map(text=><p key={text} role="status" className="warn">{text}</p>)}
-    {!book?<p role="status">正在读取考卷…</p>:rows?.length?rows.map(item=><article className="mistake-card" key={item.id}>
+    {!book?<p role="status">正在读取考卷…</p>:rows?.length?rows.map(item=><article className="mistake-card" key={item.id}
+      ref={item.id===book.focus?card:null} tabIndex={-1}>
       <div className="mistake-meta"><strong>{item.category}</strong><span>{item.paperTitle}</span>
         <span>出现 {item.count} 次</span></div>
       <h2>{item.title}</h2>
@@ -62,6 +89,7 @@ export default function MistakeBookPage({aircraft}:{aircraft:Aircraft}) {
       <div className="mistake-links">
         {item.locateHref?<a href={item.locateHref}><Box/>{item.locateLabel??'三维定位'}</a>:<span>缺少三维位置证据</span>}
         {item.practiceHref?<a href={item.practiceHref}>{item.practiceLabel??'针对补练'}<ChevronRight/></a>:<span>缺少对应补练</span>}
+        {practice(item)}
         <a href={item.retryHref}><RotateCcw/>原题无提示重做</a>
       </div>
     </article>):<p role="status" className="mistake-empty">{category?'当前筛选下没有错项。':

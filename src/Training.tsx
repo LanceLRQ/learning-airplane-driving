@@ -18,6 +18,7 @@ import type { useAircraft } from './session'
 import type { Study } from './useTraining'
 
 type Props = {
+  origin?:string
   principle?:React.ReactNode
   panelMode?:React.ReactNode
   hidden:boolean
@@ -268,6 +269,8 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
   const run=study.run!, segment=run.segment!
   const {p}=aircraft
   const [meters,setMeters]=useState(false)
+  const [hideHint,setHideHint]=useState(false)
+  const guiding=segment.helped && !hideHint
   const samples=segmentEvidence(segment)
   const task=segmentTasks[segment.lesson]
   if (run.result) {
@@ -301,18 +304,23 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
         <summary>本轮操作时间线<ChevronDown/></summary>
         <Timeline study={study} aircraft={aircraft} ready={ready} events={run.moments}/>
       </details>
-      <button className="text" onClick={()=>study.request('exam')}>从冷舱开始独立考核<ArrowRight/></button>
+      <div className="study-links">
+        <a className="practice-link" href={'#/cockpit/drill/cold/'+segment.lesson}>从本课起点带练</a>
+        <button className="text" onClick={()=>study.request('exam')}>从冷舱开始独立考核<ArrowRight/></button>
+      </div>
     </>
   }
   const marks=segment.flow?['4-flow']:segment.standby?['3-standby-amps']:[]
-  const hint=segment.helped && segment.lesson!==5 && goalFor(segment.lesson,p,run.checks,marks,run.answers)
-  const afterStart=segment.helped && segment.lesson===5 && assessSegment(segment,p,run.checks,run.answers).findings.find(f=>!f.ok)
+  const hint=guiding && segment.lesson!==5 && goalFor(segment.lesson,p,run.checks,marks,run.answers)
+  const afterStart=guiding && segment.lesson===5 && assessSegment(segment,p,run.checks,run.answers).findings.find(f=>!f.ok)
   return <>
     <div className="goal">
       <span className="eyebrow">第 0{segment.lesson} 课 · {segment.helped?'已求助':'本轮不计成绩'}</span>
       <h2>{task.title}</h2><p>{task.task}</p>
     </div>
-    {segment.helped && segment.lesson===5 ? <div className="coach-hint" aria-live="polite">
+    {segment.helped && <button className="text help-link" aria-expanded={guiding} onClick={()=>setHideHint(!hideHint)}>
+      <CircleHelp/>{guiding?'关闭提示':'显示提示'}</button>}
+    {guiding && segment.lesson===5 ? <div className="coach-hint" aria-live="polite">
       {afterStart?<><strong>{afterStart.title}</strong><p>{afterStart.detail}</p>
         <details><summary>位置与操作</summary>主屏下方的白色双联开关控制两路航电。双屏就绪后看右屏左边的发动机栏。每次改动供电后重新读表。{afterStart.explanation}</details>
       </>:<p>已取得三组读数和判断，可核对本段。</p>}
@@ -324,7 +332,7 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
         <strong>{hint.title}</strong><p>{hint.why}</p>
         <details><summary>位置与操作</summary>{hint.hints[1]}{hint.hints[2]}</details>
       </>}
-    </div>:<button className="text help-link" onClick={()=>study.request('help')}><CircleHelp/>需要帮助</button>}
+    </div>:!segment.helped && <button className="text help-link" onClick={()=>study.request('help')}><CircleHelp/>需要帮助</button>}
     {samples.length>0 && <Sample pick={samples.at(-1)!}/>}
     {segment.lesson===3 && <>
       <h3>仅备用供电时，哪列显示放电？</h3>
@@ -350,7 +358,7 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
   </>
 }
 
-export function Training({principle,panelMode,hidden,locked,study,aircraft,ready,group,onGroup,close,home,records,locate,guidance,level,onGuidance,quiet}:Props) {
+export function Training({origin,principle,panelMode,hidden,locked,study,aircraft,ready,group,onGroup,close,home,records,locate,guidance,level,onGuidance,quiet}:Props) {
   const {run,goal,exam,warning,request} = study
   const [controls,setControls] = useState(false)
   const scroll = useRef<HTMLDivElement>(null)
@@ -410,7 +418,7 @@ export function Training({principle,panelMode,hidden,locked,study,aircraft,ready
     <div className="study-actions">
       {run.segment ? <>
         <button className="text" disabled={!ready || aircraft.playing} onClick={()=>request('retry')}><RotateCcw/>本段再来</button>
-        {run.result ? <button className="primary" onClick={()=>{location.hash='/courses/'+lesson}}>回到课卡</button>
+        {run.result ? <button className="primary" onClick={()=>{location.hash=origin??'/courses/'+lesson}}>{origin?'回到错题本':'回到课卡'}</button>
           : <button className="primary" disabled={!ready || aircraft.paused} onClick={study.checkSegment}>核对本段</button>}
       </> : run.result ? <button className="primary" disabled={!ready} onClick={()=>request('exam')}>
         {lesson==='exam' ? '重新考核' : '开始独立考核'}<ArrowRight/></button> :

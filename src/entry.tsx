@@ -1,3 +1,4 @@
+import { clearPracticeOrigin } from './practiceOrigin'
 import { jetReturn, rememberContrast } from './ContrastLink'
 import { openCockpit } from './openCockpit'
 import { selectAircraft } from './homeStudy'
@@ -106,6 +107,7 @@ function Entry() {
   useLayoutEffect(()=>{
     history.scrollRestoration = 'manual'
     // 刷新或前进后，旧机型入口应指向实际恢复的题目，才能链接回原入口。
+    clearPracticeOrigin(hash)
     rememberContrast(hash)
     history.replaceState({index},'',hash||location.href)
     function change() {

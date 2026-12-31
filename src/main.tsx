@@ -1,3 +1,4 @@
+import { getPracticeOrigin } from './practiceOrigin'
 import { useC172Principle } from './C172Principle'
 import type { Screen } from './assessment'
 import { graduationHash, readGraduation } from './graduation'
@@ -604,7 +605,10 @@ export default function Cockpit(props:Props) {
     const report=readGraduation('c172')
     return !!report.started && report.sections.some(section=>section.paper===reviewedPaper)
   },[reviewedPaper])
-  const back = observation ? <button className="brand" onClick={()=>{location.hash='/courses/integrated/'+observation.topic}}>
+  const origin=getPracticeOrigin(location.hash)
+  const back = origin ? <button className="brand" onClick={()=>{location.hash=origin}}>
+    <ArrowLeft/>返回原错项
+  </button> : observation ? <button className="brand" onClick={()=>{location.hash='/courses/integrated/'+observation.topic}}>
     <ArrowLeft/>返回排查目录
   </button> : <button className="brand" aria-label="返回学习首页" title="返回学习首页" onClick={()=>{
     if (notice && !window.confirm(notice)) return
@@ -620,7 +624,7 @@ export default function Cockpit(props:Props) {
       <nav aria-label="学习模式">
         {segment ? <>
           <button aria-pressed={panelOpen} onClick={()=>showPanel(true)}>{review?'本轮复盘':'本段任务'}</button>
-          <button onClick={()=>{location.hash='/courses/'+segment.lesson}}>返回第 {segment.lesson} 课</button>
+          {!origin && <button onClick={()=>{location.hash='/courses/'+segment.lesson}}>返回第 {segment.lesson} 课</button>}
           <button onClick={()=>request('exam')}>独立考核</button>
         </> : <>
         {graduationReturn && <button onClick={()=>{location.hash=graduationHash('c172')}}>返回毕业报告</button>}
@@ -802,7 +806,7 @@ export default function Cockpit(props:Props) {
           </div>
         </footer>
       </div>
-      {run && (goal || sidebar || immersivePanel) && <Training principle={principle.panel} key={run.id} study={study} aircraft={aircraft} ready={ready}
+      {run && (segment || goal || sidebar || immersivePanel) && <Training origin={origin} principle={principle.panel} key={run.id} study={study} aircraft={aircraft} ready={ready}
         hidden={!panelOpen} locked={!!closeup}
         panelMode={goal && <select aria-label="侧栏显示" ref={panelMode} value={autoHide?'实操时收起':'固定侧栏'}
           onChange={e=>{
@@ -830,7 +834,7 @@ export default function Cockpit(props:Props) {
           peek={peek} toggle={()=>{setPeek(!peek);setDevice(undefined);setInspecting(false)}}
           inspecting={inspecting} inspect={()=>inspect(!inspecting)}
           close={()=>{setDevice(undefined);setInspecting(false);setSidebar(false)}}/>}
-        {sidebar && observation && <Observation run={observation} aircraft={aircraft} principle={principle.panel}
+        {sidebar && observation && <Observation origin={origin} run={observation} aircraft={aircraft} principle={principle.panel}
           group={group} onGroup={setGroup} inspecting={inspecting} inspect={()=>inspect(!inspecting)} locate={select}
           restart={(change,start)=>startObservation(change?alternateDiagnostic(observation.id) as ObservationId:observation.id,start)}
           index={sample} seek={i=>setSample(i===-1?undefined:i)}

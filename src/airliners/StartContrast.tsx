@@ -98,6 +98,8 @@ function StartPractice(props:Props) {
   const {seen,review,show,history,correcting,change,note,result,finish,say}=panel
   const [asking,ask]=useState(false)
   const [assisted,help]=useState(false)
+  const [hidden,hide]=useState(false)
+  const guiding=assisted&&!hidden
   const dialog=useRef<HTMLDialogElement>(null)
   const rail=useRef<HTMLDivElement>(null)
   const answer=group==='a'?0:1
@@ -131,7 +133,7 @@ function StartPractice(props:Props) {
       <p>{aircraft==='737'?'点读 DUCT PRESS、两侧启动选择器和 2 号 N2。判断原因并修正，再读双针与 2 号 N2。':
         '点读 E/WD 备忘、SD BLEED、右发 N2 和 ENG 2 MASTER。判断原因并修正，再读 BLEED 与右发 N2。'}</p>
       <small>只练到带转。点实物，或用 [ ] 选位、Enter 点按。</small>
-      {assisted&&<Guidance {...props}/>}
+      {guiding&&<Guidance {...props}/>}
       {!correcting&&readings.length>0&&<div>{[...new Map(readings.map(entry=>[entry.read,entry.text]))].map(([id,text])=>
         <p key={id}>{text}</p>)}</div>}
       {asking?<div className="air-question">
@@ -139,7 +141,7 @@ function StartPractice(props:Props) {
         {choices.map((label,j)=><button key={label} aria-pressed={choice===j} onClick={()=>{
           if(!correcting) change(true)
           note('判断 · '+label,{choice:j})
-          if(assisted&&j!==answer) say('再核对管路压力和右侧的启动请求。')
+          if(guiding&&j!==answer) say('再核对管路压力和右侧的启动请求。')
         }}>{label}</button>)}
       </div>:<button className="primary" onClick={()=>{
         if(missing.length) return say('初查读数不足，可继续点读。')
@@ -148,7 +150,8 @@ function StartPractice(props:Props) {
       }}>结束初查</button>}
       <p role="status">{panel.message}</p>
       <div className="row">
-        {!assisted&&<button onClick={()=>dialog.current?.showModal()}>请求帮助</button>}
+        {assisted?<button aria-expanded={guiding} onClick={()=>{hide(!hidden);say('')}}>{guiding?'关闭提示':'显示提示'}</button>:
+          <button onClick={()=>dialog.current?.showModal()}>请求帮助</button>}
         <button className="primary" onClick={()=>{
           finish(checkStart(history,answer,restored,checks))
           rail.current!.scrollTop=0

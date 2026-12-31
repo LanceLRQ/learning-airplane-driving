@@ -45,10 +45,15 @@ test('进舱并行请求模型和环境，同页再次进舱复用两项资源',
 })
 
 for (const [aircraft,asset] of [['a320','cockpit.glb'],['737','airfield.hdr']]) {
-  test(aircraft+' 的 '+asset+' 缺失时显示文件名',async({page})=>{
+  test(aircraft+' 的 '+asset+' 缺失时显示文件名，恢复后可手动重新加载',async({page})=>{
     await page.route('**/'+asset,route=>route.abort())
     await page.goto('/#/cockpit/'+aircraft)
-    await expect(page.getByRole('alert')).toContainText(asset)
+    const alert=page.getByRole('alert')
+    await expect(alert).toContainText(asset)
+    await page.unroute('**/'+asset)
+    await alert.getByRole('button',{name:'重新加载'}).click()
+    await expect(page.locator('canvas[aria-label$="三维座舱"]')).toBeVisible(canvasWait)
+    await expect(alert).toHaveCount(0)
   })
 }
 

@@ -36,6 +36,7 @@ class CockpitBoundary extends Component<{children:ReactNode}> {
   static getDerivedStateFromError(error:Error) {
     if(error.message.includes('cockpit.glb')) return {reason:'无法加载座舱模型，请检查 cockpit.glb。'}
     if(error.message.includes('airfield.hdr')) return {reason:'无法加载环境贴图，请检查 airfield.hdr。'}
+    if(error.message.includes('Error creating WebGL context')) return {reason:'无法创建三维视图，请检查 WebGL 2 和浏览器硬件加速设置。'}
     return {reason:'请检查网络后重新加载。'}
   }
   render() {

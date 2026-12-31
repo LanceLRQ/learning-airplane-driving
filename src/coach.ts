@@ -19,14 +19,15 @@ export function decodeCoach(raw:string):CoachSettings|undefined {
     return value
 }
 
-export function readCoach():CoachSettings {
+// 只有确认没有记录才返回 undefined。旧档即使与默认值相同，也沿用已有选择。
+export function readCoach():CoachSettings|undefined {
   try {
     const raw=localStorage.getItem(coachKey)
-    return raw ? decodeCoach(raw) ?? defaults : defaults
+    return raw===null ? undefined : decodeCoach(raw) ?? defaults
   } catch {return defaults}
 }
 
-export function writeCoach(next:CoachSettings|undefined,base:CoachSettings) {
+export function writeCoach(next:CoachSettings|undefined,base:CoachSettings|undefined) {
   try {
     if (!next) localStorage.removeItem(coachKey)
     else if (JSON.stringify(readCoach())!==JSON.stringify(base))

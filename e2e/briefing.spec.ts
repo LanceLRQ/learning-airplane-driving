@@ -30,7 +30,7 @@ test('分级引导、跟随机位和动作示范只解释，实操后才推进�
   test.setTimeout(65000)
   await lesson(page)
   await expect(button(page,'按需求助')).toHaveAttribute('aria-pressed','true')
-  await expect(page.locator('.course-count')).toContainText('建议全程指引')
+  await expect(page.locator('.course-count')).toContainText('当前按需求助')
   await expect(page.locator('.gestures')).not.toContainText(/俯身|旋钮/)
   await tap(page,'提示区域')
   await expect(page.locator('.coach-hint')).toContainText('区域')
@@ -289,6 +289,8 @@ test('同课再练只给建议，完成重练才降到按需求助，清除记�
     await tap(page,'开始练习')
     await tap(page,'引导与讲解')
     await expect(page.locator('.course-count')).toContainText('建议'+recommendation)
+    await expect(button(page,'我自己找')).toHaveCount(0)
+    await expect(button(page,'带我找')).toHaveCount(0)
     await expect(button(page,'全程指引')).toHaveAttribute('aria-pressed','true')
   }
   await tap(page,'课程目录')
@@ -297,7 +299,8 @@ test('同课再练只给建议，完成重练才降到按需求助，清除记�
   await tap(page,'跟随教练')
   await tap(page,'引导与讲解')
   await expect(button(page,'按需求助')).toHaveAttribute('aria-pressed','true')
-  await expect(page.locator('.course-count')).toContainText('建议全程指引')
+  await expect(page.locator('.course-count')).toContainText('当前按需求助')
+  await expect(button(page,'我自己找')).toBeVisible()
 })
 
 test('另一页选过全程指引，旧页跳过介绍仅对本次有效',async({page})=>{

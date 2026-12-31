@@ -54,22 +54,25 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   const [decision,setDecision] = useState<{action:Action;onCancel?:()=>void}>()
   const pending = decision?.action
   const [question,setQuestion] = useState<Topic>()
-  const [coach,setCoach]=useState(readCoach)
+  const [preference,setCoach]=useState(readCoach)
+  const coach=preference ?? defaults
   const [coachWarning,setCoachWarning]=useState('')
   const [picked,setPicked] = useState('')
   const [frame,setFrame] = useState<Moment>()
   const exam = run?.lesson==='exam' && !run.result
   const goal = run && !run.segment && run.lesson!=='exam' && !run.result
     ? goalFor(run.lesson,p,run.checks,run.marks,run.answers) : undefined
+  const firstGuidance=goal?.id==='1-pfd' && !run?.exercise && !data.completed && !data.total && !coach.repeated.includes(1)
+    ? preference ? 'current' : 'choose' : undefined
   const topic = run?.segment && !run.result
     ? run.segment.lesson===5 ? question ?? 'engine' : 'engine'
     : exam ? question : goal?.topic
   const answer = topic && run?.answers[topic]
 
   function updateCoach(change?:Partial<CoachSettings>) {
-    const next=change?{...coach,...change}:defaults
+    const next=change?{...coach,...change}:undefined
     setCoach(next)
-    setCoachWarning(writeCoach(change?next:undefined,coach))
+    if (!coachWarning || !change) setCoachWarning(writeCoach(next,preference))
   }
 
   function save(next:Progress,source=storage) {
@@ -319,6 +322,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   function find(device?:Device) {
     if (!goal || goal.kind!=='find') return
     if (device && matches(goal,device)) mark()
+    else if (goal.id==='1-pfd' && device?.mark==='MFD · EIS') setPicked('刚才点到的是右侧多功能显示器。看左座正前方。')
     else setPicked(device ? '这里是'+device.name+'，再找找。' : '这里没有可辨认的设备。')
   }
   function read(screen:Screen,row:number) {
@@ -338,7 +342,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   function discard() {
     if (run && topic) setRun({...run,answers:{...run.answers,[topic]:undefined}})
   }
-  return {coach,updateCoach,coachWarning,avionics,avionicsLog,startAvionics,takeAvionics,clearAvionics,
+  return {coach,updateCoach,coachWarning,firstGuidance,avionics,avionicsLog,startAvionics,takeAvionics,clearAvionics,
     radio,setRadio,radioLog,startRadio,takeRadio,clearRadio,round,log,startGround,readGround,chooseGround,clearGround,run,data,warning,save,exam,goal,topic,answer,read,choose,discard,setQuestion,frame,setFrame,
     startSegment,checkSegment,chooseColumn,mark,find,picked,finish,pending,switchWarning,request,practice,repeatLesson,confirm,cancel}
 }

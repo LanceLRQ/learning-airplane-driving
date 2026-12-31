@@ -37,7 +37,7 @@ type Props = {
   locate:(move:boolean,level:number)=>void
   level:number
   guidance:Guidance
-  onGuidance:(value:Guidance)=>void
+  onGuidance:(value:Guidance,returnToSeat?:boolean)=>void
   quiet:boolean
 }
 
@@ -94,6 +94,14 @@ function Coach({goal,study,locate,home,level,aircraft,quiet,guidance,onGuidance}
       {goal.feedback && <p className="coach-feedback">{goal.feedback}</p>}
       {study.picked && <p className="warn">{study.picked}</p>}
     </div>
+    {study.firstGuidance && <div className="cue-tools">
+      {guidance!=='全程指引' && <button className="text help-link" onClick={()=>onGuidance('全程指引',true)}>
+        <Crosshair/>带我找
+      </button>}
+      {(study.firstGuidance==='choose' || guidance==='全程指引') && <button className="text help-link" onClick={()=>onGuidance('按需求助',true)}>
+        <MousePointerClick/>我自己找
+      </button>}
+    </div>}
     {goal.kind==='answer' && goal.topic && <Evidence study={study} topic={goal.topic}/>}
     {goal.kind==='home' && <button className="primary" onClick={home}><RotateCcw/>回到驾驶位</button>}
     {goal.kind==='confirm' && <button className="primary" onClick={study.mark}>已核对<ArrowRight/></button>}
@@ -418,7 +426,8 @@ export function Training({origin,principle,panelMode,titleRef,pause,hidden,locke
         lesson==='exam' ? <Exam study={study}/> : goal && <>
           <div className="course-count">
             <span className="eyebrow">第 0{lesson} 课 · {lessonTitles[lesson]}</span>
-            {goal.kind!=='done' && <small>{run.exercise?'单课补练':'建议'+recommendGuidance(lesson,study.data,study.coach.repeated)}</small>}
+            {goal.kind!=='done' && <small>{run.exercise?'单课补练':study.firstGuidance?'当前'+guidance:
+              '建议'+recommendGuidance(lesson,study.data,study.coach.repeated)}</small>}
           </div>
           {study.coachWarning && !warning && <p className="warn" role="status">{study.coachWarning}</p>}
           <Coach goal={goal} level={level} study={study} guidance={guidance} onGuidance={onGuidance}

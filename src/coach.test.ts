@@ -86,13 +86,15 @@ test('五课分别按初学、已完成、已重练建议引导，通过独立�
   expect(recommendGuidance(2,{completed:2,passed:0},[1])).toBe('提示区域')
 })
 
-test('引导偏好独立读取，异常值和旧档缺项都回到按需求助',()=>{
+test('新档没有引导偏好，明确选择按需与旧档缺项都不能当作新档',()=>{
   const saved={mode:'提示区域',repeated:[1,3],skip:true,knob:false}
   let raw:string|null=JSON.stringify(saved)
   vi.stubGlobal('localStorage',{getItem:(key:string)=>key===coachKey?raw:null})
   try {
     expect(readCoach()).toEqual(saved)
-    for (raw of [null,'{','null',JSON.stringify({...saved,mode:'错误'}),JSON.stringify({...saved,repeated:[6]})])
+    raw=null
+    expect(readCoach()).toBeUndefined()
+    for (raw of [JSON.stringify(defaults),'{','null',JSON.stringify({...saved,mode:'错误'}),JSON.stringify({...saved,repeated:[6]})])
       expect(readCoach()).toEqual(defaults)
   } finally {vi.unstubAllGlobals()}
 })
@@ -104,9 +106,9 @@ test('先打开的旧页跳过介绍或碰到旋钮时，保留另一页新选�
   })
   try {
     const old=readCoach()
-    const updated={...old,mode:'全程指引' as const}
+    const updated={...defaults,mode:'全程指引' as const}
     expect(writeCoach(updated,old)).toBe('')
-    expect(writeCoach({...old,skip:true},old)).toContain('仅本次有效')
+    expect(writeCoach({...defaults,skip:true},old)).toContain('仅本次有效')
     expect(readCoach()).toEqual(updated)
     expect(writeCoach(undefined,updated)).toBe('')
     expect(writeCoach({...updated,knob:true},updated)).toContain('仅本次有效')

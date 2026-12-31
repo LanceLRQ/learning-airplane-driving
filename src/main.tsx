@@ -114,6 +114,11 @@ type Props = ProgressState & {segment?:SegmentLesson;coldTask?:Course;paperTask?
 
 export default function Cockpit(props:Props) {
   const {quality,interrupted,watchViewport}=useCockpitDisplay()
+  const viewport=useRef<HTMLElement>(null)
+  const bindViewport=useCallback((node:HTMLElement|null)=>{
+    viewport.current=node
+    return watchViewport(node)
+  },[watchViewport])
   const live = useAircraft(interrupted)
   const { p,session,paused,playing } = live
   const [knobs,setKnobs]=useState<RadioKnobs>({})
@@ -688,7 +693,7 @@ export default function Cockpit(props:Props) {
     </header>
     <main inert={paused && !holdView} className={study.pending==='avionics' || study.pending==='exam' || study.pending==='radio' || study.pending==='ground'?'awaiting-exam':undefined}>
       <div className="viewport">
-        <section ref={watchViewport} aria-label="左座视区" {...(closeup ? {tabIndex:0} : seat.bind)}
+        <section ref={bindViewport} aria-label="左座视区" {...(closeup ? {tabIndex:0} : seat.bind)}
           onPointerUpCapture={e=>{
             // 等实物松手后再扩展画布，转头和操作视角工具时保留侧栏。
             if (goal && autoHide && panelOpen && !closeup && e.button===0 && !seat.look.current &&
@@ -844,7 +849,12 @@ export default function Cockpit(props:Props) {
         </select>}
         group={group} onGroup={setGroup} close={toggleTraining} home={home}
         records={()=>setRecords(true)} locate={locate}
-        guidance={guidance} level={level} onGuidance={mode=>{setManual(false);study.updateCoach({mode});setStepHint(undefined)}}
+        guidance={guidance} level={level} onGuidance={(mode,returnToSeat)=>{
+          setManual(false)
+          study.updateCoach({mode})
+          setStepHint(undefined)
+          if (returnToSeat) viewport.current?.focus({preventScroll:true})
+        }}
         quiet={!ready || paused || records || !!study.pending || !panelOpen || !!closeup}/>}
       {sidebar && round && <GroundExam principle={principle.panel} study={study} round={round} aircraft={aircraft} ready={ready} locate={locatePractice}
         group={group} onGroup={setGroup} close={()=>setSidebar(false)}/>}

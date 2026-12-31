@@ -28,8 +28,9 @@ test('三档分别保留启动时的连续动作和关车前的停转证据',()=
   const {segment:start}=workshopLocation('workshop/turnaround/start')!
   const {segment:park}=workshopLocation('workshop/turnaround/park')!
   for (const text of [start.action+start.observe,start.compact,start.checklist]) {
+    expect(text).toMatch(/无流量.*拉回关泵.*停/)
     expect(text).toMatch(/拉.*关泵.*START.*松.*推/)
-    expect(text).toMatch(/RPM.*立即.*OIL PRES.*绿.*停/)
+    expect(text).toMatch(/RPM.*立即.*OIL PRES.*绿.*看不清.*停/)
   }
   for (const text of [park.action+park.observe,park.compact,park.checklist])
     expect(text).toMatch(/0 RPM.*桨.*停.*关/)
@@ -139,6 +140,9 @@ test.each([
   for(const text of [segment.action+segment.observe,segment.compact,segment.checklist]) {
     expect(text).toContain(mic)
     expect(text).toContain(rx)
+    expect(text).toContain('发话台不符就停')
+    expect(text).toContain('目标已现用就跳过换频')
+    expect(text).toContain('整卷需换频')
     expect(text).toMatch(/按住 PTT.*TX.*松开.*TX 消失/)
   }
   const [tune,swap,listen,press,release]=segment.steps

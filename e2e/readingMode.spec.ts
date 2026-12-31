@@ -52,3 +52,28 @@ test('只读存储下仍能切换详略，提示偏好未保存',async({page})=>
   await expect(page.getByText(/阅读详略仅本页有效/)).toBeVisible()
   await expect(page.locator('.guide')).toContainText('OIL PRES')
 })
+
+for(const [hash,criteria] of [
+  ['3/7',/无流量.*拉回关泵.*停.*START.*BOTH.*RPM.*OIL PRES.*看不清.*停/],
+  ['workshop/turnaround/start/step/6',/无流量.*拉回关泵.*停.*START.*BOTH.*RPM.*OIL PRES.*看不清.*停/],
+  ['workshop/radio-b/step/2',/MIC 2.*COM1.*PTT.*COM2 TX.*松开后 TX 消失.*发话台不符就停/],
+  ['a320/guide/power/3',/AVAIL.*ELEC.*已有 APU 供电.*保留/],
+  ['737/guide/radio/2',/ACTIVE.*灯灭才.*音量.*VHF 1/]
+] as const) {
+  test(hash+' 直达步骤时三档都能看到整段判据',async({page})=>{
+    await page.setViewportSize({width:390,height:844})
+    await page.goto('/companion/#'+hash)
+    for(const mode of ['新手','熟练','检查单']) {
+      if(mode!=='新手') {
+        await page.getByLabel('阅读详略').selectOption(mode)
+        await page.goto('about:blank')
+        await page.goto('/companion/#'+hash)
+      }
+      const summary=page.getByRole('region',{name:'本段要点'})
+      await expect(summary).toBeInViewport({ratio:1})
+      await expect(summary).toContainText(criteria)
+      await expect(page.locator('.steps li:focus h3,.guide-step[open] summary')).toBeInViewport({ratio:1})
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0)
+    }
+  })
+}

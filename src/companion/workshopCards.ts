@@ -1,7 +1,7 @@
 import { examHash } from '../taskBookmark'
 import { communicationChapters, diagnosticGroups, diagnosticHash, turnaroundHash, type DiagnosticId } from '../courseRoutes'
 import type { groundFlow } from '../turnaround'
-import type { Instruction } from './course'
+import { startChecks, type Instruction } from './course'
 import { stepNumber } from './sharing'
 
 type Stage=typeof groundFlow[number]['id']
@@ -170,8 +170,8 @@ const ground:(Guide & {id:Stage;title:string})[]=[
   {id:'start',title:'启动',
     action:'先通读，备好两路输入。测试备用电池、通电，冷机开泵推富。流量稳定就拉回切断、关泵，无流量也拉回关泵并停。桨前净空再转 START，点火即松手并推富。',
     observe:'钥匙回 BOTH，RPM 持续，立即看 OIL PRES 升入绿区。异常或看不清就停。',
-    compact:'冷机测试备用电池后通电 · 开泵推富，FFLOW 稳即拉回关泵，无流量也拉回关泵并停 · 桨前净空，START 点火松回 BOTH 并推富 · RPM 持续，立即看 OIL PRES 入绿，异常就停',
-    checklist:'冷机通电，开泵推富 · 流量稳即拉回关泵，未见流量停 · 桨前净空，START 点火松回 BOTH 并推富 · RPM 持续，立即查 OIL PRES 入绿，异常就停',steps:[
+    compact:'冷机测试备用电池后通电 · 开泵推富 · '+startChecks,
+    checklist:'冷机通电，开泵推富 · '+startChecks,steps:[
       {spot:'standby',mark:'STBY BATT',title:'测试备用电池',position:'红色 MASTER 正上方拨杆，旁边有圆形测试灯。',
         action:'主电源仍关。按本局提示保持 TEST，看灯后松开，再拨 ARM。',why:'网页绿灯只反映 TEST 档位。游戏按本局检查单观察测试结果，ARM 让备用电源待命。',
         feedback:'测试时绿灯亮，ARM 后左屏启动。',check:'灯不亮或左屏无响应先停下，核对拨杆档位和本局检查单。'},
@@ -287,12 +287,14 @@ for(const id of ['comA','comB'] as const) {
   const a=id==='comA', row=a?'下排':'上排', other=a?'上排':'下排'
   const rx='COM'+radio, tx='COM'+mic, original=a?'118.300':'123.450', active=a?'123.450':'118.300'
   const title=`通信 ${a?'A':'B'} 卷 · 保留 ${tx} 发话，用 ${rx} 加听`
+  const tuning='整卷需换频。只练监听时，目标已现用就跳过换频。'
+  const transmission=`按住 PTT 看 ${tx} TX，松开后 TX 消失。发话台不符就停。`
   const segment:Segment={
     id,title,target,replace:frequency+'按本局绑定核对 PTT。网页只演示发话状态，不录音。',
-    action:`双屏就绪。先核对 MIC ${mic} 和 ${tx} 原现用。在${row}调 ${rx} 待用，短按 ↔ 交换。右列 COM ${radio} 灯灭才加听。`,
-    observe:`核对天气频率在左栏、VOL 非零、两台监听灯亮。按住 PTT 看 ${tx} TX，松开后 TX 消失。发话台不符就停。`,
-    compact:`保留 ${tx} 原现用与 MIC ${mic} · 青框在${row}，${rx} 右栏调好才交换 · 左栏核对目标、RX 与 VOL，双台监听 · 按住 PTT 看 ${tx} TX，松开后 TX 消失`,
-    checklist:`MIC ${mic} 和 ${tx} 原现用不变 · ${rx} 目标已现用，VOL 非零，双台监听 · 按住 PTT 见 ${tx} TX，松开后 TX 消失`,
+    action:`双屏就绪。先核对 MIC ${mic} 和 ${tx} 原现用。${tuning}需换频时在${row}调 ${rx} 待用，短按 ↔ 交换。右列 COM ${radio} 灯灭才加听。`,
+    observe:`核对天气频率在左栏、VOL 非零、两台监听灯亮。${transmission}`,
+    compact:`保留 ${tx} 原现用与 MIC ${mic} · ${tuning}青框在${row}，${rx} 右栏调好才交换 · 左栏核对目标、RX 与 VOL，双台监听 · ${transmission}`,
+    checklist:`MIC ${mic} 和 ${tx} 原现用不变 · ${tuning}${rx} 目标已现用，VOL 非零，双台监听 · ${transmission}`,
     steps:[
       {spot:a?'radioA':'radioB',mark:'COM / PUSH 1–2',title:`调 ${rx} 待用`,position:'屏幕右上角，左栏现用，右栏待用。双层旋钮在 ↔ 键下方。',
         action:`先看音频板左列 MIC ${mic} 和${other} ${tx} 现用 ${original}。`+(a?

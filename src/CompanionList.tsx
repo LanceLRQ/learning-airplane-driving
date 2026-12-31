@@ -73,15 +73,20 @@ export default function CompanionList({aircraft}:{aircraft:Aircraft}) {
         <ExportFile kind="checklist" aircraft={aircraft} items={pickItems(aircraft,selected)}/>
         {groups.map(group=><div key={group.chapters[0].chapter} className="list-group">
           <h3>{group.title}</h3>
-          {group.chapters.map(({chapter,picks})=><div key={chapter}>
-            <a href={positionLink({aircraft,chapter}).href} target="_blank" rel="noopener">
-              {chapters.find(c=>c.id===chapter)!.title}<ArrowUpRight/>{!picks.length && <small>配套段落</small>}
-            </a>
-            {picks.map(({id,title,item})=><div key={id} className="list-detail">
-              <span>{item?.step?'第 '+item.step+' 步 · ':''}{title}</span>
-              <button aria-label={'移除 '+title} onClick={()=>remove(id)}><X/></button>
-            </div>)}
-          </div>)}
+          {group.chapters.map(({chapter,picks})=>{
+            const entry=chapters.find(c=>c.id===chapter)!
+            return <div key={chapter}>
+              <a href={positionLink({aircraft,chapter}).href} target="_blank" rel="noopener">
+                {entry.title}<ArrowUpRight/>{!picks.length && <small>配套段落</small>}
+              </a>
+              {picks.map(({id,title,item})=><div key={id} className="list-detail">
+                <span>{title}{item?.step && <a href={positionLink({aircraft,...item}).href} target="_blank" rel="noopener">
+                  第 {item.step} 步 · {entry.steps[item.step-1]}<ArrowUpRight/>
+                </a>}</span>
+                <button aria-label={'移除 '+title} onClick={()=>remove(id)}><X/></button>
+              </div>)}
+            </div>
+          })}
         </div>)}
       </section>
     </div>

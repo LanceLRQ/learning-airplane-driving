@@ -1,6 +1,6 @@
 import SourceNotes from '../SourceNotes'
 import { QuickRead, useReadingMode } from './ReadingMode'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import GameCheck from './GameCheck'
 import SaveQuestion from './SaveQuestion'
@@ -19,6 +19,10 @@ type Props={
 export default function GuideChapter({model,chapters,chapter,step,done,checked,toggle,control}:Props) {
   const {mode,picker,notice}=useReadingMode()
   const [closed,collapse]=useState(false)
+  const overview=useRef<HTMLElement>(null)
+  useLayoutEffect(()=>{
+    overview.current?.scrollIntoView({block:'nearest'})
+  },[chapter])
   useEffect(()=>collapse(false),[chapter,step])
   const index=chapters.indexOf(chapter)
   const next=chapters[index+1]
@@ -32,8 +36,10 @@ export default function GuideChapter({model,chapters,chapter,step,done,checked,t
       {chapters.map((s,i)=><option key={s.id} value={s.id}>{i+1}　{s.title}{done.includes(s.id)?'　已确认':''}</option>)}
     </select>
     {notice}
-    <p>{chapter.goal}</p>
-    <QuickRead mode={mode} segment={chapter}/>
+    <section aria-label="本段要点" className="step-overview" ref={overview}>
+      <p>{chapter.goal}</p>
+      <QuickRead mode={mode} segment={chapter}/>
+    </section>
     {chapter.steps.map(([id,operation,feedback,principle,recovery],i)=>{
       const entry=control(id)
       const open=i+1===step && !closed
@@ -44,7 +50,7 @@ export default function GuideChapter({model,chapters,chapter,step,done,checked,t
           if(i+1===step) return collapse(!closed)
           location.hash=prefix+chapter.id+'/'+(i+1)
         }}><span>{i+1}</span><strong>{entry.label}</strong>{entry.name}<ChevronRight/>
-          {!open && mode==='新手' && <small>{operation} {feedback}</small>}
+          {!open && i+1>=step && mode==='新手' && <small>{operation} {feedback}</small>}
         </summary>
         <div className={photo?'guide-illustrated':undefined}>
           {photo && <GuidePhotoViewer photo={photo} label={entry.label}/>}

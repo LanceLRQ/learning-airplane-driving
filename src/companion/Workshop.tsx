@@ -1,5 +1,5 @@
 import SourceNotes from '../SourceNotes'
-import { QuickRead, useReadingMode } from './ReadingMode'
+import { QuickRead, StepOverview, useReadingMode } from './ReadingMode'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Eye, ListOrdered, Maximize2, Monitor, Moon, Search, Sun, X } from 'lucide-react'
 import GameCheck from './GameCheck'
@@ -26,6 +26,8 @@ function Evidence({step}:{step:Step}) {
 function Reader({place,done,save}:{place:Place;done:string[];save:(done:string[])=>void}) {
   const {card,segment,target}=place
   const {steps}=segment
+  const selected=place.step?steps[place.step-1]:undefined
+  const visual=selected??steps[0]
   const index=card.segments.indexOf(segment)
   const full=card.segments.length>1
   const checked=done.includes(target)
@@ -77,13 +79,13 @@ function Reader({place,done,save}:{place:Place;done:string[];save:(done:string[]
     </div>
     <section className="lesson" aria-label="本段概览">
       <div className="visual">
-        <button className="expand" aria-label="放大示例图" onClick={()=>show({title:'找不到',step:steps[0]})}>
-          <Figure {...steps[0]}/><span><Maximize2/></span>
+        <button className="expand" aria-label="放大示例图" onClick={()=>show({title:'找不到',step:visual})}>
+          <Figure {...visual}/><span><Maximize2/></span>
         </button>
         <div className="ws-help">
-          <span>网页示意</span>
-          <button onClick={()=>show({title:'没看清',step:steps.at(-1)!})}><Eye/>没看清</button>
-          <button onClick={()=>show({title:'找不到',step:steps[0]})}><Search/>找不到</button>
+          <span>{place.step?'第 '+place.step+' 步':'网页示意'}</span>
+          <button onClick={()=>show({title:'没看清',step:selected??steps.at(-1)!})}><Eye/>没看清</button>
+          <button onClick={()=>show({title:'找不到',step:visual})}><Search/>找不到</button>
         </div>
       </div>
       <div className="guide">
@@ -105,11 +107,12 @@ function Reader({place,done,save}:{place:Place;done:string[];save:(done:string[]
     </section>
     {expanded && <section className="steps">
       <div className="step-heading">
-        <h2 ref={list} tabIndex={-1}>本段 {steps.length} 步</h2>
+        <h2 ref={list} tabIndex={-1}>{selected?segment.title:'本段 '+steps.length+' 步'}</h2>
         <button onClick={()=>{expand(false);toggle.current?.focus({preventScroll:true});window.scrollTo(0,0)}}>回概览</button>
       </div>
       <ol aria-label="本段操作步骤">
         {steps.map((step,i)=><li key={step.title} ref={place.step===i+1?row:undefined} tabIndex={-1}>
+          {step===selected && <StepOverview mode={mode} segment={segment}/>}
           <span className="step-number">{String(i+1).padStart(2,'0')}</span>
           <button className="thumbnail" aria-label={'放大定位图，'+step.title+'，操作与反馈'}
             onClick={()=>show({title:'定位图',step})}><Figure {...step}/><span><Maximize2/></span><small>操作与反馈</small></button>

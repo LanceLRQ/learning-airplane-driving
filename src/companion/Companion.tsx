@@ -1,4 +1,4 @@
-import { QuickRead, useReadingMode } from './ReadingMode'
+import { QuickRead, StepOverview, useReadingMode } from './ReadingMode'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleHelp,
@@ -54,8 +54,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
   const [warning,setWarning]=useState(initial.warning)
   const [resumed,setResumed]=useState(!linked && initial.session.index>0 && initial.session.screen!=='summary')
   const {mode,picker,notice}=useReadingMode()
-  const [details,setDetails]=useState<{step?:number}|undefined>(linked?.step?linked:undefined)
-  const expanded=!!details
+  const [{step:selected,expanded},setDetails]=useState({step:linked?.step,expanded:!!linked?.step})
   const row=useRef<HTMLLIElement>(null)
   const [sheet,show]=useState<Sheet>()
   const [problemStep,setProblemStep]=useState<number>()
@@ -90,20 +89,20 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
       steps.current?.closest('section')?.scrollIntoView({block:'start'})
     }
     else window.scrollTo(0,0)
-  },[details,index,screen])
+  },[selected,expanded,index,screen])
 
   useLayoutEffect(()=>{
     function followLink() {
       const target=consumeSegmentLink()
-      if (!target || (target.index===index && screen==='guide' && !target.step && !details?.step)) return
+      if (!target || (target.index===index && screen==='guide' && !target.step && !selected)) return
       change({type:'jump',index:target.index},true)
-      if (target.step) setDetails(target)
+      if (target.step) setDetails({step:target.step,expanded:true})
     }
     window.addEventListener('hashchange',followLink)
     return ()=>window.removeEventListener('hashchange',followLink)
-  },[session,warning,details])
+  },[session,warning,selected])
 
-  function ask(step=details?.step) {
+  function ask(step=selected) {
     setProblemStep(step)
     show('problems')
   }
@@ -114,7 +113,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
     setWarning(updateSession(updated,session,warning))
     show(undefined)
     if (['done','later','jump','summary','reset'].includes(action.type)) {
-      setDetails(undefined)
+      setDetails({step:undefined,expanded:false})
       setResumed(false)
     }
   }
@@ -149,8 +148,8 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
           <button aria-label="夜读" aria-pressed={night} onClick={()=>change({type:'night'})}>
             {night?<Sun/>:<Moon/>}<span>{night?'退出夜读':'夜读'}</span>
           </button>
-          <Tools index={details?.step?`${index+1}/${details.step}`:index} text={narration}
-            path={'C172 → 第 '+(index+1)+' 段 · '+segment.name+(details?.step?' → 第 '+details.step+' 步':'')}/>
+          <Tools index={selected?`${index+1}/${selected}`:index} text={narration}
+            path={'C172 → 第 '+(index+1)+' 段 · '+segment.name+(selected?' → 第 '+selected+' 步':'')}/>
         </div>
       </div>
     </header>
@@ -207,7 +206,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
               <div className="cue"><Eye/><div><span>看反馈</span><p><Emphasis text={segment.observe}/></p></div></div>
             </>:<QuickRead mode={mode} segment={segment}/>}
             <div className="guide-actions">
-              <button ref={toggle} className="outlined" aria-expanded={expanded} aria-controls={expanded?'steps':undefined} onClick={()=>setDetails(expanded?undefined:{})}>
+              <button ref={toggle} className="outlined" aria-expanded={expanded} aria-controls={expanded?'steps':undefined} onClick={()=>setDetails({step:selected,expanded:!expanded})}>
                 <ListOrdered/>{expanded?'收起':'展开'}详细步骤<small>{segment.steps.length}</small>
               </button>
               <button className="outlined" onClick={()=>ask()}><CircleHelp/>我卡住了</button>
@@ -219,7 +218,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
             <h2 ref={steps} tabIndex={-1} id="steps-title">{segment.name} · {segment.steps.length} 步</h2>
             <button onClick={()=>ask()}><CircleHelp/>按现象求助</button>
             <a href="#atlas" aria-label="步骤中查控件"><Search/><span>查控件</span></a>
-            <button onClick={()=>{setDetails(undefined); toggle.current?.focus({preventScroll:true})}}>回概览<ChevronUp/></button>
+            <button onClick={()=>{setDetails({step:selected,expanded:false}); toggle.current?.focus({preventScroll:true})}}>回概览<ChevronUp/></button>
           </div>
           {index===2 && <p className="caution">先看完整段，再回游戏连续操作。松手后立即看转速和滑油压力，观察完再回来。</p>}
           {(index===0 || index===2) && <details className="bindings">
@@ -230,7 +229,8 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
             <p>用「按输入搜索」试按准备使用的键，查看有无重复绑定。点火前先安排好两只手，一只控制起动机，另一只准备推入红杆。无需启动发动机来试按。</p>
           </details>}
           <ol aria-label="本段操作步骤">
-            {segment.steps.map((step,i)=><li key={step.title} ref={details.step===i+1?row:undefined} tabIndex={-1}>
+            {segment.steps.map((step,i)=><li key={step.title} ref={selected===i+1?row:undefined} tabIndex={-1}>
+              {selected===i+1 && <StepOverview mode={mode} segment={segment}/>}
               <span className="step-number">{String(i+1).padStart(2,'0')}</span>
               <button className="thumbnail" aria-label={'放大定位图，'+step.title+'，操作与反馈'} onClick={()=>show({step})}>
                 <Figure spot={step.spot} photos={step.photos}/><span><Maximize2/></span><small>操作与反馈</small>

@@ -29,3 +29,12 @@ export function QuickRead({mode,segment}:{mode:Level;segment:{compact:string;che
     {brief.split(' · ').map((part,i)=><p key={i}>{part}</p>)}
   </div>
 }
+
+export function StepOverview({mode,segment}:{mode:Level;segment:{
+  action:string;observe:string;compact:string;checklist:string;replace?:string
+}}) {
+  return <section className="step-overview" aria-label="本段要点">
+    {segment.replace && <p className="ws-replace">{segment.replace}</p>}
+    {mode==='新手'?<><p>{segment.action}</p><p>{segment.observe}</p></>:<QuickRead mode={mode} segment={segment}/>}
+  </section>
+}

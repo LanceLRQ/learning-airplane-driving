@@ -25,6 +25,8 @@ const rpmDrop:Issue = {
   next:'松开启动输入，停下本轮。回想钥匙是否回到 BOTH、红杆是否随即推入并保持。记下疑问，从新冷舱复练，别连续预注。'
 }
 
+export const startChecks='FFLOW 稳即拉到底关泵，无流量也拉回关泵并停 · 桨前净空，START 点火松回 BOTH 并推富 · RPM 持续，立即查 OIL PRES 入绿，异常或看不清就停'
+
 export const segments:Segment[] = [
   {
     name:'冷舱',title:'从停机位准备启动',lesson:2,views:['cold','selector','mix'],
@@ -207,8 +209,8 @@ export const segments:Segment[] = [
     name:'启动',title:'点火后马上接上供油',lesson:4,views:['pair','key','mix'],
     action:'冷机，两手就绪。开泵推红杆预注。FFLOW 稳即拉到底关泵，无流量也拉回关泵并停。桨前净空，转 START，点火即松回 BOTH，同时推入红杆。',
     observe:'微调黑油门稳住 RPM，立即看 OIL PRES 升入绿区。异常或看不清就停。',
-    compact:'冷机双手就绪，开泵推富 · FFLOW 稳即拉到底关泵，无流量也拉回关泵并停 · 桨前净空，START 点火松回 BOTH 并推富 · RPM 持续，立即看 OIL PRES 入绿，异常就停',
-    checklist:'冷机开泵推富 · FFLOW 稳即拉回关泵，未见流量停 · 桨前净空，START 点火松回 BOTH 并推富 · RPM 持续，立即查 OIL PRES 入绿，异常就停',
+    compact:'冷机双手就绪，开泵推富 · '+startChecks,
+    checklist:'冷机开泵推富 · '+startChecks,
     steps:[
       {spot:'pair',title:'先准备两个输入',
         action:'先读完本段。用鼠标转钥匙时，另一手用已绑定的键或轴调富混合比。也可用按键带转，鼠标留在红杆上。',

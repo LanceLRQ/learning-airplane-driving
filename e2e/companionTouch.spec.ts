@@ -1,0 +1,123 @@
+import { expect, test, type Page } from '@playwright/test'
+
+test.use({hasTouch:true,isMobile:true})
+const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true})
+
+async function nightReading(page:Page) {
+  for (const name of ['夜读','大字']) {
+    await button(page,name).tap()
+    await expect(button(page,name)).toHaveAttribute('aria-pressed','true')
+  }
+}
+
+async function readCondition(page:Page,condition:RegExp) {
+  const line=page.getByRole('region',{name:'本段概览'}).getByText(condition)
+  await line.scrollIntoViewIfNeeded()
+  await expect(line).toBeInViewport({ratio:1})
+  expect(await line.evaluate(el=>el.scrollHeight<=el.clientHeight && el.scrollWidth<=el.clientWidth)).toBe(true)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width)
+}
+
+for (const [width,height] of [[320,640],[390,844]]) {
+  test(width+' 模拟触摸，夜读大字看完启动和判读，每段点一次才前进，撤销只影响原段',async({page})=>{
+    await page.setViewportSize({width,height})
+    await page.goto('/companion/#workshop/turnaround/start')
+    await nightReading(page)
+    await expect(button(page,'放大示例图').getByText('STBY BATT')).toBeInViewport({ratio:1})
+    await page.getByLabel('阅读详略').selectOption('检查单')
+    await readCondition(page,/无流量也拉回关泵并停/)
+    await readCondition(page,/RPM 持续.*OIL PRES.*异常或看不清就停/)
+    await button(page,'展开详细步骤').tap()
+    const step=button(page,'放大定位图，点火后立即接上供油，操作与反馈')
+    await step.tap()
+    const sheet=page.getByRole('dialog',{name:'定位图'})
+    await expect(sheet).toContainText(/原理.*起动机只负责带转.*反馈.*钥匙回 BOTH.*没点着也要松手并停下/)
+    for (const name of ['查看周围位置','查看局部特写','仪表反馈']) {
+      await button(page,name).tap()
+      await expect(button(page,name)).toHaveAttribute('aria-pressed','true')
+    }
+    await expect(sheet.getByRole('img',{name:/松开钥匙后再看 RPM/})).toHaveJSProperty('naturalWidth',1520)
+    await expect(sheet.getByRole('img',{name:/松手回 BOTH/})).toHaveJSProperty('naturalWidth',1520)
+    expect(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
+    await button(page,'回到本段').tap()
+    await expect(step).toBeInViewport()
+    await expect(page.getByText('已核对 0 / 6')).toBeVisible()
+    await button(page,'这段已核对').tap()
+    await expect(page.getByLabel('切换段落')).toHaveValue('running')
+    await expect(page.getByText('已核对 1 / 6')).toBeVisible()
+    await readCondition(page,/右屏复核，异常就停/)
+    await button(page,'这段已核对').tap()
+    await expect(page.getByLabel('切换段落')).toHaveValue('setup')
+    await expect(page.getByText('已核对 2 / 6')).toBeVisible()
+    await page.getByLabel('切换段落').selectOption('running')
+    await button(page,'撤销本段核对').tap()
+    await expect(page.getByText('已核对 1 / 6')).toBeVisible()
+    await page.getByLabel('切换段落').selectOption('start')
+    await expect(button(page,'撤销本段核对')).toBeVisible()
+  })
+}
+
+test('模拟触摸，从核对按钮滑动和双指缩放，不会确认或切段',async({page,context})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('/companion/#workshop/turnaround/start')
+  await button(page,'展开详细步骤').tap()
+  const confirm=button(page,'这段已核对')
+  await confirm.scrollIntoViewIfNeeded()
+  const cdp=await context.newCDPSession(page)
+  const center=()=>confirm.evaluate(el=>{
+    const {x,y,width,height}=el.getBoundingClientRect()
+    return {x:x+width/2,y:y+height/2,gestureSourceType:'touch' as const}
+  })
+  const before=await page.evaluate(()=>scrollY)
+  await cdp.send('Input.synthesizeScrollGesture',{...await center(),yDistance:90})
+  await expect.poll(()=>page.evaluate(()=>scrollY)).toBeLessThan(before)
+  await expect(page.getByText('已核对 0 / 6')).toBeVisible()
+  await confirm.scrollIntoViewIfNeeded()
+  const scale=()=>page.evaluate(()=>visualViewport!.scale)
+  await cdp.send('Input.synthesizePinchGesture',{...await center(),scaleFactor:1.6})
+  await expect.poll(scale).toBeGreaterThan(1)
+  const viewport=await page.evaluate(()=>({x:visualViewport!.width/2,y:visualViewport!.height/2}))
+  await cdp.send('Input.synthesizePinchGesture',{...viewport,gestureSourceType:'touch',scaleFactor:0.5})
+  await expect.poll(scale).toBeCloseTo(1)
+  await expect(page.getByLabel('切换段落')).toHaveValue('start')
+  await expect(page.getByText('已核对 0 / 6')).toBeVisible()
+})
+
+test('模拟平板，通信 B 缺图时转屏仍能读位置、发话台和停止条件，无辅助功能也能核对与撤销',async({page,context})=>{
+  await page.setViewportSize({width:1024,height:768})
+  await context.route('**/companion/c172-radio-b-*.webp',route=>route.abort())
+  await page.addInitScript(()=>{
+    Object.defineProperty(window,'speechSynthesis',{value:undefined})
+    Object.defineProperty(navigator,'wakeLock',{value:undefined})
+    Object.defineProperty(document,'fullscreenEnabled',{value:false})
+    Object.defineProperty(Element.prototype,'requestFullscreen',{value:undefined})
+  })
+  await page.goto('/companion/#workshop/radio-b')
+  await nightReading(page)
+  await button(page,'伴学工具').tap()
+  await button(page,'朗读本段').tap()
+  await expect(page.getByText('本机中文语音不可用')).toBeVisible()
+  await expect(button(page,'保持常亮')).toBeDisabled()
+  await button(page,'关闭').tap()
+  await page.getByLabel('阅读详略').selectOption('熟练')
+  await readCondition(page,/PTT 看 COM2 TX.*松开后 TX 消失.*发话台不符就停/)
+  await button(page,'展开详细步骤').tap()
+  await button(page,'放大定位图，加听 COM1，操作与反馈').tap()
+  await button(page,'仪表反馈').tap()
+  const sheet=page.getByRole('dialog',{name:'定位图'})
+  await expect(sheet.getByRole('status')).toContainText('可按文字核对')
+  await page.setViewportSize({width:768,height:1024})
+  await expect(sheet.getByLabel('查找步骤')).toHaveValue('加听 COM1')
+  await expect(sheet).toContainText(/两屏间音频板，第一排右键 COM 1.*保留左列 MIC 2.*灯灭才按一次.*选错发话台，先松开 PTT/)
+  await button(page,'回到本段').tap()
+  await button(page,'回概览').tap()
+  await readCondition(page,/目标已现用就跳过换频/)
+  await readCondition(page,/PTT 看 COM2 TX.*松开后 TX 消失.*发话台不符就停/)
+  await expect(page.getByText('已核对 0 / 1')).toBeVisible()
+  await button(page,'这段已核对').tap()
+  await page.setViewportSize({width:1024,height:768})
+  await page.reload()
+  await expect(page.getByText('已核对 1 / 1')).toBeVisible()
+  await button(page,'撤销本段核对').tap()
+  await expect(page.getByText('已核对 0 / 1')).toBeVisible()
+})

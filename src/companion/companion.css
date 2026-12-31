@@ -474,6 +474,7 @@ body:has(dialog[open]) { overflow:hidden }
   .ws-replace,.ws-note { font-size:14px }
   .workshop.large .visual { display:grid; grid-template-columns:60% 1fr; align-items:center; gap:8px }
   .workshop.large .visual .figure { aspect-ratio:1.6 }
+  .workshop.large .visual .target b { white-space:normal }
   .workshop.large .ws-help { flex-direction:column; margin:0 }
   .workshop.large .ws-help span { font-size:15px; margin:auto; text-align:center }
   .workshop.large .ws-help button { width:100%; font-size:17px }

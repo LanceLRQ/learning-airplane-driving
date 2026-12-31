@@ -1,6 +1,6 @@
 import { c172ExamRoute, coldTaskRoute, readTaskBookmark } from './taskBookmark'
 import SendGuide from './SendGuide'
-import { useRef } from 'react'
+import { useReducer, useRef } from 'react'
 import { ChevronDown, Keyboard, Pause, Play, RefreshCw, Square, X } from 'lucide-react'
 import { GuideButton } from './StudyDialogs'
 import { PanelControls, PilotControls } from './Controls'
@@ -8,7 +8,7 @@ import { pilotPowerStep } from './autopilotGround'
 import { diagnosticGroups, diagnosticHash, diagnosticRoute, observationTopics, turnaroundHash, type DiagnosticId } from './courseRoutes'
 import { diagnostics, diagnosticPhase, type DiagnosticRound } from './diagnostics'
 import { details, explain, type Device } from './guide'
-import type { beginObservation } from './diagnosticPractice'
+import { mapPredictions, type beginObservation } from './diagnosticPractice'
 import { items } from './catalog'
 import { readings } from './panel'
 import { timeLabel } from './timeLabel'
@@ -145,7 +145,9 @@ type ObservationProps=Pick<Props,'aircraft'|'group'|'onGroup'|'inspect'|'inspect
 }
 
 export function Observation({origin,run,aircraft,group,onGroup,inspect,inspecting,close,locate,principle,restart,update,index,seek}:ObservationProps) {
-  const {id,topic,waiting,result,initial,final,checked,hint,guided}=run
+  const {id,topic,waiting,result,initial,final,checked,hint,guided,prediction}=run
+  // 普通点读的 update 会结束开关指认，预测只刷新本栏。
+  const [,refresh]=useReducer(n=>n+1,0)
   const mfd=topic==='mfd'
   const {p,paused}=aircraft
   const title=observationTopics[topic]
@@ -175,9 +177,20 @@ export function Observation({origin,run,aircraft,group,onGroup,inspect,inspectin
       </>}
       {waiting?<button className="primary" onClick={()=>restart(false,true)}>开始观察</button>:<>
         <div className="ground" aria-live="polite">
+          {prediction && <div className="sample">本轮预测 · {prediction==='还缺证据'?prediction:'右屏'+prediction+'自己显示地图'}</div>}
           {initial.size>0 && <div className="sample">初查 · {[...initial.values()].join(' / ')}</div>}
+          {result?.switches && <div className="sample">实际操作 · {result.switches}</div>}
           {final.size>0 && <div className="sample">复读 · {[...final.values()].join(' / ')}</div>}
           {!result && run.message && <p>{run.message}</p>}
+          {run.canPredict() && <>
+            <p id="map-question">保持刚才的开关，右屏会自己显示地图吗？</p>
+            <div className="segments" role="group" aria-labelledby="map-question">
+              {mapPredictions.map(choice=><button key={choice} disabled={paused} onClick={()=>{run.predict(choice);refresh()}}>{choice}</button>)}
+              <button disabled={paused} onClick={()=>{run.predict();refresh()}}>略过</button>
+            </div>
+          </>}
+          {result?.basis && <p>{result.basis}</p>}
+          {mfd && result && !result.issue && <p>最后都有地图，刚才凭什么决定等不等？</p>}
         </div>
         {result?<>
           {frames.length>0 && <>

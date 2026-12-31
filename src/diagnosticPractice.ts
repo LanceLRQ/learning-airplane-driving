@@ -9,6 +9,7 @@ import type { recorder } from './session'
 import { appendMoment, type Moment } from './timeline'
 
 export type ObservationId=`${ObservationTopic}-${'a'|'b'}`
+export const mapPredictions=['会','不会','还缺证据'] as const
 type Frame=Pick<Moment,'at'|'title'|'detail'|'snapshot'>
 
 // 保留每次实际点读。原题只用其中符合机况、时机和表位的证据判定，核对前不显示筛选结果。
@@ -16,13 +17,22 @@ export function beginObservation(session:ReturnType<typeof recorder>,id:Observat
   const topic:ObservationTopic=id.startsWith('mfd')?'mfd':'com2'
   let round=newDiagnostic(id)
   let checked=false, guided=false, hint=false, message=''
-  let result:{issue:string;summary:string;correction?:string}|undefined
+  let result:{issue:string;summary:string;correction?:string;switches?:string;basis?:string}|undefined
+  let prediction:typeof mapPredictions[number]|null|undefined
+  const switches:string[]=[]
   let detour=''
   let actions:Moment[]=[]
   const frames:Frame[]=[]
   const initial=new Map<Control|number,string>(), final=new Map<Control|number,string>()
   const missed=()=>initial.has(37)?'自检期间或之后供电中断，请从本段起点再来。':'未取得当时读数。自检已结束或供电中断，请从本段起点再来。'
   session.listen((at,before,p,input)=>{
+    // 第一次改动就结束预测机会。即使拨回原位，核对时仍按实际顺序回看。
+    if (topic==='mfd' && input) {
+      for (const key of ['Bat','Alt','Standby','Bus1','Bus2','Backup'] as const) {
+        if (before.controls[key]!==p.controls[key])
+          switches.push(items[key].mark+' '+controlValue(key,before)+' → '+controlValue(key,p))
+      }
+    }
     if (topic==='com2' && !detour) {
       if (before.com.active2===120825 && p.com.active2!==120825) detour='曾把 120.825 从现用换走'
       else if (before.controls.Listen2 && !p.controls.Listen2) detour='曾关闭 COM2 监听'
@@ -61,6 +71,7 @@ export function beginObservation(session:ReturnType<typeof recorder>,id:Observat
     if (session.frozen()) return
     if (checked) {
       checked=false
+      prediction=undefined
       round={...round,after:[]}
       final.clear()
       message=''
@@ -73,6 +84,11 @@ export function beginObservation(session:ReturnType<typeof recorder>,id:Observat
       checked=true
       message=''
     }
+  }
+
+  function canPredict() {
+    return topic==='mfd' && !waiting && checked && prediction===undefined && !switches.length &&
+      !session.frozen() && readings(session.state()).mfd!=='on'
   }
 
   function check() {
@@ -97,6 +113,11 @@ export function beginObservation(session:ReturnType<typeof recorder>,id:Observat
     for (const e of round.after) final.set(e.target,e.label+' '+e.value)
     frames.push(...actions)
     result={issue,summary,correction:!issue && detour?detour+'，已纠正。':undefined}
+    if (topic==='mfd') {
+      result.switches=switches.join(' / ') || '供电和显示开关未变'
+      if (checked && round.before.some(e=>e.target===0)) result.basis='初查时右屏全黑，BUS 2 断开。保持原位，右屏不会显示地图。'
+      if (checked && round.before.some(e=>e.target===37)) result.basis='初查时右屏已在自检。保持供电，自检结束就会显示地图。'
+    }
   }
 
   function missing(stage:'before'|'after') {
@@ -124,6 +145,8 @@ export function beginObservation(session:ReturnType<typeof recorder>,id:Observat
   }
 
   return {id,topic,waiting,initial,final,point,toggleInitial,check,frames,
+    canPredict,get prediction(){return prediction ?? undefined},
+    predict(choice?:typeof mapPredictions[number]){if (canPredict()) prediction=choice ?? null},
     get checked(){return checked},get result(){return result},
     get missed(){return !!round.missed},get message(){return hint && round.missed?missed():message},
     get guided(){return guided},get hint(){return hint},

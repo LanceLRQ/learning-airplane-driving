@@ -386,12 +386,21 @@ test('不看组别练 COM2 求助取消与确认、暂停失焦、旧书签、�
 
 test('不看组别练 右屏未通电先取证再接通，自检起点不动开关，两组题面和朗读一致',async({page})=>{
   const {panel,press,read,identify,hit,more,entry}=await observe(page,'mfd',0)
+  const question=panel.getByRole('group',{name:'保持刚才的开关，右屏会自己显示地图吗？'})
   const intro=await panel.ariaSnapshot()
+  await expect(question).toHaveCount(0)
   await press('开始观察')
   const prompt=await panel.ariaSnapshot()
   await read(512,384,true);await press('电源面板');await identify('Bus2');await identify('Bat')
   await expect(panel).toContainText('MFD 黑屏')
-  await press('结束初查');await press('核对本段')
+  await expect(question).toHaveCount(0)
+  await press('结束初查')
+  await expect(question.getByRole('button')).toHaveText(['会','不会','还缺证据','略过'])
+  await expect(panel).not.toContainText('本轮预测')
+  await press('略过')
+  await expect(question).toHaveCount(0)
+  await press('核对本段')
+  await expect(panel).not.toContainText('本轮预测')
   await expect(panel).toContainText('还需重练')
   for (const side of ['a','b']) {
     await press(side==='a'?'本段再来':'换个起点')
@@ -403,14 +412,31 @@ test('不看组别练 右屏未通电先取证再接通，自检起点不动开�
     await press('电源面板');await identify('Bus2')
     if (side==='a') await identify('Bat')
     await press('结束初查')
-    if (side==='a') await hit('power',-173,-180,-610)
+    if (side==='a') {
+      await press('指认开关');await press('会')
+      await press('取消指认')
+      await expect(panel).toContainText('本轮预测 · 右屏会自己显示地图')
+      await expect(panel).not.toContainText(/已求助|保持原位|实际操作/)
+      await hit('power',-173,-180,-610)
+    }
     await more('多功能显示器')
     await expect.poll(async()=>{
       await read(96,604,true)
       return await panel.innerText()
     },{timeout:9000}).toContain('24.5')
+    await expect(question).toHaveCount(0)
     await press('核对本段')
     await expect(panel).toContainText('自己完成')
+    await expect(panel).toContainText('最后都有地图，刚才凭什么决定等不等？')
+    await expect(panel).toContainText('复读 · M BUS E · VOLTS')
+    if (side==='a') {
+      await expect(panel).toContainText('本轮预测 · 右屏会自己显示地图')
+      await expect(panel).toContainText('实际操作 · BUS 2 OFF → ON')
+      await expect(panel).toContainText('保持原位，右屏不会显示地图')
+    } else {
+      await expect(panel).not.toContainText('本轮预测')
+      await expect(panel).toContainText('实际操作 · 供电和显示开关未变')
+    }
   }
   await press('返回排查目录')
   await expect(entry).toBeFocused()
@@ -437,6 +463,8 @@ test('不看组别练 右屏自检错过后不能看地图补录，拒存时同�
     await press('点读 VOLTS')
     return await panel.innerText()
   },{timeout:9000}).toContain('24.5')
+  await expect(panel).not.toContainText('保持刚才的开关')
   await press('核对本段')
   await expect(panel).toContainText('自己完成')
+  await expect(panel).not.toContainText('本轮预测')
 })

@@ -38,6 +38,7 @@ for(const id of ['com2-a','com2-b'] as const) {
     read('Listen2')
     run.toggleInitial()
     expect(run.checked).toBe(true)
+    expect(run.canPredict()).toBe(false)
     if(id==='com2-a') swap()
     else set('Listen2',1)
     read(3);read(id==='com2-a'?13:'Listen2')
@@ -129,6 +130,8 @@ for(const id of ['mfd-a','mfd-b'] as const) {
     read('Bat');read('Bus2');run.toggleInitial()
     expect(run.checked).toBe(true)
     if (id==='mfd-a') set('Bus2',1)
+    // 已经复电，或补读 BUS 2 前地图已经出现。
+    expect(run.canPredict()).toBe(false)
     session.step(30)
     read(604,'mfd')
     run.check()
@@ -161,6 +164,107 @@ test('错过自检不能事后补读或断电再造。求助保留现场，关�
   read(37,'mfd');read('Bus2');run.toggleInitial()
   session.step(30);read(604,'mfd');run.check()
   expect(run.result?.issue).toContain('自检')
+  expect(run.result?.basis).toBeUndefined()
+  expect(run.canPredict()).toBe(false)
+  expect(run.prediction).toBeUndefined()
+})
+
+test('临时冷舱和未读齐的初查不能预测，提前改电源再恢复仅可继续原练习',()=>{
+  const cold=recorder(createActor(panel,{input:'cold'}).start())
+  cold.freeze()
+  const waiting=beginObservation(cold,'mfd-a',true)
+  waiting.predict('会')
+  expect(waiting.canPredict()).toBe(false)
+  expect(waiting.prediction).toBeUndefined()
+  const {run,read,set}=open('mfd-a')
+  read(0,'mfd');read('Bat');run.toggleInitial()
+  expect(run.canPredict()).toBe(false)
+  set('Bus2',1);read('Bus2');run.toggleInitial()
+  expect(run.checked).toBe(false)
+  set('Bus2',0);read(0,'mfd');read('Bus2');read('Bat');run.toggleInitial()
+  expect(run.checked).toBe(true)
+  expect(run.canPredict()).toBe(false)
+})
+
+test('两起点及时预测不写点读、不动开关、不增减求助，猜错也能按原条件完成',()=>{
+  for (const id of ['mfd-a','mfd-b'] as const) {
+    const {run,read,set,session}=open(id)
+    const dark=id==='mfd-a'
+    read(dark?0:37,'mfd');read('Bus2')
+    if (dark) {read('Bat');run.guide()}
+    run.predict('还缺证据')
+    run.toggleInitial()
+    expect(run.canPredict()).toBe(true)
+    expect(run.prediction).toBeUndefined()
+    const p=session.state(), count=run.frames.length
+    const wrong=dark?'会':'不会'
+    run.predict(wrong)
+    expect(session.state()).toBe(p)
+    expect(run.frames).toHaveLength(count)
+    expect(run.final.size).toBe(0)
+    expect(run.guided).toBe(dark)
+    if (dark) set('Bus2',1)
+    session.step(23)
+    expect(readings(session.state()).mfd).toBe('boot')
+    session.step(1)
+    expect(readings(session.state()).mfd).toBe('on')
+    run.predict('还缺证据')
+    read(604,'mfd');run.check()
+    expect(run.prediction).toBe(wrong)
+    expect(run.result?.issue).toBe('')
+    expect(run.result?.basis).toContain(dark?'保持原位，右屏不会显示地图':'保持供电，自检结束就会显示地图')
+    expect(run.result?.switches).toBe(dark?'BUS 2 OFF → ON':'供电和显示开关未变')
+    expect(run.initial.get('Bus2')).toBe(dark?'BUS 2 OFF':'BUS 2 ON')
+    expect(run.final.get(604)).toContain('24.5')
+  }
+})
+
+test('答题前自检结束立即收题，略过不改变时钟，两种情况都不能回填预测',()=>{
+  for (const skip of [true,false]) {
+    const {run,read,session}=open('mfd-b')
+    read(37,'mfd');read('Bus2');run.toggleInitial()
+    session.step(23)
+    expect(run.canPredict()).toBe(true)
+    if (skip) {
+      run.predict()
+      expect(run.canPredict()).toBe(false)
+    }
+    session.step(1)
+    expect(run.canPredict()).toBe(false)
+    run.toggleInitial();run.toggleInitial();run.predict('会')
+    read(604,'mfd');run.check()
+    expect(run.prediction).toBeUndefined()
+    expect(run.result?.issue).toBe('')
+  }
+})
+
+test('回到初查清空选择，首次改动后即使开关复位也不能重填',()=>{
+  const {run,read,set}=open('mfd-a')
+  read(0,'mfd');read('Bat');read('Bus2');run.toggleInitial()
+  run.predict('还缺证据')
+  expect(run.prediction).toBe('还缺证据')
+  run.toggleInitial();run.toggleInitial()
+  expect(run.prediction).toBeUndefined()
+  expect(run.canPredict()).toBe(true)
+  set('Bus2',1)
+  expect(run.canPredict()).toBe(false)
+  set('Bus2',0);run.toggleInitial()
+  read(0,'mfd');read('Bat');read('Bus2');run.toggleInitial()
+  expect(run.checked).toBe(true)
+  run.predict('不会')
+  expect(run.prediction).toBeUndefined()
+  run.check()
+  expect(run.result?.switches).toBe('BUS 2 OFF → ON / BUS 2 ON → OFF')
+})
+
+test('猜对右屏会出图仍要在右屏复读 VOLTS，核对后不能补答',()=>{
+  const {run,read,session}=open('mfd-b')
+  read(37,'mfd');read('Bus2');run.toggleInitial();run.predict('会')
+  session.step(24)
+  read(604,'display');run.check()
+  expect(run.result?.issue).toContain('右屏 VOLTS')
+  run.predict('不会')
+  expect(run.prediction).toBe('会')
 })
 
 test('黑屏起点中途再断电，恢复后可以重新初查和复读',()=>{

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { ArrowLeft, Box, ChevronRight, RotateCcw } from 'lucide-react'
 import { observationHash } from './courseRoutes'
 import { lessonByFinding } from './courses'
@@ -38,16 +38,17 @@ export default function MistakeBookPage({aircraft,data}:{aircraft:Aircraft;data:
     window.addEventListener('storage',read)
     return ()=>{revision++;window.removeEventListener('storage',read)}
   },[aircraft])
+  function remember(event:MouseEvent<HTMLAnchorElement>,item:Mistake) {
+    if(!event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && event.button===0)
+      rememberPracticeOrigin(event.currentTarget.hash,item,category)
+  }
   function practice(item:Mistake) {
     if(aircraft!=='c172') return
     const lesson=item.paper==='cold'?lessonByFinding.get(item.title):undefined
     const topic=item.paper==='com2-a'||item.paper==='com2-b'?'com2':item.paper==='mfd-a'||item.paper==='mfd-b'?'mfd':undefined
     const href=topic?observationHash(topic):(lesson===3 || lesson===4 || lesson===5) && segmentStart(data,lesson)?'#/cockpit/segment/'+lesson:undefined
     if(!href) return
-    return <a href={href} onClick={event=>{
-      if(!event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && event.button===0)
-        rememberPracticeOrigin(href,item,category)
-    }}>{topic?'不看组别练':'只看任务，再练一段'}<ChevronRight/></a>
+    return <a href={href} onClick={event=>remember(event,item)}>{topic?'不看组别练':'只看任务，再练一段'}<ChevronRight/></a>
   }
   const filtered=book?.items.filter(item=>!category||item.category===category)
   const rows=filtered?.filter(item=>item.resolved===resolved)
@@ -88,7 +89,8 @@ export default function MistakeBookPage({aircraft,data}:{aircraft:Aircraft;data:
       </div>
       <div className="mistake-links">
         {item.locateHref?<a href={item.locateHref}><Box/>{item.locateLabel??'三维定位'}</a>:<span>缺少三维位置证据</span>}
-        {item.practiceHref?<a href={item.practiceHref}>{item.practiceLabel??'针对补练'}<ChevronRight/></a>:<span>缺少对应补练</span>}
+        {item.practiceHref?<a href={item.practiceHref} onClick={aircraft==='c172' && item.paper==='cold'?event=>remember(event,item):undefined}>
+          {item.practiceLabel??'针对补练'}<ChevronRight/></a>:<span>缺少对应补练</span>}
         {practice(item)}
         <a href={item.retryHref}><RotateCcw/>原题无提示重做</a>
       </div>

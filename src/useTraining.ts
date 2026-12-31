@@ -65,7 +65,9 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   const next=goal?.kind==='done' && run && !run.exercise && run.lesson!=='exam'
     ? finishLesson(data,run.lesson,{p,checks:run.checks}) : undefined
   // 结课时已生成下一课的稳定起点，无需先完成下一课。
-  const tryStart=run?.lesson===4 && data.completed===3 && next && next!==data && next.starts[5] ? segmentStart(next,4) : undefined
+  const trial=run?.lesson===3 || run?.lesson===4 ? run.lesson : undefined
+  const tryStart=trial && data.completed===trial-1 && next && next!==data && next.starts[next.current] ? segmentStart(next,trial) : undefined
+  const fifth=run?.lesson===5 && !run.segment && run.result?.passed ? segmentStart(data,5) : undefined
   const firstGuidance=goal?.id==='1-pfd' && !run?.exercise && !data.completed && !data.total && !coach.repeated.includes(1)
     ? preference ? 'current' : 'choose' : undefined
   const topic = run?.segment && !run.result
@@ -194,7 +196,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   }
 
   function start(action:Mode,exercise?:Run['exercise'],segment?:Segment) {
-    let bookmark=!segment && !(run?.segment?.fromLesson && action===5)
+    let bookmark=!segment && !(run?.segment?.fromLesson && action===data.current)
     if (bookmark && typeof action==='number' && !exercise) {
       const status=action!==data.current ? save({...data,current:action}) : warning?'temporary':'saved'
       if (status==='blocked') return
@@ -272,7 +274,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
       const nextTask=run.lesson===5?'exam':next.current
       if (status==='saved') saveTaskBookmark('c172','#/cockpit/c172/cold/'+nextTask,nextTask==='exam'?'冷舱独立考核':lessonTitles[nextTask],
         nextTask==='exam'?'lesson':undefined)
-      if (mode==='practice') return start(4,tryStart,newSegment(4,true))
+      if (mode==='practice' && trial) return start(trial,tryStart,newSegment(trial,true))
       if (run.lesson<5) {
         setPicked('')
         setRun({...run,lesson:(run.lesson+1) as Lesson,marks:[]})
@@ -358,6 +360,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   }
   return {coach,updateCoach,coachWarning,firstGuidance,avionics,avionicsLog,startAvionics,takeAvionics,clearAvionics,
     radio,setRadio,radioLog,startRadio,takeRadio,clearRadio,round,log,startGround,readGround,chooseGround,clearGround,run,data,warning,save,exam,goal,topic,answer,read,choose,discard,setQuestion,frame,setFrame,
-    startSegment,checkSegment,chooseColumn,mark,find,picked,finish,canTry:!!tryStart,resume:()=>start(5),pending,switchWarning,request,practice,repeatLesson,confirm,cancel}
+    startSegment,checkSegment,chooseColumn,mark,find,picked,finish,canTry:!!tryStart,resume:()=>start(data.current),
+    tryFifth:fifth && (()=>start(5,fifth,newSegment(5,true))),pending,switchWarning,request,practice,repeatLesson,confirm,cancel}
 }
 export type Study = ReturnType<typeof useTraining>

@@ -238,7 +238,8 @@ test('先做 5、3、4 课，电气变更只使关联证据过期，答案和求
   const check=async(result:string)=>{
     await tap(page,'核对本段')
     await expect(page.locator('.summary')).toContainText(result)
-    await expect(page.locator('.study .primary')).toHaveText(result==='自己完成'?'从冷舱开始独立考核':'本段再来')
+    await expect(page.locator('.study .primary')).toHaveText(result==='自己完成'?'回到课卡':'本段再来')
+    await expect(button(page,'从冷舱开始独立考核')).toBeVisible()
     await tap(page,'回到课卡')
   }
   const enter=async(lesson:number)=>{
@@ -467,4 +468,150 @@ test('另一页更新进度时保留原档和新书签，不用旧的第 4 课�
   await tap(page,'学习记录')
   await expect(page.getByRole('dialog')).toContainText('2 次考核')
   expect((await saved(page))[0]).toBe(before[0])
+})
+
+async function firstLesson(page:Page,lesson:3|5) {
+  const data=course()
+  const {2:second,3:third}=data.starts
+  await page.addInitScript(({key,data})=>localStorage.setItem(key,JSON.stringify(data)),
+    {key,data:{...data,current:lesson,completed:lesson-1,starts:lesson===3?{2:second,3:third}:data.starts}})
+  await page.goto('/#/cockpit/c172/cold/'+lesson)
+  await expect(button(page,'操纵面板')).toBeVisible({timeout:15000})
+}
+
+test('第 3 课保存后独练，备用读 S 列、主电读零转速，回第 4 课时保留更新的书签',async({page})=>{
+  await firstLesson(page,3)
+  const press=(name:string)=>button(page,name).press('Enter')
+  for(const guided of [true,false]) {
+    if(!guided) {
+      await press('保存并自己试一次')
+      expect(JSON.parse((await saved(page))[1]!).href).toBe('#/cockpit/c172/cold/4')
+      await press('夜间')
+      await press('沉浸视图')
+      await expect(page.getByRole('group',{name:'本段任务'})).toContainText('比较备用和主供电')
+      await press('退出沉浸视图')
+      await press('夜间')
+      await expect(page.locator('.sample,.coach-hint')).toHaveCount(0)
+    }
+    await press('操纵面板')
+    await button(page,'TEST').press('Space')
+    await press('ARM')
+    if(guided) await press('已核对')
+    else {
+      await page.getByText('键盘点读与操作说明').press('Enter')
+      await page.getByRole('button',{name:/AMPS.*S -3 A/}).press('Enter')
+      await press('S')
+    }
+    await press('ALT')
+    await page.getByLabel('控件分区').selectOption({label:'外部灯与加温'})
+    await press('防撞信标灯 BCN')
+    if(guided) {
+      await press('已核对')
+      await press('已核对')
+    }
+  }
+  await page.getByRole('button',{name:/^RPM · 0 RPM/}).press('Enter')
+  await press('未运转')
+  await page.evaluate(task=>localStorage.setItem(task,JSON.stringify({date:Date.now(),href:'#/cockpit/drill/cold/5',label:'补练 · 启动后检查'})),task)
+  const before=await saved(page)
+  expect(JSON.parse(before[0]!)).toMatchObject({current:4,completed:3,total:1,starts:{4:{checks:{tested:true}}}})
+  await press('核对本段')
+  await expect(page.locator('.summary')).toContainText('自己完成')
+  await expect(page.locator('.study .primary')).toHaveText('继续第 4 课')
+  await press('继续第 4 课')
+  await expect(page.locator('.goal h2')).toHaveText('打开电动燃油泵')
+  expect(await saved(page)).toEqual(before)
+})
+
+test('第 5 课保存并复盘后再独练，确认开卷前仅保留带练推荐',async({page})=>{
+  await firstLesson(page,5)
+  const hit=(x:number,y:number)=>page.getByLabel('C172 三维座舱').click({position:{x,y}})
+  for(let i=0;i<3;i++) await tap(page,'已核对')
+  await tap(page,'操纵面板')
+  await tap(page,'航电汇流条 1 BUS 1')
+  await tap(page,'航电汇流条 2 BUS 2')
+  await tap(page,'已核对')
+  await tap(page,'更多视角')
+  await tap(page,'多功能显示器')
+  await hit(506,300)
+  await tap(page,'持续运转')
+  await hit(507,438)
+  await tap(page,'压力在绿色区')
+  await hit(509,604)
+  await hit(510,656)
+  await tap(page,'发电机供电，主电池充电')
+  await tap(page,'保存并复盘')
+  await expect(page.locator('.summary')).toContainText('带练完成')
+  const before=await saved(page)
+  expect(JSON.parse(before[0]!)).toMatchObject({current:5,completed:5,total:1})
+  expect(JSON.parse(before[1]!)).toMatchObject({href:'#/cockpit/c172/cold/exam',source:'lesson'})
+  await tap(page,'自己试一次')
+  await expect(page.locator('.sample,.coach-hint')).toHaveCount(0)
+  await expect(button(page,'持续运转')).toBeDisabled()
+  await tap(page,'操纵面板')
+  await tap(page,'航电汇流条 1 BUS 1')
+  await tap(page,'航电汇流条 2 BUS 2')
+  await page.getByText('键盘点读与操作说明').press('Enter')
+  const pick=(name:RegExp)=>page.locator('.segment-meters').last().getByRole('button',{name}).press('Enter')
+  await pick(/^RPM/)
+  await tap(page,'持续运转')
+  await tap(page,'滑油压力')
+  await pick(/^OIL PRES/)
+  await tap(page,'压力在绿色区')
+  await tap(page,'供电')
+  await pick(/VOLTS/)
+  await expect(button(page,'发电机供电，主电池充电')).toBeDisabled()
+  await pick(/AMPS/)
+  await tap(page,'发电机供电，主电池充电')
+  await tap(page,'核对本段')
+  await expect(page.locator('.summary')).toContainText('自己完成')
+  await expect(page.locator('.study .primary')).toHaveText('从冷舱开始独立考核')
+  await tap(page,'从冷舱开始独立考核')
+  await tap(page,'取消')
+  expect(await saved(page)).toEqual(before)
+  await tap(page,'从冷舱开始独立考核')
+  await tap(page,'开始考核')
+  await expect(button(page,'提交考核')).toBeVisible()
+  const [progress,bookmark]=await saved(page)
+  expect(progress).toBe(before[0])
+  expect(JSON.parse(bookmark!).source).toBeUndefined()
+  expect(JSON.parse(bookmark!).href).toBe('#/cockpit/c172/cold/exam')
+})
+
+test('冷舱针对补练回同卷原错项，另一页改卷后只回安全列表',async({page,context})=>{
+  const data=course()
+  data.attempts[0].mistakes=['备用电源','主开关与信标']
+  await page.goto('/')
+  await page.evaluate(({key,data})=>localStorage.setItem(key,JSON.stringify(data)),{key,data})
+  await page.reload()
+  await page.goto('/#/courses/mistakes/c172')
+  const card=page.locator('.mistake-card').filter({has:page.getByRole('heading',{name:'备用电源'})})
+  const category=page.getByLabel('错误类型')
+  await category.selectOption('待核对')
+  const before=await saved(page)
+  for(const changed of [false,true]) {
+    await card.getByRole('link',{name:'针对补练'}).press('Enter')
+    await expect(page.getByRole('complementary',{name:'针对练习'})).toBeVisible({timeout:15000})
+    await expect(button(page,'核对本段')).toHaveCount(0)
+    if(changed) {
+      const other=await context.newPage()
+      await other.goto('/')
+      await other.evaluate(key=>{
+        const data=JSON.parse(localStorage.getItem(key)!)
+        data.attempts[0].date++
+        localStorage.setItem(key,JSON.stringify(data))
+      },key)
+      await other.close()
+    }
+    page.once('dialog',dialog=>dialog.accept())
+    await tap(page,'返回原错项')
+    await expect(category).toHaveValue('待核对')
+    if(changed) {
+      await expect(page.getByText('原错项已更新或移除，无法定位。')).toBeVisible()
+      await expect(page.locator('.mistake-card:focus')).toHaveCount(0)
+    } else {
+      await expect(card).toBeFocused()
+      expect((await saved(page))[0]).toBe(before[0])
+    }
+  }
 })

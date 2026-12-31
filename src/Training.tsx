@@ -345,7 +345,7 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
       </details>
       <div className="study-links">
         <a className="practice-link" href={'#/cockpit/drill/cold/'+segment.lesson}>从本课起点带练</a>
-        <button className={passed && !segment.helped && !segment.fromLesson?'primary':'text'} onClick={()=>study.request('exam')}>从冷舱开始独立考核<ArrowRight/></button>
+        {!(segment.fromLesson && segment.lesson===5) && <button className="text" onClick={()=>study.request('exam')}>从冷舱开始独立考核<ArrowRight/></button>}
       </div>
     </>
   }
@@ -415,10 +415,11 @@ export function Training({origin,principle,panelMode,titleRef,pause,hidden,locke
   const showPanel = !run?.result && (run?.segment || exam || goal?.kind==='operate' || goal?.kind==='confirm')
   const title = run?.result ? '本轮复盘' : run?.segment ? '只看任务' : exam ? '独立考核' : run?.exercise ? '针对练习' : '跟随教练'
   if (!run || !lesson) return null
-  const retry=run.segment && <button className={run.result && (!run.result.passed || run.segment.helped)?'primary':'text'} disabled={!ready || aircraft.playing}
+  const solo=run.result?.passed && !run.segment?.helped
+  const retry=run.segment && <button className={run.result && !solo?'primary':'text'} disabled={!ready || aircraft.playing}
     onClick={()=>request('retry')}><RotateCcw/>本段再来</button>
-  const resume=run.segment?.fromLesson && <button className={run.result?.passed && !run.segment.helped?'primary':'text'} disabled={!ready || aircraft.playing}
-    onClick={study.resume}>继续第 5 课<ArrowRight/></button>
+  const resume=run.segment?.fromLesson && <button className={solo?'primary':'text'} disabled={!ready || aircraft.playing}
+    onClick={lesson===5?()=>request('exam'):study.resume}>{lesson===5?'从冷舱开始独立考核':'继续第 '+study.data.current+' 课'}<ArrowRight/></button>
   return <aside className="study cold-training" aria-label={title} hidden={hidden} inert={locked}>
     <div className="caption row">
       <h1 tabIndex={-1} ref={titleRef}>{title}</h1>
@@ -466,10 +467,13 @@ export function Training({origin,principle,panelMode,titleRef,pause,hidden,locke
     <div className="study-actions">
       {run.segment ? <>
         {run.result && retry}
-        {run.result ? resume || <button className="text" onClick={()=>{location.hash=origin??'/courses/'+lesson}}>{origin?'回到错题本':'回到课卡'}</button>
+        {run.result ? resume || <button className={solo?'primary':'text'} onClick={()=>{location.hash=origin??'/courses/'+lesson}}>{origin?'回到错题本':'回到课卡'}</button>
           : <button className="primary" disabled={!ready || aircraft.paused} onClick={study.checkSegment}>核对本段</button>}
-      </> : run.result ? <button className={lesson==='exam' || !run.result.passed?'text':'primary'} disabled={!ready} onClick={()=>request('exam')}>
-        {lesson==='exam' ? '重新考核' : '开始独立考核'}<ArrowRight/></button> :
+      </> : run.result ? <>
+        {study.tryFifth && <button className="text" disabled={!ready || aircraft.playing} onClick={study.tryFifth}>自己试一次</button>}
+        <button className={lesson==='exam' || !run.result.passed?'text':'primary'} disabled={!ready} onClick={()=>request('exam')}>
+          {lesson==='exam' ? '重新考核' : '开始独立考核'}<ArrowRight/></button>
+      </> :
       exam ? <>
         <button className="text" onClick={()=>request('free')}>退出考核</button>
         <button className="primary" disabled={!ready || aircraft.paused} onClick={()=>request('submit')}>

@@ -228,8 +228,15 @@ test('航电修改 B，原计划撤销，重选、确认、输入航班、交换
   await page.getByText(/考卷记录/).click()
   await page.getByRole('button',{name:/独立通过/}).click()
   await expect(status(page)).toContainText('独立通过')
-  await page.getByLabel('操作时刻').selectOption('2')
-  await expect(page.locator('.exam-report h2')).toContainText('TMPY F-PLN')
+  for(const [step,detail] of [
+    ['2','TMPY F-PLN · 已点读 · 临时 SID RIVER2 · TO RIVER'],
+    ['3','MCDU L6 · F-PLN · 有效 SID CEDAR1 · TO CEDAR'],
+    ['9','MCDU R6 · F-PLN · 有效 SID NORTH3 · TO NORTH'],
+    ['10','F-PLN · 已点读 · 有效 SID NORTH3 · TO NORTH']
+  ]) {
+    await page.getByLabel('操作时刻').selectOption(step)
+    await expect(page.locator('.exam-report h2')).toContainText(detail)
+  }
 })
 
 for(const variant of ['A','B']) test('模式纠错 '+variant+' 从 FCU 到 FMA 与两种断开实物',async({page})=>{
@@ -556,9 +563,12 @@ test('离场页错行后 CLR 恢复，复盘查 MCDU 屏与修正时刻，交卷
   await tap(page,760,296,'TMPY F-PLN')
   await page.keyboard.press('Shift+4')
   await expect(status(page)).toContainText('NOT ALLOWED')
+  await tap(page,760,296,'NOT ALLOWED')
   await page.keyboard.press('Backspace')
   await expect(status(page)).not.toContainText('NOT ALLOWED')
   await select('交卷复盘')
+  await page.getByLabel('操作时刻').selectOption('3')
+  await expect(page.getByRole('heading',{name:/^当时操作/})).toHaveText('当时操作 · MCDU · TMPY F-PLN · NOT ALLOWED')
   await page.getByRole('button',{name:/已修正.*修改离场/}).click()
   await select('对应屏幕')
   await select('辨认控件')
@@ -566,7 +576,7 @@ test('离场页错行后 CLR 恢复，复盘查 MCDU 屏与修正时刻，交卷
   await expect(page.getByRole('article')).toContainText('多功能控制显示组件')
   await select('回到复盘')
   await select('查看修正时刻')
-  await expect(page.getByLabel('操作时刻')).toHaveValue('3')
+  await expect(page.getByLabel('操作时刻')).toHaveValue('4')
   await expect(page.locator('.exam-report')).toContainText('MCDU CLR')
   await select('查看交卷现场')
   await select('查阅该处')

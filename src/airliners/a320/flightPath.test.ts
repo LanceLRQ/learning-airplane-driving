@@ -56,3 +56,16 @@ test('横线不报隐藏航向，FCU 其他窗口不能点读 HDG，预位后断
   expect(p.note).toContain('AP')
   expect(JSON.stringify(modePath({...s,selfTest:true}))).not.toMatch(/118|AP1|1 FD 2/)
 })
+
+test('错行遮挡时不能读成有效修改，清空消息与暂存行才可确认',()=>{
+  const edited=operateAvionics(initialAvionics('B'),'mcdu-a')
+  const blocked=operateAvionics(edited,'mcdu-r6')
+  const error=avionicsPath(blocked,'route')
+  expect(flightPoint(error,'mcdu')).toBeUndefined()
+  expect(error.nodes.find(n=>n.id==='mcdu')!.detail).toContain('NOT ALLOWED')
+  expect(flightPoint(error,'nd')).toBe('nd')
+  const clear=operateAvionics(blocked,'mcdu-clr')
+  const insert=(state:typeof clear)=>avionicsPath(state,'route').nodes.find(n=>n.id==='mcdu-r6')!
+  expect(insert(clear).detail).toContain('暂存行')
+  expect(insert(operateAvionics(clear,'mcdu-clr')).detail).toContain('右六确认')
+})

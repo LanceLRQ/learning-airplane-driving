@@ -5,7 +5,7 @@ import { avionicsLesson, nextAvionicsCheck, type Exercise } from './avionicsLess
 import { systemPower } from './systems'
 import { display } from './instruments'
 import { locatePart } from './cockpit'
-import { keyToNode } from './avionicsInput'
+import { feedback, keyToNode } from './avionicsInput'
 
 function use(s:Avionics,...steps:string[]) {
   for(const step of steps) {
@@ -23,6 +23,7 @@ test('冷舱没有可读证据，双电瓶不代替交流电源，自检后才�
   const test=use(batteries,'ext-pwr')
   for(const state of [cold,batteries,test]) {
     expect(avionicsReadings(state)).toBeUndefined()
+    expect(feedback('mcdu',state)).toBe(state===test?'MCDU · SELF TEST':'MCDU · 未受电')
     expect(use(state,'mcdu-init','=AB521','mcdu-l3','rmp-swap','xpdr-5')).toEqual(state)
   }
   const ready=use(test,'advance')
@@ -37,6 +38,7 @@ test('暂存区输入切页保留，拒收错行，先清消息再修正字符�
   expect(avionicsReadings(wrong)?.scratchpad).toBe('NOT ALLOWED')
   const malformed=use(wrong,'mcdu-clr','mcdu-l3')
   expect(avionicsReadings(malformed)?.scratchpad).toBe('FORMAT ERROR')
+  expect(feedback('mcdu',malformed)).toBe('MCDU · INIT · FORMAT ERROR')
   expect(use(malformed,'mcdu-l3').flight).toBe(pad.flight)
   const clear=use(malformed,'mcdu-clr','mcdu-clr')
   expect(avionicsReadings(clear)?.scratchpad).toBe('AX9')
@@ -50,6 +52,7 @@ test('INIT 起讫接受课堂机场对，拒绝未知组合；换计划后清除
   const first=initialAvionics('B')
   const wrong=use(first,'mcdu-init','=ABCD/EFGH','mcdu-r1')
   expect(avionicsReadings(wrong)?.scratchpad).toBe('NOT IN DATABASE')
+  expect(feedback('mcdu',wrong)).toBe('MCDU · INIT · NOT IN DATABASE')
   expect(wrong.activePlan).toEqual(first.activePlan)
   const next=use(first,'mcdu-init','=XXAA/XXBB','mcdu-r1')
   expect(next.activePlan).toEqual({pair:'XXAA/XXBB',sid:'NONE'})
@@ -72,6 +75,24 @@ test('临时计划与当前目标分开；切页、CLR 不撤销，ERASE 不生�
   expect(avionicsReadings(applied)).toMatchObject({page:'F-PLN',to:'NORTH',preview:undefined})
   expect(use(applied,'mcdu-l6').activePlan).toEqual(applied.activePlan)
   expect(use(applied,'mcdu-l1','mcdu-l1','mcdu-l3','mcdu-l6').activePlan).toEqual(applied.activePlan)
+})
+
+test('MCDU 只报本页可见的 SID 与 TO，ND 始终读有效目标',()=>{
+  const first=initialAvionics('B')
+  expect(feedback('mcdu',first)).toContain('临时 SID RIVER2 · TO RIVER')
+  expect(feedback('nd',first)).toBe('ND · CEDAR')
+  for(const key of ['mcdu-init','mcdu-data','mcdu-l1']) {
+    expect(feedback('mcdu',use(first,key))).not.toMatch(/SID|CEDAR|RIVER|NORTH/)
+  }
+  const list=use(first,'mcdu-l1','mcdu-l1','mcdu-l5')
+  expect(feedback('mcdu',list)).toBe('MCDU · DEPARTURES · 已点读 · 临时 SID NORTH3')
+  expect(feedback('mcdu-r6',use(list,'=X','mcdu-r6'))).toBe('MCDU R6 · DEPARTURES · NOT ALLOWED')
+  const erased=use(list,'mcdu-l6')
+  expect(feedback('mcdu-l6',erased)).toContain('有效 SID CEDAR1 · TO CEDAR')
+  expect(feedback('mcdu-l6',use(erased,'mcdu-l6'))).toBe(feedback('mcdu-l6',erased))
+  const applied=use(list,'mcdu-r6')
+  expect(feedback('mcdu-r6',applied)).toContain('有效 SID NORTH3 · TO NORTH')
+  expect(feedback('nd',applied)).toBe('ND · NORTH')
 })
 
 test('RMP 选台、旋转和交换各自独立，反转可恢复，关闭面板后双窗无读数',()=>{
@@ -129,6 +150,15 @@ test('从真实页面点读资料；不接受失电点读或仅有暂存字符�
   expect(act('mcdu',choice).complete).toBe(true)
   expect(act('mcdu-a','mcdu-l3',choice).complete).toBe(false)
   expect(act().seen.init).toBeUndefined()
+})
+
+test('错行消息未清时点屏不记预览，清消息后必须重新点读',()=>{
+  const act=attempt('route','B')
+  const wrong=act('efb','mcdu-f-pln','mcdu-l4','mcdu')
+  expect(wrong.seen.preview).toBeUndefined()
+  expect(feedback('mcdu',wrong.state)).toBe('MCDU · TMPY F-PLN · NOT ALLOWED')
+  expect(act('mcdu-clr').seen.preview).toBeUndefined()
+  expect(act('mcdu').seen.preview).toBe(true)
 })
 
 test('先看临时页、撤销，重改后只读有效页或只读 ND 都不通过，断电后重新读屏',()=>{

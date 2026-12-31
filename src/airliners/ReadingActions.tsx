@@ -27,7 +27,8 @@ const lessons:Record<Aircraft,[string,string,string[]][]>={
     ['地面能源','systems/cold',['apu-master','apu-start','apu-bleed','apu-gen','ecam']],
     ['双发与关车','engines/cold',['eng-mode','eng-1','eng-2','ewd']],
     ['FCU 与模式','modes/track-A',['hdg','fma','fcu','ap','fd']],
-    ['航电输入','avionics/init-A',['mcdu','init','f-pln','nd']]
+    ['航电输入','avionics/init-A',['mcdu','init']],
+    ['修改离场','avionics/route-B',['f-pln','nd']]
   ],
   '737':[
     ['地面供电','power/available',['bat-guard','bat','meters','ground-available','grd-pwr','source-off','transfer-bus','pfd']],

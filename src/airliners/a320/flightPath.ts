@@ -36,14 +36,15 @@ export function avionicsPath(s:Avionics,topic:'radio'|'route'):Path {
   }
   const plan=r && (r.page==='F-PLN'||r.page==='TMPY F-PLN'||r.page==='DEPARTURES')
   const pending=plan && r.preview
+  const blocked=pending && r.scratchpad
   return {
     question:'临时航路已经生效了吗？',
     nodes:[
-      {id:'mcdu',target:'mcdu',label:'MCDU',state:!plan?'off':pending?'wait':'on',
-        detail:!r?blank:!plan?r.page+' · 请看 F-PLN':r.page+' · '+(s.pendingChange||s.activePlan.sid)+
+      {id:'mcdu',target:'mcdu',label:'MCDU',state:!plan||s.message?'off':pending?'wait':'on',
+        detail:!r?blank:s.message?s.message:!plan?r.page+' · 请看 F-PLN':r.page+' · '+(s.pendingChange||s.activePlan.sid)+
           (r.page==='DEPARTURES'?'':' · TO '+(r.preview??r.to))},
-      {id:'mcdu-r6',target:'mcdu-r6',label:'INSERT*',state:pending?'wait':'off',
-        detail:pending?'右六确认，左六 *ERASE 撤销':'当前未显示确认提示'},
+      {id:'mcdu-r6',target:'mcdu-r6',label:'INSERT*',state:pending&&!blocked?'wait':'off',
+        detail:blocked?'先按 CLR 清除消息或暂存行':pending?'右六确认，左六 *ERASE 撤销':'当前未显示确认提示'},
       {id:'nd',target:'nd',label:'ND',state:r?'on':'off',
         detail:r?'实线生效 '+r.to+(r.preview?' · 虚线预览 '+r.preview:''):blank}
     ],

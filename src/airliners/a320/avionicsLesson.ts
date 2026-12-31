@@ -12,7 +12,7 @@ export const exercises={
     question:'已生效的离场 · ND 首个目标'},
   radio:{title:'交换频率',tablet:'rmp',
     task:'点读 EFB。把任务单频率换入指定电台，旧现用留在待用，另一台现用不变。最后点读两个频率窗。',
-    principle:'RMP 选台后调右窗、交换两窗；课堂内圈用 0.025 MHz 步进。要发话需在 ACP 选发射键，收听另拉出接收旋钮并调音量。',
+    principle:'RMP 选台后调右窗，按双箭头交换两窗。课堂内圈每格 0.025 MHz。游戏中在 ACP 选发射键，收听需拉出接收旋钮再调音量。网页只在「认识座舱」演示 ACP 发射键行程。',
     question:'选台 · ACTIVE / STBY'},
   code:{title:'应答机码',tablet:'xpdr',
     task:'点读 EFB。手工换码先用 ATC CLR 清旧码，再输入任务单四位代码，核对模式并点读码窗。',

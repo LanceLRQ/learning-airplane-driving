@@ -46,7 +46,13 @@ export function feedback(id:string,s:Avionics,previous?:Avionics,legacy=false) {
   const i=avionicsReadings(s)
   if(!i) return label+(s.selfTest?'SELF TEST':'未受电')
   if(id.startsWith('rmp')) return label+(s.radioOn?'VHF'+s.vhf+' · '+i.active+' / '+i.standby:'OFF')
-  if(id.startsWith('mcdu')) return label+i.page+(i.scratchpad?' · '+i.scratchpad:'')+(id==='mcdu'?' · 已点读':'')
+  if(id.startsWith('mcdu')) {
+    if(s.message) return label+i.page+' · '+s.message
+    const result=label+i.page+(i.scratchpad?' · '+i.scratchpad:'')+(id==='mcdu'?' · 已点读':'')
+    if(i.page!=='F-PLN' && i.page!=='TMPY F-PLN' && i.page!=='DEPARTURES') return result
+    const sid=s.pendingChange?'临时 SID '+s.pendingChange:'有效 SID '+s.activePlan.sid
+    return result+' · '+sid+(i.page==='DEPARTURES'?'':' · TO '+(i.preview??i.to))
+  }
   if(id.startsWith('xpdr')) {
     if(legacy) return label+i.code+' · '+s.mode
     const action=/^xpdr-[0-7]$/.test(id) && !s.editingCode && previous?.digits.length!==3?' · 先按 CLR 清旧码':

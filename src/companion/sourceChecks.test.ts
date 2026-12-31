@@ -13,7 +13,7 @@ test('三机各四项，按机型和主题区分同名控件，每项分开列�
   ])
   for(const item of sourceChecks) {
     for(const field of [item.title,item.verified,item.scope,item.lesson,...item.pending]) expect(field.trim()).toBeTruthy()
-    expect(item.pending.length).toBeGreaterThan(0)
+    expect(item.pending.length).toBeGreaterThan(1)
     expect(item.sources.length).toBeGreaterThan(0)
     for(const [kind,label,url] of item.sources) {
       expect(new URL(url).protocol).toBe('https:')
@@ -70,7 +70,7 @@ test('通信调谐、加听和发话用同一组资料，断路器只对照实�
 })
 
 test('核对单沿用当前条目的课程、每个问题和全部原文，保留本局记录空栏',()=>{
-  for(const item of sourceChecks) {
+  for(const item of [...sourceChecks,sourceFor('c172','cold')!]) {
     const text=sourceChecklistText(item)
     expect(text).toContain('游戏核对状态：未实测')
     expect(text).toContain(item.lesson)

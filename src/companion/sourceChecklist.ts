@@ -1,8 +1,13 @@
-import { packLabels } from './offlinePack'
 import type { SourceCheck } from './sourceChecks'
 
+const variants={
+  c172:'默认轮式 C172 G1000',
+  a320:'默认 iniBuilds A320neo',
+  '737':'默认客运型 737 MAX 8'
+}
+
 export function sourceChecklistText(item:SourceCheck) {
-  return `MSFS 2024 模拟学习核对单 · ${packLabels[item.aircraft]} · ${item.title}
+  return `MSFS 2024 模拟学习核对单 · ${variants[item.aircraft]} · ${item.title}
 游戏核对状态：未实测
 仅供模拟学习。本机填写，不上传、不计分，不改变原卷或伴学进度。
 

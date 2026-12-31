@@ -1,0 +1,25 @@
+import { expect, type Page } from '@playwright/test'
+
+export async function completeFourthSegment(page:Page) {
+  const button=(name:string)=>page.getByRole('button',{name,exact:true})
+  const press=(name:string)=>button(name).press('Enter')
+  await press('操纵面板')
+  await page.getByLabel('控件分区').selectOption({label:'发动机'})
+  const red=page.getByRole('slider',{name:'混合比'})
+  await press('电动燃油泵 FUEL PUMP')
+  await red.press('End')
+  await page.getByText('键盘点读与操作说明').press('Enter')
+  await page.waitForTimeout(1100)
+  await page.getByRole('button',{name:/^FFLOW/}).press('Enter')
+  await red.press('Home')
+  await press('电动燃油泵 FUEL PUMP')
+  await button('START').press('Space',{delay:1800})
+  await red.press('End')
+  await page.waitForTimeout(6800)
+  await page.getByRole('button',{name:/^OIL PRES/}).press('Enter')
+  await expect(page.locator('.evidence .sample')).toContainText('PSI')
+  await page.getByRole('button',{name:/^RPM · 850/}).press('Enter')
+  await press('持续运转')
+  await press('核对本段')
+  await expect(page.locator('.summary')).toContainText('自己完成')
+}

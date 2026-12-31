@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { PerspectiveCamera, Vector3 } from 'three'
+import { emptyChecks } from '../src/assessment'
+import { initialPanel } from '../src/panelState'
+import { emptyProgress, finishLesson } from '../src/progress'
 
 test('按现象排查入口',async({page})=>{
   await page.goto('/#/courses')
@@ -286,9 +289,14 @@ async function observe(page:Page,topic:'mfd'|'com2',side:0|1) {
   await expect(panel.getByRole('button',{name:/定位|交卷|原理/})).toHaveCount(0)
   await expect(panel).not.toContainText(/[AB] 组|取证 \d|复读 \d|独立通过/)
   await expect(page.getByRole('button',{name:'操作说明'})).toHaveCount(0)
-  const keys=()=>panel.getByText('键盘点读',{exact:true}).click()
-  const controls=()=>panel.getByText('操纵面板',{exact:true}).click()
-  return {...student(page),panel,entry,keys,controls}
+  const pilot=student(page)
+  const keys=()=>panel.getByText('键盘点读',{exact:true}).press('Enter')
+  const controls=()=>panel.getByText('操纵面板',{exact:true}).press('Enter')
+  const readVolts=()=>expect.poll(async()=>{
+    await pilot.press('点读 VOLTS')
+    return panel.innerText()
+  },{timeout:9000}).toContain('复读 · M BUS E · VOLTS M 24.5')
+  return {...pilot,panel,entry,keys,controls,readVolts}
 }
 
 test('不看组别练 COM2 同一手势只能过一组，换条件可自行改回再复读',async({page})=>{
@@ -444,7 +452,7 @@ test('不看组别练 右屏未通电先取证再接通，自检起点不动开�
 
 test('不看组别练 右屏自检错过后不能看地图补录，拒存时同题重开仍能完成',async({page})=>{
   await page.addInitScript(()=>{Storage.prototype.setItem=()=>{throw Error('拒存')}})
-  const {panel,press,read,keys}=await observe(page,'mfd',1)
+  const {panel,press,read,keys,readVolts}=await observe(page,'mfd',1)
   await press('开始观察')
   await expect.poll(async()=>{
     await read(96,604,true)
@@ -459,12 +467,44 @@ test('不看组别练 右屏自检错过后不能看地图补录，拒存时同�
   await keys();await press('点读 屏面中央')
   await expect(panel).toContainText('SYSTEM SELF TEST')
   await press('点读 BUS 2');await press('结束初查')
-  await expect.poll(async()=>{
-    await press('点读 VOLTS')
-    return await panel.innerText()
-  },{timeout:9000}).toContain('24.5')
+  await readVolts()
   await expect(panel).not.toContainText('保持刚才的开关')
   await press('核对本段')
   await expect(panel).toContainText('自己完成')
   await expect(panel).not.toContainText('本轮预测')
+})
+
+test('不看组别练 右屏已学档静音键盘完成两种起点，保留进度和续学书签',async({page})=>{
+  const data=finishLesson(emptyProgress(),1,{p:initialPanel('cold'),checks:emptyChecks})
+  const saved={
+    'learning-airplane-driving:c172-g1000:v1':JSON.stringify(data),
+    'learning-airplane-driving:task:v1:c172':JSON.stringify({href:'#/cockpit/c172/cold/2',label:'读冷舱',date:7})
+  }
+  await page.addInitScript(values=>{Object.assign(localStorage,values)},saved)
+  const {panel,button,press,keys,controls,readVolts}=await observe(page,'mfd',1)
+  await press('学习记录')
+  await expect(page.getByRole('dialog')).toContainText('1 / 5')
+  await press('关闭')
+  for (const dark of [false,true]) {
+    if (dark) await press('换个起点')
+    await expect(button('声音')).toHaveAttribute('aria-pressed','false')
+    await press('开始观察')
+    await keys()
+    await press('点读 屏面中央')
+    await press('点读 BUS 2')
+    if (dark) await press('点读 BAT')
+    await press('结束初查')
+    await press(dark?'不会':'会')
+    if (dark) {
+      await controls()
+      await press('航电汇流条 2 BUS 2')
+    }
+    await readVolts()
+    await press('核对本段')
+    await expect(panel.getByRole('status')).toContainText('自己完成')
+    await expect(panel).toContainText(dark?'MFD 黑屏 / BUS 2 OFF / BAT ON':'MFD SYSTEM SELF TEST / BUS 2 ON')
+    await expect(panel).toContainText(dark?'本轮预测 · 右屏不会自己显示地图':'本轮预测 · 右屏会自己显示地图')
+    await expect(panel).toContainText(dark?'实际操作 · BUS 2 OFF → ON':'实际操作 · 供电和显示开关未变')
+    expect(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)))).toMatchObject(saved)
+  }
 })

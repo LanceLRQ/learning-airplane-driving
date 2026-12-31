@@ -142,9 +142,10 @@ test('未知练习安全回首页，旧课预览保留锁定状态',async({page}
 
 test('普通动画中打开回看，退出还原预设终点和手调视角的实物画面',async({page})=>{
   await page.clock.install()
+  // 进入座舱前就启用动画，避免暂停时钟时仍在等待媒体查询变更。
+  await page.emulateMedia({reducedMotion:'no-preference'})
   await page.goto('/#/courses')
   for (const name of ['航电考核','谁在控制','开始航电考核','提交考核','确认交卷']) await button(page,name).click()
-  await page.emulateMedia({reducedMotion:'no-preference'})
   await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1000))
   const press=(name:string)=>button(page,name).press('Enter')
   const rect=(await page.getByLabel('C172 三维座舱').boundingBox())!
@@ -154,9 +155,13 @@ test('普通动画中打开回看，退出还原预设终点和手调视角的�
   const home=await crop()
   await press('G1000')
   await page.clock.runFor(520)
+  const panel=await crop()
+  expect(panel.equals(home)).toBe(false)
   await press('驾驶位')
   await page.clock.runFor(96)
-  expect((await crop()).equals(home)).toBe(false)
+  const moving=await crop()
+  expect(moving.equals(home)).toBe(false)
+  expect(moving.equals(panel)).toBe(false)
   const review=async()=>{
     await press('回看切换后 AP 栏')
     await page.clock.runFor(520)

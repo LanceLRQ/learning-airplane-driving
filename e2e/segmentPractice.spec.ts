@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { initialPanel } from '../src/panelState'
 import { emptyProgress } from '../src/progress'
+import { completeFourthSegment } from './completeFourthSegment'
 
 test.use({viewport:{width:2000,height:1018}})
 
@@ -109,29 +110,6 @@ test('窄窗只看任务 · 键盘还原求助焦点，收起和重开不恢复�
   await expect(page.locator('.summary')).toContainText('还需重练')
   expect(await saved(page)).toEqual(before)
 })
-
-async function completeFourthSegment(page:Page) {
-  const press=(name:string)=>button(page,name).press('Enter')
-  await press('操纵面板')
-  await page.getByLabel('控件分区').selectOption({label:'发动机'})
-  const red=page.getByRole('slider',{name:'混合比'})
-  await press('电动燃油泵 FUEL PUMP')
-  await red.press('End')
-  await page.getByText('键盘点读与操作说明').press('Enter')
-  await page.waitForTimeout(1100)
-  await page.getByRole('button',{name:/^FFLOW/}).press('Enter')
-  await red.press('Home')
-  await press('电动燃油泵 FUEL PUMP')
-  await button(page,'START').press('Space',{delay:1800})
-  await red.press('End')
-  await page.waitForTimeout(6800)
-  await page.getByRole('button',{name:/^OIL PRES/}).press('Enter')
-  await expect(page.locator('.evidence .sample')).toContainText('PSI')
-  await page.getByRole('button',{name:/^RPM · 850/}).press('Enter')
-  await press('持续运转')
-  await press('核对本段')
-  await expect(page.locator('.summary')).toContainText('自己完成')
-}
 
 test('第 4 课键盘操作、选表改错与主动松匙，核对后回看不改写进度',async({page})=>{
   const before=await open(page)
@@ -334,7 +312,7 @@ test('本轮核对后可取消切换，确认进入冷舱独立考核才重置�
   expect(JSON.parse((await saved(page))[0]!).total).toBe(2)
 })
 
-async function finishFourth(page:Page) {
+async function openFourth(page:Page) {
   const data=course()
   const {2:second,3:third,4:fourth}=data.starts
   await page.goto('/')
@@ -343,6 +321,10 @@ async function finishFourth(page:Page) {
   await page.reload()
   await page.goto('/#/cockpit/c172/cold/4')
   await expect(button(page,'操纵面板')).toBeVisible({timeout:15000})
+}
+
+async function finishFourth(page:Page) {
+  await openFourth(page)
   await tap(page,'操纵面板')
   await page.getByLabel('控件分区').selectOption({label:'发动机'})
   const red=page.getByRole('slider',{name:'混合比'})
@@ -461,6 +443,15 @@ test('另一页更新进度时保留原档和新书签，不用旧的第 4 课�
   await expect(page.locator('.study .warn').first()).toContainText('刷新')
   await expect(button(page,'核对本段')).toHaveCount(0)
   expect(await saved(page)).toEqual(before)
+  for(const name of ['声音','夜间']) {
+    await tap(page,name)
+    await expect(button(page,name)).toHaveAttribute('aria-pressed','true')
+    await tap(page,name)
+    await expect(button(page,name)).toHaveAttribute('aria-pressed','false')
+  }
+  await tap(page,'保存并自己试一次')
+  await expect(button(page,'核对本段')).toHaveCount(0)
+  expect(await saved(page)).toEqual(before)
   await tap(page,'独立考核')
   await tap(page,'开始考核')
   await tap(page,'提交考核')
@@ -468,6 +459,22 @@ test('另一页更新进度时保留原档和新书签，不用旧的第 4 课�
   await tap(page,'学习记录')
   await expect(page.getByRole('dialog')).toContainText('2 次考核')
   expect((await saved(page))[0]).toBe(before[0])
+})
+
+test('同课重练不能把另一页已保存的第 5 课书签退回第 4 课',async({page,context})=>{
+  await openFourth(page)
+  const other=await context.newPage()
+  await other.goto('/')
+  await other.evaluate(({key,task,data})=>{
+    localStorage.setItem(key,JSON.stringify({...data,completed:4}))
+    localStorage.setItem(task,JSON.stringify({date:20,href:'#/cockpit/c172/cold/5',label:'启动后检查'}))
+  },{key,task,data:course()})
+  await other.close()
+  const before=await saved(page)
+  await tap(page,'重练本课')
+  await tap(page,'开始练习')
+  await expect(page.locator('.goal h2')).toHaveText('打开电动燃油泵')
+  expect(await saved(page)).toEqual(before)
 })
 
 async function firstLesson(page:Page,lesson:3|5) {

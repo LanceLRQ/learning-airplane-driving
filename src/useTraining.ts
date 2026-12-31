@@ -82,11 +82,10 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     if (!coachWarning || !change) setCoachWarning(writeCoach(next,preference))
   }
 
-  function save(next:Progress,examStorage?:Storage) {
-    const source=examStorage ?? storage
+  function save(next:Progress,kind:'lesson'|'exam'|'preference'='preference',source=storage) {
     const message=source.warning || writeProgress(next,source.data)
-    // 进度冲突时不切课，已交卷的临时成绩仍可在本页查看。
-    const blocked=!examStorage && (message===progressChanged || message===damagedOnSave)
+    // 进度冲突时不切课，本页仍可静音、切换昼夜和查看临时成绩。
+    const blocked=kind==='lesson' && (message===progressChanged || message===damagedOnSave)
     setStorage({data:blocked?source.data:next,warning:message})
     return blocked?'blocked':message?'temporary':'saved'
   }
@@ -199,9 +198,9 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   function start(action:Mode,exercise?:Run['exercise'],segment?:Segment) {
     let bookmark=!segment && !(run?.segment?.fromLesson && action===data.current)
     if (bookmark && typeof action==='number' && !exercise) {
-      const status=action!==data.current ? save({...data,current:action}) : warning?'temporary':'saved'
+      const status=action!==data.current ? save({...data,current:action},'lesson') : warning?'temporary':'saved'
       if (status==='blocked') return
-      bookmark=status==='saved'
+      bookmark=status==='saved' && pending!=='retry'
     }
     setAvionics(undefined)
     setRadio(undefined)
@@ -264,12 +263,12 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
       const latest = warning ? storage : readProgress()
       const next=addAttempt(latest.warning ? data : latest.data,{date:Date.now(),duration,passed:result.passed,
         mistakes:result.findings.filter(f=>!f.ok).map(f=>f.title)})
-      if (save(next,latest)==='saved') saveColdNote(next,run,p)
+      if (save(next,'exam',latest)==='saved') saveColdNote(next,run,p)
       recordGraduation('c172','cold','independent',result.passed,result.findings.find(f=>!f.ok)?.title)
       clearTaskBookmark('c172',href=>href==='#/cockpit/c172/cold/exam')
     } else {
       if (!next || next===data || mode==='practice' && !tryStart) return
-      const status=save(next)
+      const status=save(next,'lesson')
       if (status==='blocked') return
       if (run.lesson<=data.completed && !coach.repeated.includes(run.lesson))
         updateCoach({repeated:[...coach.repeated,run.lesson]})

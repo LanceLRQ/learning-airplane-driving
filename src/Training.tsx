@@ -21,6 +21,8 @@ type Props = {
   origin?:string
   principle?:React.ReactNode
   panelMode?:React.ReactNode
+  titleRef:React.RefObject<HTMLHeadingElement|null>
+  pause:React.ReactNode
   hidden:boolean
   locked:boolean
   study:Study
@@ -74,7 +76,8 @@ function Evidence({study,topic}:{study:Study;topic:Topic}) {
   </div>
 }
 
-function Coach({goal,study,locate,home,level,aircraft,quiet}:PickProps & {goal:Goal}) {
+function Coach({goal,study,locate,home,level,aircraft,quiet,guidance,onGuidance}:PickProps & {goal:Goal}) {
+  const [briefing,setBriefing]=useState(false)
   const demo=cue(goal,aircraft.p)
   const hint=level===4 ? demo?.label : goal.hints[level-1]
   const text=goal.title+'。'+goal.why+(hint ?? '')
@@ -85,7 +88,6 @@ function Coach({goal,study,locate,home,level,aircraft,quiet}:PickProps & {goal:G
       {goal.feedback && <p className="coach-feedback">{goal.feedback}</p>}
       {study.picked && <p className="warn">{study.picked}</p>}
     </div>
-    <Narration text={text} blocked={quiet}/>
     {goal.kind==='answer' && goal.topic && <Evidence study={study} topic={goal.topic}/>}
     {goal.kind==='home' && <button className="primary" onClick={home}><RotateCcw/>回到驾驶位</button>}
     {goal.kind==='confirm' && <button className="primary" onClick={study.mark}>已核对<ArrowRight/></button>}
@@ -105,9 +107,22 @@ function Coach({goal,study,locate,home,level,aircraft,quiet}:PickProps & {goal:G
         <CircleHelp/>{level===0 ? '需要帮助' : level===1 ? '提示所在区域' : goal.target ? '标出具体位置' : '查看操作'}
       </button>}
     </>}
+    <div className="alternative">
+      <button className="text" aria-expanded={briefing} onClick={()=>setBriefing(!briefing)}>
+        <BookOpen/>引导与讲解<ChevronDown/>
+      </button>
+      {briefing && <>
+        {goal.kind!=='done' && <div role="group" aria-label="引导方式" className="guidance">
+          {modes.map(mode=><button key={mode}
+            aria-pressed={guidance===mode} onClick={()=>onGuidance(mode)}>{mode}</button>)}
+        </div>}
+        <Narration key={goal.id+guidance} text={text} blocked={quiet}/>
+        {goal.kind!=='done' && <KnowledgeCard device={goal.target} panel={aircraft.p}/>}
+      </>}
+    </div>
   </div>
 }
-type PickProps = Pick<Props,'study'|'locate'|'home'|'level'|'aircraft'|'quiet'>
+type PickProps = Pick<Props,'study'|'locate'|'home'|'level'|'aircraft'|'quiet'|'guidance'|'onGuidance'>
 
 function Orientation({study}:{study:Study}) {
   const found = study.run?.identified
@@ -134,10 +149,12 @@ function Subjects({study}:{study:Study}) {
   </div>
 }
 
+export const coldExamTitle='冷舱启动与判读'
+
 function Exam({study}:{study:Study}) {
   return <>
     <div className="goal">
-      <h2>冷舱启动与判读</h2>
+      <h2>{coldExamTitle}</h2>
       <p>完成启动后，依次选择下方三项。在显示屏上点选读数，再作出判断。交卷前可更改。</p>
     </div>
     <Subjects study={study}/>
@@ -358,7 +375,7 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
   </>
 }
 
-export function Training({origin,principle,panelMode,hidden,locked,study,aircraft,ready,group,onGroup,close,home,records,locate,guidance,level,onGuidance,quiet}:Props) {
+export function Training({origin,principle,panelMode,titleRef,pause,hidden,locked,study,aircraft,ready,group,onGroup,close,home,records,locate,guidance,level,onGuidance,quiet}:Props) {
   const {run,goal,exam,warning,request} = study
   const [controls,setControls] = useState(false)
   const scroll = useRef<HTMLDivElement>(null)
@@ -370,34 +387,35 @@ export function Training({origin,principle,panelMode,hidden,locked,study,aircraf
   useLayoutEffect(()=>{
     if (scroll.current && (!controls || goal?.kind==='answer')) scroll.current.scrollTop=0
   },[goal?.id,goal?.kind,controls])
+  useLayoutEffect(()=>{
+    if (!hidden && scroll.current) scroll.current.scrollTop=0
+  },[hidden])
   const showPanel = !run?.result && (run?.segment || exam || goal?.kind==='operate' || goal?.kind==='confirm')
   const title = run?.result ? '本轮复盘' : run?.segment ? '只看任务' : exam ? '独立考核' : run?.exercise ? '针对练习' : '跟随教练'
   if (!run || !lesson) return null
+  const retry=run.segment && <button className="text" disabled={!ready || aircraft.playing}
+    onClick={()=>request('retry')}><RotateCcw/>本段再来</button>
   return <aside className="study cold-training" aria-label={title} hidden={hidden} inert={locked}>
     <div className="caption row">
-      <h1>{title}</h1>
+      <h1 tabIndex={-1} ref={titleRef}>{title}</h1>
       {panelMode}
-      {run.segment && !run.result && <button className="text" onClick={aircraft.pause}>暂停练习</button>}
-      {!exam && !run.segment && <button className="text" onClick={records}><BookOpen/>课程目录</button>}
+      {goal?.kind!=='done' && pause}
+      {(run.result || goal?.kind==='done') && !run.segment && <button className="text" onClick={records}><BookOpen/>课程目录</button>}
       <button className="tool" aria-label="收起侧栏" onClick={close}><X/></button>
     </div>
     <div className="settings" ref={scroll}>
-      {principle}
+      {!goal && principle}
       {warning && <p role="status" className="warn">{warning}</p>}
       {run.segment ? <SegmentTask study={study} aircraft={aircraft} ready={ready}/> : run.result ? <Review study={study} ready={ready} aircraft={aircraft}/> :
         lesson==='exam' ? <Exam study={study}/> : goal && <>
           <div className="course-count">
             <span className="eyebrow">第 0{lesson} 课 · {lessonTitles[lesson]}</span>
-            {goal.kind!=='done' && <small>建议{recommendGuidance(lesson,study.data,study.coach.repeated)}</small>}
+            {goal.kind!=='done' && <small>{run.exercise?'单课补练':'建议'+recommendGuidance(lesson,study.data,study.coach.repeated)}</small>}
           </div>
           {study.coachWarning && !warning && <p className="warn" role="status">{study.coachWarning}</p>}
-          {goal.kind!=='done' && <div role="group" aria-label="引导方式" className="guidance">
-            {modes.map(mode=><button key={mode}
-              aria-pressed={guidance===mode} onClick={()=>onGuidance(mode)}>{mode}</button>)}
-          </div>}
-          <Coach key={goal.id+guidance} goal={goal} level={level} study={study}
+          <Coach goal={goal} level={level} study={study} guidance={guidance} onGuidance={onGuidance}
             aircraft={aircraft} quiet={quiet} locate={locate} home={home}/>
-          {goal.kind!=='done' && <KnowledgeCard device={goal.target} panel={aircraft.p}/>}
+          {principle}
           {goal.kind==='done' && <SendGuide aircraft="c172" chapter={{1:'1',2:'1',3:'2',4:'3',5:'4'}[lesson]}
             next={lesson===4?'4':lesson===5?'5':undefined}/>}
           {goal.kind==='done' && lesson>=3 && <div className="study-links">
@@ -414,10 +432,15 @@ export function Training({origin,principle,panelMode,hidden,locked,study,aircraf
         {controls && <PanelControls exam={!!run.segment} blind={!!run.segment} p={aircraft.p} send={aircraft.send} group={group}
           onGroup={onGroup} disabled={!ready || aircraft.paused}/>}
       </div>}
+      {run.segment && !run.result && <details className="check-list">
+        <summary>本段选项<ChevronDown/></summary>
+        {retry}
+        {!origin && <button className="text" onClick={()=>{location.hash='/courses/'+lesson}}>返回第 {lesson} 课</button>}
+      </details>}
     </div>
     <div className="study-actions">
       {run.segment ? <>
-        <button className="text" disabled={!ready || aircraft.playing} onClick={()=>request('retry')}><RotateCcw/>本段再来</button>
+        {run.result && retry}
         {run.result ? <button className="primary" onClick={()=>{location.hash=origin??'/courses/'+lesson}}>{origin?'回到错题本':'回到课卡'}</button>
           : <button className="primary" disabled={!ready || aircraft.paused} onClick={study.checkSegment}>核对本段</button>}
       </> : run.result ? <button className="primary" disabled={!ready} onClick={()=>request('exam')}>
@@ -432,7 +455,7 @@ export function Training({origin,principle,panelMode,hidden,locked,study,aircraf
       goal?.kind==='done' ? <button className="primary" disabled={!ready}
         onClick={study.finish}>{lesson===5 ? '保存并复盘' : '保存并继续'}<ArrowRight/></button> : <>
         <button className="text" onClick={()=>request('retry')}><RotateCcw/>重练本课</button>
-        <span>{run.exercise ? '单课补练' : '完成后可保存'}</span>
+        <button className="text" onClick={records}><BookOpen/>课程目录</button>
       </>}
     </div>
   </aside>

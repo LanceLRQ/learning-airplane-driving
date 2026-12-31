@@ -595,9 +595,6 @@
 .ac-options :is(a,button), .ac-followup { display: inline-flex; align-items: center; gap: .65em; min-height: 44px }
 .ac-options .lucide, .ac-current strong, .ac-options :is(a,button):hover { color: var(--accent) }
 .ac-courses .ac-assessments { margin-bottom: 0 }
-@media (max-width:740px) {
-  .ac-assessments .ac-ground { display: none }
-}
 .ac-specialties { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); gap: 24px; margin-block: var(--gap) }
 .ac-specialties h2 { font-size: 1.1em; margin-bottom: .45em; color: var(--accent) }
 .ac-specialties a { display: flex; align-items: center; gap: .5em; min-height: 44px; padding-block: .5em; border-bottom: 1px solid var(--rule); line-height: 1.45 }

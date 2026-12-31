@@ -65,16 +65,20 @@ function Launch({data,course,launch,secondary}:{data:Progress;course:Course;laun
 
 function StudyLanding(props:Props) {
   const {data,launch,log,radioLog,avionicsLog,page}=props
-  const [aircraft,setAircraft]=useState(readAircraft)
   const [origin]=useState<AcademyChoice|undefined>(()=>window.history.state?.academy)
-  const [path,setPath]=useState(origin?.aircraft===aircraft?origin.path:'新手学院')
+  const [aircraft,setAircraft]=useState(()=>origin?.aircraft??readAircraft())
+  const [path,setPath]=useState(origin?.path??'新手学院')
   const choices=useRef<HTMLDivElement>(null)
   useEffect(()=>{
-    if(origin?.aircraft===aircraft && origin.path===path) {
+    if(origin) {
       const links=choices.current?.querySelectorAll<HTMLElement>('a,button')
       links?.[origin.index]?.focus()
     }
   },[origin])
+  function changePath(name:string) {
+    if(window.history.state?.academy) window.history.replaceState({...window.history.state,academy:undefined},'')
+    setPath(name)
+  }
   function rememberChoice(event:React.MouseEvent) {
     if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
     const {target}=event
@@ -124,7 +128,7 @@ function StudyLanding(props:Props) {
   const picker=<fieldset className="ac-aircraft-switch" aria-label="学习机型">
     {(['c172','a320','737'] as const).map(id=><label key={id}>
       <input type="radio" name="home-aircraft" checked={aircraft===id}
-        onChange={()=>{selectAircraft(id);setAircraft(id);setPath('新手学院')}}/>
+        onChange={()=>{selectAircraft(id);setAircraft(id);changePath('新手学院')}}/>
       {aircraftNames[id]}
     </label>)}
   </fieldset>
@@ -146,7 +150,7 @@ function StudyLanding(props:Props) {
   {cold && [log,radioLog,avionicsLog].map(({warning},i)=>warning&&<p className="ac-note" key={i}>{warning}</p>)}</>
   const pathways=<div className="ac-pathways" role="group" aria-label="学习方式">
     {['新手学院','自由探索','专项训练'].map(name=><button key={name} aria-pressed={path===name}
-      onClick={()=>setPath(name)}>{name}</button>)}
+      onClick={()=>changePath(name)}>{name}</button>)}
   </div>
   const navigation={ref:choices,onClickCapture:rememberChoice}
   const options=path==='新手学院'?null:<div {...(page==='home'?navigation:{})} className={path==='自由探索'?'ac-options':'ac-specialties'}>
@@ -311,7 +315,7 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,emb
     <div className="ac-heading">
       <h1>课程中心</h1>{picker}
       {section==='cold'?<CourseProgress completed={data.completed}/>:<span className="ac-aircraft">C172 · G1000</span>}
-      {!integrated && examButtons}
+      {!integrated && !options && examButtons}
       <a className="basics-access" href="#/basics"><BookOpen/>航空基础课</a>
       <a className="basics-access" href="/companion/"><TabletSmartphone/>游戏伴学</a>
       <a className="basics-access" href="/companion/#flight"><Plane/>飞行任务</a>
@@ -613,7 +617,7 @@ export default function Academy(props:Props) {
     </div>
     {notice && <div className="ac-warning" role="status">{notice}</div>}
     <main className="ac-content">
-      {page==='home' || props.hash==='#/courses' ? <StudyLanding key={page} {...props}/> : props.hash.startsWith('#/courses/companion') ?
+      {page==='home' || props.hash==='#/courses' ? <StudyLanding {...props}/> : props.hash.startsWith('#/courses/companion') ?
         <AcademyBoundary key={props.hash} section="个人伴学清单">
           <Suspense fallback={<div className="placeholder" role="status">正在打开清单</div>}>
             <CompanionList aircraft={(props.hash.split('/')[3] as Aircraft|undefined)??readAircraft()}/>

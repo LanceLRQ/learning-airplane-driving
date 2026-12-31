@@ -470,7 +470,7 @@ export function Controls({fromPaper,principle, aircraft,ground,hint,quiet,onQuie
   },[device,group,start])
   return <aside aria-label="座舱控制">
     <div className="caption row">
-      <h1>{inspecting ? '控件辨认' : '座舱练习'}</h1>
+      <h1>{inspecting ? '控件辨认 · 只读' : '座舱练习'}</h1>
       <DeviceIndex select={select} afcs={p.afcs}/>
       <button className="tool" aria-label="收起侧栏" title="收起侧栏" onClick={onClose}><X/></button>
     </div>

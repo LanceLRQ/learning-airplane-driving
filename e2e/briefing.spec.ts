@@ -10,6 +10,7 @@ async function lesson(p:Page) {
   await expect(seat(p)).toBeVisible({timeout:15000})
   await tap(p,'跟随教练')
   await expect(goal(p)).toHaveText('点选主飞行显示器')
+  await tap(p,'引导与讲解')
 }
 
 async function hitMarker(p:Page,drag=0) {
@@ -258,6 +259,7 @@ test('本步逐级减弱提示，收起再展开保留本步，刷新只保留�
   await expect(page.locator('.gestures')).toHaveCount(0)
   await page.reload()
   await tap(page,'跟随教练')
+  await tap(page,'引导与讲解')
   await expect(button(page,'全程指引')).toHaveAttribute('aria-pressed','true')
   await expect(page.locator('.gestures')).toHaveCount(0)
   await expect(page.locator('.pin')).toBeVisible()
@@ -285,6 +287,7 @@ test('同课再练只给建议，完成重练才降到按需求助，清除记�
     await tap(page,'课程目录')
     await page.getByRole('button',{name:/01.*找到自己/}).click()
     await tap(page,'开始练习')
+    await tap(page,'引导与讲解')
     await expect(page.locator('.course-count')).toContainText('建议'+recommendation)
     await expect(button(page,'全程指引')).toHaveAttribute('aria-pressed','true')
   }
@@ -292,6 +295,7 @@ test('同课再练只给建议，完成重练才降到按需求助，清除记�
   await tap(page,'清除记录')
   await tap(page,'确认清除')
   await tap(page,'跟随教练')
+  await tap(page,'引导与讲解')
   await expect(button(page,'按需求助')).toHaveAttribute('aria-pressed','true')
   await expect(page.locator('.course-count')).toContainText('建议全程指引')
 })

@@ -34,6 +34,7 @@ describe('本机文件备份',()=>{
       [prefix+'locate-training:737',JSON.stringify([{aircraft:'737',target:'meters',level:'independent',correct:true,at:3}])],
       [prefix+'graduation:v1:c172',JSON.stringify({id:uuid,variant:'A',started:10})],
       [prefix+'graduation:v1:c172:stop',JSON.stringify({id:uuid,date:14,passed:false,detail:'关车'})],
+      [prefix+'task:v1:737',JSON.stringify({href:'#/cockpit/737/exam/ground-A',date:20,label:'地面整套 A',source:'lesson'})],
       [prefix+'task:v1:a320',JSON.stringify({href:'#/cockpit/a320/exam/modes-A',date:21,label:'继续'})],
       [prefix+'a320:power:available','solo'],[prefix+'737:systems:bleed:solo','passed'],
       [prefix+'a320:avionics:route:A:guided','1'],[prefix+'737:avionics:radio-A:solo','passed'],

@@ -2,7 +2,7 @@ import { communicationGuide } from './courseRoutes'
 import SendGuide from './SendGuide'
 import { ArrowRight, ChevronDown, Keyboard, Pause, RotateCcw, Send, X } from 'lucide-react'
 import { PanelControls } from './Controls'
-import { Sample } from './Training'
+import { Sample, SimilarPractice } from './Training'
 import { assessRadio, cards, radioGoal, targets, type RadioRound } from './radioExam'
 import { radioExams } from './groundProgress'
 import { mhz, navMHz, navPair, readings } from './panel'
@@ -62,12 +62,13 @@ export function RadioExam({principle,study,round,aircraft,ready,group,onGroup,cl
           <span className={result.issues.length?'warn':'ok'}>{result.issues.length?'未通过':'通过'}</span>
           <time>{timeLabel(result.duration)}</time>
         </div>
-        <SendGuide aircraft="c172" {...communicationGuide(paper,result.issues[0]?.target)}/>
-        {result.issues.map(({target,at,detail})=><div className="finding" key={target}>
-          <h3>{targets[target]}<time>{timeLabel(at)}</time></h3>
+        {result.issues.map(({target,at,detail},i)=><div className="finding" key={target}>
+          <h3>{!i && '先核对 · '}{targets[target]}<time>{timeLabel(at)}</time></h3>
           <p>{detail}</p>
-          <button className="text" disabled={disabled} onClick={()=>startRadio(paper,target)}>补练{targets[target]}<ArrowRight/></button>
+          <button className={i?'text':'primary'} disabled={disabled} onClick={()=>startRadio(paper,target)}>补练{targets[target]}<ArrowRight/></button>
         </div>)}
+        {!result.issues.length && card.kind!=='com' && <SimilarPractice paper={paper}/>}
+        <SendGuide primary={!result.issues.length && card.kind==='com'} aircraft="c172" {...communicationGuide(paper,result.issues[0]?.target)}/>
         <div className="finding">
           <h3>交卷读数</h3>
           <p>{!r.xpdr?'双屏未就绪':card.kind==='com'?
@@ -94,7 +95,7 @@ export function RadioExam({principle,study,round,aircraft,ready,group,onGroup,cl
     <div className="study-actions">
       <button className="text" onClick={()=>request('free')}>{result?'自由练习':drill?'退出补练':'退出考核'}</button>
       {drill ? <button className="primary" disabled={disabled} onClick={()=>startRadio(paper)}>返回原题重考</button> :
-        result ? <button className="primary" disabled={disabled} onClick={()=>request('radio')}>重考或换题</button> :
+        result ? <button className="text" disabled={disabled} onClick={()=>request('radio')}>重考或换题</button> :
           <button className="primary" disabled={disabled} onClick={()=>request('submit')}><Send/>提交考核</button>}
     </div>
   </aside>

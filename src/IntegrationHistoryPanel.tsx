@@ -73,22 +73,32 @@ export function IntegrationReview({principle,review,index,move,practice,retry}:{
   review?:Review;index:number;move:(i:number)=>void;practice:()=>void;retry:()=>void
 }) {
   const frame=review?.frames[index]
-  const segment=frame && workshopCards.find(c=>c.id===review?.id)?.segments[frame.stage]
+  const card=workshopCards.find(c=>c.id===review?.id)
+  const complete=review?.passed && index===review.first
+  const whole=complete && review.kind==='independent'
+  const segment=frame && card?.segments[whole?0:frame.stage]
+  const issue=review?.issues.find(item=>item===frame?.deviation)??review?.issues[0]
+  const remaining=review?.issues.filter(item=>item!==issue)??[]
   return <aside className="study ground-exam integration-review" aria-label="综合练习复盘">
     <div className="caption row"><h1>综合练习复盘</h1></div>
     <div className="settings">
-      {review && frame?<>{principle}<h2>{title(review.id)}</h2>
+      {review && frame?<><h2>{title(review.id)}</h2>
         <p className={review.passed?'ok':'warn'}>{result(review)}</p>
-        {review.issues.map(issue=><p key={issue}>{issue}</p>)}
         <div className="ground" aria-live="polite">
           <h3>{timeLabel(frame.at)} · {review.id==='turnaround'?groundFlow[frame.stage].title:'排查现场'}</h3>
           <p>{frame.text}</p>
           {frame.deviation && <p className={frame.recovered?'ok':'warn'}>{frame.recovered?'已纠正':'偏差'} · {frame.deviation}</p>}
         </div>
+        {issue && issue!==frame.deviation && <p className="warn">交卷时仍需核对 · {issue}</p>}
+        {remaining.length>0 && <details className="check-list">
+          <summary>其余待改项 · {remaining.length}</summary>
+          {remaining.map(issue=><p key={issue}>{issue}</p>)}
+        </details>}
         {segment && <>
           <p>下一次核对 · {segment.observe}</p>
-          <SendGuide aircraft="c172" chapter={segment.target} next={segment.id==='start'?'workshop/turnaround/running':undefined}/>
+          <SendGuide primary={whole} aircraft="c172" chapter={segment.target} next={segment.id==='start'?'workshop/turnaround/running':undefined}/>
         </>}
+        {principle}
         <div className="row ground-select">
           <label>回看时刻
             <select aria-label="回看时刻" value={index} onChange={e=>move(Number(e.currentTarget.value))}>
@@ -110,8 +120,8 @@ export function IntegrationReview({principle,review,index,move,practice,retry}:{
       <a className="practice-link" href="#/courses/history">综合练习记录</a>
     </div>
     {review && <div className="study-actions">
-      <button className="text" onClick={retry}>原题重考</button>
-      <button className="primary" onClick={practice}>{frame?.restart?review.id==='turnaround'?'从本段起点补练':'从起点补练':'从此处补练'}</button>
+      <button className={complete && review.kind!=='independent'?'primary':'text'} onClick={retry}>原题重考</button>
+      <button className={complete?'text':'primary'} onClick={practice}>{frame?.restart?review.id==='turnaround'?'从本段起点补练':'从起点补练':'从此处补练'}</button>
     </div>}
   </aside>
 }

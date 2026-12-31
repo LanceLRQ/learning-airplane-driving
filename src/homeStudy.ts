@@ -1,7 +1,7 @@
 import { airlinerReviewHash, airlinerTaskRoute, c172ExamRoute, coldTaskRoute, examHash, type TaskBookmark } from './taskBookmark'
 import { courseStatus, lessonTitles, recommended, type Course } from './courses'
 import type { Mistake } from './mistakeBook'
-import { afterC172Pass, coldPractice, diagnosticGroups, diagnosticHash, paperPractice, practiceRoute, practiceTitle, turnaroundHash } from './courseRoutes'
+import { afterC172Pass, coldPractice, diagnosticGroups, diagnosticHash, diagnosticRoute, integrationTitle, paperPractice, practiceRoute, practiceTitle, turnaroundHash } from './courseRoutes'
 import { avionicsExams, exams, radioExams } from './groundProgress'
 import type { Attempt, Progress } from './progress'
 import { graduationPapers } from './graduation'
@@ -149,6 +149,7 @@ export function currentTask(model:Aircraft,data:Progress,history:HomeHistory,mar
   }
   const active=mark && mark.date>=Math.max(recent?.date??0,history.review?.date??0,review?.date??0)
   const cold=active && coldTaskRoute(mark.href)
+  const examLabel=mark?.source==='lesson'?'开始独立考核':'重做本题'
   const restart={label:'重做本题',description:'上次没有交卷，将从本题起点开始。'}
   if(active && !cold) {
     const {href}=mark
@@ -156,6 +157,7 @@ export function currentTask(model:Aircraft,data:Progress,history:HomeHistory,mar
     const paper=c172ExamRoute(href)?.paper
     const diagnostic=diagnosticGroups.find(group=>group.ids.some(id=>href===diagnosticHash(id)))
     if(air?.group==='exam') return {review,title:shortTitle(air.question,mark.label),href,...restart,
+      ...air.question==='ground-A' && {label:examLabel,description:'从冷舱开始，独立完成地面操作，直到短停。'},
       ...air.retryFrom && {description:'从相近条件补练的起点开始，不计入独立成绩。',label:'重做补练'}}
     if(diagnostic || paper || href===turnaroundHash)
       return {review,title:diagnostic?.title??(paper?paperTitles[paper]:'地面综合练习'),href,...restart}
@@ -168,7 +170,7 @@ export function currentTask(model:Aircraft,data:Progress,history:HomeHistory,mar
         description:air?'从上次保存的段落起点继续。':'从本题的固定起点开始。'}
     }
   }
-  if(cold==='exam') return {review,title:'冷舱独立考核',lesson:cold,label:'重做本题',description:'从全新冷舱开始，独立完成启动和读表。'}
+  if(cold==='exam') return {review,title:'冷舱独立考核',lesson:cold,label:examLabel,description:'从全新冷舱开始，独立完成启动和读表。'}
   const lesson=cold && courseStatus(data,cold)!=='locked'?cold:undefined
   if(!lesson && review) {
     const issue=review.mistakes[0]??'未记录具体错项'
@@ -179,7 +181,12 @@ export function currentTask(model:Aircraft,data:Progress,history:HomeHistory,mar
     const title=shortTitle(recent.paper,recent.title)
     if(recent.next) return {title:recent.paper==='cold'?'冷舱考核已通过':title+' · 已通过',...recent.next,
       description:recent.next.href.startsWith('/companion/')?'打开对应伴学，按游戏中的实际条件再练一次。':'回到同类练习，换个起点再核对。'}
-    if(recent.kind) return {title,description:kinds[recent.kind]+'完成，试试从原题起点独立完成。',href:recent.retryHref,label:'独立重做'}
+    if(recent.kind) {
+      const original=diagnosticRoute(recent.retryHref)
+      const paper=airlinerTaskRoute(recent.retryHref)?.question??recent.paper
+      return {title:original?integrationTitle(original):shortTitle(paper,recent.title),
+        description:kinds[recent.kind]+'完成，试试从原题起点独立完成。',href:recent.retryHref,label:'独立重做'}
+    }
   }
   if(model==='c172') {
     const next=lesson??recommended(data)
@@ -189,7 +196,7 @@ export function currentTask(model:Aircraft,data:Progress,history:HomeHistory,mar
       description:next===1?'从断电的左座开始。':'从第 '+(next-1)+' 课结束时保存的机况开始。'}
   }
   const next=courses.find(course=>!course.done)
-  if(!next) return {title:'地面整套考核',href:'#/cockpit/'+model+'/exam',label:'独立重做',description:'四个入门情景已核对，从原题起点独立完成。'}
+  if(!next) return {title:'地面整套考核',href:'#/cockpit/'+model+'/exam',label:'开始独立考核',description:'四个入门情景已核对，从原题起点独立完成。'}
   const firstCourse=next===courses[0]
   return {title:next.title,href:next.href,label:firstCourse?'开始学习':'继续学习',
     description:firstCourse?'从停机位开始，核对外电和显示器状态。':'从这节课的固定情景开始。'}

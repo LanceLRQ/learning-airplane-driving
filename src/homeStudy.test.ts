@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
+import { lessonDestination, readTaskBookmark, saveTaskBookmark } from './taskBookmark'
 import { emptyProgress } from './progress'
 import { readMistakeBook } from './mistakeBook'
 import { currentTask, airlinerCourses, c172History, pendingExam, loadHomeExams, readAircraft, selectAircraft } from './homeStudy'
@@ -96,6 +97,18 @@ it('未交卷的 COM2 排查只按题号恢复，锁定课和临时起点都不�
     .toMatchObject({title:'理解供油和点火',label:'继续第 4 课',lesson:4})
 })
 
+it.each(['c172','a320','737'] as const)('%s 带练结束推荐开卷，主动开卷后才显示重做原题',model=>{
+  storage()
+  const href=model==='c172'?'#/cockpit/c172/cold/exam':lessonDestination(model,'modes',model==='a320'?'manual-B':'bar',true)
+  const target=model==='c172'?{lesson:'exam'}:{href:'#/cockpit/'+model+'/exam/ground-A'}
+  const task=()=>currentTask(model,emptyProgress(),{},readTaskBookmark(model))
+  saveTaskBookmark(model,href,'同一标题','lesson')
+  expect(task()).toMatchObject({...target,label:'开始独立考核'})
+  expect(task().description).not.toContain('没有交卷')
+  saveTaskBookmark(model,href,'同一标题')
+  expect(task()).toMatchObject({...target,label:'重做本题'})
+})
+
 it('同毫秒的主动重开优先，不能用书签中文名或时间差推断自动重考',()=>{
   const pass=c172History([{paper:'cold',date:99,duration:1,passed:true,mistakes:[]}])
   const data=emptyProgress()
@@ -154,6 +167,12 @@ it.each([
   expect(currentTask(model,emptyProgress(),history,{...mark,href:retry})).toMatchObject({
     title:'模式纠错 B',label:'重做补练',href:retry
   })
+  storage({[key]:JSON.stringify({id:'modes-A',kind:'retry',retryFrom:'modes-B',date:54,rules:2,actions})})
+  const practiced=await loadHomeExams(model,mark)
+  expect(practiced.recent?.paper).toBe('modes-A')
+  expect(currentTask(model,emptyProgress(),practiced,mark)).toMatchObject({
+    title:'模式纠错 B',label:'独立重做',href:'#/cockpit/'+model+'/exam/modes-B'
+  })
 })
 
 it('综合排查通过时按原卷组别回伴学，不受复盘书签覆盖',async()=>{
@@ -164,6 +183,13 @@ it('综合排查通过时按原卷组别回伴学，不受复盘书签覆盖',as
   const mark={href:'#/cockpit/review/'+key,date:54,label:'复盘'}
   const history=await loadHomeExams('c172',mark)
   expect(currentTask('c172',emptyProgress(),history,mark)).toMatchObject({href:'/companion/#workshop/com2-b'})
+  storage({['c172.integration.v1:'+key]:JSON.stringify({id:'com2-b',kind:'drill',retryFrom:'com2-a',
+    passed:true,date:54,events:[{at:0,input:{type:'drill'}},...events]})})
+  const practiced=await loadHomeExams('c172',mark)
+  expect(practiced.recent?.paper).toBe('com2-b')
+  expect(currentTask('c172',emptyProgress(),practiced,mark)).toMatchObject({
+    title:'COM2 无声 · A 组',label:'独立重做',href:'#/cockpit/diagnostics/com2-a'
+  })
 })
 
 it('两卷同毫秒交卷，以已核实的复盘键选定同一卷的待改项和补练',async()=>{

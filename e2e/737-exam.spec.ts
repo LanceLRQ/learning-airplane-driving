@@ -1,3 +1,4 @@
+import { resumeModeB, verifyModeGuide } from './modeResume'
 import { expect, test, type Page } from '@playwright/test'
 
 test('首页和课程中心通向两机，主动进入四组对照；窄窗不请求模型或外部原文',async({page})=>{
@@ -136,6 +137,7 @@ for(const paper of ['A','B','A 转带练']) test('模式纠错 '+paper+' 从实�
   const variant=paper[0]
   const guided=paper!==variant
   const {click,read,point,status,submit,canvas}=await enter(page,'modes-'+variant)
+  if(variant==='B') await resumeModeB(page,'737')
   if(variant==='A') {
     await read('机长内屏','LUMAB')
     await read('PFD','横向 HDG SEL / 预位 LNAV')
@@ -189,6 +191,7 @@ for(const paper of ['A','B','A 转带练']) test('模式纠错 '+paper+' 从实�
   await read('PFD',ap?'AFDS FD':'AFDS CMD')
   if(guided) {
     await submit('带练通过')
+    await expect(page.locator('.exam-report .primary')).toHaveText('从原起点重考')
     await page.reload()
     await page.getByLabel('考核情景').selectOption('modes-A')
     await page.getByText('考卷记录 · 1').click()
@@ -203,6 +206,7 @@ for(const paper of ['A','B','A 转带练']) test('模式纠错 '+paper+' 从实�
   }
   await submit('独立通过')
   await expect(page.getByText(/仍待改/)).toHaveCount(0)
+  if(variant==='B') await verifyModeGuide(page,'737')
   if(!ap) return
   await page.getByRole('button',{name:/已修正/}).click()
   await click('查看修正时刻')

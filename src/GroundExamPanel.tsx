@@ -1,7 +1,7 @@
 import SendGuide from './SendGuide'
 import { ArrowRight, ChevronDown, Crosshair, Keyboard, Pause, RotateCcw, Send, X } from 'lucide-react'
 import { PanelControls } from './Controls'
-import { Sample } from './Training'
+import { Sample, SimilarPractice } from './Training'
 import { format, items } from './catalog'
 import { assessGround, tasks, type ExamRound } from './groundExam'
 import { exams } from './groundProgress'
@@ -51,15 +51,16 @@ export function GroundExam({principle,study,round,aircraft,ready,group,onGroup,l
           <span className={result.issues.length?'warn':'ok'}>{result.issues.length?'未通过':'通过'}</span>
           <time>{timeLabel(result.duration)}</time>
         </div>
-        <SendGuide aircraft="c172" chapter={{dual:'workshop/mfd-a',reserve:'2',stop:'workshop/turnaround/park',charge:'5'}[paper]}
-          control={issue==='reading'?paper==='stop'?'rpm':'volts':issue}/>
         {result.issues.map(({target,at,kind,detail},i)=><div className="finding" key={target}>
           <h3>{!i && '首次关键错误 · '}{kind}<time>{timeLabel(at)}</time></h3>
           <p>{detail}</p>
-          <button className="text" disabled={disabled} onClick={()=>startGround(paper,target)}>
+          <button className={i?'text':'primary'} disabled={disabled} onClick={()=>startGround(paper,target)}>
             只练{target==='reading'?'仪表判读':items[target].name}<ArrowRight/>
           </button>
         </div>)}
+        {!result.issues.length && <SimilarPractice paper={paper}/>}
+        <SendGuide aircraft="c172" chapter={{dual:'workshop/mfd-a',reserve:'2',stop:'workshop/turnaround/park',charge:'5'}[paper]}
+          control={issue==='reading'?paper==='stop'?'rpm':'volts':issue}/>
         <div className="finding">
           <h3>取证与判断</h3>
           {answer.picks.map((pick,i)=><Sample key={i} pick={pick}/>)}
@@ -98,7 +99,7 @@ export function GroundExam({principle,study,round,aircraft,ready,group,onGroup,l
     <div className="study-actions">
       <button className="text" onClick={()=>request('free')}>{result?'自由练习':drill?'退出补练':'退出考核'}</button>
       {drill ? <button className="primary" disabled={disabled} onClick={()=>startGround(paper)}>返回原题重考</button> :
-        result ? <button className="primary" disabled={disabled} onClick={()=>request('ground')}>重考或换题</button> :
+        result ? <button className="text" disabled={disabled} onClick={()=>request('ground')}>重考或换题</button> :
           <button className="primary" disabled={disabled} onClick={()=>request('submit')}><Send/>提交考核</button>}
     </div>
   </aside>

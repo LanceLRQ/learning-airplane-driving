@@ -224,6 +224,7 @@ test('先做 5、3、4 课，电气变更只使关联证据过期，答案和求
   const check=async(result:string)=>{
     await tap(page,'核对本段')
     await expect(page.locator('.summary')).toContainText(result)
+    await expect(page.locator('.study .primary')).toHaveText(result==='自己完成'?'从冷舱开始独立考核':'本段再来')
     await tap(page,'回到课卡')
   }
   const enter=async(lesson:number)=>{

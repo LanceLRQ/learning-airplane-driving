@@ -12,12 +12,13 @@ export function useLessonBookmark(model:Airliner,group:LessonGroup,id:string,com
     if(!active) return
     const href=lessonDestination(model,group,id,complete,stage)
     const target=airlinerTaskRoute(href)!
-    const name=target.group==='exam'||target.group==='review'?'独立重做':lessonNames[target.group]
+    const name=target.group==='exam'||target.group==='review'?'独立考核':lessonNames[target.group]
     const variant=model==='a320'&&(group==='modes'||group==='avionics')
     const key=variant?target.question.slice(0,-2):target.question
     const item=target.group===group?titles[key]:undefined
     const title=typeof item==='string'?item:item?.title
     const question=title&&title.trim()+(variant?' '+target.question.at(-1)+' 组':'')
-    saveTaskBookmark(model,href,[name,question,target.stage&&stageNames[target.stage]].filter(Boolean).join(' · '))
+    saveTaskBookmark(model,href,[name,question,target.stage&&stageNames[target.stage]].filter(Boolean).join(' · '),
+      target.group==='exam'?'lesson':undefined)
   },[model,group,id,complete,stage,active,titles])
 }

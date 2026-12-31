@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight, ChevronDown, History, Keyboard, ListChecks, Pause, RotateCcw, Send, X } from 'lucide-react'
 import { PanelControls, PilotControls } from './Controls'
-import { Timeline } from './Training'
+import { SimilarPractice, Timeline } from './Training'
 import { navigationTopics } from './companion/topics'
 import { assessAvionics, avionicsGoal, cards, isNavigationCard, targets, type AvionicsRound } from './avionicsExam'
 import { pilotPowerStep } from './autopilotGround'
@@ -35,6 +35,7 @@ function Review({study,round,aircraft,ready}:Props) {
       <span className={issues.length?'warn':'ok'}>{issues.length?'未通过':'通过'}</span>
       <time>{timeLabel(duration)}</time>
     </div>
+    {!issues.length && <SimilarPractice paper={paper}/>}
     <div className="segments report-tabs">
       <button aria-pressed={!timeline} onClick={()=>{
         if (aircraft.playing) aircraft.replay()
@@ -44,12 +45,12 @@ function Review({study,round,aircraft,ready}:Props) {
       <button aria-pressed={timeline} onClick={()=>setTimeline(true)}><History/>时间线</button>
     </div>
     {timeline?<Timeline study={study} aircraft={aircraft} ready={ready} events={final?[...moments,final]:moments}/>:<>
-      {issues.map(({target,moment,detail})=><div className="finding" key={target}>
-        <h3>{targets[target]}<time>{timeLabel(moment.at)}</time></h3>
+      {issues.map(({target,moment,detail},i)=><div className="finding" key={target}>
+        <h3>{!i && '先核对 · '}{targets[target]}<time>{timeLabel(moment.at)}</time></h3>
         <p>{moment.title} · {moment.detail}</p>
         <p>{detail}</p>
-        <button className="text" disabled={!ready} onClick={()=>{setFrame(moment);setTimeline(true)}}>回看{targets[target]}</button>
-        <button className="text" disabled={!ready} onClick={()=>startAvionics(paper,target)}>补练{targets[target]}<ArrowRight/></button>
+        <button className={!i && moment!==final?'primary':'text'} disabled={!ready} onClick={()=>{setFrame(moment);setTimeline(true)}}>回看{targets[target]}</button>
+        <button className={!i && moment===final?'primary':'text'} disabled={!ready} onClick={()=>startAvionics(paper,target)}>补练{targets[target]}<ArrowRight/></button>
       </div>)}
       {passed?.map(({target,moment,deviation,correction,detail})=><div className="finding" key={target}>
         <h3>{targets[target]} · {correction?'已纠正':'已核对'}<time>{timeLabel(moment.at)}</time></h3>
@@ -93,14 +94,15 @@ export function AvionicsExam(props:Props) {
       {avionicsLog.warning && <p className="warn" role="status">{avionicsLog.warning}</p>}
       <h2>{avionicsExams[paper]} 组</h2>
       {!(reference && drill) && <p>{avionicsGoal(paper)}</p>}
+      {result && <Review {...props}/>}
       {reference && (result || drill) && <div className="study-links">
         <a href={'/companion/#g1000/'+kind} target="_blank" rel="noopener">{reference.lesson}</a>
         {kind==='direct' && <a href="/companion/#g1000/waypoint" target="_blank" rel="noopener">输入航点</a>}
         <a href={'/companion/#atlas/'+kind} target="_blank" rel="noopener">控件图鉴</a>
       </div>}
       {result && <PracticeGuide scene={card.scene} issue={result.issues[0]?.target}/>}
-      {result && <PaperPractice paper={paper}/>}
-      {result?<Review {...props}/>:<>
+      {!!result?.issues.length && <PaperPractice paper={paper}/>}
+      {!result && <>
         {blocked && <p role="status">{blocked.help}</p>}
         {drill && <>
           <h3>只练{targets[drill]} · 不计成绩</h3>
@@ -117,7 +119,7 @@ export function AvionicsExam(props:Props) {
     <div className="study-actions">
       <button className="text" onClick={()=>request('free')}>{result?'自由练习':drill?'退出补练':'退出考核'}</button>
       {drill?<button className="primary" disabled={disabled} onClick={()=>startAvionics(paper)}>返回原题重考</button>:
-        result?<button className="primary" disabled={disabled} onClick={()=>request('avionics')}>重考或换题</button>:
+        result?<button className="text" disabled={disabled} onClick={()=>request('avionics')}>重考或换题</button>:
           <button className="primary" disabled={disabled || !!blocked} onClick={()=>request('submit')}><Send/>提交考核</button>}
     </div>
   </aside>

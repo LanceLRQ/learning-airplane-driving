@@ -1,6 +1,7 @@
 import { assessSegment, segmentEvidence } from './segmentPractice'
 import { eisWindows } from './eis'
 import { coldChapter } from './courses'
+import { afterC172Pass } from './courseRoutes'
 import SendGuide from './SendGuide'
 import { ContrastLink } from './ContrastLink'
 import { useLayoutEffect, useRef, useState } from 'react'
@@ -38,6 +39,11 @@ type Props = {
   guidance:Guidance
   onGuidance:(value:Guidance)=>void
   quiet:boolean
+}
+
+export function SimilarPractice({paper}:{paper:Parameters<typeof afterC172Pass>[0]}) {
+  const link=afterC172Pass(paper)
+  return <a className="primary inline" href={link.href}>{link.label}<ArrowRight/></a>
 }
 
 export function Sample({pick}:{pick:Reading}) {
@@ -213,13 +219,23 @@ function Review({study,aircraft,ready}:PickReview) {
   const last=releaseReview(run.moments)
   const missedStart = run.checks.startReady ? undefined : run.moments.filter(m=>m.missing).at(-1)
   const events = all ? run.moments : run.moments.filter(m=>m.important)
+  const reading=(f:typeof findings[number])=>{
+    const answer=run.answers[f.topic!]
+    return <div key={f.topic} className="finding">
+      <h3>{f.title}<span className={f.ok?'ok':'warn'}>{f.ok ? '判断正确' : '待复习 · 第 '+f.lesson+' 课'}</span></h3>
+      {answer?.picks.map((pick,i)=><Sample key={i} pick={pick}/>)}
+      <p>你的判断 · {answer?.choice ?? '未作答'}</p>
+      {!f.ok && <p>{f.detail}</p>}
+      <p>{f.explanation}</p>
+    </div>
+  }
   return <>
     <div className="summary">
       <span className={passed ? 'ok' : 'warn'}>{passed ? <CircleCheck/> : <CircleMinus/>}
         {passed ? run.lesson==='exam' ? '通过' : '带练完成' : '未通过'}</span>
       <time>{timeLabel(run.duration)}</time>
     </div>
-    <SendGuide aircraft="c172" chapter={first} next={rest}/>
+    {passed && run.lesson==='exam' && <SendGuide primary aircraft="c172" chapter="1" next={[first,...rest]}/>}
     <div className="segments report-tabs">
       <button aria-pressed={!timeline} onClick={()=>{
         if (aircraft.playing) aircraft.replay()
@@ -231,6 +247,18 @@ function Review({study,aircraft,ready}:PickReview) {
     {timeline ?
       <Timeline study={study} aircraft={aircraft} ready={ready} events={events} all={all} setAll={setAll}/>
     : <>
+      {missed.length>0 && <div className="next-action">
+        {missedStart ? <>
+          <p>点火前，{missedStart.missing!.join('，')}。</p>
+          <button className="primary" onClick={()=>{
+            setFrame(missedStart)
+            setTimeline(true)
+          }}><History/>回看点火 · {timeLabel(missedStart.at)}</button>
+        </> : missed[0].topic ? reading(missed[0]) : <><h3>{missed[0].title}</h3><p>{missed[0].detail}</p></>}
+        {targets.map((target,i)=><button key={target} className={!i && !missedStart?'primary':'text'} disabled={aircraft.playing || !ready}
+          onClick={()=>practice(target)}>重练第 {target} 课 · {lessonTitles[target]}<ArrowRight/></button>)}
+      </div>}
+      {(!passed || run.lesson!=='exam') && <SendGuide aircraft="c172" chapter={first} next={rest}/>}
       {last && <div role="group" aria-label="松匙前后" className="release-pair">
         <h3>松匙前后</h3>
         <p>松匙前 · {last.before}</p>
@@ -242,27 +270,7 @@ function Review({study,aircraft,ready}:PickReview) {
             onClick={()=>{setFrame(last.result);setTimeline(true)}}>查看后续读数</button>}
         </div>
       </div>}
-      {missed.length>0 && <div className="next-action">
-        {missedStart ? <>
-          <p>点火前，{missedStart.missing!.join('，')}。</p>
-          <button className="text" onClick={()=>{
-            setFrame(missedStart)
-            setTimeline(true)
-          }}><History/>回看点火 · {timeLabel(missedStart.at)}</button>
-        </> : <p>{missed[0].detail}</p>}
-        {targets.map(target=><button key={target} className="text" disabled={aircraft.playing || !ready}
-          onClick={()=>practice(target)}>重练第 {target} 课 · {lessonTitles[target]}<ArrowRight/></button>)}
-      </div>}
-      {findings.filter(f=>f.topic).map(f=>{
-        const answer=run.answers[f.topic!]
-        return <div key={f.topic} className="finding">
-          <h3>{f.title}<span className={f.ok?'ok':'warn'}>{f.ok ? '判断正确' : '待复习 · 第 '+f.lesson+' 课'}</span></h3>
-          {answer?.picks.map((pick,i)=><Sample key={i} pick={pick}/>)}
-          <p>你的判断 · {answer?.choice ?? '未作答'}</p>
-          {!f.ok && <p>{f.detail}</p>}
-          <p>{f.explanation}</p>
-        </div>
-      })}
+      {findings.filter(f=>f.topic && f!==missed[0]).map(reading)}
       <details className="check-list" open={!checks.every(c=>c.ok)}>
         <summary>启动检查 · {checks.filter(c=>c.ok).length} / {checks.length}<ChevronDown/></summary>
         {checks.map(c=><div className="check" key={c.title}>
@@ -297,7 +305,7 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
     return <>
       <div className="summary" role="status">
         <span className={passed?'ok':'warn'}>{passed?segment.helped?'求助后完成':'自己完成':'还需重练'}</span>
-        <small>{segment.helped?'已求助 · ':''}本轮自检，不计成绩</small>
+        <small>{segment.helped?'第 '+segment.lesson+' 课已求助 · ':''}本轮自检，不计成绩</small>
       </div>
       {missed && <div className="next-action"><h3>{missed.title}</h3><p>{missed.detail}</p></div>}
       {samples.map((sample,i)=><Sample key={i} pick={sample}/>)}
@@ -323,7 +331,7 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
       </details>
       <div className="study-links">
         <a className="practice-link" href={'#/cockpit/drill/cold/'+segment.lesson}>从本课起点带练</a>
-        <button className="text" onClick={()=>study.request('exam')}>从冷舱开始独立考核<ArrowRight/></button>
+        <button className={passed && !segment.helped?'primary':'text'} onClick={()=>study.request('exam')}>从冷舱开始独立考核<ArrowRight/></button>
       </div>
     </>
   }
@@ -393,7 +401,7 @@ export function Training({origin,principle,panelMode,titleRef,pause,hidden,locke
   const showPanel = !run?.result && (run?.segment || exam || goal?.kind==='operate' || goal?.kind==='confirm')
   const title = run?.result ? '本轮复盘' : run?.segment ? '只看任务' : exam ? '独立考核' : run?.exercise ? '针对练习' : '跟随教练'
   if (!run || !lesson) return null
-  const retry=run.segment && <button className="text" disabled={!ready || aircraft.playing}
+  const retry=run.segment && <button className={run.result && (!run.result.passed || run.segment.helped)?'primary':'text'} disabled={!ready || aircraft.playing}
     onClick={()=>request('retry')}><RotateCcw/>本段再来</button>
   return <aside className="study cold-training" aria-label={title} hidden={hidden} inert={locked}>
     <div className="caption row">
@@ -441,9 +449,9 @@ export function Training({origin,principle,panelMode,titleRef,pause,hidden,locke
     <div className="study-actions">
       {run.segment ? <>
         {run.result && retry}
-        {run.result ? <button className="primary" onClick={()=>{location.hash=origin??'/courses/'+lesson}}>{origin?'回到错题本':'回到课卡'}</button>
+        {run.result ? <button className="text" onClick={()=>{location.hash=origin??'/courses/'+lesson}}>{origin?'回到错题本':'回到课卡'}</button>
           : <button className="primary" disabled={!ready || aircraft.paused} onClick={study.checkSegment}>核对本段</button>}
-      </> : run.result ? <button className="primary" disabled={!ready} onClick={()=>request('exam')}>
+      </> : run.result ? <button className={lesson==='exam' || !run.result.passed?'text':'primary'} disabled={!ready} onClick={()=>request('exam')}>
         {lesson==='exam' ? '重新考核' : '开始独立考核'}<ArrowRight/></button> :
       exam ? <>
         <button className="text" onClick={()=>request('free')}>退出考核</button>

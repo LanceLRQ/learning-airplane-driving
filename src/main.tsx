@@ -263,11 +263,11 @@ export default function Cockpit(props:Props) {
       return props.bookmark(drill?'#/cockpit/drill/'+paper+'/'+drill:examHash('c172',paper))
     }
     if (run && (run.lesson==='exam'||props.coldTask)) return props.bookmark('#/cockpit/c172/cold/'+run.lesson)
-    if (turn) return props.bookmark(turnaroundHash+(props.workshopPractice?'/practice':''))
+    if (turn) return props.bookmark(turnaroundHash+(props.workshopPractice && turn.flow.guided?'/practice':''))
     if (short?.retryFrom) return props.bookmark(diagnosticHash(short.retryFrom)+'/similar')
     if (diagnostic) return props.bookmark(diagnosticHash(diagnostic.id)+(props.workshopPractice && short.drill?'/practice':''))
     props.bookmark(ground?practiceHash(ground.scene):'#/cockpit')
-  },[opened,directTask,ground?.scene,examRound?.paper,examRound?.drill,run?.lesson,!!run?.exercise,diagnostic?.id,short?.retryFrom,short?.drill,!!contrast,!!turn,!!historyView,!!observation])
+  },[opened,directTask,ground?.scene,examRound?.paper,examRound?.drill,run?.lesson,!!run?.exercise,diagnostic?.id,short?.retryFrom,short?.drill,!!contrast,turn?.flow.guided,!!historyView,!!observation])
   const [measuring,setMeasuring] = useState(false)
   const [report,setReport] = useState<Measurement | string | null>(null)
   const [group,setGroup] = useState(0)
@@ -404,7 +404,7 @@ export default function Cockpit(props:Props) {
   function startTurn(saved?:Snapshot) {
     reset('cold')
     const lesson=beginTurnaround(aircraft.session,saved,()=>redraw(n=>n+1),()=>camera.current)
-    if(!saved && props.workshopPractice) lesson.act({type:'guide'})
+    if(!saved && props.workshopPractice && !submitted) lesson.act({type:'guide'})
     else if(!saved) saveTaskBookmark('c172',turnaroundHash,'地面综合练习')
     setTurn(lesson)
   }

@@ -181,6 +181,7 @@ section:focus-visible .reticle::before {
 .ground-exam .sample-title { margin-top:2px }
 .ground-exam .choices { margin-top:8px }
 .ground-exam .choices button { padding-block:6px; font-size:13px }
+.study a.primary { justify-content:center; text-decoration:none }
 .ground-exam .finding .text { color:var(--accent) }
 .ground-exam .track-conditions .segments + .segments { flex-wrap:wrap }
 .ground-exam .track-conditions .segments + .segments button { flex-basis:72px }

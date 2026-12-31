@@ -74,6 +74,7 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
   const r=review?result:{...result,...result.current}
   // 0 是交卷现场，与最后一次操作可能有不同的补练目标。
   const submitted=cursor===0
+  const passedSolo=submitted && kind==='solo' && r.passed
   const selected=submitted?undefined:frames[(cursor??frames.length)-1]
   const [proof,showProof]=useState(false)
   const source=proof?selected?.source:undefined
@@ -272,22 +273,13 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
           {review?<div className="exam-report">
             {readGraduation('737').started && <a className="text" href={graduationHash('737')}>返回毕业报告</a>}
             <p role="status" className={r.passed?'air-met':'air-result'}>{kinds[kind]}{r.passed?'通过':'未通过'} · {frames.length} 步</p>
+            {passedSolo && <SendGuide primary aircraft="737" chapter={replayExam(id,[],legacy).guide}/>}
             {legacy&&<p>旧规则复盘按当时的读回判定。{restartRetry?'所选时刻的分段成绩与现行规则不同，补练从本题起点重新取证。':'从此步补练按现行规则重新核对。'}</p>}
             {!r.passed&&<div className="air-cue">
               <h2>交卷时 · {r.title}</h2>
               {!submitted&&r.pending&&r.pending.hint!==selected?.issue?.hint&&<p>{r.pending.hint}</p>}
               {!submitted&&<button onClick={()=>jump(0)}>查看交卷现场</button>}
             </div>}
-            {frames.length>0&&<>
-              <select aria-label="操作时刻" value={source?.step===0?-1:moment} onChange={e=>jump(Number(e.target.value))}>
-                {source?.step===0&&<option disabled value={-1}>初始状态</option>}
-                <option value={0}>交卷现场</option>
-                {frames.map((frame,i)=><option key={i} value={i+1}>{i+1}　{frame.label}</option>)}
-              </select>
-              <div className="row"><button disabled={!submitted&&moment<=1} onClick={()=>jump(submitted?frames.length:moment-1)}>上一步</button>
-                <span>{submitted?'交卷现场':!moment?'初始状态':'第 '+moment+' 步'+(source?' · 取证':selected?.source?' · 作答':'')}</span>
-                <button disabled={submitted} onClick={()=>jump(moment===frames.length?0:moment+1)}>下一步</button></div>
-            </>}
             {selected&&<>
               <h2>{source?'当时取证 · '+source.label:'当时操作 · '+describe(selected)}</h2>
               {selected.source&&<button onClick={()=>{
@@ -298,20 +290,30 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
               {source&&<p>{source.question}</p>}
               {!source&&selected.fixedAt&&<button className="exam-event" onClick={()=>jump(selected.fixedAt!)}>查看修正时刻<ChevronRight/></button>}
             </>}
-            <SendGuide aircraft="737" chapter={evidence.guide} control={part.id}/>
             <ExamEvidence frame={source?undefined:selected} submission={submitted?r:undefined}
               control={part.label} reading={currentReading(part.id,power,systems,modes)} instruments={instruments(state)}/>
+            <div className="row">
+              <button className={!r.passed?'primary':undefined} onClick={()=>{reset(id,'retry',restartRetry?[]:retryActions(frames,retryStep));if(!restartRetry) focus(part.view)}}>{restartRetry?'从本题起点补练':'从此步补练'}</button>
+              <button title={similar.title+' · 补练不计独立'} onClick={()=>{reset(similar.id,'retry');setRetryFrom(retryFrom?undefined:id)}}>练相近条件 · {similar.id.at(-1)}</button>
+              <button className={r.passed && kind!=='solo'?'primary':undefined} onClick={()=>reset(retryFrom??id)}>从原起点重考{retryFrom&&' · '+retryFrom.at(-1)}</button>
+            </div>
+            {frames.length>0&&<>
+              <select aria-label="操作时刻" value={source?.step===0?-1:moment} onChange={e=>jump(Number(e.target.value))}>
+                {source?.step===0&&<option disabled value={-1}>初始状态</option>}
+                <option value={0}>交卷现场</option>
+                {frames.map((frame,i)=><option key={i} value={i+1}>{i+1}　{frame.label}</option>)}
+              </select>
+              <div className="row"><button disabled={!submitted&&moment<=1} onClick={()=>jump(submitted?frames.length:moment-1)}>上一步</button>
+                <span>{submitted?'交卷现场':!moment?'初始状态':'第 '+moment+' 步'+(source?' · 取证':selected?.source?' · 作答':'')}</span>
+                <button disabled={submitted} onClick={()=>jump(moment===frames.length?0:moment+1)}>下一步</button></div>
+            </>}
+            {!passedSolo && <SendGuide aircraft="737" chapter={evidence.guide} control={part.id}/>}
             {principle}
             <div className="row">
               {part.view&&<button onClick={()=>focus(part.view)}>{submitted&&r.pending?'定位待改处':'定位实物'}</button>}
               <button onClick={()=>focus(layout.view(screen))}>对应屏幕</button>
               <button onClick={()=>{choose(part);inspect(true)}}>查阅该处</button>
               <a href={'/companion/#737/guide/'+evidence.guide} target="_blank" rel="noreferrer">本段伴学</a>
-            </div>
-            <div className="row">
-              <button onClick={()=>{reset(id,'retry',restartRetry?[]:retryActions(frames,retryStep));if(!restartRetry) focus(part.view)}}>{restartRetry?'从本题起点补练':'从此步补练'}</button>
-              <button title={similar.title+' · 补练不计独立'} onClick={()=>{reset(similar.id,'retry');setRetryFrom(retryFrom?undefined:id)}}>练相近条件 · {similar.id.at(-1)}</button>
-              <button onClick={()=>reset(retryFrom??id)}>从原起点重考{retryFrom&&' · '+retryFrom.at(-1)}</button>
             </div>
             {frames.map((frame,j)=>frame.issue&&<button className="exam-event" key={j} onClick={()=>jump(j+1)}>
               {issueStatus(frame)} · {frame.title} / {j+1}<ChevronRight/></button>)}

@@ -253,9 +253,9 @@ export function readHistory() {
       const known=knownIssues.get(raw)
       const review:Attempt & {issues:string[]}|undefined=known?{...JSON.parse(raw),issues:known}:decodeAttempt(raw)
       if (review) {
-        const {id,kind,date,passed,events,issues}=review
+        const {id,kind,date,passed,events,issues,retryFrom}=review
         next.set(raw,issues)
-        attempts.push({id,kind,date,passed,events,issues:[...issues],key:key.slice(historyPrefix.length)})
+        attempts.push({id,kind,date,passed,events,retryFrom,issues:[...issues],key:key.slice(historyPrefix.length)})
       } else warning='部分综合练习记录损坏，已保留原文。'
     }
   } catch {

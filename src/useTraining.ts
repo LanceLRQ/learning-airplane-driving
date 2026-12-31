@@ -254,7 +254,8 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
         updateCoach({repeated:[...coach.repeated,run.lesson]})
       save(next)
       const nextTask=run.lesson===5?'exam':next.current
-      saveTaskBookmark('c172','#/cockpit/c172/cold/'+nextTask,nextTask==='exam'?'冷舱独立考核':lessonTitles[nextTask])
+      saveTaskBookmark('c172','#/cockpit/c172/cold/'+nextTask,nextTask==='exam'?'冷舱独立考核':lessonTitles[nextTask],
+        nextTask==='exam'?'lesson':undefined)
       if (run.lesson<5) {
         setPicked('')
         setRun({...run,lesson:(run.lesson+1) as Lesson,marks:[]})

@@ -1,3 +1,4 @@
+import { resumeModeB, verifyModeGuide } from './modeResume'
 import { expect, test, type Page } from '@playwright/test'
 test('独立重做与伴学入口',async({page})=>{
   await page.goto('/#/cockpit/a320')
@@ -242,6 +243,7 @@ test('航电修改 B，原计划撤销，重选、确认、输入航班、交换
 for(const variant of ['A','B']) test('模式纠错 '+variant+' 从 FCU 到 FMA 与两种断开实物',async({page})=>{
   test.setTimeout(90000)
   await start(page,'modes-'+variant)
+  if(variant==='B') await resumeModeB(page,'a320')
   const select=(name:string)=>click(page,name)
   const hit=(x:number,y:number,want:string)=>tap(page,x,y,want)
   async function play() {
@@ -301,6 +303,7 @@ for(const variant of ['A','B']) test('模式纠错 '+variant+' 从 FCU 到 FMA �
   await select('AP 退出 · 仅右 FD · A/THR 退出')
   await select('交卷复盘')
   await expect(status(page)).toContainText('独立通过')
+  if(variant==='B') await verifyModeGuide(page,'a320')
   if(variant==='A') {
     await select('从此步补练')
     await select('交卷复盘')
@@ -309,6 +312,7 @@ for(const variant of ['A','B']) test('模式纠错 '+variant+' 从 FCU 到 FMA �
     await select('AP 退出 · 仅右 FD · A/THR 退出')
     await select('交卷复盘')
     await expect(status(page)).toContainText('补练通过')
+    await expect(page.locator('.exam-report .primary')).toHaveText('从原起点重考')
     await page.reload()
     await page.getByLabel('考核情景').selectOption('modes-A')
     await page.getByText('考卷记录 · 3').click()

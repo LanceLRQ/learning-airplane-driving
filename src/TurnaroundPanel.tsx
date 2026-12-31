@@ -40,6 +40,7 @@ export function Turnaround({principle,run,submit,review,recordWarning,aircraft,s
   const {p,playing,paused,recorded}=aircraft
   const disabled=playing || paused
   const {stage,archive,picks,result,guided,drill,message}=run.flow
+  const passed=result && !result.issues.length
   const step=groundFlow[stage],hint=hints[stage]
   const {warning,saved}=storage
   const mode=drill?'单段补练':guided?'带练':'独立练习'
@@ -100,13 +101,14 @@ export function Turnaround({principle,run,submit,review,recordWarning,aircraft,s
           {result.issues.length?'未通过':drill?'补练完成':guided?'带练完成':'独立通过'}
         </span></div>
         <p role="status" className={recordWarning?'warn':'ok'}>{recordWarning || '已记入综合练习记录'}</p>
-        <button className="text" disabled={disabled} onClick={review}>回看现场</button>
+        {passed?<button className="text" disabled={disabled} onClick={review}>回看现场</button>:
+          <p className="warn">{result.issues[0]}</p>}
         <a className="practice-link" href="#/courses/history">综合练习记录</a>
         {groundFlow.slice(drill?stage:0,stage+1).map((s,i)=>{
           const n=drill?stage:i
           return <div className="finding" key={s.id}>
             <h3>{n+1} · {s.title}</h3>
-            {n===stage && result.issues.map(issue=><p key={issue}>{issue}</p>)}
+            {n===stage && result.issues.slice(1).map(issue=><p key={issue}>{issue}</p>)}
             {(archive[n]??picks).map(pick=><div className="sample" key={pick.row}>{pick.label} · {pick.value}</div>)}
             <SendGuide aircraft="c172" chapter={'workshop/turnaround/'+s.id}
               next={s.id==='start'?'workshop/turnaround/running':undefined}/>
@@ -154,7 +156,11 @@ export function Turnaround({principle,run,submit,review,recordWarning,aircraft,s
       </div>
     </div>
     <div className="study-actions">
-      {result?<button className="primary" disabled={disabled} onClick={()=>open()}>整套重做</button>:<>
+      {result?<>
+        <button className={passed && (guided || drill)?'primary':'text'} disabled={disabled} onClick={()=>open()}>整套重做</button>
+        {!passed?<button className="primary" disabled={disabled} onClick={review}>回看现场</button>:
+          !guided && !drill && <SendGuide primary aircraft="c172" chapter="workshop/turnaround/cold"/>}
+      </>:<>
         <button className={drill || stage===5?'primary':'text'} disabled={disabled} onClick={()=>confirm.current?.showModal()}>交卷</button>
         {!drill && stage<5 && <button className="primary" disabled={disabled} onClick={()=>{
           run.act({type:'next'})

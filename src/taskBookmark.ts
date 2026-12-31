@@ -100,7 +100,7 @@ export function coldTaskRoute(hash:string) {
 }
 
 const prefix='learning-airplane-driving:task:v1:'
-export type TaskBookmark={href:string;label:string;date:number}
+export type TaskBookmark={href:string;label:string;date:number;source?:'lesson'}
 export const bookmarkEvent='task-bookmark-change'
 function validHref(aircraft:Aircraft,href:string) {
   if(aircraft!=='c172') return airlinerTaskRoute(href)?.aircraft===aircraft
@@ -109,6 +109,7 @@ function validHref(aircraft:Aircraft,href:string) {
 }
 export function validTaskBookmark(aircraft:Aircraft,data:TaskBookmark|null):boolean {
   return !!data && typeof data.href==='string' && validHref(aircraft,data.href) && typeof data.label==='string' && !!data.label.trim() &&
+    (data.source===undefined || data.source==='lesson' && data.href===(aircraft==='c172'?'#/cockpit/c172/cold/exam':examHash(aircraft,'ground-A'))) &&
     Number.isSafeInteger(data.date) && data.date>=0 && data.date<=8.64e15
 }
 export function readTaskBookmark(aircraft:Aircraft,unavailable?:()=>void):TaskBookmark|undefined {
@@ -127,18 +128,18 @@ export function readTaskBookmark(aircraft:Aircraft,unavailable?:()=>void):TaskBo
         if(record?.id!==target.question||!Array.isArray(record.actions)) return
       }
     }
-    return {href:data.href,label:data.label,date:data.date}
+    return {href:data.href,label:data.label,date:data.date,source:data.source}
   } catch {if(raw!==undefined) unavailable?.()}
 }
 
-export function saveTaskBookmark(aircraft:Aircraft,href:string,label:string) {
+export function saveTaskBookmark(aircraft:Aircraft,href:string,label:string,source?:TaskBookmark['source']) {
   try {
     if(!validHref(aircraft,href)) return
     // 当前标签只记自己的段首或考卷，刷新不受另一标签页的首页书签影响。
     if(aircraft!=='c172' && typeof window!=='undefined' && location.hash.startsWith('#/cockpit/'+aircraft)) {
       history.replaceState({...history.state,resume:href},'')
     }
-    localStorage.setItem(prefix+aircraft,JSON.stringify({href,label,date:Date.now()}))
+    localStorage.setItem(prefix+aircraft,JSON.stringify({href,label,date:Date.now(),source}))
     if(typeof window!=='undefined') window.dispatchEvent(new Event(bookmarkEvent))
   } catch { /* 拒存时仍可完成本轮练习。 */ }
 }

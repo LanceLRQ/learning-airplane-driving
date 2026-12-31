@@ -1,6 +1,7 @@
 .air-exam { gap:12px; width:100% }
 .air-exam select { width:100%; min-width:0; text-overflow:ellipsis }
 .air-exam .primary { flex:none; margin:0 }
+.exam-report .row .primary { color:var(--side) }
 .air-exam .primary:hover { color:var(--side); background:var(--accent) }
 .air-exam .row { flex-wrap:wrap; row-gap:0 }
 .air-exam .air-motion button { flex:1; padding-inline:5px; white-space:nowrap }

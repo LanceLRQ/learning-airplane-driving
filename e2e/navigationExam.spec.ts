@@ -80,6 +80,7 @@ test('重置、暂停、取消退出，漏读回看交卷，单项补练再重�
   await controls()
   const cancel=async()=>{await press('D→');await press('MENU');await press('ENT')}
   await cancel();await aim(-5,-25);await submit()
+  await expect(page.locator('.ground-exam .primary')).toHaveText('补练取消前引导')
   await tap('回看取消前引导')
   await expect(page.locator('.moments [aria-pressed=true]')).toContainText('交卷')
   await tap('检查结果')

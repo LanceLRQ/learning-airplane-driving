@@ -57,6 +57,7 @@ export function Diagnostics({principle,round,drill,result,submit,review,aircraft
     done:drill?'补练完成':guided?'带练完成':'独立通过'
   }
   const disabled=playing || paused
+  const independent=!guided && !drill
   const switches=id.startsWith('com2') || id.startsWith('mfd')
   const targets=diagnosticTargets(id)
   return <aside className="study ground-exam" aria-label="按现象排查">
@@ -88,8 +89,8 @@ export function Diagnostics({principle,round,drill,result,submit,review,aircraft
       </div>
       {result ? <>
         <p role="status" className={result.warning?'warn':'ok'}>{result.warning || '已记入综合练习记录'}</p>
-        <SendGuide aircraft="c172" chapter={'workshop/'+id}/>
-        <button className="primary" disabled={disabled} onClick={review}>回看现场</button>
+        <button className={result.passed?'text':'primary'} disabled={disabled} onClick={review}>回看现场</button>
+        <SendGuide primary={result.passed && independent} aircraft="c172" chapter={'workshop/'+id}/>
         <a className="practice-link" href="#/courses/history">综合练习记录</a>
       </>:<>
       {!guided && <p className="quiet">打开提示后本轮转为带练，保留现场，不计独立成绩。</p>}
@@ -116,7 +117,7 @@ export function Diagnostics({principle,round,drill,result,submit,review,aircraft
       <button className="text" onClick={aircraft.replay} disabled={!recorded || paused}>
         {playing?<Square/>:<Play/>}{playing?'停止回放':'操作回放'}
       </button>
-      <button className="text" onClick={restart}><RefreshCw/>{result?'原题重考':'重新开始'}</button>
+      <button className={result?.passed && !independent?'primary':'text'} onClick={restart}><RefreshCw/>{result?'原题重考':'重新开始'}</button>
     </div>
     {!result && <div className="study-actions">
       <span>交卷后记入本机记录</span>

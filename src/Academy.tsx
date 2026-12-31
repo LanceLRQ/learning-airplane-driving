@@ -349,6 +349,7 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,emb
         <div>
           <a className="practice-link" href="#/cockpit/practice/baro-check"><span>C172</span>主备高度差<ChevronRight/></a>
           <a className="practice-link" href="#/cockpit/a320/listen"><span>A320neo</span>加听 VHF 2<ChevronRight/></a>
+          <a className="practice-link" href="#/cockpit/737/source"><span>737 MAX 8</span>核对两侧供电来源<ChevronRight/></a>
         </div>
       </section>
       <h2>哪里卡住了</h2>

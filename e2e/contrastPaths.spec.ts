@@ -27,6 +27,7 @@ test('综合练习的控件短练按机型区分，保留旧卷与原课入口',
   const menu=page.getByRole('region',{name:'控件短练'})
   await expect(menu.getByRole('link',{name:/C172.*主备高度差/})).toHaveAttribute('href','#/cockpit/practice/baro-check')
   await expect(menu.getByRole('link',{name:/A320neo.*加听 VHF 2/})).toHaveAttribute('href','#/cockpit/a320/listen')
+  await expect(menu.getByRole('link',{name:/737 MAX 8.*核对两侧供电来源/})).toHaveAttribute('href','#/cockpit/737/source')
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   await page.goto('/#/courses/avionics')
   await expect(page.locator('a[href="#/cockpit/practice/altimeter-alt"]').first()).toBeVisible()

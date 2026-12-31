@@ -126,7 +126,11 @@ export const sourceChecks:SourceCheck[]=[
     verified:'GRD POWER AVAILABLE 亮表示可选。瞬拨 GRD PWR 至 ON 后，查两侧 SOURCE OFF、TRANSFER BUS OFF 和机长 PFD。',
     scope:'有外电时 BAT 关也能接入。上电课省略显示自检，系统课保留。无指示电源时暗灯不能证明已受电。',
     lesson:'地面供电 · 冷舱',
-    pending:['SU2 修过 BAT 关时无法接入外电的问题。另查本局机位、地勤服务、起始灯态与亮屏顺序。'],
+    pending:[
+      '记下机位、BAT 初态、原有电源和 GRD POWER AVAILABLE 灯态。若地勤未接 GPU，单独记下该起点。',
+      '对照 GRD PWR 瞬拨至 ON 和松手回中的过程，再分别读左右 SOURCE OFF、TRANSFER BUS OFF。',
+      '观察机长 PFD 是否出现自检、何时可读。若原已亮屏或灯窗无指示电源，注明起点。拨杆回中本身不能判定接入失败。'
+    ],
     sources:[
       ['游戏公开资料核实','微软 MSFS 2024 SU2 1.4.20.0 · Boeing 737 MAX 8 · GPU 与电瓶关闭',su2],
       ['辅助资料','FAA 737 MAX MMEL 修订 7a · 仅核外电系统名称 · PDF 166 / 印刷 2.24-41-01.1',mmel+166]
@@ -135,7 +139,11 @@ export const sourceChecks:SourceCheck[]=[
     verified:'本题先确认启动手柄在 CUTOFF。同侧有管压并选 GRD 后，见 START VALVE OPEN 和 N2 上升。预转时 FF 仍为零，按题供油后再查 FF 和 EGT。',
     scope:'课堂分步显示 MOTORING 和后续读数。排查题只练恢复带转，完整启动另看同侧稳定值。',
     lesson:'2 号发动机没有带转 · A、B 组',
-    pending:['微软修订过预转和低温启动。核对本局温度、两侧管压、活门提示和带转过程，勿套用课堂转速。'],
+    pending:[
+      '记下本局外温、发动机编号和 DUCT PRESS 左右针。2 号看右针，区分右管无压和右管有压但未选 GRD。',
+      '核对同侧启动手柄的 CUTOFF 位和 ENGINE START 选择器。记录选 GRD 后的活门提示 START VALVE OPEN 和预转提示 MOTORING，对照机长内屏同侧 N2 的变化。',
+      '对照同号手柄到 IDLE 前后的 FF、EGT 与 N2，另记稳定时的读数。仅见预转或另一侧有压都不足以判稳。不同外温的时长分开记。'
+    ],
     sources:[
       ['游戏公开资料核实','微软 MSFS 2024 SU2 1.4.20.0 · Boeing 737 MAX 8 · Bowed Rotor Motoring',su2],
       ['游戏公开资料核实','微软 MSFS 2024 SU7.2 1.9.24.0 · Aircraft · Bleed Air Starters 低温修复，含 B737','https://www.flightsimulator.com/release-notes-sim-update-7-2-1-9-24-0-now-available/'],
@@ -144,8 +152,12 @@ export const sourceChecks:SourceCheck[]=[
   {aircraft:'737',id:'transfer',title:'地面发电交接',
     verified:'外电交给 APU GEN 后，可用灯仍可亮。双发稳定后逐侧接 GEN 1、2，同侧 GEN OFF BUS 熄灭，主屏可一直亮。',
     scope:'网页分侧显示来源，两侧转换汇流条共用受电结果。切换时要核对 APU GEN OFF BUS 和各侧发电机灯。',
-    lesson:'地面系统 · 外电交给 APU GEN',
-    pending:['更新只说明改过发动机发电机接入时的 APU 指示。核对本局混合供电、灯态变化和交接期间的显示。'],
+    lesson:'地面系统 A · 外电交给 APU GEN。双发课 E · 逐侧接 GEN 1、2。短停交回外电。',
+    pending:[
+      '从外电带载开始，记下瞬拨 APU GEN 前后的外电可用灯、APU GEN OFF BUS 和左右 SOURCE OFF。',
+      '双发稳定后对照 GEN 1、GEN 2 逐侧接入时的同侧 GEN OFF BUS。每次记录左右来源与 TRANSFER BUS OFF，单侧接入时也分别读灯。',
+      '短停交回外电时再读两侧灯，记录机长 PFD 在交接中是否持续可读。屏幕一直亮也可能换过来源。'
+    ],
     sources:[
       ['游戏公开资料核实','微软 MSFS 2024 1.2.7.0 · Boeing 737 MAX 8 · APU GEN 指示修复','https://www.flightsimulator.com/release-notes-1-2-7-0-available-now-msfs-2024/'],
       ['辅助资料','FAA 737 MAX MMEL 修订 7a · 仅核发电机离线灯名称 · PDF 161–162 / 印刷 2.24-28-01.1、2.24-28-02.1',mmel+161]
@@ -154,7 +166,12 @@ export const sourceChecks:SourceCheck[]=[
     verified:'在 RTP 核对 VHF 2 的 ACTIVE，再查 ACP 接收灯和音量。接收灯已亮就保留，再按会关闭监听。',
     scope:'保留 VHF 1 发话，只用两组 VHF 2 频率显示课堂试音文字。设备清单和通用图解只供辨认。',
     lesson:'航电输入 · C、D、E 组',
-    pending:['按本局频道核对接收钮的按压和旋转、音量及收听效果。另查自动调频是否改变现用值。'],
+    pending:[
+      '在机长侧 RTP 找 VHF 2，读选台灯和左侧 ACTIVE。用本局频道对照，注明是否开启自动调频。',
+      'C 组对应换频后加听。D 组对应 ACTIVE 已对、接收未开，保留频率，只按 ACP 下排 VHF 2 接收钮。',
+      'E 组对应接收已开，调 STANDBY 并换入 ACTIVE，保留接收灯。三组都保留 VHF 1 发话。',
+      '区分接收钮的按压和旋转，转动后看音量、接收灯和 VHF 1 MIC 发话灯。没有可用信号时，只记面板状态，收听效果待核。'
+    ],
     sources:[
       ['辅助资料','FAA 737 MAX MMEL 修订 7a · 仅核调谐面板名称 · PDF 113 / 印刷 2.23-12-02.1',mmel+113],
       ['辅助资料','FAA 737 MAX MMEL 修订 7a · 仅核音频面板名称 · PDF 138 / 印刷 2.23-51-02.1',mmel+138],
@@ -197,7 +214,7 @@ const topics:Record<SourceCheck['aircraft'],Record<string,string>>={
   },
   '737':{
     'ground-available':'power','grd-pwr':'power','engine-start':'start','start-levers':'start',recover:'start',
-    'apu-gen':'transfer',gen:'transfer',apu:'transfer',post:'transfer',acp:'radio',rtp:'radio'
+    'apu-gen':'transfer',gen:'transfer',apu:'transfer',post:'transfer',turn:'transfer',acp:'radio',rtp:'radio'
   }
 }
 

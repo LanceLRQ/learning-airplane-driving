@@ -56,7 +56,7 @@ test('相同铭牌按机型查依据，伴学和控件卡指向同一份解释',
     expect(record?.aircraft).toBe(plane)
     expect(sourceFor(plane,control)).toBe(record)
   }
-  expect(sourceFor('737','apu')).toBe(sourceFor('737','post'))
+  for(const section of ['apu','post','turn']) expect(sourceFor('737',section)).toBe(sourceFor('737','gen'))
   expect(sourceFor('a320','apu')).not.toBe(sourceFor('737','apu'))
   expect(sourceFor('a320','grd-pwr')).toBeUndefined()
   expect(sourceFor('737','ext-pwr')).toBeUndefined()

@@ -77,7 +77,7 @@ test('空客对照从上屏备忘、下屏引气与右发读数判断，必须�
 
 test('波音对照先查双针、两个选择器和 2 号 N2，分组恢复并核实启动活门与预转',async({page})=>{
   await page.setViewportSize({width:1280,height:800})
-  const {point,click,status,done,finish}=await open(page,'737')
+  const {canvas,point,click,status,done,finish}=await open(page,'737')
   for(const gas of [false,true]) {
     if(gas) {
       await click('换组对照')
@@ -104,7 +104,14 @@ test('波音对照先查双针、两个选择器和 2 号 N2，分组恢复并�
     } else await point('ISOLATION VALVE')
     await point('DUCT PRESS')
     await expect(done).toHaveCount(0)
-    await point('2 号 N2')
+    if(gas) {
+      await click('机长内屏')
+      // 948 × 682 画布上两列 N2 数字，1 号不能代替右发读数。
+      await canvas.click({position:{x:552,y:346}})
+      await expect(status).toContainText('请点读列出的实物或对应的 N2 数字')
+      await expect(done).toHaveCount(0)
+      await canvas.click({position:{x:712,y:346}})
+    } else await point('2 号 N2')
     await expect(done).toBeVisible()
     await expect(page.locator('aside')).toContainText('10.3 · START VALVE OPEN')
     await expect(page.locator('aside')).toContainText('MOTORING')

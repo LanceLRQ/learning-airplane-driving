@@ -167,6 +167,25 @@ test('驾驶盘挡住钥匙，隐藏后可逐档拧到 START，松手和取消�
   await expect(button(page,'隐藏驾驶盘')).toBeVisible()
 })
 
+test('辨认黑红杆后转向中央台，往返时混合比和燃油切断阀各自命中',async ({page})=>{
+  const {tap,more,click} = await cockpit(page)
+  const title = page.locator('.selected h2')
+  await tap('辨认控件')
+  await more('发动机控制')
+  await click(686,625)
+  await expect(title).toHaveText('油门')
+  await click(865,608)
+  await expect(title).toHaveText('混合比')
+  await tap('中央台')
+  await click(863,491)
+  await expect(title).toHaveText('燃油切断阀')
+  await more('发动机控制')
+  await click(865,608)
+  await expect(title).toHaveText('混合比')
+  await tap('返回操作')
+  await expect(button(page,'操作回放')).toBeDisabled()
+})
+
 test('中央台、脚刹、油门、混合比与襟翼可从模型直接操作',async ({page})=>{
   const {tap,click,drag,move,more,pressed,errors} = await cockpit(page)
   await tap('中央台')

@@ -15,7 +15,7 @@ import { readAvionicsLog, readGroundLog, readRadioLog } from './groundProgress'
 import { readProgress, segmentStart } from './progress'
 import { CockpitDisplay } from './CockpitDisplay'
 import './screen.css'
-import Academy from './Academy'
+import Academy, { type AcademyChoice } from './Academy'
 import { locateRoute } from './locateTraining'
 
 const LocateTrainingDeck=lazy(()=>import('./LocateTrainingDeck'))
@@ -86,6 +86,7 @@ function Entry() {
     const lesson=segmentRoute(location.hash)
     return {hash:lesson?'#/courses/'+lesson:diagnosticReturn(location.hash)??jetReturn(location.hash)??historyHash(),index:history.state?.index??0}
   })
+  const choice=useRef<AcademyChoice>(undefined)
   const changedDuringLesson=useRef(false)
   const [mode,setMode] = useState<Course|'free'|'ground'|'radio'|'avionics'>('free')
   const leave = useRef('')
@@ -109,12 +110,17 @@ function Entry() {
     // 刷新或前进后，旧机型入口应指向实际恢复的题目，才能链接回原入口。
     clearPracticeOrigin(hash)
     rememberContrast(hash)
-    history.replaceState({index},'',hash||location.href)
+    const fromAcademy:AcademyChoice|undefined=history.state?.fromAcademy
+    history.replaceState({index,academy:history.state?.academy,fromAcademy},'',hash||location.href)
     function change() {
       // 取消后退或前进时回到原历史项，保留座舱和另一方向的历史。
       const next = history.state?.index ?? index+1
       if (next===index) return
       if (leave.current && !window.confirm(leave.current)) return history.go(index-next)
+      if(!history.state && choice.current) history.replaceState({fromAcademy:choice.current},'')
+      else if(!history.state && fromAcademy && location.hash===(fromAcademy.home?'#/':'#/courses'))
+        history.replaceState({academy:fromAcademy},'')
+      choice.current=undefined
       scroll.current[page] = window.scrollY
       if (location.hash!=='#/cockpit') setMode('free')
       const hash=historyHash(),lesson=segmentRoute(hash)
@@ -169,8 +175,13 @@ function Entry() {
 
   function bookmark(next:string) {
     if (next===hash) return
-    history.replaceState({index},'',next)
+    history.replaceState({index,fromAcademy:history.state?.fromAcademy},'',next)
     setRoute({hash:next,index})
+  }
+
+  function remember(origin:AcademyChoice) {
+    choice.current=origin
+    history.replaceState({...history.state,academy:origin},'')
   }
 
   if(page==='locate') return <CockpitBoundary key={hash}>
@@ -196,7 +207,7 @@ function Entry() {
       <CockpitDisplay aircraft="a320"><AirlinerTaskContext.Provider value={airTask}><A320Deck key={airTask||lookupId||walk?hash:undefined} startWalk={walk} subject={subject} lookupId={lookupId} lookupTerm={lookupTerm}/></AirlinerTaskContext.Provider></CockpitDisplay>
     </Suspense>
   </CockpitBoundary>
-  if (page!=='cockpit') return <Academy avionicsLog={avionicsLog} log={log} radioLog={radioLog} page={page} hash={hash} {...storage} book={book} setBook={setBook} launch={launch}/>
+  if (page!=='cockpit') return <Academy remember={remember} avionicsLog={avionicsLog} log={log} radioLog={radioLog} page={page} hash={hash} {...storage} book={book} setBook={setBook} launch={launch}/>
   return <CockpitBoundary>
     <Suspense fallback={<div className="placeholder" role="status">正在加载座舱</div>}>
       <CockpitDisplay aircraft="c172" night={storage.data.night}>

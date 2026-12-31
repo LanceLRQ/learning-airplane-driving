@@ -594,6 +594,21 @@
 .ac-options { margin-block: var(--gap) }
 .ac-options :is(a,button), .ac-followup { display: inline-flex; align-items: center; gap: .65em; min-height: 44px }
 .ac-options .lucide, .ac-current strong, .ac-options :is(a,button):hover { color: var(--accent) }
+.ac-courses .ac-assessments { margin-bottom: 0 }
+@media (max-width:740px) {
+  .ac-assessments .ac-ground { display: none }
+}
+.ac-specialties { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); gap: 24px; margin-block: var(--gap) }
+.ac-specialties h2 { font-size: 1.1em; margin-bottom: .45em; color: var(--accent) }
+.ac-specialties a { display: flex; align-items: center; gap: .5em; min-height: 44px; padding-block: .5em; border-bottom: 1px solid var(--rule); line-height: 1.45 }
+.ac-specialties a:hover { color: var(--accent) }
+.ac-specialties .contrast-link span { color: var(--muted); font-size: .82em; white-space: nowrap }
+.ac-specialties .lucide { flex-shrink: 0 }
+@media (max-width: 520px) {
+  .ac-specialties { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px 14px }
+  .ac-specialties .contrast-link { flex-wrap: wrap }
+  .ac-specialties .lucide { display: none }
+}
 .ac-courses .ac-aircraft-switch { margin: 0 }
 .ac-current { border-left: 3px solid var(--accent); padding: 1em 1.3em; margin-block: var(--gap); background: var(--panel) }
 .ac-current .row { flex-wrap: wrap; gap: 12px }

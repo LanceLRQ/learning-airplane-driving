@@ -148,6 +148,7 @@ export function Observation({origin,run,aircraft,group,onGroup,inspect,inspectin
   const mfd=topic==='mfd'
   const {p,paused}=aircraft
   const title=observationTopics[topic]
+  const academy=history.state?.fromAcademy
   const controls=mfd?['Alt','Bat','Bus1','Bus2'] as const:['Mic1','Listen1','Mic2','Listen2'] as const
   const fields=mfd?[[0,'屏面中央'],[170,'RPM'],[604,'VOLTS'],[680,'AMPS']] as const:
     [[1,'COM1 现用'],[12,'COM1 收发'],[2,'COM1 待用'],[3,'COM2 现用'],[13,'COM2 收发'],[4,'COM2 待用']] as const
@@ -228,7 +229,9 @@ export function Observation({origin,run,aircraft,group,onGroup,inspect,inspectin
           </details>
         </>}
       </>}
-      <a className="practice-link" href={origin??'#/courses/integrated/'+topic}>{origin?'回到错题本':'返回「'+title+'」'}</a>
+      <a className="practice-link" href={origin??(academy?(academy.home?'#/':'#/courses'):'#/courses/integrated/'+topic)}>
+        {origin?'回到错题本':academy?'回到'+academy.path:'返回「'+title+'」'}
+      </a>
     </div>
     {!waiting && <div className="metrics row">
       <button className="text" onClick={()=>restart()}><RefreshCw/>本段再来</button>

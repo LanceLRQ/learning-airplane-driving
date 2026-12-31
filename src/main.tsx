@@ -611,8 +611,11 @@ export default function Cockpit(props:Props) {
     return !!report.started && report.sections.some(section=>section.paper===reviewedPaper)
   },[reviewedPaper])
   const origin=getPracticeOrigin(location.hash)
+  const academy=history.state?.fromAcademy
   const back = origin ? <button className="brand" onClick={()=>{location.hash=origin}}>
     <ArrowLeft/>返回原错项
+  </button> : academy ? <button className="brand" onClick={()=>history.back()}>
+    <ArrowLeft/>返回{academy.path}
   </button> : observation ? <button className="brand" onClick={()=>{location.hash='/courses/integrated/'+observation.topic}}>
     <ArrowLeft/>返回排查目录
   </button> : <button className="brand" aria-label="返回学习首页" title="返回学习首页" onClick={()=>{

@@ -21,7 +21,10 @@ import { topics } from './companion/topics'
 import './academy.css'
 import './basics.css'
 
+export type AcademyChoice={aircraft:Aircraft;path:string;index:number;home:boolean}
+
 type Props = {
+  remember:(choice:AcademyChoice)=>void
   page:'home'|'courses'|'hangar'|'basics'|'path'
   book:StudyBook
   setBook:(book:StudyBook)=>void
@@ -62,8 +65,24 @@ function Launch({data,course,launch,secondary}:{data:Progress;course:Course;laun
 
 function StudyLanding(props:Props) {
   const {data,launch,log,radioLog,avionicsLog,page}=props
-  const [path,setPath]=useState('新手学院')
   const [aircraft,setAircraft]=useState(readAircraft)
+  const [origin]=useState<AcademyChoice|undefined>(()=>window.history.state?.academy)
+  const [path,setPath]=useState(origin?.aircraft===aircraft?origin.path:'新手学院')
+  const choices=useRef<HTMLDivElement>(null)
+  useEffect(()=>{
+    if(origin?.aircraft===aircraft && origin.path===path) {
+      const links=choices.current?.querySelectorAll<HTMLElement>('a,button')
+      links?.[origin.index]?.focus()
+    }
+  },[origin])
+  function rememberChoice(event:React.MouseEvent) {
+    if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    const {target}=event
+    const links=choices.current?.querySelectorAll('a,button')
+    if(!links || !(target instanceof Element)) return
+    const index=Array.from(links).findIndex(item=>item.contains(target))
+    if(index>=0) props.remember({aircraft,path,index,home:page==='home'})
+  }
   const [examState,setExamState]=useState<{aircraft:Aircraft;history:HomeHistory;mistakes?:Mistake[];mark?:TaskBookmark}>()
   const cold=aircraft==='c172'
   useEffect(()=>{
@@ -129,19 +148,38 @@ function StudyLanding(props:Props) {
     {['新手学院','自由探索','专项训练'].map(name=><button key={name} aria-pressed={path===name}
       onClick={()=>setPath(name)}>{name}</button>)}
   </div>
-  const options=path==='新手学院'?null:<div className="ac-options">
+  const navigation={ref:choices,onClickCapture:rememberChoice}
+  const options=path==='新手学院'?null:<div {...(page==='home'?navigation:{})} className={path==='自由探索'?'ac-options':'ac-specialties'}>
     {path==='自由探索'?<>
       {cold?<><button onClick={()=>launch('free')}><Gauge/>通电座舱</button>
         <a href="#/hangar/c172/3d"><Box/>整机结构</a>
-        <a href="/companion/#atlas"><Search/>控件图鉴</a></>:
-        <><a href={base+'/walk'}><Gauge/>认识座舱</a><a href={'#/hangar/'+aircraft+'/reference'}><BookOpen/>查看面板</a>
+        <a href="/companion/#atlas"><Search/>按铭牌查控件图鉴</a></>:
+        <><a href={base+'/walk'}><Gauge/>认识座舱</a><a href={'#/hangar/'+aircraft+'/reference'}><BookOpen/>按位置查看面板</a>
           <a href="#/hangar/compare"><Box/>两机对照</a></>}
+      <a href={'#/locate-training/'+aircraft}><Scan/>控件定位</a>
       <a href="#/basics"><BookOpen/>航空基础课</a>
     </>:<>
-      <a href={'#/locate-training/'+aircraft}><Scan/>控件定位</a>
-      {cold?<a href="#/courses/integrated"><CircleHelp/>按现象排查</a>:<ContrastLink topic={aircraft}/>}
-      {cold?Object.entries(sections).filter(([id])=>id!=='cold'&&id!=='integrated').map(([id,label])=><a key={id} href={'#/courses/'+id}><Gauge/>{label}</a>)
-        :courses.slice(1).map(c=><a key={c.href} href={c.href}><Gauge/>{c.title}</a>)}
+      <section><h2>上电与启动</h2>
+        {cold?<><a href="#/courses/ground">地面供电与启动</a><a href={turnaroundHash}>从冷舱到关车</a></>:<>
+          <a href={base+'/learn/power/available'}>{courses[0].title}</a>
+          {aircraft==='737'?<a href={base+'/learn/engines/ready'}>分侧启动</a>:
+            <a href={base+'/learn/engines/cold'}>双发启动与关车</a>}
+        </>}
+      </section>
+      <section><h2>调台和输入</h2>
+        {cold?<><a href="#/courses/radio">无线电换频与监听</a><a href="#/courses/avionics">航电与航点输入</a></>:<>
+          <a href={base+'/learn/avionics/radio-A'}>电台换频</a><a href={courses[1].href}>{courses[1].title}</a>
+        </>}
+      </section>
+      <section><h2>判读模式</h2>
+        {cold?<><a href="#/courses/autopilot">自动驾驶</a>
+          <a href={practiceHash('track')}>导航与进近</a></>:courses.slice(2).map(c=><a key={c.href} href={c.href}>{c.title}</a>)}
+      </section>
+      <section><h2>哪里卡住了</h2>
+        {cold?<><a href={observationHash('com2')}>第二台收不到声音 · COM2</a>
+          <a href="#/courses/integrated">按现象排查</a></>:<ContrastLink topic={aircraft}/>}
+        <a href={'#/locate-training/'+aircraft}>控件定位</a>
+      </section>
     </>}
   </div>
   const jetTiles=courses.map((course,i)=>
@@ -154,18 +192,20 @@ function StudyLanding(props:Props) {
       <div className="row">{state && <div><strong>{modelName} · {mainTitle}</strong><p>{description}</p></div>}{primary}</div>
       {feedback}
     </section>
-    if(cold) return <CourseCenter {...props} picker={picker} task={task} embedTask={!!lesson} activeLesson={activeLesson} pathways={pathways} options={options}/>
+    if(cold) return <CourseCenter {...props} picker={picker} task={task} embedTask={!!lesson} activeLesson={activeLesson} pathways={pathways} options={options} navigation={navigation}/>
     return <div className="ac-wrap ac-courses ac-jet-center">
       <div className="ac-heading"><h1>课程中心</h1>{picker}</div>
       {task}
       {pathways}
-      {options??<div className="ac-tiles ac-jet-tiles">{jetTiles}</div>}
-      <div className="ac-options">
-        <a href={base+'/exam'}><Trophy/>独立重做</a>
-        <a href={'#/hangar/'+aircraft+'/reference'}><BookOpen/>面板索引</a>
-        <a href={graduationHash(aircraft)}>复习与毕业考核</a>
-        <a href={'#/courses/mistakes/'+aircraft}>座舱操作错题本</a>
-        <a href={'/companion/#'+aircraft}><TabletSmartphone/>游戏伴学</a>
+      <div {...(options?navigation:{})}>
+        {options??<div className="ac-tiles ac-jet-tiles">{jetTiles}</div>}
+        <div className="ac-options">
+          <a href={base+'/exam'}><Trophy/>独立重做</a>
+          <a href={'#/hangar/'+aircraft+'/reference'}><BookOpen/>面板索引</a>
+          <a href={graduationHash(aircraft)}>复习与毕业考核</a>
+          <a href={'#/courses/mistakes/'+aircraft}>座舱操作错题本</a>
+          <a href={'/companion/#'+aircraft}><TabletSmartphone/>游戏伴学</a>
+        </div>
       </div>
     </div>
   }
@@ -232,7 +272,8 @@ const practiceCovers={
   integrated:['/academy/night-close.webp','短题与独立考核']
 }
 
-function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,embedTask,activeLesson,pathways,options}:Props & {
+function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,embedTask,activeLesson,pathways,options,navigation}:Props & {
+  navigation?:React.ComponentPropsWithRef<'div'>
   picker?:ReactNode;task?:ReactNode;embedTask?:boolean;activeLesson?:Course;pathways?:ReactNode;options?:ReactNode
 }) {
   const section=courseSection(hash) ?? 'cold'
@@ -278,7 +319,13 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,emb
     </div>
     {(!embedTask||options) && task}
     {pathways}
-    {options??<>
+    {options ? <div {...navigation}>
+      <div className="ac-options ac-assessments" role="group" aria-label="独立考核">
+        <button onClick={()=>launch('exam')}><Trophy/>冷舱独立考核</button>
+        {examButtons}
+      </div>
+      {options}
+    </div> : <>
     <div className="ac-course-nav">
       <nav className="ac-sections" aria-label="座舱课程">
         {Object.entries(sections).map(([id,name])=><a key={id} href={'#/courses/'+id}
@@ -331,7 +378,7 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,emb
           return <a key={id} href={'#/courses/'+id} aria-current={current===id ? 'true' : undefined}>
             <img src={cover(id)} alt=""/>
             <div>
-              <span>{id==='exam' ? '无提示' : '第 0'+id+' 课'}</span>
+              <span>{id==='exam' ? '无提示' : '第 0'+id+' 课'}{id===Number(current)+1 && ' · 下一课'}</span>
               <strong>{title(id)}</strong>
             </div>
             {status==='locked' ? <LockKeyhole aria-label="尚未解锁"/> :
@@ -566,7 +613,7 @@ export default function Academy(props:Props) {
     </div>
     {notice && <div className="ac-warning" role="status">{notice}</div>}
     <main className="ac-content">
-      {page==='home' || props.hash==='#/courses' ? <StudyLanding {...props}/> : props.hash.startsWith('#/courses/companion') ?
+      {page==='home' || props.hash==='#/courses' ? <StudyLanding key={page} {...props}/> : props.hash.startsWith('#/courses/companion') ?
         <AcademyBoundary key={props.hash} section="个人伴学清单">
           <Suspense fallback={<div className="placeholder" role="status">正在打开清单</div>}>
             <CompanionList aircraft={(props.hash.split('/')[3] as Aircraft|undefined)??readAircraft()}/>

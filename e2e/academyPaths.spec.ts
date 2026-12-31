@@ -78,3 +78,56 @@ for(const [id,name] of [['737','737 MAX 8'],['a320','A320neo']]) {
     expect(await page.evaluate(id=>localStorage.getItem('learning-airplane-driving:task:v1:'+id),id)).toBeNull()
   })
 }
+
+for(const [name,goal,href] of [
+  ['C172','第二台收不到声音','#/cockpit/observe/com2'],
+  ['A320neo','顶板上电','#/cockpit/a320/learn/power/available'],
+  ['737 MAX 8','分侧启动','#/cockpit/737/learn/engines/ready']
+]) test(name+' 专项训练可用中文找到操作，键盘后退回到原分类和入口',async({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('/#/courses')
+  await page.getByRole('radio',{name,exact:true}).check()
+  const path=page.getByRole('button',{name:'专项训练'})
+  await path.press('Enter')
+  for(const action of ['上电与启动','调台和输入','判读模式','哪里卡住了'])
+    await expect(page.getByRole('heading',{name:action,exact:true})).toBeVisible()
+  if(name==='C172') await expect(page.getByRole('button',{name:'冷舱独立考核'})).toBeVisible()
+  else await expect(page.getByRole('link',{name:'独立重做',exact:true})).toBeVisible()
+  const start=page.getByRole('link',{name:new RegExp(goal)})
+  await expect(start).toHaveAttribute('href',href)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await start.press('Enter')
+  await expect(page.locator('canvas').first()).toBeVisible({timeout:15000})
+  if(name==='737 MAX 8') await expect(page.getByLabel('双发情景')).toHaveValue('ready')
+  page.once('dialog',d=>d.accept())
+  await page.goBack()
+  await expect(path).toHaveAttribute('aria-pressed','true')
+  await expect(start).toBeFocused()
+  await expect(page.getByRole('radio',{name,exact:true})).toBeChecked()
+  await page.goForward()
+  await expect(page.locator('canvas').first()).toBeVisible({timeout:15000})
+  await page.goBack()
+  await expect(start).toBeFocused()
+  await start.press('Enter')
+  if(name==='C172') {
+    await expect(page.getByRole('link',{name:'回到专项训练'})).toHaveAttribute('href','#/courses')
+    await page.getByRole('button',{name:'返回专项训练'}).click()
+  }
+  else await page.getByRole('link',{name:'课程中心'}).click()
+  await expect(path).toHaveAttribute('aria-pressed','true')
+  await expect(start).toBeFocused()
+})
+
+test('专项取消冷舱独立考核和离开自由探索后聚焦原按钮',async({page})=>{
+  await page.goto('/#/courses')
+  const button=(name:string)=>page.getByRole('button',{name,exact:true})
+  await button('专项训练').click()
+  await button('冷舱独立考核').press('Enter')
+  const exam=page.getByRole('dialog',{name:'独立考核'})
+  await exam.getByRole('button',{name:'取消'}).click({timeout:15000})
+  await expect(button('冷舱独立考核')).toBeFocused()
+  await button('自由探索').click()
+  await button('通电座舱').press('Enter')
+  await button('返回自由探索').click()
+  await expect(button('通电座舱')).toBeFocused()
+})

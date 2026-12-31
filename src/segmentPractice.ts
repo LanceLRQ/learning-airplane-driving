@@ -5,6 +5,7 @@ import type { Input } from './session'
 
 export type Segment = {
   lesson:SegmentLesson
+  fromLesson:boolean
   helped:boolean
   samples:Pick[]
   standby?:Pick
@@ -14,8 +15,8 @@ export type Segment = {
   ignition?:{primed:boolean; issues:string[]; release?:'manual'|'interruption'}
 }
 
-export function newSegment(lesson:SegmentLesson):Segment {
-  return {lesson,helped:false,samples:[]}
+export function newSegment(lesson:SegmentLesson,fromLesson=false):Segment {
+  return {lesson,fromLesson,helped:false,samples:[]}
 }
 
 export function observeSegment(s:Segment,before:Panel,after:Panel,input?:Input):Segment {

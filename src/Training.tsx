@@ -310,20 +310,26 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
     const {passed,findings}=run.result
     const missed=findings.find(f=>!f.ok)
     const last=releaseReview(run.moments)
+    const rpm=run.answers.engine?.picks[0]
+    const evidence=segment.fromLesson && passed && segment.flow && last && rpm && <div className="start-evidence" role="group" aria-label="本轮启动证据">
+      <span>预注 FFLOW<strong>{segment.flow.value}</strong><time>{timeLabel(segment.flow.at)}</time></span>
+      <span>主动松匙<strong>START → BOTH</strong><time>{timeLabel(last.release.at)}</time></span>
+      <span>稳定转速<strong>{rpm.value}</strong><time>{timeLabel(rpm.at)}</time></span>
+    </div>
     return <>
       <div className="summary" role="status">
         <span className={passed?'ok':'warn'}>{passed?segment.helped?'求助后完成':'自己完成':'还需重练'}</span>
         <small>{segment.helped?'第 '+segment.lesson+' 课已求助 · ':''}本轮自检，不计成绩</small>
       </div>
       {missed && <div className="next-action"><h3>{missed.title}</h3><p>{missed.detail}</p></div>}
-      {samples.map((sample,i)=><Sample key={i} pick={sample}/>)}
+      {evidence || samples.map((sample,i)=><Sample key={i} pick={sample}/>)}
       {segment.lesson===3 && <p>你选择的放电列 · {segment.column??'未选择'}</p>}
-      {segment.lesson===4 && last && <div className="release-pair"><p>松匙前 · {last.before}</p><p>松匙后 · {last.after}</p></div>}
+      {!evidence && segment.lesson===4 && last && <div className="release-pair"><p>松匙前 · {last.before}</p><p>松匙后 · {last.after}</p></div>}
       {findings.map(f=>{
         const answer=f.topic && run.answers[f.topic]
         return <div className="finding" key={f.title}>
           <h3>{f.title}<span className={f.ok?'ok':'warn'}>{f.ok?'相符':'待复习'}</span></h3>
-          {answer?.picks.map((pick,i)=><Sample key={i} pick={pick}/>)}
+          {!evidence && answer?.picks.map((pick,i)=><Sample key={i} pick={pick}/>)}
           {f.topic && <p>你的判断 · {answer?.choice??'未作答'}</p>}
           {f!==missed && <p>{f.detail}</p>}
           {f.explanation && <p>{f.explanation}</p>}
@@ -339,7 +345,7 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
       </details>
       <div className="study-links">
         <a className="practice-link" href={'#/cockpit/drill/cold/'+segment.lesson}>从本课起点带练</a>
-        <button className={passed && !segment.helped?'primary':'text'} onClick={()=>study.request('exam')}>从冷舱开始独立考核<ArrowRight/></button>
+        <button className={passed && !segment.helped && !segment.fromLesson?'primary':'text'} onClick={()=>study.request('exam')}>从冷舱开始独立考核<ArrowRight/></button>
       </div>
     </>
   }
@@ -411,6 +417,8 @@ export function Training({origin,principle,panelMode,titleRef,pause,hidden,locke
   if (!run || !lesson) return null
   const retry=run.segment && <button className={run.result && (!run.result.passed || run.segment.helped)?'primary':'text'} disabled={!ready || aircraft.playing}
     onClick={()=>request('retry')}><RotateCcw/>本段再来</button>
+  const resume=run.segment?.fromLesson && <button className={run.result?.passed && !run.segment.helped?'primary':'text'} disabled={!ready || aircraft.playing}
+    onClick={study.resume}>继续第 5 课<ArrowRight/></button>
   return <aside className="study cold-training" aria-label={title} hidden={hidden} inert={locked}>
     <div className="caption row">
       <h1 tabIndex={-1} ref={titleRef}>{title}</h1>
@@ -452,13 +460,13 @@ export function Training({origin,principle,panelMode,titleRef,pause,hidden,locke
       {run.segment && !run.result && <details className="check-list">
         <summary>本段选项<ChevronDown/></summary>
         {retry}
-        {!origin && <button className="text" onClick={()=>{location.hash='/courses/'+lesson}}>返回第 {lesson} 课</button>}
+        {resume || !origin && <button className="text" onClick={()=>{location.hash='/courses/'+lesson}}>返回第 {lesson} 课</button>}
       </details>}
     </div>
     <div className="study-actions">
       {run.segment ? <>
         {run.result && retry}
-        {run.result ? <button className="text" onClick={()=>{location.hash=origin??'/courses/'+lesson}}>{origin?'回到错题本':'回到课卡'}</button>
+        {run.result ? resume || <button className="text" onClick={()=>{location.hash=origin??'/courses/'+lesson}}>{origin?'回到错题本':'回到课卡'}</button>
           : <button className="primary" disabled={!ready || aircraft.paused} onClick={study.checkSegment}>核对本段</button>}
       </> : run.result ? <button className={lesson==='exam' || !run.result.passed?'text':'primary'} disabled={!ready} onClick={()=>request('exam')}>
         {lesson==='exam' ? '重新考核' : '开始独立考核'}<ArrowRight/></button> :
@@ -469,8 +477,10 @@ export function Training({origin,principle,panelMode,titleRef,pause,hidden,locke
       </> :
       goal?.kind==='done' && run.exercise ? <button className="primary" disabled={!ready}
         onClick={()=>request('exam')}>独立重考<ArrowRight/></button> :
-      goal?.kind==='done' ? <button className="primary" disabled={!ready}
-        onClick={study.finish}>{lesson===5 ? '保存并复盘' : '保存并继续'}<ArrowRight/></button> : <>
+      goal?.kind==='done' ? <>
+        {study.canTry && <button className="text" disabled={!ready} onClick={()=>study.finish('practice')}>保存并自己试一次</button>}
+        <button className="primary" disabled={!ready} onClick={()=>study.finish()}>{lesson===5 ? '保存并复盘' : '保存并继续'}<ArrowRight/></button>
+      </> : <>
         <button className="text" onClick={()=>request('retry')}><RotateCcw/>重练本课</button>
         <button className="text" onClick={records}><BookOpen/>课程目录</button>
       </>}

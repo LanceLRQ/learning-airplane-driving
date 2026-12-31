@@ -195,7 +195,7 @@ test('旧页面修改偏好不能恢复另一页清除的考试，也不能覆�
   expect(stored.has(key)).toBe(false)
   const replacement = addAttempt(emptyProgress(),{...failed,mistakes:['发动机']})
   expect(writeProgress(replacement)).toBe('')
-  expect(writeProgress({...stale,sound:true},stale)).toContain('仅本次')
+  expect(writeProgress({...stale,sound:true},stale)).toContain('刷新')
   expect(readProgress().data).toEqual(replacement)
 })
 

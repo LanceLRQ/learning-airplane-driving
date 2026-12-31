@@ -262,12 +262,14 @@ export default function Cockpit(props:Props) {
   const directTask=!!(props.segment || props.observation || props.coldTask || props.reviewId || props.turnaround || props.practice || props.drill || props.avionicsDrill || props.paperTask || props.diagnostic || props.similar || props.contrast)
   // 原地换组只替换书签，不重建三维座舱。离开带练后不再保留过期起点。
   useLayoutEffect(()=>{
-    if (!opened || !directTask || observation || contrast || historyView || run?.exercise || study.pending) return
+    if (!opened || study.pending) return
+    if (segment?.fromLesson) return props.bookmark('#/cockpit/segment/'+segment.lesson)
+    if (!directTask || observation || contrast || historyView || run?.exercise) return
     if (examRound) {
       const {paper,drill}=examRound
       return props.bookmark(drill?'#/cockpit/drill/'+paper+'/'+drill:examHash('c172',paper))
     }
-    if (run && (run.lesson==='exam'||props.coldTask)) return props.bookmark('#/cockpit/c172/cold/'+run.lesson)
+    if (run && (run.lesson==='exam'||props.coldTask||props.segment)) return props.bookmark('#/cockpit/c172/cold/'+run.lesson)
     if (turn) return props.bookmark(turnaroundHash+(props.workshopPractice && turn.flow.guided?'/practice':''))
     if (short?.retryFrom) return props.bookmark(diagnosticHash(short.retryFrom)+'/similar')
     if (diagnostic) return props.bookmark(diagnosticHash(diagnostic.id)+(props.workshopPractice && short.drill?'/practice':''))

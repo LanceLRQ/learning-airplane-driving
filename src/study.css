@@ -197,3 +197,5 @@ section:focus-visible .reticle::before {
 .release-pair { padding-block: 16px; border-bottom: 1px solid var(--line) }
 .release-pair p { font-size: 14px; margin-block: 6px }
 .release-pair button.text { color: var(--accent); min-height: 38px }
+.start-evidence { display:flex; justify-content:space-between; gap:8px; margin-top:16px; font-size:12px; color:var(--sub) }
+.start-evidence strong { display:block; margin-block:5px; font-weight:550; color:var(--ink) }

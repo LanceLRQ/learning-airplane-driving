@@ -110,8 +110,7 @@ test('窄窗只看任务 · 键盘还原求助焦点，收起和重开不恢复�
   expect(await saved(page)).toEqual(before)
 })
 
-test('第 4 课键盘操作、选表改错与主动松匙，核对后回看不改写进度',async({page})=>{
-  const before=await open(page)
+async function completeFourthSegment(page:Page) {
   const press=(name:string)=>button(page,name).press('Enter')
   await press('操纵面板')
   await page.getByLabel('控件分区').selectOption({label:'发动机'})
@@ -132,6 +131,12 @@ test('第 4 课键盘操作、选表改错与主动松匙，核对后回看不�
   await press('持续运转')
   await press('核对本段')
   await expect(page.locator('.summary')).toContainText('自己完成')
+}
+
+test('第 4 课键盘操作、选表改错与主动松匙，核对后回看不改写进度',async({page})=>{
+  const before=await open(page)
+  await completeFourthSegment(page)
+  const press=(name:string)=>button(page,name).press('Enter')
   await expect(page.locator('.moments button').first()).toBeHidden()
   await page.getByText('本轮操作时间线').click()
   await page.locator('.moments button').first().click()
@@ -326,4 +331,140 @@ test('本轮核对后可取消切换，确认进入冷舱独立考核才重置�
   await tap(page,'确认交卷')
   await expect(page.locator('.summary')).toContainText('未通过')
   expect(JSON.parse((await saved(page))[0]!).total).toBe(2)
+})
+
+async function finishFourth(page:Page) {
+  const data=course()
+  const {2:second,3:third,4:fourth}=data.starts
+  await page.goto('/')
+  await page.evaluate(({key,data})=>localStorage.setItem(key,JSON.stringify(data)),
+    {key,data:{...data,current:4,completed:3,starts:{2:second,3:third,4:fourth}}})
+  await page.reload()
+  await page.goto('/#/cockpit/c172/cold/4')
+  await expect(button(page,'操纵面板')).toBeVisible({timeout:15000})
+  await tap(page,'操纵面板')
+  await page.getByLabel('控件分区').selectOption({label:'发动机'})
+  const red=page.getByRole('slider',{name:'混合比'})
+  await tap(page,'电动燃油泵 FUEL PUMP')
+  await red.press('End')
+  await tap(page,'已核对')
+  await red.press('Home')
+  await tap(page,'电动燃油泵 FUEL PUMP')
+  await button(page,'START').press('Space',{delay:1800})
+  await red.press('End')
+  await expect(button(page,'已核对')).toBeVisible({timeout:9000})
+  await tap(page,'已核对')
+  await expect(button(page,'保存并继续')).toBeVisible()
+}
+
+test('第 4 课保存后当场独练，从原起点试错和重开都能回到带练保存的第 5 课',async({page})=>{
+  test.setTimeout(50000)
+  await finishFourth(page)
+  await tap(page,'保存并自己试一次')
+  await expect(button(page,'核对本段')).toBeVisible()
+  await expect(page.locator('.coach,.pin,.coach-hint')).toHaveCount(0)
+  const before=await saved(page)
+  expect(JSON.parse(before[0]!)).toMatchObject({
+    current:5,completed:4,total:1,attempts:[{date:1,mistakes:['点火准备']}],
+    starts:{4:{p:{engine:'stopped'}},5:{p:{engine:'running'},checks:{primed:true,startReady:true}}}
+  })
+  expect(JSON.parse(before[1]!).href).toBe('#/cockpit/c172/cold/5')
+  await tap(page,'操纵面板')
+  await page.getByLabel('控件分区').selectOption({label:'发动机'})
+  await expect(button(page,'OFF')).toHaveAttribute('aria-pressed','true')
+  await tap(page,'电动燃油泵 FUEL PUMP')
+  await tap(page,'需要帮助')
+  await tap(page,'从现场求助')
+  await tap(page,'核对本段')
+  await expect(page.locator('.study .primary')).toHaveText('本段再来')
+  await tap(page,'本段再来')
+  await tap(page,'重新开始')
+  await expect(button(page,'需要帮助')).toBeVisible()
+  await tap(page,'核对本段')
+  await tap(page,'继续第 5 课')
+  await expect(page.locator('.goal h2')).toHaveText('核对滑油压力')
+  expect(await saved(page)).toEqual(before)
+})
+
+test('首次独练成功并列三项启动证据，继续第 5 课时不冲掉别处更新的任务',async({page})=>{
+  test.setTimeout(50000)
+  await finishFourth(page)
+  await tap(page,'保存并自己试一次')
+  await expect(page).toHaveURL(/#\/cockpit\/segment\/4$/)
+  await page.evaluate(key=>localStorage.setItem(key,JSON.stringify({date:10,href:'#/cockpit/drill/cold/3',label:'补练 · 电源'})),task)
+  const before=await saved(page)
+  await completeFourthSegment(page)
+  const evidence=page.getByRole('group',{name:'本轮启动证据'})
+  await expect(evidence).toContainText('FFLOW')
+  await expect(evidence).toContainText('START → BOTH')
+  await expect(evidence).toContainText('850 RPM')
+  await expect(page.locator('.study .primary')).toHaveText('继续第 5 课')
+  await tap(page,'继续第 5 课')
+  await expect(page).toHaveURL(/#\/cockpit\/c172\/cold\/5$/)
+  await expect(page.locator('.goal h2')).toHaveText('核对滑油压力')
+  expect(await saved(page)).toEqual(before)
+})
+
+test('保存第 4 课时进度写入被拒，允许本页独练，不能把书签提前移到第 5 课',async({page})=>{
+  await finishFourth(page)
+  const before=await saved(page)
+  await page.evaluate(key=>{
+    const write=Storage.prototype.setItem
+    Storage.prototype.setItem=function(k,value){
+      if(k===key) throw new DOMException('full','QuotaExceededError')
+      write.call(this,k,value)
+    }
+  },key)
+  await tap(page,'保存并自己试一次')
+  await expect(page.locator('.study .warn').first()).toContainText('仅本次有效')
+  await tap(page,'核对本段')
+  await tap(page,'继续第 5 课')
+  await expect(page.locator('.goal h2')).toHaveText('核对滑油压力')
+  expect(await saved(page)).toEqual(before)
+  await page.goto('/')
+  await page.reload()
+  await expect(button(page,'继续第 4 课')).toBeVisible()
+})
+
+test('直接继续与独练保留相同起点，独练中断电刷新后仍能从首页续第 5 课',async({page})=>{
+  test.setTimeout(50000)
+  await finishFourth(page)
+  await tap(page,'保存并继续')
+  await expect(page.locator('.goal h2')).toHaveText('核对滑油压力')
+  const [direct]=await saved(page)
+  page.once('dialog',d=>d.accept())
+  await finishFourth(page)
+  await tap(page,'保存并自己试一次')
+  await expect(button(page,'核对本段')).toBeVisible()
+  expect(JSON.parse((await saved(page))[0]!).starts[5]).toEqual(JSON.parse(direct!).starts[5])
+  await tap(page,'操纵面板')
+  await tap(page,'BAT')
+  await expect(button(page,'BAT')).toHaveAttribute('aria-pressed','false')
+  await page.reload()
+  await expect(page).toHaveURL(/#\/courses\/4$/)
+  await page.goto('/#/')
+  await tap(page,'继续第 5 课')
+  await expect(page.locator('.goal h2')).toHaveText('核对滑油压力',{timeout:15000})
+  expect(JSON.parse((await saved(page))[0]!).starts[5]).toEqual(JSON.parse(direct!).starts[5])
+})
+
+test('另一页更新进度时保留原档和新书签，不用旧的第 4 课现场开独练',async({page})=>{
+  await finishFourth(page)
+  await page.evaluate(({key,task})=>{
+    const old=JSON.parse(localStorage.getItem(key)!)
+    localStorage.setItem(key,JSON.stringify({...old,night:true}))
+    localStorage.setItem(task,JSON.stringify({date:8,href:'#/cockpit/c172/cold/2',label:'读冷舱'}))
+  },{key,task})
+  const before=await saved(page)
+  await tap(page,'保存并自己试一次')
+  await expect(page.locator('.study .warn').first()).toContainText('刷新')
+  await expect(button(page,'核对本段')).toHaveCount(0)
+  expect(await saved(page)).toEqual(before)
+  await tap(page,'独立考核')
+  await tap(page,'开始考核')
+  await tap(page,'提交考核')
+  await tap(page,'确认交卷')
+  await tap(page,'学习记录')
+  await expect(page.getByRole('dialog')).toContainText('2 次考核')
+  expect((await saved(page))[0]).toBe(before[0])
 })

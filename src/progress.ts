@@ -21,6 +21,8 @@ const key = 'learning-airplane-driving:c172-g1000:v1'
 const controls = Object.keys(initial) as Control[]
 export const storageUnavailable = '本机存储不可用，进度仅本次有效。'
 const damaged = '本机记录损坏，已保留原记录，新进度仅本次有效。'
+export const damagedOnSave = damaged+'请刷新后再继续。'
+export const progressChanged = '其他页面已更新学习记录，本页操作仅本次有效。请刷新后再继续。'
 
 export function emptyProgress():Progress {
   return {completed:0,current:1,starts:{},attempts:[],total:0,passed:0,night:false,sound:false}
@@ -181,10 +183,11 @@ export function readProgress():{data:Progress; warning:string} {
 
 export function writeProgress(data:Progress,base=emptyProgress()):string {
   const {data:old,warning} = readProgress()
+  if (warning===damaged) return damagedOnSave
   if (warning) return warning
   // 次数相同也可能是另一页的新成绩，清除后也不能用旧页的偏好写回整份记录。
-  if (JSON.stringify(old)!==JSON.stringify(base) || !validProgress(data) ||
-      old.completed>data.completed || old.total>data.total || old.passed>data.passed)
+  if (JSON.stringify(old)!==JSON.stringify(base)) return progressChanged
+  if (!validProgress(data) || old.completed>data.completed || old.total>data.total || old.passed>data.passed)
     return '已保留原记录，新进度仅本次有效。'
   try {
     localStorage.setItem(key,JSON.stringify(data))

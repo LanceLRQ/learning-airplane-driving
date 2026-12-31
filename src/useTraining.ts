@@ -13,7 +13,7 @@ import { assessAvionics, avionicsPanel, avionicsTransition, cards, readAvionics,
 import { exams, radioExams, avionicsExams, updateAvionicsLog, type AvionicsLog, updateGroundLog, updateRadioLog, type RadioLog, type Paper, type GroundLog } from './groundProgress'
 import { items } from './catalog'
 import { goalFor,matches,type Lesson } from './lessons'
-import { segmentStart,type SegmentLesson,addAttempt,clearProgress,emptyProgress,finishLesson,readProgress,writeProgress,type Progress } from './progress'
+import { segmentStart,type SegmentLesson,addAttempt,clearProgress,damagedOnSave,emptyProgress,finishLesson,progressChanged,readProgress,writeProgress,type Progress } from './progress'
 import { appendMoment,releaseReview,type Moment } from './timeline'
 import type { Device } from './guide'
 import { readings,type Panel,type Start } from './panel'
@@ -62,6 +62,10 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   const exam = run?.lesson==='exam' && !run.result
   const goal = run && !run.segment && run.lesson!=='exam' && !run.result
     ? goalFor(run.lesson,p,run.checks,run.marks,run.answers) : undefined
+  const next=goal?.kind==='done' && run && !run.exercise && run.lesson!=='exam'
+    ? finishLesson(data,run.lesson,{p,checks:run.checks}) : undefined
+  // 结课时已生成下一课的稳定起点，无需先完成下一课。
+  const tryStart=run?.lesson===4 && data.completed===3 && next && next!==data && next.starts[5] ? segmentStart(next,4) : undefined
   const firstGuidance=goal?.id==='1-pfd' && !run?.exercise && !data.completed && !data.total && !coach.repeated.includes(1)
     ? preference ? 'current' : 'choose' : undefined
   const topic = run?.segment && !run.result
@@ -75,8 +79,13 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     if (!coachWarning || !change) setCoachWarning(writeCoach(next,preference))
   }
 
-  function save(next:Progress,source=storage) {
-    setStorage({data:next,warning:source.warning || writeProgress(next,source.data)})
+  function save(next:Progress,examStorage?:Storage) {
+    const source=examStorage ?? storage
+    const message=source.warning || writeProgress(next,source.data)
+    // 进度冲突时不切课，已交卷的临时成绩仍可在本页查看。
+    const blocked=!examStorage && (message===progressChanged || message===damagedOnSave)
+    setStorage({data:blocked?source.data:next,warning:message})
+    return blocked?'blocked':message?'temporary':'saved'
   }
 
   function startAvionics(paper:AvionicsPaper,drill?:AvionicsRound['drill']) {
@@ -185,6 +194,12 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   }
 
   function start(action:Mode,exercise?:Run['exercise'],segment?:Segment) {
+    let bookmark=!segment && !(run?.segment?.fromLesson && action===5)
+    if (bookmark && typeof action==='number' && !exercise) {
+      const status=action!==data.current ? save({...data,current:action}) : warning?'temporary':'saved'
+      if (status==='blocked') return
+      bookmark=status==='saved'
+    }
     setAvionics(undefined)
     setRadio(undefined)
     setRound(undefined)
@@ -196,11 +211,10 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
       return reset('powered',undefined,action==='inspect')
     }
     const label=action==='exam'?'冷舱独立考核':lessonTitles[action]
-    if (!segment) saveTaskBookmark('c172',exercise?'#/cockpit/drill/cold/'+action:'#/cockpit/c172/cold/'+action,(exercise?'补练 · ':'')+label)
+    if (bookmark) saveTaskBookmark('c172',exercise?'#/cockpit/drill/cold/'+action:'#/cockpit/c172/cold/'+action,(exercise?'补练 · ':'')+label)
     const point = action==='exam' ? undefined : exercise ?? data.starts[action]
     reset('cold',point?.p)
     setRun({id:(run?.id ?? 0)+1,lesson:action,exercise,segment,marks:[],checks:point?.checks ?? emptyChecks,answers:{},moments:[],duration:0})
-    if (action!=='exam' && !exercise && action!==data.current) save({...data,current:action})
     // 观察每次真实转移，包括 React 合并到同一次渲染中的断电、复电和瞬时输入。
     session.listen((at,before,after,input)=>setRun(r=>{
       if (!r || r.result) return r
@@ -238,7 +252,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     else repeatLesson(lesson)
   }
 
-  function finish() {
+  function finish(mode?:'practice') {
     if (!run || run.exercise || run.result || session.frozen() || aircraft.paused) return
     const duration = session.elapsed()
     const result = assess(p,run.checks,run.answers)
@@ -250,15 +264,15 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
       recordGraduation('c172','cold','independent',result.passed,result.findings.find(f=>!f.ok)?.title)
       clearTaskBookmark('c172',href=>href==='#/cockpit/c172/cold/exam')
     } else {
-      if (goal?.kind!=='done') return
-      const next = finishLesson(data,run.lesson,{p,checks:run.checks})
-      if (next===data) return
+      if (!next || next===data || mode==='practice' && !tryStart) return
+      const status=save(next)
+      if (status==='blocked') return
       if (run.lesson<=data.completed && !coach.repeated.includes(run.lesson))
         updateCoach({repeated:[...coach.repeated,run.lesson]})
-      save(next)
       const nextTask=run.lesson===5?'exam':next.current
-      saveTaskBookmark('c172','#/cockpit/c172/cold/'+nextTask,nextTask==='exam'?'冷舱独立考核':lessonTitles[nextTask],
+      if (status==='saved') saveTaskBookmark('c172','#/cockpit/c172/cold/'+nextTask,nextTask==='exam'?'冷舱独立考核':lessonTitles[nextTask],
         nextTask==='exam'?'lesson':undefined)
+      if (mode==='practice') return start(4,tryStart,newSegment(4,true))
       if (run.lesson<5) {
         setPicked('')
         setRun({...run,lesson:(run.lesson+1) as Lesson,marks:[]})
@@ -304,7 +318,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
       if (avionics) startAvionics(avionics.paper,avionics.drill)
       else if (radio) startRadio(radio.paper,radio.drill)
       else if (round) startGround(round.paper,round.drill)
-      else if (run?.segment) start(run.lesson,run.exercise,newSegment(run.segment.lesson))
+      else if (run?.segment) start(run.lesson,run.exercise,newSegment(run.segment.lesson,run.segment.fromLesson))
       else if (run) start(run.lesson,run.exercise)
     } else if (pending) start(pending)
   }
@@ -344,6 +358,6 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   }
   return {coach,updateCoach,coachWarning,firstGuidance,avionics,avionicsLog,startAvionics,takeAvionics,clearAvionics,
     radio,setRadio,radioLog,startRadio,takeRadio,clearRadio,round,log,startGround,readGround,chooseGround,clearGround,run,data,warning,save,exam,goal,topic,answer,read,choose,discard,setQuestion,frame,setFrame,
-    startSegment,checkSegment,chooseColumn,mark,find,picked,finish,pending,switchWarning,request,practice,repeatLesson,confirm,cancel}
+    startSegment,checkSegment,chooseColumn,mark,find,picked,finish,canTry:!!tryStart,resume:()=>start(5),pending,switchWarning,request,practice,repeatLesson,confirm,cancel}
 }
 export type Study = ReturnType<typeof useTraining>

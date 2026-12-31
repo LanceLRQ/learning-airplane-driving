@@ -645,6 +645,20 @@ test('跟随教练找实体地标、分级求助、跨课存档、刷新后从�
   await expect(extra).toHaveCount(0)
   await lesson(5)
   await expect(page.locator('.goal h2')).toContainText('核对滑油压力')
+
+  // 用刚才真实保存的起点重开第 4 课，避免只在测试构造的存档里可用。
+  page.once('dialog',dialog=>dialog.accept())
+  await page.goto('/#/courses/4')
+  await page.getByRole('link',{name:'只看任务，再练一段'}).click()
+  await expect(button(page,'核对本段')).toBeVisible({timeout:15000})
+  await expect(page.locator('.coach,.coach-hint,.pin')).toHaveCount(0)
+  await tap('操纵面板')
+  for (const key of ['ALT','BAT','ARM']) await expect(button(page,key)).toHaveAttribute('aria-pressed','true')
+  await zone(page,'发动机')
+  await expect(button(page,'OFF')).toHaveAttribute('aria-pressed','true')
+  await tap('G1000')
+  await hit(page,506,300)
+  await expect(page.locator('.sample')).toContainText('0 RPM')
   expect(errors).toEqual([])
 })
 
@@ -671,4 +685,90 @@ test('START 按住时中断会回 BOTH，交卷时间线只记玩家实际操作
   await click(page,'全部操作')
   await expect(page.locator('.moments')).toContainText('按住点火')
   await expect(page.locator('.moments')).not.toContainText('松开点火')
+})
+
+test('冷舱交卷后看仪表换条件，COM2、等待右屏与 737 右发练习都保留原成绩',async({page})=>{
+  test.setTimeout(75000)
+  const press=(name:string)=>click(page,name)
+  await open(page)
+  await exam(page)
+  await startEngine(page)
+  await readings(page)
+  await press('提交考核')
+  await press('确认交卷')
+  await expect(page.locator('.summary .ok')).toHaveText('通过')
+  const saved=()=>page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)))
+  const before=await saved()
+  page.once('dialog',dialog=>dialog.accept())
+  await page.goto('/#/courses/integrated')
+  const panel=page.getByRole('complementary',{name:'不看组别练'})
+  const keys=()=>panel.getByText('键盘点读',{exact:true}).click()
+  const enter=async(topic:string)=>{
+    await page.locator('a[href="#/cockpit/observe/'+topic+'"]').click()
+    await expect(panel).toBeVisible({timeout:15000})
+  }
+  const check=async()=>{
+    await press('核对本段')
+    await expect(panel.getByRole('status')).toContainText('自己完成')
+  }
+  await enter('com2')
+  // 只根据本轮可见值选择动作，第一次出现哪组都可完成。
+  const actions=new Set<string>()
+  for (let i=0;i<2;i++) {
+    if(i) await press('换个起点')
+    await keys()
+    await press('点读 COM2 现用')
+    await press('点读 COM2 待用')
+    await press('点读 COM 2')
+    const initial=await panel.locator('.sample').innerText()
+    const action=initial.includes('现用 120.825')?'COM 2':'COM ↔'
+    actions.add(action)
+    await press('结束初查')
+    await panel.getByText('操纵面板',{exact:true}).click()
+    await press(action)
+    await press('点读 COM2 现用')
+    await press('点读 COM 2')
+    await check()
+  }
+  expect(actions.size).toBe(2)
+  await press('返回排查目录')
+  await enter('mfd')
+  const observe=async()=>{
+    await press('开始观察')
+    await keys()
+    await press('点读 屏面中央')
+  }
+  await observe()
+  if ((await panel.innerText()).includes('MFD 黑屏')) {
+    await press('换个起点')
+    await observe()
+  }
+  await expect(panel).toContainText('SYSTEM SELF TEST')
+  await press('点读 BUS 2')
+  await press('结束初查')
+  await expect.poll(async()=>{
+    await press('点读 VOLTS')
+    return panel.innerText()
+  },{timeout:9000}).toContain('24.5')
+  await check()
+  await press('返回排查目录')
+  await press('737 MAX 8 · 不看组别练')
+  const jet=page.getByLabel('737 MAX 8 三维座舱')
+  const point=async(index:number)=>{
+    await jet.press('Home')
+    for(let i=0;i<=index;i++) await jet.press(']')
+    await jet.press('Enter')
+  }
+  await expect(jet).toBeVisible({timeout:15000})
+  for(const field of [0,1,2,3]) await point(field)
+  const noAir=(await page.locator('aside').innerText()).includes('R 0 PSI')
+  await press('结束初查')
+  await press(noAir?'右管无压':'2 号未选 GRD')
+  await point(noAir?4:2)
+  await point(0)
+  await point(3)
+  await press('核对本段')
+  await expect(page.getByRole('status')).toHaveText('自己完成')
+  await expect(page.locator('aside')).toContainText('MOTORING')
+  expect(await saved()).toEqual(before)
 })

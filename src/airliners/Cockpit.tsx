@@ -232,8 +232,9 @@ function Seat({label,shot,home,zoom,lookup,interactive,show}:SeatProps) {
     zoom.current=magnify
     let grip:{steps:number;wheel:ReturnType<typeof knobWheel>}|undefined
     function wheel(e:WheelEvent) {
+      // 微滚后松手不补点按。已按住的瞬时开关仍按原规则释放。
+      if(drag && !held) stationary=false
       if(grip) {
-        stationary=false
         if(e.ctrlKey||e.metaKey) return
         e.preventDefault()
         const step=grip.wheel(e)

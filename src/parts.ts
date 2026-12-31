@@ -279,7 +279,7 @@ export function knobLayer(node?:Object3D) {
 }
 
 export function controls(send: (command: Command) => void) {
-  let drag: (Hit & Binding & {node:Object3D; value:number; held:boolean; moved:boolean; started:number; hpa:boolean; turns?:number; wheel?:ReturnType<typeof knobWheel>}) | undefined
+  let drag: (Hit & Binding & {node:Object3D; value:number; held:boolean; moved:boolean; scrolled?:boolean; started:number; hpa:boolean; turns?:number; wheel?:ReturnType<typeof knobWheel>}) | undefined
   let fms:(Hit & {steps:number;moved:boolean;screen:FmsInput['screen'];started:number;pan:boolean;horizontal:number})|undefined
   const turn=(action:FmsInput['action'],steps=1,screen:FmsInput['screen']='display')=>send({type:'FMS',screen,action,steps})
   const set = (id:Control,value:number) => send({type:'SET', id, value})
@@ -331,9 +331,11 @@ export function controls(send: (command: Command) => void) {
       return hit.node
     },
     wheel(e:Pick<WheelEvent,'deltaY'|'deltaMode'|'ctrlKey'|'metaKey'>) {
-      if (!drag?.wheel) return false
-      drag.moved=true
-      if (e.ctrlKey || e.metaKey) return false
+      // 滚动排除松手短按，但不越过连续调节控件的拖动门槛。
+      if (fms) fms.moved=true
+      if (!drag) return false
+      drag.scrolled=true
+      if (!drag.wheel || e.ctrlKey || e.metaKey) return false
       // 拖动只累计纵向位移，滚轮直接追加相对步数，避免下次拖动抵消精调。
       const steps=drag.wheel(e)
       if (!steps) return true
@@ -419,7 +421,7 @@ export function controls(send: (command: Command) => void) {
       }
       release(e.pointerId,true)
       const hit=identify(e.object,e.point)
-      if (from.held || from.moved || e.button !== 0 || hit?.node !== from.node || hit.id!==from.id ||
+      if (from.held || from.moved || from.scrolled || e.button !== 0 || hit?.node !== from.node || hit.id!==from.id ||
         Math.hypot(e.clientX-from.clientX,e.clientY-from.clientY) > 4) return
       const { id,value,shiftKey } = from
       const by = shiftKey ? -1 : 1

@@ -233,11 +233,22 @@ test('触控板按方向累积且每次抓取重新计数，微滚和浏览器�
   expect(state().controls.COM).toBe(121725)
   c.cancel(1)
   expect(c.wheel(wheel(100))).toBe(false)
-  for(const mesh of [m.MfdCOM,m.MfdCOMInner,m.NAV,m.COMVolume]) {
-    c.down(hit(mesh),state().controls)
-    expect(c.wheel(wheel(100))).toBe(false)
-    c.cancel()
+})
+
+test('不支持滚轮调节的旋钮和换频键不拦截滚动，松手也不补按，轻微抖动仍忽略',async()=>{
+  const {m,state}=await setup('powered')
+  const events:unknown[]=[]
+  const input=controls(event=>events.push(event))
+  const swap={...hit(m.Button),point:new Vector3(.465,-.03,-.61)}
+  for(const e of [hit(m.MfdCOMInner),hit(m.MfdCOM),swap,hit(m.NAV),hit(m.NAVInner),hit(m.NAVVolume),
+    hit(m.COMVolume),hit(m.MfdCourseInner),hit(m.FMS),hit(m.MfdFMSInner),hit(m.MfdRange)]) {
+    input.down(e,state().controls)
+    expect(input.wheel(wheel(-10))).toBe(false)
+    expect(input.wheel(wheel(100))).toBe(false)
+    input.move({...e,clientY:2})
+    input.up(e)
   }
+  expect(events).toEqual([])
 })
 
 test('START 中断和松手都回位，只有正常松手属于玩家输入',async()=>{

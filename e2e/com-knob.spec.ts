@@ -113,6 +113,27 @@ test('COM 查阅、右键转头和浏览器缩放均不调台，微滚后松手�
   await expect(standby).toHaveValue('121700')
 })
 
+test('右屏 COM 按住内帽微滚不换台，松手后仍可短按选台',async({page})=>{
+  const {button,point,standby}=await setup(page)
+  await button('更多视角').click()
+  await button('多功能显示器').click()
+  const step=page.locator('.ground h2')
+  await point(1255)
+  await page.mouse.down()
+  await page.mouse.wheel(0,-10)
+  await expect(step).toHaveText('选中 COM2')
+  await page.mouse.up()
+  await expect(step).toHaveText('选中 COM2')
+  await expect(button('操作回放')).toBeDisabled()
+  await expect(button('更多视角')).toHaveAttribute('aria-pressed','true')
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect(step).toHaveText('COM2 调整数')
+  await expect(standby).toHaveValue('119800')
+  await page.mouse.wheel(0,-100)
+  await expect(button('更多视角')).toHaveAttribute('aria-pressed','false')
+})
+
 test('首次接触旋钮才教旋转，跳过后重开不重复，手势不调台',async({page})=>{
   const {point,button,standby}=await setup(page)
   const tip=page.locator('.knob-tip')

@@ -46,6 +46,7 @@ test('合盖带动 BAT 只记一次，独立拨杆与回放可区分，GRD PWR �
   await expect.poll(async()=>(await lever()).equals(center)).toBe(true)
   await count(2)
   await start(760,777)
+  await page.mouse.wheel(0,-10)
   await count(2)
   await page.mouse.up()
   await expect(status).toContainText('ON 请求')

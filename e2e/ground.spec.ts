@@ -540,6 +540,8 @@ test('构型检查能用右栏键盘完成，失焦释放脚刹，复练不写�
   await roll.focus()
   await page.keyboard.down('End')
   await expect(goal).toHaveText('松开驾驶盘')
+  await page.keyboard.press('Shift')
+  await expect(goal).toHaveText('松开驾驶盘')
   await page.keyboard.press('Tab')
   await page.keyboard.up('End')
   await expect(roll).toHaveValue('0')

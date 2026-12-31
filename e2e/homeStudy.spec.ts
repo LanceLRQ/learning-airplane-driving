@@ -73,7 +73,7 @@ test('旧综合卷直接从首页回看，打开复盘前不请求三维模块�
     if(/(?:\.glb|\.hdr|\/three[^/]*\.js|react-three_fiber|\/Seat\.tsx|\/Instruments\.tsx)(?:\?|$)/i.test(r.url())) graphics.push(r.url())
   })
   await page.goto('/')
-  const review=page.getByRole('link',{name:'回看现场'})
+  const review=page.getByRole('link',{name:'查看首个待改项'})
   await expect(review).toHaveAttribute('href','#/cockpit/review/'+key)
   await expect(page.locator('.ac-home-history')).toContainText('独立未通过')
   expect(graphics).toEqual([])

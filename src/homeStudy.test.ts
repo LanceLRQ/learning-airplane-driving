@@ -1,5 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { airlinerCourses, c172History, pendingExam, loadHomeExams, readAircraft, selectAircraft } from './homeStudy'
+import { emptyProgress } from './progress'
+import { readMistakeBook } from './mistakeBook'
+import { currentTask, airlinerCourses, c172History, pendingExam, loadHomeExams, readAircraft, selectAircraft } from './homeStudy'
 
 function storage(values:Record<string,string>={}) {
   const entries=new Map(Object.entries(values))
@@ -83,4 +85,101 @@ it('同题独立通过消除此前带练或补练失败，带练通过仍需独�
     expect(pendingExam([{...pass,kind},soloFailure],'solo')).toEqual(soloFailure)
     expect(pendingExam([{...pass,id:'modes-A'},failure],'solo')).toEqual(failure)
   }
+})
+
+it('未交卷的 COM2 排查只按题号恢复，锁定课和临时起点都不能覆盖可学课',()=>{
+  const mark={href:'#/cockpit/diagnostics/com2-a',date:100,label:'旧标题'}
+  const data=emptyProgress()
+  expect(currentTask('c172',data,{},mark)).toMatchObject({title:'COM2 无声',label:'重做本题',href:mark.href})
+  expect(currentTask('c172',data,{},{...mark,href:'#/cockpit/c172/cold/4'})).toMatchObject({lesson:1,label:'开始第一课'})
+  expect(currentTask('c172',{...data,completed:3,current:4},{},{...mark,href:'#/cockpit/c172/cold/4'}))
+    .toMatchObject({title:'理解供油和点火',label:'继续第 4 课',lesson:4})
+})
+
+it('同毫秒的主动重开优先，不能用书签中文名或时间差推断自动重考',()=>{
+  const pass=c172History([{paper:'cold',date:99,duration:1,passed:true,mistakes:[]}])
+  const data=emptyProgress()
+  expect(currentTask('c172',data,pass)).toMatchObject({title:'冷舱考核已通过',href:'/companion/#1',label:'带到游戏练'})
+  const mark={href:'#/cockpit/c172/cold/exam',date:99,label:'重考 · 冷舱独立考核'}
+  expect(currentTask('c172',data,pass,mark)).toMatchObject({lesson:'exam',label:'重做本题'})
+  expect(currentTask('c172',data,pass,{...mark,date:100})).toMatchObject({lesson:'exam'})
+  expect(currentTask('c172',data,pass,{...mark,date:98})).toMatchObject({href:'/companion/#1'})
+})
+
+it('同时交卷仍按卷号匹配待改项，同题同毫秒无法证明已解决',async()=>{
+  const failed={paper:'comB' as const,date:42,duration:1,passed:false,mistakes:['通信换频']}
+  const pass={...failed,passed:true,mistakes:[]}
+  storage({'learning-airplane-driving:c172-radio:v1':JSON.stringify({total:2,passed:1,attempts:[pass,failed]})})
+  const {items}=await readMistakeBook('c172')
+  const history=c172History([{...pass,paper:'cold'},pass,failed])
+  expect(currentTask('c172',emptyProgress(),history,undefined,items)).toMatchObject({
+    title:'通信换频',href:'#/courses/mistakes/c172',label:'查看首个待改项'
+  })
+  const lesson={href:'#/cockpit/c172/cold/4',date:43,label:'旧标题'}
+  expect(currentTask('c172',{...emptyProgress(),completed:3,current:4},history,lesson,items)).toMatchObject({
+    title:'理解供油和点火',lesson:4,review:{paper:'comB',practice:{href:'#/cockpit/drill/comB/com'}}
+  })
+  expect(currentTask('c172',emptyProgress(),c172History([pass]))).toMatchObject({href:'/companion/#workshop/radio-b'})
+  expect(currentTask('c172',emptyProgress(),c172History([{...pass,paper:'altB'}]))).toMatchObject({href:'#/cockpit/practice/altimeter-alt'})
+})
+
+it('带练完成只建议原题独立重做，复盘书签不遮住另一卷待改项',()=>{
+  const link={href:'#/cockpit/review/623ab5a0-5920-47aa-b205-989b90d4c010',label:'回看现场'}
+  const recent={paper:'com2-a',date:40,passed:true,title:'COM2 无声',kind:'guided' as const,mistakes:[],link,retryHref:'#/cockpit/diagnostics/com2-a'}
+  const mark={...link,date:41}
+  expect(currentTask('c172',emptyProgress(),{recent},mark)).toMatchObject({href:recent.retryHref,label:'独立重做'})
+  const history=c172History([{paper:'charge',date:10,duration:1,passed:false,mistakes:['操作错误 · ALT']}],{recent})
+  expect(currentTask('c172',emptyProgress(),history,mark)).toMatchObject({href:'#/cockpit/drill/charge/Alt'})
+})
+
+it.each([
+  ['737','nav',['nd','pfd','heading','heading','advance','pfd',0,'pfd','ap-disc','pfd','reset-0:read','reset-0','pfd',0]],
+  ['a320','heading',['hdg:right','hdg:right','lateral',...Array<string>(11).fill('tick'),'lateral',0,'ap-disc','disc-1','status',
+    'ap-1','athr','status','ap-disc','status','disc-2','fd','status',1]]
+] as const)('%s 模式原卷通过后带到本机原起点，主动相近条件补练仍单列',async(model,chapter,steps)=>{
+  const actions=steps.map(step=>{
+    if(typeof step==='number') return {answer:step}
+    const [id,value]=step.split(':')
+    return {id,[model==='737'?'step':'action']:value}
+  })
+  const key='learning-airplane-driving:'+model+':exam:v1:last'
+  const href='#/cockpit/'+model+'/review/modes-A/'+encodeURIComponent(key)
+  const mark={href,date:55,label:'复盘'}
+  storage({[key]:JSON.stringify({id:'modes-A',kind:'solo',date:54,rules:2,actions})})
+  const history=await loadHomeExams(model,mark)
+  expect(currentTask(model,emptyProgress(),history,mark)).toMatchObject({
+    title:'模式纠错 A · 已通过',label:'带到游戏练',href:'/companion/#'+model+'/guide/'+chapter
+  })
+  const retry='#/cockpit/'+model+'/exam/modes-B/retry/modes-A'
+  expect(currentTask(model,emptyProgress(),history,{...mark,href:retry})).toMatchObject({
+    title:'模式纠错 B',label:'重做补练',href:retry
+  })
+})
+
+it('综合排查通过时按原卷组别回伴学，不受复盘书签覆盖',async()=>{
+  const key='623ab5a0-5920-47aa-b205-989b90d4c010'
+  const read=[{type:'read',screen:'display',row:3},{type:'identify',target:'Listen2'}]
+  const events=[...read,{type:'SET',id:'Listen2',value:1},...read,{type:'submit'}].map((input,at)=>({input,at}))
+  storage({['c172.integration.v1:'+key]:JSON.stringify({id:'com2-b',kind:'independent',passed:true,date:54,events})})
+  const mark={href:'#/cockpit/review/'+key,date:54,label:'复盘'}
+  const history=await loadHomeExams('c172',mark)
+  expect(currentTask('c172',emptyProgress(),history,mark)).toMatchObject({href:'/companion/#workshop/com2-b'})
+})
+
+it('两卷同毫秒交卷，以已核实的复盘键选定同一卷的待改项和补练',async()=>{
+  const prefix='learning-airplane-driving:737:exam:v1:'
+  const attempt={date:77,kind:'solo',actions:[]}
+  storage({
+    [prefix+'one']:JSON.stringify({...attempt,id:'ground-A'}),
+    [prefix+'two']:JSON.stringify({...attempt,id:'modes-B'})
+  })
+  const href='#/cockpit/737/review/modes-B/'+encodeURIComponent(prefix+'two')
+  const mark={href,date:77,label:'旧卷'}
+  const history=await loadHomeExams('737',mark)
+  expect(history.recent?.paper).toBe('modes-B')
+  expect(history.review?.link?.href).toBe(href)
+  const {items}=await readMistakeBook('737')
+  expect(currentTask('737',emptyProgress(),history,mark,items)).toMatchObject({
+    title:'模式纠错 B',href,review:{practice:{href:'#/cockpit/737/learn/modes/vertical'}}
+  })
 })

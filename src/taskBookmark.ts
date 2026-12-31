@@ -111,12 +111,13 @@ export function validTaskBookmark(aircraft:Aircraft,data:TaskBookmark|null):bool
   return !!data && typeof data.href==='string' && validHref(aircraft,data.href) && typeof data.label==='string' && !!data.label.trim() &&
     Number.isSafeInteger(data.date) && data.date>=0 && data.date<=8.64e15
 }
-export function readTaskBookmark(aircraft:Aircraft):TaskBookmark|undefined {
+export function readTaskBookmark(aircraft:Aircraft,unavailable?:()=>void):TaskBookmark|undefined {
+  let raw
   try {
-    const raw=localStorage.getItem(prefix+aircraft)
-    if(!raw) return
+    raw=localStorage.getItem(prefix+aircraft)
+    if(raw===null) return
     const data=JSON.parse(raw)
-    if(!validTaskBookmark(aircraft,data)) return
+    if(!validTaskBookmark(aircraft,data)) {unavailable?.();return}
     if(aircraft==='c172'&&data.href.startsWith('#/cockpit/review/')) {
       if(!localStorage.getItem('c172.integration.v1:'+data.href.split('/').at(-1))) return
     } else {
@@ -127,7 +128,7 @@ export function readTaskBookmark(aircraft:Aircraft):TaskBookmark|undefined {
       }
     }
     return {href:data.href,label:data.label,date:data.date}
-  } catch {return}
+  } catch {if(raw!==undefined) unavailable?.()}
 }
 
 export function saveTaskBookmark(aircraft:Aircraft,href:string,label:string) {

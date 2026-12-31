@@ -137,6 +137,12 @@ export function paperPractice(paper:keyof typeof avionicsExams|Paper|RadioRound[
   return {href:drillHash(drill),label:action+' · '+name}
 }
 
+export function afterC172Pass(paper:'cold'|Parameters<typeof paperPractice>[0]) {
+  if(paper==='cold') return {href:'/companion/#1',label:'带到游戏练'}
+  if(paper==='comA'||paper==='comB') return {href:'/companion/#'+communicationChapters[paper].chapter,label:'带到游戏练'}
+  return {href:paperPractice(paper).href,label:'练习同类任务'}
+}
+
 export const diagnosticGroups=[
   {title:'右屏黑了',ids:['mfd-a','mfd-b']},
   {title:'COM2 无声',ids:['com2-a','com2-b']},

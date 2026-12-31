@@ -1,7 +1,7 @@
 import { ContrastMenu, ContrastLink } from './ContrastLink'
 import BackupLauncher from './BackupLauncher'
 import { graduationHash } from './graduation'
-import { bookmarkEvent, coldTaskRoute, readTaskBookmark } from './taskBookmark'
+import { bookmarkEvent, readTaskBookmark, type TaskBookmark } from './taskBookmark'
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight, BookOpen, Box, ChevronRight, CircleCheck, CircleHelp, Gauge, History, LockKeyhole,
@@ -13,7 +13,8 @@ import { observationHash, observationTopics, type ObservationTopic, turnaroundHa
 import { ColdPractice, GroundHistory, PaperPractice } from './GroundHistory'
 import type { AvionicsLog, GroundLog, RadioLog } from './groundProgress'
 import { segmentStart, type Progress } from './progress'
-import { aircraftNames, airlinerCourses, c172History, loadHomeExams, readAircraft, selectAircraft, type Aircraft, type HomeHistory } from './homeStudy'
+import { kinds } from './airliners/examLog'
+import { aircraftNames, airlinerCourses, c172History, currentTask, loadHomeExams, readAircraft, selectAircraft, type Aircraft, type HomeHistory } from './homeStudy'
 import type { Mistake } from './mistakeBook'
 import { timeLabel } from './timeLabel'
 import { topics } from './companion/topics'
@@ -50,11 +51,11 @@ function CourseProgress({completed}:{completed:number}) {
   </span>
 }
 
-function Launch({data,course,launch,first}:{data:Progress;course:Course;launch:Props['launch'];first?:boolean}) {
+function Launch({data,course,launch,secondary}:{data:Progress;course:Course;launch:Props['launch'];secondary:boolean}) {
   const repeat = courseStatus(data,course)==='done'
   const label = course==='exam' ? (data.total ? '再次考核' : '独立考核')
-    : repeat ? '重练本课' : data.completed ? '继续学习' : first ? '开始第一课' : '开始学习'
-  return <button className="ac-action" onClick={()=>launch(course)}>
+    : repeat ? '重练本课' : data.completed ? '继续学习' : '开始学习'
+  return <button className={secondary?'ac-outline':'ac-action'} onClick={()=>launch(course)}>
     {repeat ? <RotateCcw/> : <Play fill="currentColor"/>}{label}
   </button>
 }
@@ -63,17 +64,21 @@ function StudyLanding(props:Props) {
   const {data,launch,log,radioLog,avionicsLog,page}=props
   const [path,setPath]=useState('新手学院')
   const [aircraft,setAircraft]=useState(readAircraft)
-  const [examState,setExamState]=useState<{aircraft:Aircraft;history:HomeHistory;mistake?:Mistake}>()
+  const [examState,setExamState]=useState<{aircraft:Aircraft;history:HomeHistory;mistakes?:Mistake[];mark?:TaskBookmark}>()
   const cold=aircraft==='c172'
   useEffect(()=>{
     let revision=0
     function read() {
       const id=++revision
-      loadHomeExams(aircraft).then(async history=>{
-        const book=await import('./mistakeBook').then(m=>m.readMistakeBook(aircraft))
-        if(id===revision) setExamState({aircraft,history,mistake:book.items.find(item=>!item.resolved)})
+      setExamState(undefined)
+      let warning=''
+      const mark=readTaskBookmark(aircraft,()=>{warning='上次任务记录损坏，已保留原记录。'})
+      Promise.all([loadHomeExams(aircraft,mark),import('./mistakeBook').then(m=>m.readMistakeBook(aircraft))]).then(([history,book])=>{
+        if(id!==revision) return
+        if(warning) history.warning=[warning,history.warning].filter(Boolean).join(' ')
+        setExamState({aircraft,history,mark,mistakes:book.items})
       }).catch(()=>{
-        if(id===revision) setExamState({aircraft,history:{warning:'未能加载考卷记录。'}})
+        if(id===revision) setExamState({aircraft,mark,history:{warning:'未能加载考卷记录。'}})
       })
     }
     read()
@@ -86,28 +91,17 @@ function StudyLanding(props:Props) {
     }
   },[aircraft])
 
-  const stored=examState?.aircraft===aircraft?examState.history:{}
+  const state=examState?.aircraft===aircraft?examState:undefined
+  const stored=state?.history??{}
   const history=cold?c172History([...data.attempts.map(item=>({...item,paper:'cold' as const})),
     ...log.data.attempts,...radioLog.data.attempts,...avionicsLog.data.attempts],stored):stored
   const {recent}=history
-  const mistake=examState?.aircraft===aircraft?examState.mistake:undefined
-  const review=mistake?.source==='location' && mistake.practiceHref && mistake.date>(history.review?.date??0)
-    ?{title:mistake.paperTitle,date:mistake.date,mistakes:[mistake.title],link:{href:mistake.practiceHref,label:'定位补练'}}
-    :history.review
-  const next=recommended(data)
-  const mark=readTaskBookmark(aircraft)
-  const lesson=mark && coldTaskRoute(mark.href)
-  const current=mark && mark.date>=Math.max(recent?.date??0,review?.date??0) && (!lesson || courseStatus(data,lesson)!=='locked')?mark:undefined
-  // 冷舱小课沿用现有解锁和启动确认。旧卷仍可从最近考核进入。
-  const resume=current && !lesson?current:undefined
-  const action=current?resume:review?.link
-  const activeLesson=current&&lesson?lesson:next
-  const caption=action?.href===recent?.link?.href?recent?.link?.label:undefined
   const courses=cold?[]:airlinerCourses(aircraft)
   const nextCourse=courses.find(course=>!course.done)
+  const {title:mainTitle,description,review,href,lesson,label}=currentTask(aircraft,data,history,state?.mark,state?.mistakes,courses)
+  const activeLesson=lesson??recommended(data)
   const modelName=aircraftNames[aircraft]
   const base='#/cockpit/'+aircraft
-  const mainTitle=cold?'从冷舱到启动':aircraft==='a320'?'从顶板到主屏':'从供电到模式'
   const picker=<fieldset className="ac-aircraft-switch" aria-label="学习机型">
     {(['c172','a320','737'] as const).map(id=><label key={id}>
       <input type="radio" name="home-aircraft" checked={aircraft===id}
@@ -115,25 +109,22 @@ function StudyLanding(props:Props) {
       {aircraftNames[id]}
     </label>)}
   </fieldset>
-  const primary=action?<a className="ac-action" href={action.href}><RotateCcw/>{caption??(resume?'继续上次任务':action.label)}</a>
-    :cold?<Launch data={data} launch={launch} course={activeLesson} first={!current}/>
-    :<a className="ac-action" href={nextCourse?.href??base+'/exam'}><Play fill="currentColor"/>{nextCourse?courses.some(c=>c.done)?'继续学习':'开始学习':'独立重做'}</a>
-  const description=current && typeof lesson==='number'?'第 0'+lesson+' 课 · '+lessonTitles[lesson]:current?.label ?? (review?.link ? review.title+' · '+review.mistakes[0]
-    :cold ? next==='exam'?'已完成五节座舱课，试试不看提示独立启动。'
-    :data.completed?'第 0'+next+' 课 · '+lessonTitles[next]:'从断电的左座开始，先找到主屏、油门和选油器。'
-    :nextCourse?'下一课 · '+nextCourse.title:'四个入门情景已核对，可进入独立重做。')
-  const practice=mistake && mistake.date===review?.date ? mistake.practiceHref : undefined
-  const feedback=<>{(recent || review) && <div className="ac-home-history">
+  const primary=!state?<span>正在读取本机记录…</span>:lesson
+    ?<button className="ac-action" onClick={()=>launch(lesson)}><Play fill="currentColor"/>{label}</button>
+    :<a className="ac-action" href={href}><ArrowRight/>{label}</a>
+  const practice=review?.practice
+  const feedback=state && <>{(recent || review) && <div className="ac-home-history">
     <strong>{recent?'最近考核':'定位训练'}</strong>
-    <div>{recent && <>{recent.title} · {recent.kind}{recent.passed?'通过':'未通过'}{!recent.kind && ' · 仅有摘要'}</>}
-      {review && <small>待复习 · {review.date!==recent?.date?review.title+' · ':''}{review.mistakes[0]}</small>}
+    <div>{recent && <>{recent.title} · {recent.kind?kinds[recent.kind]:''}{recent.passed?'通过':'未通过'}{!recent.kind && ' · 仅有摘要'}</>}
+      {review && <small>待复习 · {review.paper!==recent?.paper?review.title+' · ':''}{review.mistakes[0]}</small>}
     </div>
-    {recent?.link && recent.link.href!==action?.href &&
-      <a className="practice-link" href={recent.link.href}>{recent.link.label}</a>}
+    {recent?.kind && recent.link && recent.link.href!==href && <a className="practice-link" href={recent.link.href}>{recent.link.label}</a>}
+    {recent?.passed && recent.retryHref!==href && lesson!=='exam' && <a className="practice-link" href={recent.retryHref}>再考一次</a>}
   </div>}
-  {practice && practice!==action?.href && practice!==recent?.link?.href &&
-    <a className="practice-link ac-followup" href={practice}>{mistake?.source==='integration'?'从偏差处补练':mistake?.practiceLabel??'针对补练'}<ChevronRight/></a>}
-  {history.warning && <p className="ac-note">{history.warning}</p>}</>
+  {practice && practice.href!==href &&
+    <a className="practice-link ac-followup" href={practice.href}>{practice.label}<ChevronRight/></a>}
+  {history.warning && <p className="ac-note">{history.warning}</p>}
+  {cold && [log,radioLog,avionicsLog].map(({warning},i)=>warning&&<p className="ac-note" key={i}>{warning}</p>)}</>
   const pathways=<div className="ac-pathways" role="group" aria-label="学习方式">
     {['新手学院','自由探索','专项训练'].map(name=><button key={name} aria-pressed={path===name}
       onClick={()=>setPath(name)}>{name}</button>)}
@@ -159,11 +150,11 @@ function StudyLanding(props:Props) {
           <div className="ac-name">{course.title}{course.done?<CircleCheck aria-label="已核对"/>:<ChevronRight/>}</div>
         </a>)
   if(page==='courses') {
-    const task=(!cold || action || review || current && !lesson) && <section aria-label="当前任务" className="ac-current">
-      <div className="row"><div><strong>{modelName} · 当前任务</strong><p>{description}</p></div>{primary}</div>
+    const task=<section aria-label="当前任务" className="ac-current">
+      <div className="row">{state && <div><strong>{modelName} · {mainTitle}</strong><p>{description}</p></div>}{primary}</div>
       {feedback}
     </section>
-    if(cold) return <CourseCenter {...props} picker={picker} task={task} activeLesson={activeLesson} pathways={pathways} options={options}/>
+    if(cold) return <CourseCenter {...props} picker={picker} task={task} embedTask={!!lesson} activeLesson={activeLesson} pathways={pathways} options={options}/>
     return <div className="ac-wrap ac-courses ac-jet-center">
       <div className="ac-heading"><h1>课程中心</h1>{picker}</div>
       {task}
@@ -184,9 +175,8 @@ function StudyLanding(props:Props) {
       <div className="ac-wrap">
         {picker}
         <div className="ac-kicker">{cold?'Cessna 172 Skyhawk · G1000':aircraft==='a320'?'Airbus A320neo':'Boeing 737 MAX 8'}</div>
-        <h1>{mainTitle}</h1>
-        <p>{description}</p>
-        <div className={'ac-actions'+(action?' ac-has-review':'')}>
+        {state && <><h1>{mainTitle}</h1><p>{description}</p></>}
+        <div className={'ac-actions'+(href?' ac-has-review':'')}>
           {primary}
           {cold?<button className="ac-outline" onClick={()=>launch('free')}><Scan/>自由练习</button>:
             <a className="ac-outline" href={'#/hangar/'+aircraft+'/reference'}><BookOpen/>面板索引</a>}
@@ -198,7 +188,7 @@ function StudyLanding(props:Props) {
       {pathways}
       {options??<>
       <div className="ac-heading">
-        <h2>{cold?<a className="path-entry" href="#/path" aria-label="查看完整学习路线">学习路线<ChevronRight/></a>:modelName+' 入门课'}</h2>
+        <h2>{cold?<a className="path-entry" href="#/path" aria-label="查看完整学习路线">入门课进度<ChevronRight/></a>:modelName+' 入门课'}</h2>
         {cold?<CourseProgress completed={data.completed}/>:<span className="ac-progress">已核对 {courses.filter(course=>course.done).length} / {courses.length} 个情景</span>}
         {cold?<><button className="ac-ground" onClick={()=>launch('ground')}><Trophy/>地面考核</button>
           <a className="ac-more" href="#/courses">全部课程<ArrowRight/></a></>:
@@ -242,8 +232,8 @@ const practiceCovers={
   integrated:['/academy/night-close.webp','短题与独立考核']
 }
 
-function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,activeLesson,pathways,options}:Props & {
-  picker?:ReactNode;task?:ReactNode;activeLesson?:Course;pathways?:ReactNode;options?:ReactNode
+function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,embedTask,activeLesson,pathways,options}:Props & {
+  picker?:ReactNode;task?:ReactNode;embedTask?:boolean;activeLesson?:Course;pathways?:ReactNode;options?:ReactNode
 }) {
   const section=courseSection(hash) ?? 'cold'
   const integrated=section==='integrated'
@@ -286,7 +276,7 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,act
       <a className="basics-access" href="/companion/#flight"><Plane/>飞行任务</a>
       <a className="ac-more" href="#/hangar/c172"><Plane/>Cessna 172 · G1000<ChevronRight/></a>
     </div>
-    {task}
+    {(!embedTask||options) && task}
     {pathways}
     {options??<>
     <div className="ac-course-nav">
@@ -356,13 +346,13 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,act
         </button>
         <div className="ac-info">
           <div className="ac-kicker">{current==='exam' ? '无提示 · 从冷舱开始' : '第 0'+current+' 课 · 跟随教练'}</div>
-          <h2>{title(current)}</h2>
-          <p>{detail.summary}</p>
+          {embedTask?task:<><h2>{title(current)}</h2>
+          <p>{detail.summary}</p></>}
           <ul aria-label="学习目标">{detail.goals.map(item=><li key={item}>{item}</li>)}</ul>
           <div className="ac-course-action">
             {locked ? <><span><LockKeyhole/>完成第 0{Number(current)-1} 课后解锁</span>
               <a href={'#/courses/'+(data.completed+1)} className="ac-more">查看可学课程<ArrowRight/></a></>
-              : <Launch data={data} course={current} launch={launch}/>}
+              : !embedTask && <Launch data={data} course={current} launch={launch} secondary={!!task}/>}
             {(current===3 || current===4 || current===5) && data.completed>=current && (segmentStart(data,current)
               ? <a className="ac-more" href={'#/cockpit/segment/'+current}>只看任务，再练一段<ArrowRight/></a>
               : <a className="ac-more" href={'#/cockpit/c172/cold/'+(current-1)}>缺少可用起点，回上一课准备<ArrowRight/></a>)}

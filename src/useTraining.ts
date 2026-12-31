@@ -1,7 +1,6 @@
 import { assessSegment, newSegment, observeSegment, pickSegment, type Segment } from './segmentPractice'
 import { recordGraduation } from './graduation'
 import { clearTaskBookmark, c172ExamRoute, coldTaskRoute, examHash, saveTaskBookmark } from './taskBookmark'
-import { coldPractice } from './courseRoutes'
 import { lessonTitles } from './courses'
 import { defaults, readCoach, writeCoach, type CoachSettings } from './coach'
 import { useState } from 'react'
@@ -98,8 +97,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
       passed:!result.issues.length,mistakes:result.issues.map(f=>avionicsTargets[f.target])}))
     const first=result.issues[0]
     recordGraduation('c172',avionics.paper,'independent',!first,first&&avionicsTargets[first.target])
-    saveTaskBookmark('c172',first?'#/cockpit/drill/'+avionics.paper+'/'+first.target:examHash('c172',avionics.paper),
-      (first?'补练 · ':'重考 · ')+avionicsExams[avionics.paper])
+    clearTaskBookmark('c172',href=>href===examHash('c172',avionics.paper))
   }
   function takeAvionics(screen:Screen,row:number) {
     const at=session.elapsed()
@@ -131,9 +129,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     setRadio({...radio,result})
     setRadioLog(updateRadioLog(radioLog,{paper:radio.paper,date:Date.now(),duration:result.duration,
       passed:!result.issues.length,mistakes:result.issues.map(f=>targets[f.target])}))
-    const first=result.issues[0]
-    saveTaskBookmark('c172',first?'#/cockpit/drill/'+radio.paper+'/'+first.target:examHash('c172',radio.paper),
-      (first?'补练 · ':'重考 · ')+radioExams[radio.paper])
+    clearTaskBookmark('c172',href=>href===examHash('c172',radio.paper))
   }
   function takeRadio(screen:Screen,row:number) {
     const at=session.elapsed()
@@ -168,8 +164,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
       passed:!result.issues.length,mistakes:result.issues.map(f=>f.kind+' · '+(f.target==='reading'?'判读':items[f.target].mark))}))
     const first=result.issues[0]
     recordGraduation('c172',round.paper,'independent',!first,first&&first.kind+' · '+(first.target==='reading'?'判读':items[first.target].mark))
-    saveTaskBookmark('c172',first?'#/cockpit/drill/'+round.paper+'/'+first.target:examHash('c172',round.paper),
-      (first?'补练 · ':'重考 · ')+exams[round.paper])
+    clearTaskBookmark('c172',href=>href===examHash('c172',round.paper))
   }
   function readGround(screen:Screen,row:number) {
     const at=session.elapsed()
@@ -250,8 +245,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
       save(addAttempt(latest.warning ? data : latest.data,{date:Date.now(),duration,passed:result.passed,
         mistakes:result.findings.filter(f=>!f.ok).map(f=>f.title)}),latest)
       recordGraduation('c172','cold','independent',result.passed,result.findings.find(f=>!f.ok)?.title)
-      const link=coldPractice(result.findings.filter(item=>!item.ok).map(item=>item.title))
-      saveTaskBookmark('c172',link?.href??'#/cockpit/c172/cold/exam',link?.label??'重考 · 冷舱独立考核')
+      clearTaskBookmark('c172',href=>href==='#/cockpit/c172/cold/exam')
     } else {
       if (goal?.kind!=='done') return
       const next = finishLesson(data,run.lesson,{p,checks:run.checks})

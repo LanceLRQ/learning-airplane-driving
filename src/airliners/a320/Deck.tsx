@@ -143,12 +143,14 @@ function Cabin({subject,lookupId,lookupTerm,startWalk}:Props) {
     setAction(undefined)
     focus({...walkViews.回正})
   }
+  // 一次拖动可跨多格，重绘前也要按上一格的姿态判断是否到限位。
+  let position=motion
   function demoHit(name:string,selected=action) {
     const hit=resolvePart(name)
     select(name)
     if(!hit) return describeMotion('此处没有可演示的机构。')
     const {node,item}=hit
-    const choices=operations(name,motion)
+    const choices=operations(name,position)
     const label=node.endsWith('Guard')?node.slice(0,-5):node
     const title=hit.right?'副驾驶侧 '+item.label:node.endsWith('Reverser')?(node==='thrust-1Reverser'?'左反推片':'右反推片'):
       label==='ap-disc'?'AP DISC':label.startsWith('mcdu-')?'MCDU '+label.slice(5).toUpperCase():
@@ -156,9 +158,11 @@ function Cabin({subject,lookupId,lookupTerm,startWalk}:Props) {
     if(!choices.length) return describeMotion(hit.lamp??title+' · 仅辨认')
     const chosen=choices.length===1?choices[0]:selected??choices[0]
     if(!choices.includes(chosen)) return describeMotion(title+' · 请改选'+choices.map(key=>actionName[key]).join('、'))
-    move(state=>movement(state,name,chosen))
+    const next=movement(position,name,chosen)
+    if(next.offset || next.open!==position.open || next.node!==position.node || next.angle!==position.angle) play(node)
+    position=next
+    move(position)
     describeMotion(title+' · '+actionName[chosen])
-    play(node)
   }
   function hit(name:string) {
     const id=target(name,lookup)

@@ -75,11 +75,12 @@ export function move(state:Motion,node:string,action?:Direction):{state:Motion;m
     message=/-guard$|^(bus-transfer|standby-power)$/.test(part)?next?'护盖已翻开':'护盖已合上':
       part.startsWith('thrust-')?next?'向前推':'向后收':next?'ON':'OFF'
   } else return {state,message:'仅辨认'}
+  if(next===value) return {state,message:'已到限位 · '+message}
   const updated={...state,[key]:next}
   if(next===0) {
     if(key==='bat-guard') updated.bat=0
     if(key==='bus-transfer') updated['bus-switch']=0
     if(key==='standby-power') updated['standby-switch']=0
   }
-  return {state:updated,message:next===value?'已到限位 · '+message:message}
+  return {state:updated,message}
 }

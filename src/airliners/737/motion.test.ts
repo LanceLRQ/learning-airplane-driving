@@ -16,6 +16,18 @@ test('转旋钮、按键与读窗分离，启动选择器不联动启动手柄�
   expect(move(second.state,'hdg-sel').pulse).toBe('hdg-sel')
 })
 
+test('右发选择器到 GRD 后再退保留原状态，反向转动和重复按键仍有动作',()=>{
+  const grd=move({},'eng-start-2','back').state
+  const stop=move(grd,'eng-start-2','back')
+  expect(stop.message).toBe('已到限位 · GRD')
+  expect(stop.state).toBe(grd)
+  expect(stop.pulse).toBeUndefined()
+  const off=move(grd,'eng-start-2','forward')
+  expect(off.state).toEqual({'eng-start-2':0})
+  const first=move(off.state,'hdg-sel')
+  expect(move(first.state,'hdg-sel').pulse).toBe('hdg-sel')
+})
+
 test('盖下拨杆只在抬盖后可动，双轮同步，瞬时选择回弹',()=>{
   expect(move({},'bus-switch').state).toEqual({})
   const open=move({},'bus-transfer')
@@ -34,7 +46,8 @@ test('限位不能越过配平刻度，非按键的状态灯不下压，合上�
   for(const node of ['headingWindow','rtp-active','exec-light','gen-off-2','fuel-fwd-2Low'])
     expect(move({},node,'press').pulse).toBeUndefined()
   const closed=move({'bus-transfer':1,'bus-switch':1},'bus-transfer')
-  expect(closed.state['bus-switch']).toBe(0)
+  expect(closed.state).toEqual({'bus-transfer':0,'bus-switch':0})
+  expect(move(closed.state,'bus-transfer','back').state).toBe(closed.state)
 })
 
 test('按动发射选择、导航键、指引选择和机构，独立灯与窗口不能当键按',()=>{

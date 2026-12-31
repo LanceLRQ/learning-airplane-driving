@@ -8,7 +8,7 @@ async function listen(page:Page) {
     Object.assign(window,{heard:()=>({
       active:contexts.filter(c=>c.state!=='closed').length,
       loops:[...loops].filter(s=>s.context.state==='running').length,
-      taps,pan:pans.at(-1)?.pan.value
+      taps,pan:pans.at(-1)?.pan.value,time:contexts.at(-1)?.currentTime
     })})
     window.AudioContext=class extends AudioContext {
       constructor(){super();contexts.push(this)}
@@ -30,10 +30,49 @@ async function listen(page:Page) {
       }
     }
   })
-  return ()=>page.evaluate(()=>(window as unknown as {heard:()=>{active:number;loops:number;taps:number[];pan:number}}).heard())
+  return ()=>page.evaluate(()=>(window as unknown as {heard:()=>{active:number;loops:number;taps:number[];pan:number;time:number}}).heard())
 }
 
 for(const plane of ['737','a320']) {
+  test(plane+' 认识座舱的启动选择器到限位后同向再转静默，反向转动仍响',async({page})=>{
+    const heard=await listen(page)
+    const click=(name:string)=>page.getByRole('button',{name,exact:true}).click()
+    const canvas=page.locator('canvas[aria-label$="三维座舱"]')
+    const status=page.getByRole('status'),boeing=plane==='737'
+    await page.goto('/#/cockpit/'+plane)
+    await expect(canvas).toBeVisible({timeout:25000})
+    await click('认识座舱')
+    await click('声音')
+    await click(boeing?'左转 / 退':'左转')
+    if(boeing) {
+      await canvas.press(']')
+      await canvas.press(']')
+    } else await page.getByLabel('俯身近看').selectOption('启动面板')
+    await canvas.press('Enter')
+    await expect(status).toHaveText(boeing?'2 号 · ENGINE START · GRD':'ENG MODE · 左转')
+    const first=await heard()
+    expect(first.taps).toHaveLength(1)
+    // 同一音频时刻的触点会合并，等音频时钟前进后再试止挡。
+    await expect.poll(async()=>(await heard()).time).toBeGreaterThan(first.time)
+    await canvas.press('Enter')
+    if(boeing) await expect(status).toContainText('已到限位 · GRD')
+    expect((await heard()).taps).toHaveLength(1)
+    await click(boeing?'右转 / 进':'右转')
+    await canvas.press('Enter')
+    await expect(status).toContainText(boeing?'OFF':'右转')
+    expect((await heard()).taps).toHaveLength(2)
+    await click('自动')
+    await canvas.press('Home')
+    for(let i=0;i<(boeing?10:2);i++) await canvas.press(']')
+    await canvas.press('Enter')
+    await expect(status).toContainText(boeing?'按下后弹回':'AP 1 · 按下')
+    const pressed=await heard()
+    expect(pressed.taps).toHaveLength(3)
+    await expect.poll(async()=>(await heard()).time).toBeGreaterThan(pressed.time)
+    await canvas.press('Enter')
+    expect((await heard()).taps).toHaveLength(4)
+  })
+
   test(plane+' 单发带转，暂停、查卡、回放、画面中断和换机后只保留当前声音',async({page})=>{
     const heard=await listen(page)
     const loops=(n:number)=>expect.poll(async()=>(await heard()).loops).toBe(n)

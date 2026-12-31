@@ -22,6 +22,7 @@ import { systemIndications, type Systems } from './systems'
 type Props={step:number|undefined;onPose?:()=>void;state:PowerState; night:boolean; motion?:Motion; pulse?:Pulse; systems?:Systems|Engines; avionics?:Avionics; modes?:Modes}
 type Part=Mesh<BufferGeometry,MeshStandardMaterial>
 const alarms:string[]=modeNodes.filter(id=>id.includes('reset-'))
+const powerWindows=new Set(['ground-available','transfer-1','transfer-2','source-1','source-2','gen-off-1','gen-off-2','apu-off-bus'])
 
 export function Model({step,onPose,state,night,motion,pulse,systems,avionics,modes}:Props) {
   const {scene}=useGLTF('/737/cockpit.glb',false,false)
@@ -78,6 +79,8 @@ export function Model({step,onPose,state,night,motion,pulse,systems,avionics,mod
           const id=name.slice(0,-4)
           const blue=id==='ground-available'||id==='apu-off-bus'||id.startsWith('gen-off')||id.startsWith('valve-')
           const on=active[id]
+          // 配电灯熄灭时只隐藏透光字，保留灯窗本体的反射和点读。
+          if(powerWindows.has(id)) obj.visible=on
           const glass=meshes[id].material
           glass.color.setHex(on?(blue?0x12396c:0x392815):0x0b0d10)
           // 在模式课中，左右 A/P、A/T 灯窗和亮字由下方闪灯逻辑控制，暂停时也要保留。

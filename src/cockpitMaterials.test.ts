@@ -91,8 +91,13 @@ test.each(samples)('$aircraft 近景区分烤漆、旋钮和金属，保留灯�
   for(const resource of [panel.material,panel.geometry,panel.material.roughnessMap,ink,original(sample.panels[0]).material,
     panel.material.normalMap,original(sample.untouched[2]).material.map])
     resource!.addEventListener('dispose',()=>released.push(resource))
+  if(sample.aircraft==='c172') {
+    for(const geometry of [part('Key').geometry,original('Key').geometry])
+      geometry.addEventListener('dispose',()=>released.push(geometry))
+  }
   dispose()
-  expect(released).toHaveLength(4)
+  expect(released).toHaveLength(sample.aircraft==='c172'?5:4)
+  if(sample.aircraft==='c172') expect(released).toContain(part('Key').geometry)
   expect(released).toContain(panel.geometry)
   expect(released).toContain(panel.material)
   expect(released).toContain(panel.material.roughnessMap)

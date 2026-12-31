@@ -762,7 +762,9 @@ function useScreen(screen: Mesh, page: Page, d: Data, c: Panel['controls'], main
     display.map.needsUpdate = true
   }, [display, menu, e?.oilTemp, e?.egt, e?.left, e?.right, e?.hours, e?.used, e?.remaining, e?.rpm, e?.flow, e?.oil, e?.mainVolts, e?.essentialVolts, e?.amps, e?.standbyAmps])
   useLayoutEffect(() => {
-    display.material.color.setScalar(page === 'off' ? 1 : d.brightness)
+    // 仅把手动低档线性映射到 10%–25%，让小数点亮过玻璃倒影。自动档最低为 44%。
+    const brightness = d.brightness < .25 ? .1 + .6 * d.brightness : d.brightness
+    display.material.color.setScalar(page === 'off' ? 1 : brightness)
   }, [display, page, d.brightness])
 }
 

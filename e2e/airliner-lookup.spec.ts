@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 for(const aircraft of ['a320','737']) {
   const airbus=aircraft==='a320'
@@ -36,6 +36,79 @@ for(const aircraft of ['a320','737']) {
     await expect(page.getByRole('status')).toContainText(airbus?'BAT 1':'护盖')
     await expect(page.getByText('操作记录 · 1')).toBeVisible()
   })
+
+  for(const [width,height] of [[1280,800],[1920,1080]]) {
+    async function power(page:Page) {
+      await page.setViewportSize({width,height})
+      await page.goto('/#/cockpit/'+aircraft)
+      const canvas=page.locator('canvas[aria-label*="三维座舱"]')
+      await expect(canvas).toBeVisible({timeout:15000})
+      const button=(name:string)=>page.getByRole('button',{name,exact:true})
+      async function locate() {
+        await button('辨认控件').click()
+        await page.getByRole('searchbox').fill('外电')
+        await page.locator('.air-item').first().click()
+        await button('定位实物').click()
+      }
+      return {button,canvas,locate}
+    }
+
+    test(aircraft+' '+width+' 查阅时用方括号瞄准，上个视角逐次返回刚才的位置',async({page})=>{
+      const {button,canvas,locate}=await power(page)
+      await button('电源近看').click()
+      await locate()
+      const external=await canvas.screenshot()
+      await canvas.press(']')
+      await page.keyboard.press('Enter')
+      const heading=page.getByRole('article').getByRole('heading')
+      await expect(heading).toHaveText(airbus?'BAT 1':'BAT GUARD')
+      await button('上个视角').click()
+      await expect.poll(async()=>external.equals(await canvas.screenshot())).toBe(true)
+      await canvas.press('Enter')
+      await expect(heading).toHaveText(label)
+      await canvas.press(']')
+      await page.keyboard.press('[')
+      await button('上个视角').click()
+      await canvas.press('Enter')
+      await expect(heading).toHaveText(airbus?'BAT 1':'BAT GUARD')
+      await canvas.press('Home')
+      await button('上个视角').click()
+      await canvas.press(']')
+      await page.keyboard.press('Enter')
+      await expect(heading).toHaveText(airbus?'BAT 2':'GRD PWR')
+      await button('回到练习').click()
+      await expect(page.getByText('操作记录 · 0')).toBeVisible()
+    })
+
+    test(aircraft+' '+width+' 查阅卡按 Esc 还原机位并可直接按 Home 回正',async({page})=>{
+      const {button,canvas,locate}=await power(page)
+      await canvas.press('Home')
+      const home=await canvas.screenshot()
+      for(const name of ['定位实物','回到练习','上个视角']) {
+        await button('电源近看').click()
+        await canvas.press('ArrowRight')
+        const seat=await canvas.screenshot()
+        expect(seat.equals(home)).toBe(false)
+        if(name==='定位实物') await locate()
+        else {
+          await button('辨认控件').click()
+          if(name==='回到练习') await page.keyboard.press('Shift+Tab')
+          else await button(name).click()
+        }
+        await expect(button(name)).toBeFocused()
+        await page.keyboard.press('Escape')
+        await expect(canvas).toBeFocused()
+        await expect.poll(async()=>seat.equals(await canvas.screenshot())).toBe(true)
+        await page.keyboard.press('Home')
+        await expect.poll(async()=>home.equals(await canvas.screenshot())).toBe(true)
+      }
+      await expect(page.getByText('操作记录 · 0')).toBeVisible()
+      await button('辨认控件').click()
+      await button('电源近看').click()
+      await page.keyboard.press('Escape')
+      await expect(button('电源近看')).toBeFocused()
+    })
+  }
 
   test(aircraft+' 从机库反查，游戏检查单没有实物入口',async({page})=>{
     await page.setViewportSize({width:1280,height:800})

@@ -348,7 +348,7 @@ function Seat({label,shot,home,zoom,lookup,interactive,show}:SeatProps) {
         case 'ArrowLeft':turn(step,0);break
         case '+':case '=':magnify(-.14);break
         case '-':magnify(.14);break
-        case 'Home':shot.current.index=-1;reset.current();break
+        case 'Home':reset.current();shot.current.index=-1;break
         case 'Enter':
           // 快速确认时先完成转场，再从终点沿准星拾取。鼠标仍需点在静止的实物上。
           if(moving.current) {
@@ -364,6 +364,7 @@ function Seat({label,shot,home,zoom,lookup,interactive,show}:SeatProps) {
           }
           break
         case ']':case '[':{
+          shot.current.save?.()
           const {targets,index}=shot.current
           const next=e.key===']'?index+1:Math.max(index,0)-1
           shot.current.index=(next+targets.length)%targets.length
@@ -425,6 +426,18 @@ function Seat({label,shot,home,zoom,lookup,interactive,show}:SeatProps) {
     }
   },[gl,label,camera,invalidate,scene,zoom,shot,stop,glide,lookup,interactive,interrupted,show])
   return null
+}
+
+// 侧栏按钮可能在退出查阅后复用，先交还焦点，再由课程处理 Escape。
+function lookupButton(button:HTMLButtonElement|null) {
+  if(!button) return
+  const main=button.closest('main')!
+  function key(e:KeyboardEvent) {
+    if(e.key==='Escape' && (e.target===button || e.target instanceof Element && e.target.closest('.air-rail')))
+      main.querySelector('canvas')?.focus({preventScroll:true})
+  }
+  main.addEventListener('keydown',key)
+  return ()=>main.removeEventListener('keydown',key)
 }
 
 export default function Cockpit({label,busy,views,night,targets,onTarget,hit,hold,dial,drag,children,lookup,aim}:Props) {
@@ -497,7 +510,7 @@ export default function Cockpit({label,busy,views,night,targets,onTarget,hit,hol
       <span aria-hidden="true" className="air-aim"/>
     </section>
     <footer>
-      <div className="tools">{lookup&&<button className="text" onClick={()=>shot.current.previous?.()}>上个视角</button>}
+      <div className="tools">{lookup&&<button ref={lookupButton} className="text" onClick={()=>shot.current.previous?.()}>上个视角</button>}
         {Object.keys(views).map(name=>
         <button key={name} className="text" onClick={()=>focus(views[name])}>{name}</button>)}</div>
       <div className="inline">

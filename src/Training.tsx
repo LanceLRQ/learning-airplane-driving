@@ -1,7 +1,5 @@
-import { segmentEvidence } from './segmentPractice'
+import { assessSegment, segmentEvidence } from './segmentPractice'
 import { eisWindows } from './eis'
-import { capture } from './assessment'
-import { goalFor } from './lessons'
 import { coldChapter } from './courses'
 import SendGuide from './SendGuide'
 import { ContrastLink } from './ContrastLink'
@@ -13,8 +11,8 @@ import {
 import { PanelControls } from './Controls'
 import { KnowledgeCard, Narration } from './Briefing'
 import { cue, modes, recommendGuidance, type Guidance } from './coach'
-import { questions, topics, type Pick as Reading, type Topic } from './assessment'
-import { lessonTitles, type Goal, type Lesson } from './lessons'
+import { capture, questions, topics, type Pick as Reading, type Topic } from './assessment'
+import { goalFor, lessonTitles, type Goal, type Lesson } from './lessons'
 import { releaseReview, timeLabel, type Moment } from './timeline'
 import type { useAircraft } from './session'
 import type { Study } from './useTraining'
@@ -128,16 +126,20 @@ function Orientation({study}:{study:Study}) {
   </>
 }
 
+function Subjects({study}:{study:Study}) {
+  return <div className="segments subjects" role="group" aria-label="判读项目">
+    {topics.map(key=><button key={key} aria-pressed={key===study.topic}
+      onClick={()=>study.setQuestion(key)}>{questions[key].title}</button>)}
+  </div>
+}
+
 function Exam({study}:{study:Study}) {
   return <>
     <div className="goal">
       <h2>冷舱启动与判读</h2>
       <p>完成启动后，依次选择下方三项。在显示屏上点选读数，再作出判断。交卷前可更改。</p>
     </div>
-    <div className="segments subjects" role="group" aria-label="判读项目">
-      {topics.map(key=><button key={key} aria-pressed={key===study.topic}
-        onClick={()=>study.setQuestion(key)}>{questions[key].title}</button>)}
-    </div>
+    <Subjects study={study}/>
     {study.topic && <Evidence topic={study.topic} study={study}/>}
   </>
 }
@@ -257,7 +259,9 @@ function Review({study,aircraft,ready}:PickReview) {
 type PickReview = {study:Study;aircraft:Props['aircraft'];ready:boolean}
 
 export const segmentTasks={
-  4:{title:'完成冷机启动，松手后保持运转',task:'从主屏已通电开始。点读预注时的燃油流量和启动后的转速，再判断发动机状态。'}
+  3:{title:'比较备用和主供电，确认发动机状态',task:'从断电起点完成通电检查。点读仅备用供电时的电池电流，再点读主电接通后主屏上的转速。两路航电留在关闭位。'},
+  4:{title:'完成冷机启动，松手后保持运转',task:'从主屏已通电开始。点读预注时的燃油流量和启动后的转速，再判断发动机状态。'},
+  5:{title:'完成启动后检查，核对双屏和供电',task:'从稳定运转开始。确认航电接通，分别选取转速、滑油压力、电压与电流读数，判断发动机、润滑和供电状态。'}
 }
 
 function SegmentTask({study,aircraft,ready}:PickReview) {
@@ -277,7 +281,8 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
       </div>
       {missed && <div className="next-action"><h3>{missed.title}</h3><p>{missed.detail}</p></div>}
       {samples.map((sample,i)=><Sample key={i} pick={sample}/>)}
-      {last && <div className="release-pair"><p>松匙前 · {last.before}</p><p>松匙后 · {last.after}</p></div>}
+      {segment.lesson===3 && <p>你选择的放电列 · {segment.column??'未选择'}</p>}
+      {segment.lesson===4 && last && <div className="release-pair"><p>松匙前 · {last.before}</p><p>松匙后 · {last.after}</p></div>}
       {findings.map(f=>{
         const answer=f.topic && run.answers[f.topic]
         return <div className="finding" key={f.title}>
@@ -288,7 +293,7 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
           {f.explanation && <p>{f.explanation}</p>}
         </div>
       })}
-      <details className="check-list" onToggle={e=>{
+      <details key="timeline" className="check-list" onToggle={e=>{
         if (e.currentTarget.open) return
         study.setFrame(undefined)
         if (aircraft.playing) aircraft.replay()
@@ -299,20 +304,36 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
       <button className="text" onClick={()=>study.request('exam')}>从冷舱开始独立考核<ArrowRight/></button>
     </>
   }
-  const hint=segment.helped && goalFor(segment.lesson,p,run.checks,segment.flow?['4-flow']:[],run.answers)
+  const marks=segment.flow?['4-flow']:segment.standby?['3-standby-amps']:[]
+  const hint=segment.helped && segment.lesson!==5 && goalFor(segment.lesson,p,run.checks,marks,run.answers)
+  const afterStart=segment.helped && segment.lesson===5 && assessSegment(segment,p,run.checks,run.answers).findings.find(f=>!f.ok)
   return <>
     <div className="goal">
       <span className="eyebrow">第 0{segment.lesson} 课 · {segment.helped?'已求助':'本轮不计成绩'}</span>
       <h2>{task.title}</h2><p>{task.task}</p>
     </div>
-    {hint ? <div className="coach-hint" aria-live="polite">
-      {segment.ignition?.release==='interruption'?<p>中断时钥匙自动回位，无法补记主动松匙。请停稳后重新预注并点火，或选「本段再来」。</p>:
+    {segment.helped && segment.lesson===5 ? <div className="coach-hint" aria-live="polite">
+      {afterStart?<><strong>{afterStart.title}</strong><p>{afterStart.detail}</p>
+        <details><summary>位置与操作</summary>主屏下方的白色双联开关控制两路航电。双屏就绪后看右屏左边的发动机栏。每次改动供电后重新读表。{afterStart.explanation}</details>
+      </>:<p>已取得三组读数和判断，可核对本段。</p>}
+    </div>:hint ? <div className="coach-hint" aria-live="polite">
+      {segment.lesson===3 && segment.standby && <p>仅备用供电时，右列 S 的负值表示放电。TEST 灯只反映测试位置。</p>}
+      {hint.id==='3-avionics'?<p>核对两路航电仍关闭，点读主屏上的 RPM 并判断发动机状态。</p>:
+      segment.ignition?.release==='interruption'?<p>中断时钥匙自动回位，无法补记主动松匙。请停稳后重新预注并点火，或选「本段再来」。</p>:
       hint.kind==='done'?<p>点读当前 RPM，选出与读数相符的判断。</p>:<>
         <strong>{hint.title}</strong><p>{hint.why}</p>
         <details><summary>位置与操作</summary>{hint.hints[1]}{hint.hints[2]}</details>
       </>}
     </div>:<button className="text help-link" onClick={()=>study.request('help')}><CircleHelp/>需要帮助</button>}
     {samples.length>0 && <Sample pick={samples.at(-1)!}/>}
+    {segment.lesson===3 && <>
+      <h3>仅备用供电时，哪列显示放电？</h3>
+      <div className="segments subjects" role="group" aria-label="放电列">
+        {(['M','S','不可用'] as const).map(column=><button key={column}
+          aria-pressed={segment.column===column} onClick={()=>study.chooseColumn(column)}>{column}</button>)}
+      </div>
+    </>}
+    {segment.lesson===5 && <Subjects study={study}/>}
     {study.topic && <Evidence study={study} topic={study.topic}/>}
     <details className="check-list" onToggle={e=>setMeters(e.currentTarget.open)}>
       <summary>键盘点读与操作说明<ChevronDown/></summary>

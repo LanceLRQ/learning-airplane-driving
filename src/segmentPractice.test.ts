@@ -1,32 +1,41 @@
 import { expect, test } from 'vitest'
 import { createActor } from 'xstate'
-import { capture, emptyChecks, invalidate, observe, type Answers, type Screen } from './assessment'
+import { capture, emptyChecks, invalidate, observe, type Answers, type Screen, type Topic } from './assessment'
 import { initialPanel, panel, readings, readyPrime, type Control } from './panel'
-import { emptyProgress, segmentStart, type Progress } from './progress'
-import { assessSegment, newSegment, observeSegment, pickSegment, segmentEvidence } from './segmentPractice'
+import { emptyProgress, segmentStart, type Progress, type SegmentLesson } from './progress'
+import { assessSegment, newSegment, observeSegment, pickSegment, segmentEvidence, type Segment } from './segmentPractice'
 import { recorder } from './session'
 
 function progress():Progress {
+  const cold=initialPanel('cold')
+  cold.controls.ParkBrake=1
+  cold.controls.Throttle=.1
   const p=initialPanel('dry-start')
   p.controls.Key=0
-  return {...emptyProgress(),completed:4,starts:{4:{p,checks:{...emptyChecks,tested:true}}}}
+  const running=initialPanel('shutdown')
+  running.controls.Bus1=running.controls.Bus2=running.mfdTicks=0
+  return {...emptyProgress(),completed:5,starts:{
+    3:{p:cold,checks:{...emptyChecks,tested:true}},
+    4:{p,checks:{...emptyChecks,tested:true}},
+    5:{p:running,checks:{tested:true,primed:true,startReady:true}}
+  }}
 }
 
-function practice() {
-  const point=segmentStart(progress(),4)!
+function practice(lesson:SegmentLesson=4) {
+  const point=segmentStart(progress(),lesson)!
   const session=recorder(createActor(panel,{input:'cold'}).start())
   const {send,state,step,release}=session
   session.reset('cold',point.p)
-  let segment=newSegment(4), answers:Answers={}, checks=point.checks
+  let segment=newSegment(lesson), answers:Answers={}, checks=point.checks
   session.listen((_,before,after,input)=>{
     checks=observe(checks,before,after)
     answers=invalidate(answers,before,after)
     segment=observeSegment(segment,before,after,input)
   })
   const set=(id:Control,value=1)=>send({type:'SET',id,value})
-  function pick(row:number,screen:Screen='display') {
+  function pick(row:number,screen:Screen='display',topic:Topic='engine') {
     const sample=capture(state(),screen,row,session.elapsed())
-    const next=pickSegment(segment,answers,'engine',state(),sample)
+    const next=pickSegment(segment,answers,topic,state(),sample)
     answers=next.answers
     segment=next.segment
   }
@@ -48,12 +57,152 @@ function practice() {
     set('Mixture')
     step(90)
   }
-  function answer(choice='持续运转') {
-    if (answers.engine) answers={engine:{...answers.engine,choice}}
+  function answer(choice='持续运转',topic:Topic='engine') {
+    const current=answers[topic]
+    if (current) answers={...answers,[topic]:{...current,choice}}
   }
-  return {set,state,send,step,release,pick,prime,ignite,start,answer,
+  function column(value:Segment['column']) {
+    segment={...segment,column:value}
+  }
+  return {set,state,send,step,release,pick,prime,ignite,start,answer,column,
     evidence:()=>segmentEvidence(segment),check:()=>assessSegment(segment,state(),checks,answers)}
 }
+
+test('第 3、5 课各读自己的已学起点，不接收缺失、错段或不稳定的快照',()=>{
+  const data=progress()
+  for (const lesson of [3,5] as const) {
+    expect(segmentStart({...data,completed:lesson-1},lesson)).toBeUndefined()
+    expect(segmentStart({...data,starts:{}},lesson)).toBeUndefined()
+    expect(segmentStart({...data,starts:{[lesson]:data.starts[4]}},lesson)).toBeUndefined()
+  }
+  const cold=data.starts[3]!,running=data.starts[5]!
+  expect(segmentStart(data,3)?.checks.tested).toBe(false)
+  expect(cold.checks.tested).toBe(true)
+  for (const controls of [{Bat:1},{Standby:1},{Bus1:1},{Key:1},{ParkBrake:0},{Mixture:1}]) {
+    const p={...cold.p,controls:{...cold.p.controls,...controls}}
+    expect(segmentStart({...data,starts:{3:{...cold,p}}},3)).toBeUndefined()
+  }
+  running.p=initialPanel('shutdown')
+  const start=segmentStart(data,5)!
+  expect(start).toEqual(running)
+  start.p.controls.Bus1=0
+  expect(running.p.controls.Bus1).toBe(1)
+  running.p.steadyTicks=29
+  expect(segmentStart(data,5)).toBeUndefined()
+})
+
+test('第 3 课先接主电、黑屏或自检时未取得备用电流，断 BAT 重读后仍要重新读主电下的 RPM',()=>{
+  const a=practice(3)
+  a.pick(680)
+  a.set('Standby',-1)
+  a.release()
+  a.set('Standby')
+  a.pick(680)
+  a.set('Alt')
+  a.set('Beacon')
+  a.step(24)
+  a.pick(680)
+  a.column('S')
+  a.pick(170)
+  a.answer('未运转')
+  expect(a.check().findings.filter(f=>!f.ok)).toMatchObject([{title:'备用电池电流'}])
+  a.set('Bat',0)
+  a.pick(680)
+  expect(a.evidence().map(p=>p.value)).toEqual([expect.stringContaining('S 0 A'),'M — / S -3 A'])
+  a.set('Alt')
+  expect(a.check().findings.filter(f=>!f.ok)).toMatchObject([{topic:'engine'}])
+  a.pick(170)
+  a.answer('未运转')
+  expect(a.check().passed).toBe(true)
+  for (const column of ['M','不可用',undefined] as const) {
+    a.column(column)
+    expect(a.check().passed).toBe(false)
+  }
+  a.column('S')
+  a.pick(680)
+  expect(a.check().passed).toBe(true)
+  expect(a.check().findings.every(f=>f.lesson===3)).toBe(true)
+})
+
+test('第 3 课不沿用上课的 TEST，备用时的零转速不能代替主电下的观察',()=>{
+  const a=practice(3)
+  a.set('Standby')
+  a.step(24)
+  a.pick(680)
+  a.column('S')
+  a.pick(170)
+  a.answer('未运转')
+  a.set('Alt')
+  a.set('Beacon')
+  expect(a.check().findings.filter(f=>!f.ok).map(f=>f.title)).toEqual(['备用电源','发动机'])
+  a.set('Standby',-1)
+  a.release()
+  a.set('Standby')
+  a.pick(170)
+  a.answer('仅带转')
+  expect(a.check().passed).toBe(false)
+  a.answer('未运转')
+  expect(a.check().passed).toBe(true)
+  for (const id of ['Bus1','Bus2','Key','FuelPump'] as const) {
+    a.set(id)
+    expect(a.check().passed).toBe(false)
+    a.set(id,0)
+  }
+})
+
+test('第 5 课从运转开始，只核对本课双屏和三项判读，System 数值、单看电压或重复点读均不够',()=>{
+  const a=practice(5)
+  a.set('Bus2')
+  a.step(24)
+  a.pick(170,'mfd')
+  a.answer()
+  for (const key of [1,3]) a.send({type:'EIS',screen:'mfd',key})
+  a.pick(366,'mfd','oil')
+  a.answer('压力在绿色区','oil')
+  a.pick(604,'mfd','power')
+  a.answer('发电机供电，主电池充电','power')
+  expect(a.check().findings.filter(f=>!f.ok)).toMatchObject([
+    {title:'航电与显示'},{topic:'oil',detail:expect.stringContaining('System')},{topic:'power'}
+  ])
+  a.set('Bus1')
+  a.send({type:'EIS',screen:'mfd',key:11})
+  a.pick(366,'mfd','oil')
+  a.answer('压力在绿色区','oil')
+  for (const row of [604,604]) a.pick(row,'mfd','power')
+  a.answer('发电机供电，主电池充电','power')
+  expect(a.check().findings.filter(f=>!f.ok)).toMatchObject([{topic:'power'}])
+  for (const row of [680,604]) a.pick(row,'mfd','power')
+  a.answer('发电机供电，主电池充电','power')
+  expect(a.check().passed).toBe(true)
+  expect(a.check().findings.every(f=>f.lesson===5)).toBe(true)
+  expect(a.evidence()).toEqual([])
+  expect(assessSegment(newSegment(5),a.state(),emptyChecks,{}).passed).toBe(false)
+})
+
+test('第 5 课复电后同值也过期，改变供电只需重读电气两处，副屏断电则三项都要重读',()=>{
+  const a=practice(5)
+  a.set('Bus1')
+  a.set('Bus2')
+  a.step(24)
+  a.pick(170,'mfd')
+  a.answer()
+  a.pick(366,'mfd','oil')
+  a.answer('压力在绿色区','oil')
+  for (const row of [604,680]) a.pick(row,'mfd','power')
+  a.answer('发电机供电，主电池充电','power')
+  a.set('Alt',0)
+  a.set('Alt')
+  expect(a.check().findings.filter(f=>!f.ok)).toMatchObject([{topic:'power',detail:expect.stringContaining('过期')}])
+  a.pick(680,'mfd','power')
+  expect(a.check().passed).toBe(false)
+  a.pick(604,'mfd','power')
+  a.answer('发电机供电，主电池充电','power')
+  expect(a.check().passed).toBe(true)
+  a.set('Bus2',0)
+  a.set('Bus2')
+  a.step(24)
+  expect(a.check().findings.filter(f=>!f.ok && f.detail.includes('过期')).map(f=>f.topic)).toEqual(['engine','oil','power'])
+})
 
 test('第 4 课只从已学分段的兼容副本进入，保留原机况与检查记录',()=>{
   const data=progress(), point=data.starts[4]!

@@ -62,7 +62,9 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   const exam = run?.lesson==='exam' && !run.result
   const goal = run && !run.segment && run.lesson!=='exam' && !run.result
     ? goalFor(run.lesson,p,run.checks,run.marks,run.answers) : undefined
-  const topic = run?.segment && !run.result ? 'engine' : exam ? question : goal?.topic
+  const topic = run?.segment && !run.result
+    ? run.segment.lesson===5 ? question ?? 'engine' : 'engine'
+    : exam ? question : goal?.topic
   const answer = topic && run?.answers[topic]
 
   function updateCoach(change?:Partial<CoachSettings>) {
@@ -331,6 +333,9 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     if (run.segment) setRun({...run,...pickSegment(run.segment,run.answers,topic,p,pick)})
     else setRun({...run,answers:{...run.answers,[topic]:{picks:[...picks,pick]}}})
   }
+  function chooseColumn(column:NonNullable<Segment['column']>) {
+    if (run?.segment && !run.result) setRun({...run,segment:{...run.segment,column}})
+  }
   function choose(choice:string) {
     if (!run || !topic || !answer || answer.stale) return
     setRun({...run,answers:{...run.answers,[topic]:{...answer,choice}}})
@@ -340,6 +345,6 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   }
   return {coach,updateCoach,coachWarning,avionics,avionicsLog,startAvionics,takeAvionics,clearAvionics,
     radio,setRadio,radioLog,startRadio,takeRadio,clearRadio,round,log,startGround,readGround,chooseGround,clearGround,run,data,warning,save,exam,goal,topic,answer,read,choose,discard,setQuestion,frame,setFrame,
-    startSegment,checkSegment,mark,find,picked,finish,pending,switchWarning,request,practice,repeatLesson,confirm,cancel}
+    startSegment,checkSegment,chooseColumn,mark,find,picked,finish,pending,switchWarning,request,practice,repeatLesson,confirm,cancel}
 }
 export type Study = ReturnType<typeof useTraining>

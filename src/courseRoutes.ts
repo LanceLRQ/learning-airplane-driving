@@ -16,7 +16,7 @@ export const sections={cold:'冷舱',ground:'地面',radio:'无线电',avionics:
 type Section=keyof typeof sections
 export const practiceGroups:Record<Exclude<Section,'cold'|'integrated'>,Practice[]>={
   ground:[
-    {scene:'mfd-off',title:'右屏黑了',devices:['航电电源','航电汇流条 1','航电汇流条 2','主电源','主电池']},
+    {scene:'mfd-off',title:'右屏黑了',devices:['航电电源','航电汇流条 1','航电汇流条 2','主电源','主电池','第二路航电断路器']},
     {scene:'mfd-boot',title:'右屏正在自检',devices:['显示备份']},
     {scene:'standby',title:'单屏备份',devices:['备用电池','母线电压','电池电流']},
     {scene:'dry-start',title:'只带转，没点着',devices:['发动机转速','电动燃油泵']},

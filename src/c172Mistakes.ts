@@ -51,7 +51,7 @@ function summaryEvidence(paper:keyof typeof paperNames,title:string):MistakeEvid
         info.companionChapter=drill.target==='navSource'?'workshop/route-a':'workshop/route-b'
         info.companionControl=drill.target
       }
-      if(drill.paper.startsWith('direct')||drill.paper.startsWith('alt')&&drill.target!=='altitude')
+      if(drill.paper.startsWith('direct')||drill.paper==='altA'&&drill.target!=='altitude')
         info.companionChapter='workshop/turnaround/setup'
       if(drill.target==='baro') info.companionControl='Baro'
     }

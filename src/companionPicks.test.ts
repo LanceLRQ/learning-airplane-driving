@@ -83,7 +83,7 @@ it('地面关车、通信和航电按原题映射，不同起点和未收录的�
     ({paper,mistakes,date:i+1,duration:5,passed:false}))})
   setup({[prefix+'c172-ground:v1']:log(['stop','找错控件 · '+controls.Mixture.mark],['reserve','找错控件 · '+controls.Flaps.mark]),
     [prefix+'c172-radio:v1']:log(['comA','通信换频'],['comB','通信换频']),
-    [prefix+'c172-avionics:v1']:log(['altA','主表指示','备用高度表','预选高度'],['directB','直飞确认'],['trackA','导航来源','预位模式'],['trackB','导航来源'])})
+    [prefix+'c172-avionics:v1']:log(['altA','主表指示','备用高度表','预选高度'],['altB','主表指示','备用高度表'],['directB','直飞确认'],['trackA','导航来源','预位模式'],['trackB','导航来源'])})
   const book=await readMistakeBook('c172')
   const picks=companionPicks('c172',book.items,new Set())
   const target=(paper:string,title='')=>picks.find(p=>p.id===book.items.find(m=>m.paper===paper&&m.title.includes(title))?.id)
@@ -91,6 +91,9 @@ it('地面关车、通信和航电按原题映射，不同起点和未收录的�
   expect(target('reserve')).toMatchObject({item:undefined,href:expect.stringContaining('/locate/')})
   expect(target('comB')?.item).toEqual({chapter:'workshop/radio-b',step:2,issue:'check'})
   expect(target('altA','预选高度')?.item).toBeUndefined()
+  for(const [title,name] of [['主表指示','主飞行显示器'],['备用高度表','备用高度表']]) {
+    expect(target('altB',title)).toMatchObject({item:undefined,href:'#/cockpit/locate/'+encodeURIComponent(name)})
+  }
   expect(target('trackA','导航来源')?.item).toMatchObject({chapter:'workshop/route-a',step:1})
   expect(target('trackA','预位模式')?.item).toMatchObject({chapter:'workshop/route-b',step:2})
   expect(target('trackB')?.item).toBeUndefined()

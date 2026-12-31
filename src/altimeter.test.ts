@@ -39,6 +39,16 @@ test('静压不变，两表只跟随自己的气压窗，预选不升降，跨�
   expect(data()).toMatchObject({indicated:480,standbyAltitude:480})
 })
 
+test('主表单独设压后，备用静压拉钮只改变行程，不改变两表读数',()=>{
+  const {set,p,data}=cockpit('altimeter-alt')
+  set('Baro',2986)
+  for (const value of [1,0]) {
+    set('AltStatic',value)
+    expect(p().controls).toMatchObject({AltStatic:value,Baro:2986,StandbyBaro:2994})
+    expect(data()).toMatchObject({indicated:-20,standbyAltitude:60,altitude:3500})
+  }
+})
+
 test('换单位不改原值或启用 STD，菜单不串台，按 STD 回顶层且回放保留动作',()=>{
   const {p,set,data,tape,keys,read,picks}=cockpit()
   set('Baro',2993)

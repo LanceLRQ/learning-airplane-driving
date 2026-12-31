@@ -20,7 +20,7 @@ import { pfdKey, softkeys } from './transponder'
 import { KnowledgeCard } from './Briefing'
 import { DeviceIndex } from './DeviceIndex'
 import { groundScenes, type GroundRound, type GroundStep } from './ground'
-import { devicePractice } from './courseRoutes'
+import { devicePractice, practiceHash } from './courseRoutes'
 import { LightWatch } from './LightWatch'
 import { ConfigurationWatch, SurfaceWatch } from './ConfigurationWatch'
 import { GroundPractice, PracticeGuide } from './GroundPractice'
@@ -416,10 +416,11 @@ export function PilotControls({p,send,disabled,start}:Operate & {disabled:boolea
 export function Controls({principle, aircraft,ground,hint,quiet,onQuiet,locate,device,masterCard,previousView,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
   const { p,start,playing,recorded,replay,send } = aircraft
   const related=device && devicePractice(device.name)
+  const otherPressure=start==='altimeter-alt' && related?.href===practiceHash('altimeter')
   const id=device && deviceId(device)
   const neighbors=id && [
     ['19','21','22','26'],['33','rpm','oil-pressure'],['02','03','Bus1','Bus2'],['FuelPump','19','fuel-flow'],
-    ['volts','amps','Bat','Alt'],['Heading','Altitude','Course']
+    ['volts','amps','Bat','Alt'],['Heading','Altitude','Course'],['Baro','09','09:IN HG'],['25','A4:TRIM']
   ].find(group=>group.includes(id))
   const pilot=isPilotScene(start)
   const track=p.afcs?.track
@@ -573,7 +574,7 @@ export function Controls({principle, aircraft,ground,hint,quiet,onQuiet,locate,d
         </div>
         {principle}
         <LocateLinks aircraft="c172" id={deviceId(device)}/>
-        <SendGuide aircraft="c172" control={id}/>
+        <SendGuide aircraft="c172" control={otherPressure?undefined:id}/>
         {previousView && <button className="text" onClick={previousView}>上一个视角</button>}
         <p className="feedback">{device.note}</p>
         {neighbors && <div className="device-related">
@@ -581,7 +582,7 @@ export function Controls({principle, aircraft,ground,hint,quiet,onQuiet,locate,d
             <button className="text" key={deviceId(d)} onClick={()=>select(d)}>对照 {d.mark}</button>)}
         </div>}
         {device.scope && <p className="scope">{device.scope}</p>}
-        {related && related.href!==location.hash && <a className="practice-link" href={related.href}>{related.label}</a>}
+        {related && !otherPressure && related.href!==location.hash && <a className="practice-link" href={related.href}>{related.label}</a>}
         <KnowledgeCard described key={device.no+device.mark} device={device} panel={p}/>
         <SourceNotes aircraft="c172" topic={deviceId(device)}/>
         <small className="scope">{device.no.startsWith('A')?'课堂补充项，原机位置待核。':'C172S NAV III · 修订 2 · 图 7-2 设备组 '+device.no} · 游戏待核</small>

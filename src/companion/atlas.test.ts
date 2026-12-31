@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { searchAtlas } from './atlas'
 import { details, devices } from '../devices'
 import { figures } from './figures'
+import { devicePractice } from '../courseRoutes'
 
 test('图鉴保留 34 组和原 60 个细项，补充盘上控件与 21 个断路器，图号、名称、铭牌和别名可用',()=>{
   const all=searchAtlas('  ')
@@ -26,6 +27,16 @@ test('图鉴保留 34 组和原 60 个细项，补充盘上控件与 21 个断�
   expect(searchAtlas('05').every(entry=>entry.device.no==='05')).toBe(true)
   expect(searchAtlas(' pitot heat ')[0].device.name).toBe('空速管加温')
   expect(searchAtlas('不存在的设备')).toEqual([])
+})
+
+test('总卡和圆帽仅辨认，只有 AVN 2 关联原课的右屏供电',()=>{
+  const [group,...caps]=searchAtlas('31')
+  expect(group.feedback).toContain('未模拟跳闸或复位')
+  expect(caps.filter(({device})=>devicePractice(device.name)).map(({device})=>device.entryId)).toEqual(['breaker-3-6'])
+  const avn=caps.find(({device})=>device.mark==='AVN 2')!
+  expect(avn.classroom).toBe('仅辨认')
+  expect(avn.purpose).toMatch(/第 3 排左起第 6 位.*BUS 2.*右屏/)
+  expect(devicePractice(avn.device.name)?.href).toBe('#/cockpit/practice/mfd-off')
 })
 
 test('脚蹬与脚刹能在同一张图按位置区分，驻车手柄在脚蹬上方',()=>{

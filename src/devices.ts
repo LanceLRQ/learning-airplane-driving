@@ -30,7 +30,7 @@ const entries: Entry[] = [
     controls:['Heading','Course','Baro','Altitude','NAV','COM','NAVVolume','COMVolume'],
     note:'左侧大屏右边的高度带，中间白字随 BARO 变化。顶部青字是预选高度。转 HDG 看青色航向标记。副屏不可用时，左边缘显示发动机数据。',scope:'两屏共用电台与飞行仪表设置。左屏可按 NRST 查机场，用 FMS 选频、输入航点或选标识直飞。按 FPL 编辑计划或用 MENU 激活航段。PROC 可预览、装入和激活课堂进近。自动驾驶带练可操作 AP、FD、HDG 和 ALT，爬降课另有 VS、FLC 与 NOSE 双键，导航与进近课另有 NAV 和 APR。游戏中键组分布待核对。' },
   { name:'备用空速表',mark:'AIRSPEED · KNOTS',view:'engine',point:[89,-249,-616],
-    note:'三个圆表中最左边的一个。刻度单位是节，表示飞机相对空气的速度。',scope:'停机时空速指针固定，背光可调。游戏仪表配置待核对。' },
+    note:'三个圆表中最左边的一个。刻度单位是节，表示飞机相对空气的速度。',scope:'课堂空速指针固定，背光可调。游戏仪表配置待核对。' },
   { name:'音频面板',mark:'AUDIO · DISPLAY BACKUP',view:'center',point:[173,-181,-608],controls:['Backup','Mic1','Listen1','Mic2','Listen2','NavListen1','NavListen2'],
     note:'两屏之间的窄面板。按下方红键切换显示备份，再按一次恢复。前两排左列 MIC 选发话台，右列 COM 加听。下方 NAV 1 和 NAV 2 分别监听导航台。',scope:'手册与航电指南列出的音频型号不同。游戏型号待核对，MIC 3 铭牌不代表装有第三台电台。' },
   { name:'备用姿态仪',mark:'ATTITUDE',aliases:'人工地平仪',view:'engine',point:[175,-249,-616],
@@ -74,7 +74,7 @@ const entries: Entry[] = [
   { name:'复飞按钮',mark:'GA · GO AROUND',view:'engine',point:[138,-375,-615],
     note:'课堂把 GA 放在油门左下，用于辨认飞行指引的复飞模式按钮。',scope:'图 7-2 的引线指向油门左上。游戏中的实体键位置与鼠标操作待核对。' },
   { name:'备用静压源',mark:'ALT STATIC',aliases:'红钮',view:'engine',node:'AltStatic',point:[0,0,5],controls:['AltStatic'],
-    note:'黑色油门左上方的小红拉钮。这里只演示开关行程，不计算静压误差。' },
+    note:'黑色油门左上方的小红拉钮。课堂只演示拉出和推入，不计算静压误差。拉钮不会改变两只高度表的读数。' },
   { name:'地图灯',mark:'MAP LIGHT',view:'map',node:'YokeMapKnob',point:[0,-1,0],controls:['YokeMapKnob'],
     note:'左座驾驶盘下缘的调光轮。接通 NAV 后调亮，光源随驾驶盘移动。隐藏驾驶盘时请先恢复显示。' },
   { name:'停车刹车',mark:'PARK BRAKE',aliases:'驻车制动 手刹',view:'pedals',node:'ParkBrake',point:[-47,-3,14],controls:['ParkBrake'],
@@ -127,7 +127,7 @@ const circuits: [number,number,string,string,string][] = [
   [3,3,'TAXI LT','滑行灯','主电气母线 2，供滑行灯。'],
   [3,4,'STROBE','频闪灯','主电气母线 2，供机翼频闪灯。'],
   [3,5,'PANEL LTS','面板灯','主电气母线 2，供仪表板照明。'],
-  [3,6,'AVN 2','第二路航电','主电气母线 2，通往 AVIONICS BUS 2 开关。']
+  [3,6,'AVN 2','第二路航电','主电气母线 2，通往 AVIONICS BUS 2 开关。带练中用白色 BUS 2 开关给右屏供电。']
 ]
 export const breakers = circuits.map(([row,col,mark,name,description]):Device=>({
   no:'31',entryId:'breaker-'+row+'-'+col,view:'breakers',point:[-166+(col-1)*19.4,-330-(row-1)*25.6,-613],
@@ -203,7 +203,7 @@ export const details:Device[] = [
   {no:'A4',view:'home',node:'Yoke',point:[-89.6,71,61.3],name:'自动驾驶断开键',mark:'AP DISC',aliases:'断开自动驾驶',
     note:'左座驾驶盘左握把上的红键。自动驾驶带练中按下可断开 AP，提示闪烁时按下可确认。地面只辨认。',scope:'游戏中按键位置和绑定待核对。'},
   {no:'A4',view:'home',node:'Yoke',point:[-105,71,61],name:'电动配平键',mark:'TRIM',aliases:'配平开关',
-    note:'左座驾驶盘左握把上，红键旁的双片开关用于电动配平。课堂请用中央台配平轮观察指针。',scope:'游戏中按键位置和绑定待核对。'},
+    note:'左座驾驶盘左握把上，红键旁的双片开关用于电动配平。课堂请用中央台配平轮观察指针。',scope:'双片只供辨认，不改变配平或 AP 状态。游戏中按键位置和绑定待核对。'},
   ...audioButtons.map(([id,x,y]):Device=>({
     no:'07',entryId:id,name:items[id].name,mark:items[id].mark,controls:[id],view:'center',point:[x,y,-609.5],
     note:id.startsWith('Nav')?'音频板右列，按下加听对应的导航电台，再按取消。核对 ID、现用旁的台标与本台音量。不会切换发话台或导航源。':

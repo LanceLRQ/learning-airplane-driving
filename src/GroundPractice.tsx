@@ -41,7 +41,7 @@ export function PracticeGuide({scene,issue}:{scene:GroundRound['scene'];issue?:s
     case 'monitor':return <SendGuide aircraft="c172" chapter="workshop/com2-b"/>
     case 'com2':
       return <SendGuide aircraft="c172" chapter="workshop/turnaround/setup" control="COM"/>
-    case 'altimeter':case 'altimeter-alt':
+    case 'altimeter':
       return <SendGuide aircraft="c172" chapter="workshop/turnaround/setup" control={issue==='standby'?'StandbyBaro':'Baro'}/>
     case 'direct':case 'direct-alt':return <SendGuide aircraft="c172" chapter="workshop/turnaround/setup" control="05:D→ · DIRECT-TO"/>
     case 'track':return <SendGuide aircraft="c172" chapter={issue && issue!=='navSource'?'workshop/route-b':'workshop/route-a'} control={issue}/>

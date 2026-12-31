@@ -36,6 +36,20 @@ test('气压与高度能从左座操作，屏框、机械表、HDG 和 ALT 双�
   await hit()
   await expect(lesson).toContainText('540 ft')
   await hit(-54)
+  for(const name of ['备用空速表','备用姿态仪']) {
+    await tap('查找控件')
+    const dialog=page.getByRole('dialog',{name:'查找控件'})
+    await dialog.getByRole('searchbox').fill(name)
+    await dialog.getByRole('button',{name:new RegExp(name)}).click()
+    const pin=page.locator('.pin')
+    await expect(pin).toBeVisible()
+    const rect=(await pin.boundingBox())!
+    await tap('关闭定位')
+    await page.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2)
+    await expect(page.locator('.selected h2')).toHaveText(name)
+    await expect(lesson.locator('.sample')).toHaveCount(3)
+    await tap('关闭定位')
+  }
   await hit()
   await expect(lesson.locator('.sample').last()).toContainText('540 ft')
   await hit(-36)
@@ -104,6 +118,23 @@ test('B 组关提示，收展、暂停后用键盘从真实仪表读回负高度
   await read('target')
   await expect(lesson).toContainText('气压与高度完成')
   await expect(lesson.locator('.sample').nth(3)).toContainText('-20 ft · 29.86')
+  await press('带到游戏练')
+  const guide=page.getByRole('dialog',{name:'带到游戏练'}).getByRole('link')
+  await expect(guide).toHaveAttribute('href','/companion/')
+  await expect(guide).toContainText('暂无对应段落')
+  await page.keyboard.press('Escape')
+  await press('查找控件')
+  const dialog=page.getByRole('dialog',{name:'查找控件'})
+  await dialog.getByRole('searchbox').fill('备用高度表')
+  await dialog.getByRole('button',{name:/备用高度表/}).click()
+  for(const card of ['备用高度表','气压设定']) {
+    if(card==='气压设定') await press('对照 BARO')
+    await expect(page.locator('.selected h2')).toHaveText(card)
+    await press('带到游戏练')
+    await expect(guide).toHaveAttribute('href','/companion/')
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.selected .practice-link')).toHaveCount(0)
+  }
 })
 
 test('窄屏离线可以查气压、高度和备用表分段参考',async({page,context})=>{

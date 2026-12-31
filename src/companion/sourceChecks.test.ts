@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { verificationCases } from '../cockpitCoverage'
+import { segments } from './course'
 import { gameChecks } from './GameCheck'
 import { sourceChecks, sourceFor } from './sourceChecks'
 import { sourceChecklistText } from './sourceChecklist'
@@ -80,4 +81,17 @@ test('核对单沿用当前条目的课程、每个问题和全部原文，保�
       expect(text).toContain('\n'+field+'：\n')
     }
   }
+})
+
+test('冷舱附表随五段伴学排列，共用冷启动与双屏供电依据，独立于三机十二项',()=>{
+  const cold=sourceFor('c172','cold')!
+  expect(cold.pending.map(line=>line.split('。')[0])).toEqual(segments.map(segment=>segment.name))
+  expect(sourceChecks).not.toContain(cold)
+  expect(sourceFor('a320','cold')).toBeUndefined()
+  expect(sourceFor('737','cold')).toBeUndefined()
+  const urls=cold.sources.map(source=>source[2])
+  const start=gameChecks.find(item=>item.aircraft==='c172' && item.chapters.includes('3'))!
+  for(const [,url] of start.sources) expect(urls).toContain(url)
+  const power=sourceFor('c172','mfd-off')!
+  expect(urls).toContain(power.sources.find(([,label])=>label.includes('图 7-7'))![2])
 })

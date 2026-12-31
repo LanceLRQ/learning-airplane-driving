@@ -418,3 +418,22 @@ test('16.4 断网打开未读的排错反馈，区分正负垂直速度，不下
   }
   expect(models).toEqual([])
 })
+
+test('五段冷舱伴学共用一份核对单，切段收起，不改变进度',async({page})=>{
+  await page.setViewportSize({width:320,height:640})
+  await page.goto('/companion/#1')
+  await button(page,'夜读').click()
+  const note=page.locator('main > .source-notes')
+  for(let n=1;n<=5;n++) {
+    if(n>1) await jump(page,n)
+    await expect(note).not.toHaveAttribute('open')
+    await note.locator('summary').click()
+    const list=note.getByRole('list',{name:'本局核对单'})
+    await expect(list.getByRole('listitem')).toHaveText([
+      /PARK BRAKE/,/STBY BATT/,/MIXTURE.*START.*BOTH/,/OIL PRES/,/LOW VOLTS/
+    ])
+    await expect(note.getByRole('button',{name:'下载核对单'})).toBeVisible()
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0)
+    await count(page,0)
+  }
+})

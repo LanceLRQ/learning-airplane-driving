@@ -5,6 +5,7 @@ import {
   Eye, Image as ImageIcon, Info, List, ListOrdered, Maximize2, Monitor, Moon, Plane, RotateCcw, Search, Sun, X
 } from 'lucide-react'
 import NextPractice from '../NextPractice'
+import SourceNotes from '../SourceNotes'
 import { segments, type Instruction, type Issue, type Spot } from './course'
 import { changeSession, pendingIndex, type Action, type Session } from './session'
 import { updateSession } from './currentSession'
@@ -259,6 +260,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
           </div>
         </footer>
         <GameCheck aircraft="c172" chapter={String(index+1)}/>
+        <SourceNotes key={index} aircraft="c172" topic="cold"/>
       </>}
     </main>
 

@@ -15,6 +15,8 @@ const airbus='https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A
 const mmel='https://www.boeing.com/content/dam/boeing/boeingdotcom/commercial/mmel/737_MAX_FAA_MMEL_R7a_20261112.pdf#page='
 const su2='https://www.flightsimulator.com/msfs2024-sim-update-2/'
 
+const powerDiagram:SourceCheck['sources'][number]=['官方手册依据','实机 Cessna 172S NAV III · 172SPHBUS-02 修订 2 · 图 7-7 · PDF 263 / 印刷 7-49','https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=263']
+
 export const sourceChecks:SourceCheck[]=[
   {aircraft:'c172',id:'mfd-off',title:'双屏供电',
     verified:'停机时只开 BAT 和 BUS 1，左屏亮、右屏黑。接通 BUS 2，右屏自检后可读 VOLTS。',
@@ -26,15 +28,19 @@ export const sourceChecks:SourceCheck[]=[
       '分别在 PFD 和 MFD 找 VOLTS、AMPS，记录哪一屏、哪一列可读。有效零、横线和没有显示该栏分别记录。'
     ],
     sources:[
-      ['官方手册依据','实机 Cessna 172S NAV III · 172SPHBUS-02 修订 2 · 图 7-7 · PDF 263 / 印刷 7-49','https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=263'],
+      powerDiagram,
       ['官方手册依据','实机 Garmin G1000 NXi Cessna NAV III · 190-02177-03 Rev. A · 右屏启动确认 · PDF 28–29 / 印刷 8–9',garmin+28],
       ['辅助资料','微软 MSFS 2024 G1000 V2 · 366be505 · 启动确认 StartupLogo.tsx 第 70–77 行',mirror+'Shared/StartupLogo.tsx#L70-L77']
     ]},
   {aircraft:'c172',id:'com2',title:'COM 换频与监听',
     verified:'右栏是待用，短按 COM ↔ 交换所选行。RX 表示收到信号，还要查对应监听灯和音量。按住 PTT 看所选发话台的 TX，松开后 TX 消失。',
     scope:'课堂用 25 kHz 和 120.825 MHz 的示例播报。左列 MIC 选发话台，右列 COM 加听。COM2 无声和通信 A 卷保留 MIC 1，通信 B 卷保留 MIC 2。手册示例面板与本机型号有别。',
-    lesson:'COM2 无声 · A、B 组',
-    pending:['先查本局 Channel Spacing 是 25 还是 8.33 kHz，再查自动调频、有效频率、接收效果和 PTT 绑定。'],
+    lesson:'「COM2 无声」A 组目标在待用，B 组已在现用。通信原卷 A 调 COM2、保留 MIC 1，B 调 COM1、保留 MIC 2。',
+    pending:[
+      '记下本局 Channel Spacing（25 或 8.33 kHz）、自动调频设置和可用频道。120.825 MHz 只用于网页示例。',
+      '目标仍在待用时，记下选中行、COM ↔ 交换前后的现用与待用值。目标已在现用时，保留频率，直接查看监听。',
+      '分别记下 MIC 选择、目标台监听灯和音量。有可接收的信号时再对照 RX 与实际听到的声音。无信号只记面板状态。查 PTT 绑定即可，无需对外发话。'
+    ],
     sources:[
       ['官方手册依据','实机 Garmin G1000 NXi Cessna NAV III · 190-02177-03 Rev. A · 换频与 RX · PDF 141–142 / 印刷 121–122',garmin+141],
       ['官方手册依据','实机 Garmin G1000 NXi Cessna NAV III · 190-02177-03 Rev. A · 音频板 · PDF 138 / 印刷 118',garmin+138],
@@ -43,16 +49,24 @@ export const sourceChecks:SourceCheck[]=[
   {aircraft:'c172',id:'leg',title:'取消临时直飞',
     verified:'CLR 只关窗。按 D→、MENU，选 Cancel Direct-To NAV，再按 ENT。三点计划恢复到最近航段，空计划失去引导。',
     scope:'航点和机位固定，样例恢复到 ABC → MABIX。手册的最近航段规则适用于仍有活动计划时。',
-    lesson:'恢复航段 · 有计划或空计划',
-    pending:['换成本局有效航点，分别核对有计划和空计划时的确认页、顶栏目标与 FPL 顺序。'],
+    lesson:'G1000「恢复航段」与航电原卷「恢复导航」。A 卷有三点计划，B 卷为空计划。',
+    pending:[
+      '选本局可用的练习点，记下临时直飞目标。用 CLR 关窗后重读顶栏，再与 Cancel Direct-To NAV 确认后的顶栏对照。',
+      '有活动计划时，抄下取消前后的 FPL 顺序和顶栏航段，标出恢复到哪一段。课堂航点 ABC、MABIX 和固定机位仅供网页复练。',
+      '空计划另记取消后的顶栏和地图引导。缺少相应起点时将该组留作待核。'
+    ],
     sources:[
       ['官方手册依据','实机 Garmin G1000 NXi Cessna NAV III · 190-02177-03 Rev. A · Cancelling a Direct-to · PDF 217 / 印刷 197',garmin+217]
     ]},
   {aircraft:'c172',id:'disconnect',title:'AP 断开与确认',
     verified:'按驾驶盘 AP DISC，绿色 AP 变为琥珀闪烁。再按一次确认，AP 栏清空，ROL、PIT 和指引保留。',
     scope:'这是手动断开的空中样例。带练要求用盘上红键，独立题也接受屏框 AP 断开。等待消隐不算主动确认。',
-    lesson:'断开与恢复 · 手动组',
-    pending:['分别试盘上红键、屏框 AP 和绑定输入，对照本局闪烁、提示音与确认后的指引。'],
+    lesson:'「断开与恢复」手动组，对应原卷「断开与确认」A。B 卷另在 AP 接通时选「指引失效」，回看自动断开告警与恢复过程。',
+    pending:[
+      '仅在另有已获准、已准备好的固定情景时核对。当前冷舱地面任务止于双屏读表，缺少该情景就保留待核。',
+      '从相同的 AP 接通状态，分别记录盘上 AP DISC、屏框 AP 和设备绑定的输入。看模式栏何时改变、哪处闪烁、有无提示音。',
+      '另记主动确认的输入及前后变化，对照等候时提示自行消隐的情形。分别读 AP 栏和剩余的模式、飞行指引。'
+    ],
     sources:[
       ['官方手册依据','实机 Garmin G1000 NXi Cessna NAV III · 190-02177-03 Rev. A · Disengagement · PDF 451 / 印刷 431',garmin+451]
     ]},
@@ -132,6 +146,25 @@ export const sourceChecks:SourceCheck[]=[
     ]}
 ]
 
+const cold:SourceCheck={
+  aircraft:'c172',id:'cold',title:'冷舱到读表 · 五段附表',
+  verified:'网页从冷舱机械位置和备用电源开始，经过预注、点火，最后凭松匙后的 RPM、OIL PRES 和两屏电气读数作判断。',
+  scope:'网页固定了起点、自检时长和仪表示值。首次需要回看网页时，记下段落、铭牌和当时画面，区分忘记步骤、设备无法同时输入和本局反馈不同。原因不明就留待核对。',
+  lesson:'冷舱伴学第 1–5 段，对应第 2 课「读冷舱」、第 3 课「理解电源」、第 4 课「理解供油和点火」、第 5 课「启动后检查」。',
+  pending:[
+    '冷舱。核对默认轮式 Skyhawk (G1000) 的停机位起点。看 PARK BRAKE、FUEL SELECTOR、FUEL SHUTOFF 和 MIXTURE 的机械位置，再看双屏和螺旋桨。',
+    '通电。记下 STBY BATT 在 TEST 时的灯和松手位置。比较 ARM 单独供电与接通 MASTER 后的左屏自检、RPM 和 VOLTS。区分黑屏、横线和有效的零。',
+    '启动。对照预注时 FUEL PUMP、MIXTURE 与 FFLOW。先核对起动机与 MIXTURE 的两个绑定。单列点火时松开 START 回 BOTH、同时推入红杆的输入，记下设备能否配合。',
+    '判读。回看带转时和点火时的 RPM。松匙后转速能否持续？立即观察的 OIL PRES 是否进入绿区？漏看、读数不可用、读到异常分别注明。',
+    '供电。对照 VOLTS、AMPS 和 LOW VOLTS，记录 BUS 1、BUS 2 的位置、右屏自检与确认提示，以及双屏可用后在哪块屏读到 RPM 和 OIL PRES。同一供电条件与「双屏供电」共用这次观察记录。'
+  ],
+  sources:[
+    ['官方手册依据','实机 Cessna 172S NAV III · 172SPHBUS-02 修订 2 · PDF 130–131 / 印刷 4-12 至 4-13','https://www.purdueaviationllc.com/storage/app/media/Forms/172S%20POH%20and%20AFM.compressed.pdf#page=130'],
+    ['官方手册依据','实机 Garmin G1000 NXi Cessna NAV III · 190-02177-03 Rev. A · 发动机仪表 · PDF 120 / 印刷 100',garmin+120],
+    powerDiagram
+  ]
+}
+
 // 只关联已核对的图鉴控件和伴学段落。两机共用的缩写和章节名不能跨机型匹配。
 const topics:Record<SourceCheck['aircraft'],Record<string,string>>={
   c172:{
@@ -153,6 +186,7 @@ const topics:Record<SourceCheck['aircraft'],Record<string,string>>={
 }
 
 export function sourceFor(aircraft:SourceCheck['aircraft'],topic:string) {
+  if(aircraft==='c172' && topic==='cold') return cold
   const id=topics[aircraft][topic]??topic
   return sourceChecks.find(item=>item.aircraft===aircraft && item.id===id)
 }

@@ -11,14 +11,15 @@ import { classroomLabel, type ClassroomLevel } from '../classroom'
 import type { verificationCases } from '../cockpitCoverage'
 import Figure, { Inspection } from './Figure'
 
-export default function ControlAtlas({initialQuery='',check,switchTopic}:{
+export default function ControlAtlas({initialQuery='',initialCard,check,switchTopic}:{
   initialQuery?:string
+  initialCard?:string
   check?:ReturnType<typeof verificationCases>[number]
   switchTopic:MouseEventHandler<HTMLAnchorElement>
 }) {
   const [level,setLevel]=useState<ClassroomLevel>()
-  const [query,setQuery]=useState(check?.device ?? initialQuery)
-  const [picked,setPicked]=useState<AtlasEntry>()
+  const [query,setQuery]=useState(check?.device ?? initialCard ?? initialQuery)
+  const [picked,setPicked]=useState<AtlasEntry|undefined>(()=>initialCard?searchAtlas(initialCard)[0]:undefined)
   const search=useRef<HTMLInputElement>(null)
   const detail=useRef<HTMLElement>(null)
   const last=useRef<HTMLButtonElement>(null)

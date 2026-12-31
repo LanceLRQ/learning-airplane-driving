@@ -98,8 +98,8 @@ export const sourceChecks:SourceCheck[]=[
     ]},
   {aircraft:'a320',id:'radio',title:'ACP 收发提示',
     verified:'RMP 旋钮改待用频率，交换后才进入 ACTIVE。ACP 的发射键、接收旋钮和音量各有用途。',
-    scope:'课堂练 RMP 换频。ACP 发射键只演示行程，接收和音量只供辨认，灯色不评分。',
-    lesson:'航电输入 · 交换频率 B 组，左 RMP 选择 VHF2。认识座舱 · 左 ACP',
+    scope:'「认识座舱」只试按发射键。短练保留 VHF 1 发话，左 ACP 分开练接收开关和三档音量。频率正确、接收已开且音量非零时显示课堂试音文字，不实际收发。灯色和手势不评分。',
+    lesson:'航电输入 · 交换频率 B 组，左 RMP 选择 VHF2。加听短练从换频后开始，VHF 2 左窗 124.100，右窗 125.700。',
     pending:[
       '记 RMP 选台灯和 STBY/CRS，交换后读回 ACTIVE，再到左 ACP 核对选中的发射通道。',
       '分别记接收旋钮的按压或拉出位置、接收灯位置和颜色。默认机 FAQ 写蓝灯，旧版 V2 手册写白灯。',
@@ -151,8 +151,8 @@ export const sourceChecks:SourceCheck[]=[
     ]},
   {aircraft:'737',id:'transfer',title:'地面发电交接',
     verified:'外电交给 APU GEN 后，可用灯仍可亮。双发稳定后逐侧接 GEN 1、2，同侧 GEN OFF BUS 熄灭，主屏可一直亮。',
-    scope:'网页分侧显示来源，两侧转换汇流条共用受电结果。切换时要核对 APU GEN OFF BUS 和各侧发电机灯。',
-    lesson:'地面系统 A · 外电交给 APU GEN。双发课 E · 逐侧接 GEN 1、2。短停交回外电。',
+    scope:'网页分侧显示来源，两侧转换汇流条共用受电结果。短练补选左侧后，左 SOURCE OFF 熄灭，机长 PFD 仍可读。另查 APU GEN OFF BUS，避免误接外电。',
+    lesson:'地面系统 A 组从外电交给 APU GEN，B 组只选左侧。短练起初只选右侧，外电可用但未带载。双发课 E 逐侧接 GEN 1、2。短停交回外电。',
     pending:[
       '从外电带载开始，记下瞬拨 APU GEN 前后的外电可用灯、APU GEN OFF BUS 和左右 SOURCE OFF。',
       '双发稳定后对照 GEN 1、GEN 2 逐侧接入时的同侧 GEN OFF BUS。每次记录左右来源与 TRANSFER BUS OFF，单侧接入时也分别读灯。',
@@ -214,7 +214,7 @@ const topics:Record<SourceCheck['aircraft'],Record<string,string>>={
   },
   '737':{
     'ground-available':'power','grd-pwr':'power','engine-start':'start','start-levers':'start',recover:'start',
-    'apu-gen':'transfer',gen:'transfer',apu:'transfer',post:'transfer',turn:'transfer',acp:'radio',rtp:'radio'
+    'apu-gen':'transfer','source-off':'transfer',gen:'transfer',apu:'transfer',post:'transfer',turn:'transfer',acp:'radio',rtp:'radio'
   }
 }
 

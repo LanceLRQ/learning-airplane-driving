@@ -85,3 +85,17 @@ test('越界仅保留段落，未知控件、错机型和非课表路径退回�
   expect(positionLink({aircraft:'737',chapter:'workshop/mfd-a',step:2}).level).toBe('目录')
   expect(positionLink({aircraft:'c172',chapter:'3?score=1',step:5}).href).toBe('/companion/')
 })
+
+test('三机控件短练没有同起点章节，只打开原卡，不改变原课映射',()=>{
+  for(const [aircraft,route,mark] of [
+    ['c172','atlas/altimeter','备用高度表'],
+    ['a320','a320/acp','ACP'],
+    ['737','737/source-off','SOURCE OFF']
+  ] as const) {
+    const link=positionLink({aircraft,shortPractice:true})
+    expect(link).toMatchObject({level:'控件卡',href:'/companion/#'+route})
+    expect(link.path).toContain(mark)
+  }
+  expect(positionLink(controlPosition('c172','09')).href).toContain('turnaround/setup')
+  expect(positionLink(controlPosition('737','acp')).href).toContain('737/guide/radio')
+})

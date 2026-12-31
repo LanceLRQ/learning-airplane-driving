@@ -134,7 +134,8 @@ for(const aircraft of ['a320','737']) {
     await page.getByRole('link',{name:'在三维座舱查看'}).click()
     const card=page.getByRole('article')
     await expect(card.getByRole('heading')).toHaveText('ACP')
-    await expect(card).toContainText(airbus?'仅行程':'有限演示')
+    await expect(card).toContainText('网页课堂 · 有限演示')
+    if(airbus) await expect(card).toContainText(/短练.*VHF 2.*接收.*试音文字/)
     await card.getByRole('button',{name:'定位实物'}).click()
     const lesson=card.getByRole('link',{name:/另开课堂/})
     if(airbus) {

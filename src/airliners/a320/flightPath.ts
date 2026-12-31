@@ -31,7 +31,7 @@ export function avionicsPath(s:Avionics,topic:'radio'|'route'):Path {
         {id:'rmp',target:'rmp',label:'ACTIVE',state:r?.active?'on':'off',
           detail:r?.active?band+r.active+' · 生效':empty}
       ],
-      note:'调谐只改待用窗。换频后复读 ACTIVE。ACP 只演示行程，不能证明实际收发。'
+      note:'调谐只改待用窗。换频后复读 ACTIVE。ACP 发射键行程不能证明实际收发，接收和音量另有短练。'
     }
   }
   const plan=r && (r.page==='F-PLN'||r.page==='TMPY F-PLN'||r.page==='DEPARTURES')

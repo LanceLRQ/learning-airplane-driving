@@ -1,3 +1,5 @@
+import SendGuide from '../SendGuide'
+import { panelExercises } from '../panelExercises'
 import { ArrowLeft, RotateCcw } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { DisplaySettings, useCockpitDisplay } from '../CockpitDisplay'
@@ -5,14 +7,14 @@ import { useJetSound } from './jetSound'
 
 type Props={
   aircraft:'a320'|'737'
-  title:string
   retry:()=>void
   swap?:()=>void
   panel:ReactNode
   children:ReactNode
 }
 
-export default function PanelPractice({aircraft,title,retry,swap,panel,children}:Props) {
+export default function PanelPractice({aircraft,retry,swap,panel,children}:Props) {
+  const {title}=panelExercises[aircraft]
   const night=useCockpitDisplay().light==='night'
   const {button}=useJetSound()
   return <div className={'app air-deck'+(night?' night':'')}>
@@ -30,7 +32,10 @@ export default function PanelPractice({aircraft,title,retry,swap,panel,children}
             <button onClick={retry}><RotateCcw/>本段再来</button>
           </div>
           {panel}
-          {swap&&<div className="row"><button onClick={swap}>换个起点</button></div>}
+          <div className="row">
+            {swap&&<button onClick={swap}>换个起点</button>}
+            <SendGuide aircraft={aircraft} shortPractice/>
+          </div>
         </div>
       </aside>
     </main>

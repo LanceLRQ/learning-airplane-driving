@@ -41,6 +41,8 @@ function Cabin({subject,lookupId,lookupTerm,startWalk}:Props) {
   const task=useAirlinerTask()
   const [snap,send]=useMachine(powerLesson,{input:task?.group==='power'?task.question as PowerStart:'available'})
   const r=snap.context
+  // 从机库单独查卡时，直到实际操作或换题才保存上电课书签。
+  const [lookupStart]=useState(lookupId?r:undefined)
   const [walk,explore]=useState(startWalk)
   const [systems,studySystems]=useState<'ground'|'engines'|'avionics'|'modes'>()
   const [sample,setSample]=useState<'start'|'pumps'|FlightTopic>()
@@ -68,7 +70,7 @@ function Cabin({subject,lookupId,lookupTerm,startWalk}:Props) {
   const state=replay===undefined?r.state:r.history[replay].state
   const lights=powerIndications(state)
   const passed=powerComplete(r)
-  useLessonBookmark('a320','power',r.start,passed,cases,undefined,(!subject||subject==='power')&&!systems&&!walk&&!lookup)
+  useLessonBookmark('a320','power',r.start,passed,cases,undefined,(!subject||subject==='power')&&!systems&&!walk&&!lookup && r!==lookupStart)
   const canReview=guide || passed
   const apu=r.start==='apu'
   const restore=apu && !state.externalAvailable?'点「请求 GPU」恢复外电可用，再点读 EXT PWR 铭牌。':

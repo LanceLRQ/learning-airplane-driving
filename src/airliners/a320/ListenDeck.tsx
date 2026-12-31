@@ -94,7 +94,7 @@ function Listen({start,reset}:{start:ListenStart;reset:(swap:boolean)=>void}) {
       </div>
     </>}
   </>
-  return <PanelPractice aircraft="a320" title="加听 VHF 2" retry={()=>reset(false)} swap={()=>reset(true)} panel={panel}>
+  return <PanelPractice aircraft="a320" retry={()=>reset(false)} swap={()=>reset(true)} panel={panel}>
     <Cockpit label="A320neo 三维座舱" views={views} targets={targets} lookup={false} night={night}
       hit={name=>hit(name)} onTarget={j=>preview('选位 · '+controls[j][1])}
       drag={name=>!checked&&resolvePart(name)?.node==='acp-vol2'?direction=>hit(name,direction===1?'up':'down'):undefined}>

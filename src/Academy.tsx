@@ -1,3 +1,4 @@
+import { panelExercises } from './panelExercises'
 import { ContrastMenu, ContrastLink } from './ContrastLink'
 import BackupLauncher from './BackupLauncher'
 import { graduationHash } from './graduation'
@@ -347,9 +348,9 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,emb
       <section className="ac-contrast" aria-label="控件短练">
         <h2>控件短练</h2>
         <div>
-          <a className="practice-link" href="#/cockpit/practice/baro-check"><span>C172</span>主备高度差<ChevronRight/></a>
-          <a className="practice-link" href="#/cockpit/a320/listen"><span>A320neo</span>加听 VHF 2<ChevronRight/></a>
-          <a className="practice-link" href="#/cockpit/737/source"><span>737 MAX 8</span>核对两侧供电来源<ChevronRight/></a>
+          {(['c172','a320','737'] as const).map(id=><a className="practice-link" key={id} href={panelExercises[id].href}>
+            <span>{aircraftNames[id]}</span>{panelExercises[id].title}<ChevronRight/>
+          </a>)}
         </div>
       </section>
       <h2>哪里卡住了</h2>

@@ -16,11 +16,12 @@ export default function Handbook() {
   const [hash,setHash]=useState(location.hash)
   const engine=hash==='#systems/engine'
   const red=hash==='#atlas/red'
+  const altimeter=hash==='#atlas/altimeter'
   const [section,key]=hash.split('/')
   const navigation=Object.entries(navigationTopics).find(([id])=>id===key)?.[1]
   const comparison=hash==='#coverage'
   const check=checks.find(c=>hash==='#atlas/check/'+c.scene)
-  const atlas=red || comparison || check
+  const atlas=red || altimeter || comparison || check
   const topic=topics.find(item=>item.hash===(engine?'#systems':atlas?'#atlas':navigation?section:hash))
   const title=comparison?'控件与游戏对照':topic?.title
   const panel=useRef<HTMLDialogElement>(null)
@@ -74,7 +75,7 @@ export default function Handbook() {
         </div>
       </div>
       {topic.hash==='#atlas' && !comparison ? <ControlAtlas key={hash} switchTopic={switchTopic}
-        check={check} initialQuery={red?'红色那个':navigation?.atlas}/> : <div key={hash} className="topic-page">
+        check={check} initialCard={altimeter?'备用高度表':undefined} initialQuery={red?'红色那个':navigation?.atlas}/> : <div key={hash} className="topic-page">
         {comparison && <Coverage switchTopic={switchTopic}/>}
         {topic.hash==='#g1000' && <ReadG1000 initial={navigation?.lesson}/>}
         {topic.hash==='#systems' && <SystemLab initial={engine?'engine':'power'}/>}

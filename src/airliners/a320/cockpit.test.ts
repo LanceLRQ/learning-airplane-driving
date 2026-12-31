@@ -237,3 +237,13 @@ test('顶板亮灯按实际字样只读，和按键、固定铭牌分开',()=>{
     }
   }
 })
+
+test('左 ACP 按加听或接收旋钮定位到第二台接收件，泛查仍指面板代表键',()=>{
+  for(const term of ['接收旋钮','加听']) {
+    expect(locatePart('acp',term)?.view.node).toBe('acp-vol2')
+    expect(locatePart('right-acp',term)?.view.node).toBe('right-acp-vol2')
+  }
+  expect(locatePart('机长接收旋钮')?.view.node).toBe('acp-vol2')
+  expect(locatePart('副驾驶接收旋钮')?.view.node).toBe('right-acp-vol2')
+  expect(locatePart('acp')?.view.node).toBe('acp-vhf1')
+})

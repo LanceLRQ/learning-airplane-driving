@@ -50,7 +50,7 @@ test('相同铭牌按机型查依据，伴学和控件卡指向同一份解释',
     ['c172','workshop/radio-a','05:COM ↔'],['c172','workshop/radio-b','05:COM ↔'],
     ['c172','leg','05:MENU'],['c172','disconnect','A4:AP DISC'],
     ['a320','power','ext-pwr'],['a320','apu','apu-bleed'],['a320','radio','acp'],['a320','code','xpdr'],
-    ['737','power','grd-pwr'],['737','start','engine-start'],['737','post','gen'],['737','radio','acp']
+    ['737','power','grd-pwr'],['737','start','engine-start'],['737','post','gen'],['737','transfer','source-off'],['737','radio','acp']
   ] as const) {
     const record=sourceFor(plane,section)
     expect(record?.aircraft).toBe(plane)
@@ -60,6 +60,13 @@ test('相同铭牌按机型查依据，伴学和控件卡指向同一份解释',
   expect(sourceFor('a320','apu')).not.toBe(sourceFor('737','apu'))
   expect(sourceFor('a320','grd-pwr')).toBeUndefined()
   expect(sourceFor('737','ext-pwr')).toBeUndefined()
+})
+
+test('核对单区分换频和加听，供电短练从只选右侧开始',()=>{
+  const radio=sourceFor('a320','acp')!
+  expect(radio.lesson).toMatch(/交换频率 B 组.*短练.*VHF 2/)
+  expect(radio.scope).toMatch(/VHF 1.*三档音量.*试音文字/)
+  expect(sourceFor('737','transfer')?.lesson).toMatch(/B 组.*只选左.*短练.*只选右/)
 })
 
 test('通信调谐、加听和发话用同一组资料，断路器只对照实际负载',()=>{

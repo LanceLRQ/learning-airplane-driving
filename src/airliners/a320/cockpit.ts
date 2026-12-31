@@ -103,6 +103,7 @@ export function locatePart(query:string,term=query) {
   if(id==='f-pln' && /^(insert\*?|\*?erase)$/.test(key)) node=key.startsWith('insert')?'mcdu-r6':'mcdu-l6'
   if(id==='xpdr' && key.includes('模式')) node='xpdr-switch1'
   if(id==='xpdr' && key.endsWith('clr')) node='xpdr-clr'
+  if(id==='acp' && /(接收旋钮|加听)$/.test(key)) node='acp-vol2'
   if(id==='rmp') {
     if(/^vhf[12]$/.test(key)) node='rmp-'+key
     if(key==='待用'||key==='stby/crs') node='rmp-stby'

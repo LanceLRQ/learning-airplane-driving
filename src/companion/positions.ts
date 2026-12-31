@@ -1,3 +1,4 @@
+import { panelExercises } from '../panelExercises'
 import type { Aircraft } from '../homeStudy'
 import { controls as airbus } from '../airliners/a320'
 import { controls as boeing } from '../airliners/737'
@@ -7,9 +8,9 @@ import { a320Guide } from './a320Guide'
 import { maxGuide } from './maxGuide'
 import { packLabels } from './offlinePack'
 
-export type Position={aircraft:Aircraft;chapter?:string;step?:number}
+export type Position={aircraft:Aircraft;chapter?:string;step?:number;shortPractice?:boolean}
 type Chapter={id:string;title:string;steps:string[]}
-type Link={href:string;path:string;level:'步骤'|'段落'|'目录'}
+type Link={href:string;path:string;level:'步骤'|'段落'|'目录'|'控件卡'}
 
 const guides={a320:a320Guide,'737':maxGuide}
 function jetChapters(aircraft:keyof typeof guides) {
@@ -30,7 +31,11 @@ export function chaptersFor(aircraft:Aircraft) {
   return chapters[aircraft]
 }
 
-export function positionLink({aircraft,chapter,step}:Position):Link {
+export function positionLink({aircraft,chapter,step,shortPractice}:Position):Link {
+  if(shortPractice) {
+    const {reference,mark}=panelExercises[aircraft]
+    return {level:'控件卡',href:'/companion/#'+reference,path:packLabels[aircraft]+(aircraft==='c172'?' → 控件图鉴 → ':' → 速查 → ')+mark}
+  }
   const list=chaptersFor(aircraft)
   const entry=list.find(c=>c.id===chapter)
   const name=packLabels[aircraft]

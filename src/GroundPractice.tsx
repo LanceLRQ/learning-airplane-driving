@@ -32,6 +32,7 @@ import { PowerDiagram } from './PowerDiagram'
 
 export function PracticeGuide({scene,issue}:{scene:GroundRound['scene'];issue?:string}) {
   switch (scene) {
+    case 'baro-check':return <SendGuide aircraft="c172" shortPractice/>
     case 'mfd-off':return <SendGuide aircraft="c172" chapter="workshop/mfd-a"/>
     case 'mfd-boot':case 'map-start':return <SendGuide aircraft="c172" chapter="workshop/mfd-b"/>
     case 'standby':return <SendGuide aircraft="c172" chapter="2" control="volts"/>

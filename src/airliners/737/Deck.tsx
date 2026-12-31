@@ -43,6 +43,8 @@ function Cabin({subject,lookupId,lookupTerm,startWalk}:Props) {
   const task=useAirlinerTask()
   const [snap,send]=useMachine(powerLesson,{input:task?.group==='power'?task.question as PowerStart:'available'})
   const r=snap.context
+  // 从机库单独查卡时，直到实际操作或换题才保存上电课书签。
+  const [lookupStart]=useState(lookupId?r:undefined)
   const [motion,setMotion]=useState<Motion|undefined>(startWalk?{}:undefined)
   const [action,setAction]=useState<Direction>()
   const [pulse,animate]=useState<Pulse>()
@@ -107,7 +109,7 @@ function Cabin({subject,lookupId,lookupTerm,startWalk}:Props) {
   }}>看工作原理</button>
   const s=powerIndications(state)
   const passed=powerComplete(r)
-  useLessonBookmark('737','power',r.start,passed,cases,undefined,(!subject||subject==='power')&&!course&&!motion&&!lookup)
+  useLessonBookmark('737','power',r.start,passed,cases,undefined,(!subject||subject==='power')&&!course&&!motion&&!lookup && r!==lookupStart)
   const apu=r.start==='apu'
   const key='learning-airplane-driving:737:power:'+r.start+':'+(guide?'guided':'solo')
   useEffect(()=>{

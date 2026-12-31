@@ -10,9 +10,12 @@ import { systemAction } from './airliners/737/systemPanel'
 import { searchAtlas } from './companion/atlas'
 import { devicePractice } from './courseRoutes'
 
-test('同搜 ACP，空客左侧只能试按，波音航电课能操作机长侧接收钮',()=>{
+test('同搜 ACP，空客左侧短练可加听，原换频课和波音接收钮仍各用自己的操作',()=>{
   const left=locateAirbus('ACP')!
-  expect(left.classroom).toBe('仅行程')
+  expect(findAirbus('音频控制面板','pedestal','有限演示').map(c=>c.id)).toEqual(['acp'])
+  expect(left.classroom).toBe('有限演示')
+  expect(left.classroomNote).toMatch(/试按发射键.*短练.*VHF 2.*接收.*三档音量.*试音文字/)
+  expect(left.difference).toMatch(/蓝灯.*白灯.*未实测/)
   const transmitter=left.view.node!
   expect(operations(transmitter,rest)).toContain('press')
   expect(keyLabels[transmitter]).toBeUndefined()
@@ -34,12 +37,29 @@ test('空客机长操作、机构键程、显示与副驾镜像各自可查，�
   expect(locateAirbus('right-rmp')?.view.node).toBe('right-rmp')
   expect(operations('right-rmp-inner',rest)).toEqual([])
   expect(operations('gen-1',rest)).toContain('press')
-  for (const id of ['generators','acp','dir','baro','idg']) {
+  for (const id of ['generators','dir','baro','idg']) {
     expect(findAirbus('',undefined,'仅行程').some(c=>c.id===id),id).toBe(true)
     expect(findAirbus('',undefined,'可操作').some(c=>c.id===id),id).toBe(false)
   }
   expect(findAirbus('FMA',undefined,'可读')[0]?.id).toBe('fma')
   expect(findAirbus('',undefined,'未证实').map(c=>c.id).sort()).toEqual(['checklists','man-start'])
+})
+
+test('波音来源灯在地面系统 B 组和短练中起始侧别相反，基础供电课不分侧',()=>{
+  const card=findBoeing('供电来源指示')[0]
+  expect(findBoeing('SOURCE OFF')[0]).toBe(card)
+  expect(card.practice).toContain('两路同时')
+  expect(card.systems).toMatch(/B 组.*只选左.*右.*SOURCE OFF.*亮/)
+  expect(card.classroomNote).toMatch(/短练.*只选右.*左.*SOURCE OFF.*亮.*TRANSFER BUS OFF.*灭/)
+})
+
+test('塞斯纳短练保留备用表与预选，原校表课仍需调整两表',()=>{
+  const standby=searchAtlas('备用高度表')[0]
+  const options=searchAtlas('主屏选项')[0]
+  expect(searchAtlas('ALTIMETER')[0]).toBe(standby)
+  expect(searchAtlas('PFD Opt')[0]).toBe(options)
+  expect(standby.device.scope).toMatch(/校表.*两表.*短练.*29\.86.*NEG.*−20 ft/)
+  expect(options.device.scope).toMatch(/短练.*29\.86.*3500 ft/)
 })
 
 test('波音按实际能力区分拨杆、电表、对准、未证实与课内供电',()=>{

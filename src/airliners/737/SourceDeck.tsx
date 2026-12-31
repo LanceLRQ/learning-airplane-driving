@@ -131,7 +131,7 @@ function SourcePractice() {
       <p>固定停机位，双发停机，BUS TRANSFER 在 AUTO。仅供模拟学习，游戏操作待核。</p>
     </details>}
   </>
-  return <PanelPractice aircraft="737" title="核对两侧供电来源" retry={reset} panel={panel}>
+  return <PanelPractice aircraft="737" retry={reset} panel={panel}>
     <Cockpit label="737 MAX 8 三维座舱" night={night} views={views} targets={targets} aim={aim} lookup={false}
       hit={name=>hit(name)} hold={locked?undefined:name=>groundHold(name,animate,hit,direction,play)}
       onTarget={locked?undefined:index=>say('选位 · '+systemLabels[nodes[index]])}>

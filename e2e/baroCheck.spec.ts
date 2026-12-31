@@ -69,7 +69,7 @@ test('实物点读与软键能核对两表，提示、复盘和重开保留原�
   await expect(panel).toContainText('两表核对完成')
   await expect(table.getByRole('cell')).toHaveText(['STD BARO','29.86 inHg','40 ft','-20 ft','-20 ft · 29.86 inHg','-20 ft · 29.86 inHg'])
   await press('带到游戏练')
-  await expect(page.getByRole('dialog',{name:'带到游戏练'}).getByRole('link')).toHaveAttribute('href','/companion/')
+  await expect(page.getByRole('dialog',{name:'带到游戏练'}).getByRole('link')).toHaveAttribute('href','/companion/#atlas/altimeter')
   await page.keyboard.press('Escape')
   await press('重新开始')
   await expect(table).toHaveCount(0)

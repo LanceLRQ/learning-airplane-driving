@@ -558,7 +558,7 @@ export function Controls({fromPaper,principle, aircraft,ground,hint,quiet,onQuie
         </div>
       </>}
       {ground ? <GroundPractice round={ground} p={p} step={hint} locate={locate} quiet={quiet}>
-        {!device && hint?.complete && <PracticeGuide scene={ground.scene}/>}
+        {!device && (baroCheck || hint?.complete) && <PracticeGuide scene={ground.scene}/>}
         {pilot && <PilotControls p={p} send={send} disabled={disabled} start={start}/>}
         {radio && !nav && !xpdr && !audio && !first && hint?.complete &&
           <button className="primary" onClick={()=>reset('monitor',p)}>接着练监听</button>}
@@ -593,8 +593,8 @@ export function Controls({fromPaper,principle, aircraft,ground,hint,quiet,onQuie
           <FavoriteButton aircraft="c172" id={deviceId(device)}/>
         </div>
         {principle}
-        <LocateLinks aircraft="c172" id={deviceId(device)}/>
-        <SendGuide aircraft="c172" control={otherTask || first && tune?undefined:id}
+        <LocateLinks aircraft="c172" id={deviceId(device)} showShortPractice={!ground && !fromPaper}/>
+        <SendGuide aircraft="c172" shortPractice={baroCheck} control={otherTask || first && tune?undefined:id}
           chapter={fromPaper && fromPaper!=='altB'?communicationChapters[fromPaper].chapter:start==='map-start' && id==='10:ENT'?'workshop/mfd-b':undefined}/>
         {previousView && <button className="text" onClick={previousView}>上一个视角</button>}
         <p className="feedback">{device.note}</p>

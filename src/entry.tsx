@@ -21,6 +21,7 @@ import { locateRoute } from './locateTraining'
 const LocateTrainingDeck=lazy(()=>import('./LocateTrainingDeck'))
 const MaxContrast=lazy(()=>openCockpit('737',import('./airliners/737/ContrastDeck')))
 const A320Contrast=lazy(()=>openCockpit('a320',import('./airliners/a320/ContrastDeck')))
+const ListenDeck=lazy(()=>openCockpit('a320',import('./airliners/a320/ListenDeck')))
 const MaxDeck=lazy(()=>openCockpit('737',import('./airliners/737/Deck')))
 const A320Deck=lazy(()=>openCockpit('a320',import('./airliners/a320/Deck')))
 const Cockpit=lazy(()=>openCockpit('c172',import('./main')))
@@ -54,7 +55,7 @@ class CockpitBoundary extends Component<{children:ReactNode}> {
 
 function pageFor(hash:string) {
   if (/^#\/cockpit\/737(?:\/(walk|exam|plan|nav|disconnect|contrast\/(?:[ab]|practice)|lookup\/[a-zA-Z0-9-]+(?:\?q=[^/]+)?))?$/.test(hash)) return 'max'
-  if (/^#\/cockpit\/a320(?:\/(walk|exam|plan|nav|disconnect|contrast\/(?:[ab]|practice)|lookup\/[a-zA-Z0-9-]+(?:\?q=[^/]+)?))?$/.test(hash)) return 'a320'
+  if (/^#\/cockpit\/a320(?:\/(walk|listen|exam|plan|nav|disconnect|contrast\/(?:[ab]|practice)|lookup\/[a-zA-Z0-9-]+(?:\?q=[^/]+)?))?$/.test(hash)) return 'a320'
   if (hash==='#/path' || graduationRoute(hash) || routePractice(hash)) return 'path'
   if (hash==='#/basics' || chapters.some(topic=>hash==='#/basics/'+topic)) return 'basics'
   if (hash==='#/cockpit' || /^#\/cockpit\/locate\/[^/]+$/.test(hash)) return 'cockpit'
@@ -153,7 +154,7 @@ function Entry() {
   const walk=hash.endsWith('/walk')
   const subject=lookupId||walk?undefined:airTask?(airTask.group==='review'?'exam':airTask.group):hash.split('/')[3]
   const airliner=page==='max'||page==='a320'
-  const subjectTitle=airTask&&airTask.group!=='review'&&airTask.group!=='exam'?lessonNames[airTask.group]:subject==='contrast'?'启动排查':subject==='exam'?'独立重做':subject==='plan'?'航电输入':subject==='nav'?'模式确认':'断开'
+  const subjectTitle=airTask&&airTask.group!=='review'&&airTask.group!=='exam'?lessonNames[airTask.group]:subject==='listen'?'加听 VHF 2':subject==='contrast'?'启动排查':subject==='exam'?'独立重做':subject==='plan'?'航电输入':subject==='nav'?'模式确认':'断开'
   const mistakes=hash.startsWith('#/courses/mistakes')
   const personal=hash.startsWith('#/courses/companion')
   const topic=personal || mistakes || reference || compare || airliner || hash==='#/courses/history' || page==='basics' || page==='path'?hash:''
@@ -188,6 +189,11 @@ function Entry() {
   if(page==='locate') return <CockpitBoundary key={hash}>
     <Suspense fallback={<div className="placeholder" role="status">正在加载定位训练</div>}>
       <LocateTrainingDeck {...locate!}/>
+    </Suspense>
+  </CockpitBoundary>
+  if(airliner&&subject==='listen') return <CockpitBoundary key={hash}>
+    <Suspense fallback={<div className="placeholder" role="status">正在加载控件短练</div>}>
+      <CockpitDisplay aircraft="a320"><ListenDeck/></CockpitDisplay>
     </Suspense>
   </CockpitBoundary>
   if(airliner&&subject==='contrast') {

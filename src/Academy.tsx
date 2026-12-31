@@ -348,6 +348,7 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,emb
         <h2>控件短练</h2>
         <div>
           <a className="practice-link" href="#/cockpit/practice/baro-check"><span>C172</span>主备高度差<ChevronRight/></a>
+          <a className="practice-link" href="#/cockpit/a320/listen"><span>A320neo</span>加听 VHF 2<ChevronRight/></a>
         </div>
       </section>
       <h2>哪里卡住了</h2>

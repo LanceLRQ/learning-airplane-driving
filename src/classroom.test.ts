@@ -2,10 +2,28 @@ import { expect, test } from 'vitest'
 import { controls as airbus, findControls as findAirbus } from './airliners/a320'
 import { controls as boeing, findControls as findBoeing } from './airliners/737'
 import { locatePart as locateAirbus, operations, rest } from './airliners/a320/cockpit'
+import { keyLabels } from './airliners/a320/avionicsInput'
 import { locatePart as locateBoeing } from './airliners/737/cockpit'
+import { avionicsAction, avionicsLocation } from './airliners/737/avionicsPanel'
 import { move } from './airliners/737/motion'
 import { systemAction } from './airliners/737/systemPanel'
 import { searchAtlas } from './companion/atlas'
+import { devicePractice } from './courseRoutes'
+
+test('同搜 ACP，空客左侧只能试按，波音航电课能操作机长侧接收钮',()=>{
+  const left=locateAirbus('ACP')!
+  expect(left.classroom).toBe('仅行程')
+  const transmitter=left.view.node!
+  expect(operations(transmitter,rest)).toContain('press')
+  expect(keyLabels[transmitter]).toBeUndefined()
+  expect(locateAirbus('副驾驶 ACP')).toMatchObject({classroom:'仅辨认',view:{node:'right-acp-vhf1'}})
+
+  const card=findBoeing('ACP')[0]
+  expect(card.classroom).toBe('有限演示')
+  const receiver=avionicsLocation(card.id,'ACP')!.node!
+  expect(avionicsAction(receiver)).toBe('audio-1')
+  expect(avionicsAction('right-'+receiver)).toBeUndefined()
+})
 
 test('空客机长操作、机构键程、显示与副驾镜像各自可查，手册用途保留',()=>{
   expect(findAirbus('RMP','pedestal','可操作').map(c=>c.id)).toEqual(['rmp'])
@@ -47,9 +65,18 @@ test('塞斯纳网页筛选兼容图号、动态读数和旧分级，不把已�
   expect(searchAtlas('油压','可读')[0]?.device.name).toBe('滑油压力')
   expect(searchAtlas('油压','可操作')).toEqual([])
   expect(searchAtlas('暖风','有限演示')[0]?.level).toBe('仅行程')
-  expect(searchAtlas('ADF','未装')[0]?.device.view).toBeUndefined()
+  expect(searchAtlas('ADF','未证实')).toEqual([])
   expect(searchAtlas('待核','未证实')).toEqual([])
   expect(searchAtlas('动态读数')).toEqual(searchAtlas('','可读'))
+})
+
+test('塞斯纳从 BUS 2 找到右屏供电带练，未装的 ADF 不提供定位和带练',()=>{
+  const bus=searchAtlas('BUS 2')[0].device
+  expect(bus.node).toBe('Bus2')
+  expect(devicePractice(bus.name)?.href).toBe('#/cockpit/practice/mfd-off')
+  const adf=searchAtlas('ADF','未装')[0].device
+  expect(adf.view).toBeUndefined()
+  expect(devicePractice(adf.name)).toBeUndefined()
 })
 
 test('课堂操作提示和三维目标一致，副驾镜像不承诺机长侧能输入',()=>{

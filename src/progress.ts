@@ -9,6 +9,7 @@ import { emptyDirect } from './directTo'
 import { audioKeys, constrain, defaultCom, defaultNav, defaultNearest, defaultMfd, navKeys, initial, readings, supplied, type Control, type Panel } from './panelState'
 
 export type Checkpoint = {p:Panel; checks:Checks}
+export type SegmentLesson = 4
 export type Attempt = {date:number; passed:boolean; duration:number; mistakes:string[]}
 export type Progress = {
   completed:number; current:Lesson; starts:Partial<Record<Lesson,Checkpoint>>
@@ -32,6 +33,15 @@ function stable(p:Panel) {
   if ((r.pfd==='off' && p.pfdTicks) || (r.mfd==='off' && p.mfdTicks)) return false
   return (p.engine==='stopped' && !p.rpm && !p.steadyTicks) ||
     (p.engine==='running' && p.rpm>0 && r.steady && c.Key>0 && supplied(c))
+}
+
+export function segmentStart(data:Progress,lesson:SegmentLesson):Checkpoint|undefined {
+  const point=data.starts[lesson]
+  if (data.completed<lesson || !point || !stable(point.p)) return
+  const {p,checks}=point, c=p.controls
+  if (p.engine!=='stopped' || !readings(p).eis.display || !checks.tested || c.Standby!==1 ||
+      !c.Bat || !c.Alt || !c.Beacon || c.Key || c.Bus1 || c.Bus2 || c.FuelPump) return
+  return structuredClone(point)
 }
 
 export function finishLesson(data:Progress,lesson:Lesson,checkpoint:Checkpoint):Progress {

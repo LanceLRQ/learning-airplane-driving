@@ -115,6 +115,7 @@ export function ControlRow({p,id,send,focus,exam,blind}: Operate & {id:Control;f
     id==='NAV'?navPair(p)[1]:id==='NAVVolume'?navVolume(p):p.controls[id]
   const set = (value:number) => send({type:'SET',id,value})
   const release = () => send({type:'RELEASE'})
+  const interrupt = () => send({type:'RELEASE',cause:'interruption'})
   const caption = <span className="control-label">{name}<small>{mark}</small></span>
   const locate = view && focus && <button className="jump" aria-label={'定位'+name}
     title={'定位'+name} onClick={()=>focus(view)}><Crosshair/></button>
@@ -176,7 +177,7 @@ export function ControlRow({p,id,send,focus,exam,blind}: Operate & {id:Control;f
             }
           }}
           onKeyUp={e=>{ if (e.key === ' ' || e.key === 'Enter') release() }}
-          onPointerUp={release} onLostPointerCapture={release} onPointerCancel={release} onBlur={release}>
+          onPointerUp={release} onLostPointerCapture={interrupt} onPointerCancel={interrupt} onBlur={interrupt}>
           {option}
         </button>
       })}

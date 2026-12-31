@@ -123,6 +123,10 @@ export function Confirm({study,ready}:{study:Study;ready:boolean}) {
     avionics && !avionics.result || radio && !radio.result || round && !round.result || run?.lesson==='exam' ? '本轮尚未提交，退出后不记成绩。' : '当前操作将清空，已完成的小课和成绩会保留。')
   const [title,note,action] = pending==='submit'
     ? ['提交本次考核？','交卷后将按当前机况和已选证据判定，未作答的项目会列入复盘。','确认交卷']
+    : pending==='help'
+    ? ['转为带练？','保留当前机况和读数。本轮会标为「已求助」，重来后可再独立尝试。','从现场求助']
+    : pending==='retry' && run?.segment
+    ? ['本段再来？','恢复本段起点，清空本轮操作、读数和求助标记。','重新开始']
     : pending==='clear'
     ? ['清除学习记录？','此浏览器里的 C172 小课进度、独立考核记录和偏好都会删除，当前练习也将结束。地面考核、无线电考核、航电考核与航空基础答题记录会保留。','确认清除']
     : pending==='exam'

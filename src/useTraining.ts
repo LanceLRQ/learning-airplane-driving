@@ -1,3 +1,4 @@
+import { assessSegment, newSegment, observeSegment, pickSegment, type Segment } from './segmentPractice'
 import { recordGraduation } from './graduation'
 import { clearTaskBookmark, c172ExamRoute, coldTaskRoute, examHash, saveTaskBookmark } from './taskBookmark'
 import { coldPractice } from './courseRoutes'
@@ -13,7 +14,7 @@ import { assessAvionics, avionicsPanel, avionicsTransition, cards, readAvionics,
 import { exams, radioExams, avionicsExams, updateAvionicsLog, type AvionicsLog, updateGroundLog, updateRadioLog, type RadioLog, type Paper, type GroundLog } from './groundProgress'
 import { items } from './catalog'
 import { goalFor,matches,type Lesson } from './lessons'
-import { addAttempt,clearProgress,emptyProgress,finishLesson,readProgress,writeProgress,type Progress } from './progress'
+import { segmentStart,type SegmentLesson,addAttempt,clearProgress,emptyProgress,finishLesson,readProgress,writeProgress,type Progress } from './progress'
 import { appendMoment,releaseReview,type Moment } from './timeline'
 import type { Device } from './guide'
 import { readings,type Panel,type Start } from './panel'
@@ -30,9 +31,10 @@ export type Run = {
   result?:Verdict
   duration:number
   exercise?:{p?:Panel;checks:Checks}
+  segment?:Segment
 }
 type Mode = Run['lesson']|'free'|'inspect'
-type Action = Mode|'ground'|'radio'|'avionics'|'retry'|'submit'|'clear'
+type Action = Mode|'help'|'ground'|'radio'|'avionics'|'retry'|'submit'|'clear'
 type Storage = ReturnType<typeof readProgress>
 export type ProgressState = {
   storage:Storage;setStorage:(next:Storage)=>void
@@ -58,9 +60,9 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   const [picked,setPicked] = useState('')
   const [frame,setFrame] = useState<Moment>()
   const exam = run?.lesson==='exam' && !run.result
-  const goal = run && run.lesson!=='exam' && !run.result
+  const goal = run && !run.segment && run.lesson!=='exam' && !run.result
     ? goalFor(run.lesson,p,run.checks,run.marks,run.answers) : undefined
-  const topic = exam ? question : goal?.topic
+  const topic = run?.segment && !run.result ? 'engine' : exam ? question : goal?.topic
   const answer = topic && run?.answers[topic]
 
   function updateCoach(change?:Partial<CoachSettings>) {
@@ -182,7 +184,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     if(!cleared.warning) clearTaskBookmark('c172',href=>Object.hasOwn(exams,c172ExamRoute(href)?.paper??href.split('/')[3]))
   }
 
-  function start(action:Mode,exercise?:Run['exercise']) {
+  function start(action:Mode,exercise?:Run['exercise'],segment?:Segment) {
     setAvionics(undefined)
     setRadio(undefined)
     setRound(undefined)
@@ -194,10 +196,10 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
       return reset('powered',undefined,action==='inspect')
     }
     const label=action==='exam'?'冷舱独立考核':lessonTitles[action]
-    saveTaskBookmark('c172',exercise?'#/cockpit/drill/cold/'+action:'#/cockpit/c172/cold/'+action,(exercise?'补练 · ':'')+label)
+    if (!segment) saveTaskBookmark('c172',exercise?'#/cockpit/drill/cold/'+action:'#/cockpit/c172/cold/'+action,(exercise?'补练 · ':'')+label)
     const point = action==='exam' ? undefined : exercise ?? data.starts[action]
     reset('cold',point?.p)
-    setRun({id:(run?.id ?? 0)+1,lesson:action,exercise,marks:[],checks:point?.checks ?? emptyChecks,answers:{},moments:[],duration:0})
+    setRun({id:(run?.id ?? 0)+1,lesson:action,exercise,segment,marks:[],checks:point?.checks ?? emptyChecks,answers:{},moments:[],duration:0})
     if (action!=='exam' && !exercise && action!==data.current) save({...data,current:action})
     // 观察每次真实转移，包括 React 合并到同一次渲染中的断电、复电和瞬时输入。
     session.listen((at,before,after,input)=>setRun(r=>{
@@ -205,9 +207,23 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
       const checks = observe(r.checks,before,after)
       const answers = invalidate(r.answers,before,after)
       const moments = appendMoment(r.moments,at,before,after,input)
-      if (r.checks===checks && r.answers===answers && r.moments===moments) return r
-      return {...r,checks,answers,moments}
+      const segment = r.segment && observeSegment(r.segment,before,after,input)
+      if (r.checks===checks && r.answers===answers && r.moments===moments && r.segment===segment) return r
+      return {...r,checks,answers,moments,segment}
     }))
+  }
+
+  function startSegment(lesson:SegmentLesson) {
+    const point=segmentStart(data,lesson)
+    if (point) start(lesson,point,newSegment(lesson))
+    else location.hash='/courses/'+lesson
+  }
+
+  function checkSegment() {
+    if (!run?.segment || run.result || session.frozen() || aircraft.paused) return
+    const result=assessSegment(run.segment,session.state(),run.checks,run.answers)
+    session.freeze()
+    setRun({...run,result,duration:session.elapsed()})
   }
 
   function repeatLesson(lesson:Lesson) {
@@ -262,16 +278,19 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
 
   function request(action:Action,onCancel?:()=>void) {
     const active=run ?? round ?? radio ?? avionics
-    if (switchWarning || action==='avionics' || action==='radio' || action==='ground' || action==='clear' || action==='submit' || action==='retry' ||
+    if (run?.segment || switchWarning || action==='help' || action==='avionics' || action==='radio' || action==='ground' || action==='clear' || action==='submit' || action==='retry' ||
         action==='exam' && !run?.result || !active?.result && (active || aircraft.recorded)) {
-      session.release()
+      if (run?.segment) session.send({type:'RELEASE',cause:'interruption'})
+      else session.release()
       setDecision({action,onCancel})
     } else start(action)
   }
   function confirm() {
     setDecision(undefined)
     if (pending==='avionics' || pending==='radio' || pending==='ground') return
-    if (pending==='submit') avionics ? finishAvionics() : radio ? finishRadio() : round ? finishGround() : finish()
+    if (pending==='help') {
+      setRun(r=>r?.segment && !r.result?{...r,segment:{...r.segment,helped:true}}:r)
+    } else if (pending==='submit') avionics ? finishAvionics() : radio ? finishRadio() : round ? finishGround() : finish()
     else if (pending==='clear') {
       const message = clearProgress()
       setStorage(message ? {data,warning:message} : {data:emptyProgress(),warning:''})
@@ -285,6 +304,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
       if (avionics) startAvionics(avionics.paper,avionics.drill)
       else if (radio) startRadio(radio.paper,radio.drill)
       else if (round) startGround(round.paper,round.drill)
+      else if (run?.segment) start(run.lesson,run.exercise,newSegment(run.segment.lesson))
       else if (run) start(run.lesson,run.exercise)
     } else if (pending) start(pending)
   }
@@ -308,7 +328,8 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
     if (!run || !topic) return
     const picks = answer && !answer.stale && topic==='power' && answer.picks.length<2 ? answer.picks : []
     const pick = capture(p,screen,row,session.elapsed())
-    setRun({...run,answers:{...run.answers,[topic]:{picks:[...picks,pick]}}})
+    if (run.segment) setRun({...run,...pickSegment(run.segment,run.answers,topic,p,pick)})
+    else setRun({...run,answers:{...run.answers,[topic]:{picks:[...picks,pick]}}})
   }
   function choose(choice:string) {
     if (!run || !topic || !answer || answer.stale) return
@@ -319,6 +340,6 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   }
   return {coach,updateCoach,coachWarning,avionics,avionicsLog,startAvionics,takeAvionics,clearAvionics,
     radio,setRadio,radioLog,startRadio,takeRadio,clearRadio,round,log,startGround,readGround,chooseGround,clearGround,run,data,warning,save,exam,goal,topic,answer,read,choose,discard,setQuestion,frame,setFrame,
-    mark,find,picked,finish,pending,switchWarning,request,practice,repeatLesson,confirm,cancel}
+    startSegment,checkSegment,mark,find,picked,finish,pending,switchWarning,request,practice,repeatLesson,confirm,cancel}
 }
 export type Study = ReturnType<typeof useTraining>

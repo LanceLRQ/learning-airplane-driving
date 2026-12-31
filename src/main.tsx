@@ -49,7 +49,8 @@ import type { Course } from './courses'
 import { AvionicsExam } from './AvionicsExamPanel'
 import { RadioExam } from './RadioExamPanel'
 import { GroundExam } from './GroundExamPanel'
-import { Training } from './Training'
+import type { SegmentLesson } from './progress'
+import { Training, segmentTasks } from './Training'
 import { Confirm, Records } from './StudyDialogs'
 import { timeLabel } from './timeline'
 import './study.css'
@@ -106,7 +107,7 @@ function Locator({ seat, closeup }: { seat: Pick<ReturnType<typeof useSeat>,'pos
   </button>
 }
 
-type Props = ProgressState & {coldTask?:Course;paperTask?:ReturnType<typeof c172ExamRoute>;avionicsDrill?:ReturnType<typeof avionicsDrillRoute>;mode:Course|'free'|'ground'|'radio'|'avionics';leave:RefObject<string>;locate?:string
+type Props = ProgressState & {segment?:SegmentLesson;coldTask?:Course;paperTask?:ReturnType<typeof c172ExamRoute>;avionicsDrill?:ReturnType<typeof avionicsDrillRoute>;mode:Course|'free'|'ground'|'radio'|'avionics';leave:RefObject<string>;locate?:string
   reviewId?:string;practice?:GroundRound['scene'];workshopPractice?:boolean;turnaround?:boolean;diagnostic?:DiagnosticId;similar?:DiagnosticId;contrast?:C172Contrast;drill?:ReturnType<typeof drillRoute>;bookmark:(hash:string)=>void}
 
 export default function Cockpit(props:Props) {
@@ -135,7 +136,8 @@ export default function Cockpit(props:Props) {
   const active = run || round || radio || avionics
   const night = data.night
   const review = !!active?.result || !!submitted || !!historyView
-  const hideHelp = exam || !review && (diagnostic && !diagnostic.guided || turn && !turn.flow.guided)
+  const segment=run?.segment
+  const hideHelp = !!segment || exam || !review && (diagnostic && !diagnostic.guided || turn && !turn.flow.guided)
   const state = peek && contrast ? contrast.origin : moment?.p ?? frame?.snapshot ?? p
   const {audio,nav1,nav2}=readings(state)
   const [ground,setGround] = useState<GroundRound>()
@@ -202,7 +204,7 @@ export default function Cockpit(props:Props) {
   const holdView=paused && ready && !!p.afcs
   const [opened,setOpened] = useState(false)
   const leave = props.leave
-  const notice = switchWarning ? switchWarning+'确定离开座舱？'
+  const notice = segment ? '' : switchWarning ? switchWarning+'确定离开座舱？'
     : historyView || submitted || contrast ? '' : review ? '离开后将无法再查看本轮复盘，已保存的成绩和进度会保留。确定离开座舱？'
     : avionics?.drill ? '离开将结束本轮补练，航电考核成绩会保留。确定离开座舱？'
     : radio?.drill ? '离开将结束本轮补练，无线电考核成绩会保留。确定离开座舱？'
@@ -218,7 +220,8 @@ export default function Cockpit(props:Props) {
     if (!ready || paused || opened) return
     setOpened(true)
     const {mode,practice,drill}=props
-    if (props.reviewId) {
+    if (props.segment) study.startSegment(props.segment)
+    else if (props.reviewId) {
       const attempt=readReview(props.reviewId)
       if(attempt) saveTaskBookmark('c172','#/cockpit/review/'+props.reviewId,'复盘 · '+integrationTitle(attempt.id))
       showHistory(attempt)
@@ -239,7 +242,7 @@ export default function Cockpit(props:Props) {
     else if (mode!=='free') request(mode,()=>history.back())
   },[ready,paused,opened])
   const examRound=round ?? radio ?? avionics
-  const directTask=!!(props.coldTask || props.reviewId || props.turnaround || props.practice || props.drill || props.avionicsDrill || props.paperTask || props.diagnostic || props.similar || props.contrast)
+  const directTask=!!(props.segment || props.coldTask || props.reviewId || props.turnaround || props.practice || props.drill || props.avionicsDrill || props.paperTask || props.diagnostic || props.similar || props.contrast)
   // 原地换组只替换书签，不重建三维座舱。离开带练后不再保留过期起点。
   useLayoutEffect(()=>{
     if (!opened || !directTask || contrast || historyView || run?.exercise || study.pending) return
@@ -587,6 +590,11 @@ export default function Cockpit(props:Props) {
     <header inert={paused || !!closeup}>
       {paused ? <div/> : back}
       <nav aria-label="学习模式">
+        {segment ? <>
+          <button aria-pressed={panelOpen} onClick={()=>showPanel(true)}>{review?'本轮复盘':'本段任务'}</button>
+          <button onClick={()=>{location.hash='/courses/'+segment.lesson}}>返回第 {segment.lesson} 课</button>
+          <button onClick={()=>request('exam')}>独立考核</button>
+        </> : <>
         {graduationReturn && <button onClick={()=>{location.hash=graduationHash('c172')}}>返回毕业报告</button>}
         <button aria-pressed={!active && !historyView && !exercise} disabled={!ready} onClick={()=>{
           if (active || historyView || exercise) return request('inspect')
@@ -613,6 +621,7 @@ export default function Cockpit(props:Props) {
           request('avionics')
         }}>航电考核</button>
         <button disabled={exam || measuring || props.mode!=='free' && scene==='loading'} onClick={()=>setRecords(true)}><BookOpen/>学习记录</button>
+        </>}
       </nav>
       <div className="tools">
         <DisplaySettings saveNight={night=>study.save({...data,night})}/>
@@ -701,6 +710,10 @@ export default function Cockpit(props:Props) {
           </div>}
           {!closeup && !historyView && (exercise || assess || find || inspecting || navFind!==undefined || ground && isAvionicsScene(ground.scene) || hint?.screen) && <div className="reticle" aria-hidden="true"/>}
           {ready && sight.view !== 'home' && <Locator closeup={!!closeup} seat={{...sight,reset:closeup?returnFromCloseup:home}}/>}
+          {segment && !panelOpen && <div className="lesson-strip" role="group" aria-label="本段任务">
+            <strong>{run.result?'本轮复盘':segmentTasks[segment.lesson].title}</strong>
+            <button className="text" onClick={()=>showPanel(true)}>{review?'查看复盘':'判读与求助'}</button>
+          </div>}
           {goal && (closeup || goal.target?.view || !panelOpen) && <div role="group" aria-label={panelOpen?'只读近看':'本步目标'} className="lesson-strip">
             {!panelOpen && <div aria-live="polite">
               <strong>{goal.title}</strong>
@@ -725,7 +738,7 @@ export default function Cockpit(props:Props) {
           {immersive && !active && !playing && device && !acted && capability(device,p.afcs)==='仅辨认' &&
             <output className="notice">{device.mark} · {device.name} · 仅辨认　{device.note}</output>}
           {frame && <button className="replay" onClick={()=>study.setFrame(undefined)}>
-            {timeLabel(frame.at)} · {avionics || run?.lesson==='exam' ? '返回交卷时刻' : '返回结课时刻'}</button>}
+            {timeLabel(frame.at)} · {segment?'返回核对时刻':avionics || run?.lesson==='exam' ? '返回交卷时刻' : '返回结课时刻'}</button>}
           {holdView && <button className="replay" autoFocus aria-label="继续练习" onClick={aircraft.resume}>
             暂停于 {timeLabel(aircraft.session.elapsed())} · 继续练习</button>}
           {playing && <button className="replay" onClick={aircraft.replay}>正在回放 · 停止</button>}

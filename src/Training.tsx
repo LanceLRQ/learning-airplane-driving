@@ -1,3 +1,7 @@
+import { segmentEvidence } from './segmentPractice'
+import { eisWindows } from './eis'
+import { capture } from './assessment'
+import { goalFor } from './lessons'
 import { coldChapter } from './courses'
 import SendGuide from './SendGuide'
 import { ContrastLink } from './ContrastLink'
@@ -49,7 +53,7 @@ function Evidence({study,topic}:{study:Study;topic:Topic}) {
   const need = topic==='power' ? 2 : 1
   const count = answer?.picks.length ?? 0
   return <div className="evidence">
-    {study.exam && <h3>{q.prompt}</h3>}
+    {(study.exam || study.run?.segment) && <h3>{q.prompt}</h3>}
     <div className="row sample-title">
       <span className="inline"><MousePointerClick/>{need===1 ? '点选一处仪表' : '点选两处仪表'}</span>
       {!!count && <button className="text" onClick={discard}><RotateCcw/>重选</button>}
@@ -252,6 +256,79 @@ function Review({study,aircraft,ready}:PickReview) {
 }
 type PickReview = {study:Study;aircraft:Props['aircraft'];ready:boolean}
 
+export const segmentTasks={
+  4:{title:'完成冷机启动，松手后保持运转',task:'从主屏已通电开始。点读预注时的燃油流量和启动后的转速，再判断发动机状态。'}
+}
+
+function SegmentTask({study,aircraft,ready}:PickReview) {
+  const run=study.run!, segment=run.segment!
+  const {p}=aircraft
+  const [meters,setMeters]=useState(false)
+  const samples=segmentEvidence(segment)
+  const task=segmentTasks[segment.lesson]
+  if (run.result) {
+    const {passed,findings}=run.result
+    const missed=findings.find(f=>!f.ok)
+    const last=releaseReview(run.moments)
+    return <>
+      <div className="summary" role="status">
+        <span className={passed?'ok':'warn'}>{passed?segment.helped?'求助后完成':'自己完成':'还需重练'}</span>
+        <small>{segment.helped?'已求助 · ':''}本轮自检，不计成绩</small>
+      </div>
+      {missed && <div className="next-action"><h3>{missed.title}</h3><p>{missed.detail}</p></div>}
+      {samples.map((sample,i)=><Sample key={i} pick={sample}/>)}
+      {last && <div className="release-pair"><p>松匙前 · {last.before}</p><p>松匙后 · {last.after}</p></div>}
+      {findings.map(f=>{
+        const answer=f.topic && run.answers[f.topic]
+        return <div className="finding" key={f.title}>
+          <h3>{f.title}<span className={f.ok?'ok':'warn'}>{f.ok?'相符':'待复习'}</span></h3>
+          {answer?.picks.map((pick,i)=><Sample key={i} pick={pick}/>)}
+          {f.topic && <p>你的判断 · {answer?.choice??'未作答'}</p>}
+          {f!==missed && <p>{f.detail}</p>}
+          {f.explanation && <p>{f.explanation}</p>}
+        </div>
+      })}
+      <details className="check-list" onToggle={e=>{
+        if (e.currentTarget.open) return
+        study.setFrame(undefined)
+        if (aircraft.playing) aircraft.replay()
+      }}>
+        <summary>本轮操作时间线<ChevronDown/></summary>
+        <Timeline study={study} aircraft={aircraft} ready={ready} events={run.moments}/>
+      </details>
+      <button className="text" onClick={()=>study.request('exam')}>从冷舱开始独立考核<ArrowRight/></button>
+    </>
+  }
+  const hint=segment.helped && goalFor(segment.lesson,p,run.checks,segment.flow?['4-flow']:[],run.answers)
+  return <>
+    <div className="goal">
+      <span className="eyebrow">第 0{segment.lesson} 课 · {segment.helped?'已求助':'本轮不计成绩'}</span>
+      <h2>{task.title}</h2><p>{task.task}</p>
+    </div>
+    {hint ? <div className="coach-hint" aria-live="polite">
+      {segment.ignition?.release==='interruption'?<p>中断时钥匙自动回位，无法补记主动松匙。请停稳后重新预注并点火，或选「本段再来」。</p>:
+      hint.kind==='done'?<p>点读当前 RPM，选出与读数相符的判断。</p>:<>
+        <strong>{hint.title}</strong><p>{hint.why}</p>
+        <details><summary>位置与操作</summary>{hint.hints[1]}{hint.hints[2]}</details>
+      </>}
+    </div>:<button className="text help-link" onClick={()=>study.request('help')}><CircleHelp/>需要帮助</button>}
+    {samples.length>0 && <Sample pick={samples.at(-1)!}/>}
+    {study.topic && <Evidence study={study} topic={study.topic}/>}
+    <details className="check-list" onToggle={e=>setMeters(e.currentTarget.open)}>
+      <summary>键盘点读与操作说明<ChevronDown/></summary>
+      <p>方向键转头，Home 回正。准星对准仪表后按 Enter，或在这里选取屏幕上的读数。操纵面板中用方向键调整滑杆，按住空格操作瞬时开关。</p>
+      {meters && (['display','mfd'] as const).map(screen=>{
+        const rows=eisWindows(p.eis[screen]).map(w=>capture(p,screen,w.row,0)).filter(pick=>pick.row)
+        return <div key={screen} className="segment-meters">
+          <h3>{screen==='display'?'PFD':'MFD'}</h3>
+          {rows.length?rows.map(pick=><button className="text" key={pick.row}
+            onClick={()=>study.read(screen,pick.row)}>{pick.label} · {pick.value}</button>):<p>当前无可读发动机栏</p>}
+        </div>
+      })}
+    </details>
+  </>
+}
+
 export function Training({principle,panelMode,hidden,locked,study,aircraft,ready,group,onGroup,close,home,records,locate,guidance,level,onGuidance,quiet}:Props) {
   const {run,goal,exam,warning,request} = study
   const [controls,setControls] = useState(false)
@@ -264,20 +341,21 @@ export function Training({principle,panelMode,hidden,locked,study,aircraft,ready
   useLayoutEffect(()=>{
     if (scroll.current && (!controls || goal?.kind==='answer')) scroll.current.scrollTop=0
   },[goal?.id,goal?.kind,controls])
-  const showPanel = !run?.result && (exam || goal?.kind==='operate' || goal?.kind==='confirm')
-  const title = run?.result ? '本轮复盘' : exam ? '独立考核' : run?.exercise ? '针对练习' : '跟随教练'
+  const showPanel = !run?.result && (run?.segment || exam || goal?.kind==='operate' || goal?.kind==='confirm')
+  const title = run?.result ? '本轮复盘' : run?.segment ? '只看任务' : exam ? '独立考核' : run?.exercise ? '针对练习' : '跟随教练'
   if (!run || !lesson) return null
   return <aside className="study cold-training" aria-label={title} hidden={hidden} inert={locked}>
     <div className="caption row">
       <h1>{title}</h1>
       {panelMode}
-      {!exam && <button className="text" onClick={records}><BookOpen/>课程目录</button>}
+      {run.segment && !run.result && <button className="text" onClick={aircraft.pause}>暂停练习</button>}
+      {!exam && !run.segment && <button className="text" onClick={records}><BookOpen/>课程目录</button>}
       <button className="tool" aria-label="收起侧栏" onClick={close}><X/></button>
     </div>
     <div className="settings" ref={scroll}>
       {principle}
       {warning && <p role="status" className="warn">{warning}</p>}
-      {run.result ? <Review study={study} ready={ready} aircraft={aircraft}/> :
+      {run.segment ? <SegmentTask study={study} aircraft={aircraft} ready={ready}/> : run.result ? <Review study={study} ready={ready} aircraft={aircraft}/> :
         lesson==='exam' ? <Exam study={study}/> : goal && <>
           <div className="course-count">
             <span className="eyebrow">第 0{lesson} 课 · {lessonTitles[lesson]}</span>
@@ -304,12 +382,16 @@ export function Training({principle,panelMode,hidden,locked,study,aircraft,ready
         <button className="text" aria-expanded={controls} onClick={()=>setControls(!controls)}>
           <Keyboard/>操纵面板<ChevronDown/>
         </button>
-        {controls && <PanelControls p={aircraft.p} send={aircraft.send} group={group}
+        {controls && <PanelControls exam={!!run.segment} blind={!!run.segment} p={aircraft.p} send={aircraft.send} group={group}
           onGroup={onGroup} disabled={!ready || aircraft.paused}/>}
       </div>}
     </div>
     <div className="study-actions">
-      {run.result ? <button className="primary" disabled={!ready} onClick={()=>request('exam')}>
+      {run.segment ? <>
+        <button className="text" disabled={!ready || aircraft.playing} onClick={()=>request('retry')}><RotateCcw/>本段再来</button>
+        {run.result ? <button className="primary" onClick={()=>{location.hash='/courses/'+lesson}}>回到课卡</button>
+          : <button className="primary" disabled={!ready || aircraft.paused} onClick={study.checkSegment}>核对本段</button>}
+      </> : run.result ? <button className="primary" disabled={!ready} onClick={()=>request('exam')}>
         {lesson==='exam' ? '重新考核' : '开始独立考核'}<ArrowRight/></button> :
       exam ? <>
         <button className="text" onClick={()=>request('free')}>退出考核</button>

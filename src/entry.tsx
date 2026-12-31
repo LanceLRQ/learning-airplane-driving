@@ -11,7 +11,7 @@ import { readBook, routePractice } from './studyBook'
 import { contrastRoute, turnaroundHash, diagnosticHash, diagnosticIds, diagnosticRoute, courseSection, drillRoute, practiceRoute } from './courseRoutes'
 import { courseStatus, type Course } from './courses'
 import { readAvionicsLog, readGroundLog, readRadioLog } from './groundProgress'
-import { readProgress } from './progress'
+import { readProgress, segmentStart } from './progress'
 import { CockpitDisplay } from './CockpitDisplay'
 import './screen.css'
 import Academy from './Academy'
@@ -71,13 +71,17 @@ function historyHash():string {
   return resume
 }
 
+function segmentRoute(hash:string) {
+  return hash==='#/cockpit/segment/4'?4:undefined
+}
+
 function Entry() {
   const [storage,setStorage] = useState<ReturnType<typeof readProgress> & {unsaved?:boolean}>(readProgress)
   const [avionicsLog,setAvionicsLog] = useState(readAvionicsLog)
   const [radioLog,setRadioLog] = useState(readRadioLog)
   const [log,setLog] = useState(readGroundLog)
   const [book,setBook] = useState(readBook)
-  const [{hash,index},setRoute] = useState(()=>({hash:historyHash(),index:history.state?.index??0}))
+  const [{hash,index},setRoute] = useState(()=>({hash:segmentRoute(location.hash)?'#/courses/'+segmentRoute(location.hash):historyHash(),index:history.state?.index??0}))
   const changedDuringLesson=useRef(false)
   const [mode,setMode] = useState<Course|'free'|'ground'|'radio'|'avionics'>('free')
   const leave = useRef('')
@@ -90,7 +94,8 @@ function Entry() {
   const locate=locateRoute(hash)
   const reviewId=/^#\/cockpit\/review\/([a-f0-9-]{36})(?:\/step\/\d+)?$/.exec(hash)?.[1]
   const airTask=airlinerTaskRoute(hash),coldTask=coldTaskRoute(hash),paperTask=c172ExamRoute(hash),avionicsDrill=avionicsDrillRoute(hash)
-  const c172Task=coldTask||paperTask||avionicsDrill||reviewId||practice||drill||diagnostic||turnaround||contrast||similar
+  const segment=segmentRoute(hash)
+  const c172Task=segment||coldTask||paperTask||avionicsDrill||reviewId||practice||drill||diagnostic||turnaround||contrast||similar
   const page=locate?'locate':airTask?(airTask.aircraft==='737'?'max':'a320'):c172Task?'cockpit':pageFor(hash)
 
   useLayoutEffect(()=>{
@@ -105,11 +110,12 @@ function Entry() {
       if (leave.current && !window.confirm(leave.current)) return history.go(index-next)
       scroll.current[page] = window.scrollY
       if (location.hash!=='#/cockpit') setMode('free')
-      setRoute({hash:historyHash(),index:next})
+      const hash=historyHash(),lesson=segmentRoute(hash)
+      setRoute({hash:lesson && !segmentStart(storage.data,lesson)?'#/courses/'+lesson:hash,index:next})
     }
     window.addEventListener('hashchange',change)
     return ()=>window.removeEventListener('hashchange',change)
-  },[index,page,hash])
+  },[index,page,hash,storage.data])
   useLayoutEffect(()=>{
     // 座舱操作期间保留本页现场，离开时再读取另一标签保存的成绩。
     function refresh(event?:StorageEvent) {
@@ -186,7 +192,7 @@ function Entry() {
     <Suspense fallback={<div className="placeholder" role="status">正在加载座舱</div>}>
       <CockpitDisplay aircraft="c172" night={storage.data.night}>
         <Cockpit avionicsLog={avionicsLog} setAvionicsLog={setAvionicsLog} radioLog={radioLog} setRadioLog={setRadioLog} log={log} setLog={setLog} key={index}
-          coldTask={coldTask && courseStatus(storage.data,coldTask)!=='locked'?coldTask:undefined} paperTask={paperTask} avionicsDrill={avionicsDrill} reviewId={reviewId} practice={practice} workshopPractice={workshop!==hash} turnaround={turnaround} diagnostic={diagnostic} similar={similar} contrast={contrast} drill={drill} bookmark={bookmark}
+          segment={segment} coldTask={coldTask && courseStatus(storage.data,coldTask)!=='locked'?coldTask:undefined} paperTask={paperTask} avionicsDrill={avionicsDrill} reviewId={reviewId} practice={practice} workshopPractice={workshop!==hash} turnaround={turnaround} diagnostic={diagnostic} similar={similar} contrast={contrast} drill={drill} bookmark={bookmark}
           locate={hash.startsWith('#/cockpit/locate/')?hash.split('/')[3]:undefined} storage={storage}
           setStorage={next=>setStorage({...next,unsaved:!!next.warning})} mode={mode} leave={leave}/>
       </CockpitDisplay>

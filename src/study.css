@@ -58,6 +58,7 @@ section:focus-visible .reticle::before {
 .alternative > button[aria-expanded=true] svg:last-child, .check-list[open] summary svg { transform:rotate(180deg) }
 .alternative .group-head { margin-top:10px }
 .study .subjects { margin-top:22px }
+.segment-meters .text { width:100%; justify-content:start; min-height:36px; font-variant-numeric:tabular-nums }
 .study .segments button { font-size:13px; white-space:nowrap }
 .evidence { margin-top:21px }
 .sample-title { min-height:40px; margin-top:10px; font-size:13px; color:var(--sub) }

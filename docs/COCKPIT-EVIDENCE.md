@@ -38,6 +38,18 @@
 | 737 MAX 8 [APU GEN](/companion/#737/apu-gen)、[GEN 1 / 2](/companion/#737/gen) | 地面系统 A 从外电交给 [APU GEN](/companion/#737/guide/apu/2)，双发课 E [逐侧接发动机发电机](/companion/#737/guide/post)。 | 地面整套 A 查冷舱交接、两盏 GEN OFF BUS 与短停交回外电。两路共用受电结果，屏幕一直亮仍可能换过来源。 | 微软 [1.2.7.0，737 MAX 8](https://www.flightsimulator.com/release-notes-1-2-7-0-available-now-msfs-2024/)只说明修过接替时的 APU GEN 指示。待核混合供电和灯态转换。 |
 | 737 MAX 8 [RTP](/companion/#737/rtp)、[ACP](/companion/#737/acp) | 航电输入 C 换频加听，D 已现用，E 已开接收。[调台、换频与监听](/companion/#737/guide/radio/2)先查灯再按。 | 航电修改 A、B 查 VHF 2 选台灯、ACTIVE 和接收钮，保留 VHF 1 发话。E 组另看带练记录。 | MMEL [113 / 2.23-12-02.1](https://www.boeing.com/content/dam/boeing/boeingdotcom/commercial/mmel/737_MAX_FAA_MMEL_R7a_20261112.pdf#page=113)、[138 / 2.23-51-02.1](https://www.boeing.com/content/dam/boeing/boeingdotcom/commercial/mmel/737_MAX_FAA_MMEL_R7a_20261112.pdf#page=138)只核名称。[第三方图解](https://www.aviationhunt.com/b737-audio-control-panel/)区分收发。待核实际音量和收听效果。 |
 
-## 日后核对游戏时
+## 下载核对单
 
-同一条记录写明日期、平台、渠道、完整构建号、开发者、机型包与航电版本、输入模式和辅助设置。记录起点、动作、即时与稳定反馈、恢复动作、网页差异、可回看的证据位置和使用权限。缺少的字段保留为待核。即使补齐记录，评分变更和旧卷兼容性仍需单独评估。
+展开「依据与差异」，点「下载核对单」。在本机用文本编辑器填写，已缓存的伴学页断网也能下载。文件带有本题的网页起点、待核问题和原文出处。游戏版本、观察和结论由你填写，网页不会读取游戏或上传记录。不同构建、机型包和起点分开记录。
+
+### 试填示例 · C172 双屏供电
+
+| 栏目 | 记录 |
+|---|---|
+| 网页提交 | `e663a8d`（本例复核的课堂版本）。另做记录时填实际使用的网页提交，版本不明就注明。 |
+| 网页起点 | [右屏黑了 A 组](/companion/#workshop/mfd-a)，BAT 和 BUS 1 已开，右屏全黑。 |
+| 网页操作和所见 | 接通 BUS 2，先见自检，再见地图，随后能读右屏 VOLTS。[B 组](/companion/#workshop/mfd-b)开始时已有自检文字，保持供电即可。 |
+| 要核对的差别 | 另一课「右屏启动」要求在右屏按 ENT。记录本局从黑屏到可用经过哪些画面，哪一步出现确认提示，确认前后能读到什么。 |
+| 游戏证据 | 未实测。构建、机型包、航电版本、操作和读数待填。仅凭开关位置无法确认屏幕已经可用。 |
+
+同一起点每次只改变一个条件，分开记录所见和推断。缺少的条件写明原因，保留待核。即使补齐记录，评分变更和旧卷兼容性仍需单独评估。

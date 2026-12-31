@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 
 test('C172 对照四项各自的依据，切换后折叠，不改记录',async({page})=>{
@@ -72,3 +73,26 @@ for(const [aircraft,part,title] of [['a320','acp','ACP 收发提示'],['737','ac
     expect(await note.textContent()).toBe(summary)
   })
 }
+
+test('断网下载双屏供电核对单，保留原文、待核问题和空白记录，不确认段落',async({page,context})=>{
+  await page.goto('/companion/#workshop/mfd-b')
+  await page.getByRole('button',{name:'伴学工具'}).click()
+  await expect(page.getByText('本任务可离线阅读')).toBeVisible({timeout:15000})
+  await context.setOffline(true)
+  await page.reload()
+  const before=await page.evaluate(()=>JSON.stringify(localStorage))
+  const note=page.locator('.source-notes')
+  await note.locator('summary').click()
+  const questions=await note.getByRole('listitem').allTextContents()
+  expect(questions.length).toBeGreaterThan(1)
+  await expect(note.getByRole('link').first()).toHaveAttribute('href',/^https:/)
+  const [download]=await Promise.all([
+    page.waitForEvent('download'),note.getByRole('button',{name:'下载核对单'}).click()
+  ])
+  expect(download.suggestedFilename()).toBe('c172-mfd-off-核对单.txt')
+  const text=await readFile((await download.path())!,'utf8')
+  for(const part of ['C172 G1000','右屏黑了','游戏核对状态：未实测','PDF 263 / 印刷 7-49',
+    '证据使用授权：\n','已验证范围与结论：\n',...questions]) expect(text).toContain(part)
+  await expect(page.getByRole('button',{name:'这段已核对'})).toBeVisible()
+  expect(await page.evaluate(()=>JSON.stringify(localStorage))).toBe(before)
+})

@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { verificationCases } from '../cockpitCoverage'
 import { gameChecks } from './GameCheck'
 import { sourceChecks, sourceFor } from './sourceChecks'
+import { sourceChecklistText } from './sourceChecklist'
 
 test('三机各四项，按机型和主题区分同名控件，每项分开列出网页反馈、教学范围和待核点',()=>{
   expect(sourceChecks.map(c=>c.aircraft+'/'+c.id)).toEqual([
@@ -10,7 +11,8 @@ test('三机各四项，按机型和主题区分同名控件，每项分开列�
     '737/power','737/start','737/transfer','737/radio'
   ])
   for(const item of sourceChecks) {
-    for(const field of [item.title,item.verified,item.scope,item.pending]) expect(field.trim()).toBeTruthy()
+    for(const field of [item.title,item.verified,item.scope,item.lesson,...item.pending]) expect(field.trim()).toBeTruthy()
+    expect(item.pending.length).toBeGreaterThan(0)
     expect(item.sources.length).toBeGreaterThan(0)
     for(const [kind,label,url] of item.sources) {
       expect(new URL(url).protocol).toBe('https:')
@@ -64,4 +66,18 @@ test('通信调谐、加听和发话用同一组资料，断路器只对照实�
     expect(sourceFor('c172',id)).toBe(sourceFor('c172','05:COM ↔'))
   expect(sourceFor('c172','breaker-3-6')).toBe(sourceFor('c172','Bus2'))
   expect(sourceFor('c172','breaker-3-5')).toBeUndefined()
+})
+
+test('核对单沿用当前条目的课程、每个问题和全部原文，保留本局记录空栏',()=>{
+  for(const item of sourceChecks) {
+    const text=sourceChecklistText(item)
+    expect(text).toContain('游戏核对状态：未实测')
+    expect(text).toContain(item.lesson)
+    for(const [index,question] of item.pending.entries()) expect(text).toContain((index+1)+'. '+question)
+    for(const [kind,label,url] of item.sources) expect(text).toContain(kind+' · '+label+'\n'+url)
+    for(const field of ['完整游戏构建号','机型包版本','环境条件','英文控件标识','即时反馈','稳定后反馈',
+      '实际所见','推断','不确定因素','证据使用授权','同起点能否复现','已验证范围与结论']) {
+      expect(text).toContain('\n'+field+'：\n')
+    }
+  }
 })

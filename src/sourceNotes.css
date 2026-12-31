@@ -28,3 +28,19 @@ details.source-notes {
 }
 .source-notes a svg { flex:none }
 .source-notes a:hover { text-decoration:underline }
+.source-notes ol { margin:0 0 .8em; padding-inline-start:1.6em; list-style:decimal }
+.source-notes li + li { margin-top:.35em }
+.source-notes button {
+  display:inline-flex;
+  align-items:center;
+  gap:.5em;
+  min-height:44px;
+  margin-block:.45em .8em;
+  padding-inline:.85em;
+  border:1px solid var(--line,var(--rule,#71819566));
+  border-radius:8px;
+  color:inherit;
+  background:transparent;
+  cursor:pointer;
+  font:inherit;
+}

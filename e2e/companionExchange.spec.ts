@@ -11,10 +11,16 @@ async function download(page:Page,name:string) {
   return readFile(await result.path())
 }
 
-for(const [id,issue,width,height] of [['c172','state',390,844],['a320','read',768,1024],['737','find',1024,768]] as const) {
-  test(id+' 从真实错题导出、独立平板离线记疑问、电脑补练，保留原卷和自查',async({page,browser})=>{
+for(const [id,issue,width,height,old] of [['c172','state',390,844],['a320','read',768,1024],['737','find',1024,768],['737','find',1024,768,true]] as const) {
+  test(id+(old?' 旧考卷':' 空白档')+' 从真实错题导出、独立平板离线记疑问、电脑补练，保留原卷和自查',async({page,browser})=>{
     test.setTimeout(65000)
     page.on('dialog',dialog=>dialog.accept())
+    const exam='learning-airplane-driving:737:exam:v1:modes-A:solo:42:historical'
+    const legacy='{"id":"modes-A","kind":"solo","actions":[],"date":42}'
+    if(old) {
+      await page.goto('/')
+      await page.evaluate(([k,v])=>localStorage.setItem(k,v),[exam,legacy])
+    }
     if(id==='c172') {
       await page.goto('/#/cockpit/c172/exam/dual')
       await button(page,'提交考核').click()
@@ -43,6 +49,7 @@ for(const [id,issue,width,height] of [['c172','state',390,844],['a320','read',76
       let pad=await context.newPage()
       const home=new URL('/companion/',page.url()).href
       await pad.goto(home+'?pack='+id+(id==='c172'?'':'#'+id+'/guide/seat'))
+      if(old) await pad.evaluate(([k,v])=>localStorage.setItem(k,v),[exam,legacy])
       await button(pad,id==='c172'?'这段已核对':'确认本段').click()
       if(id==='c172') await expect(pad.getByText('已核对 1 / 5',{exact:true})).toBeVisible()
       else await expect(button(pad,'撤销本段确认')).toBeVisible()
@@ -53,17 +60,30 @@ for(const [id,issue,width,height] of [['c172','state',390,844],['a320','read',76
       await button(pad,'夜读').click()
       await button(pad,'大字').click()
       const tabletBefore=await snapshot(pad)
+      const beforePreview=await pad.evaluate(()=>({...localStorage}))
       const incoming=pad.getByLabel('伴学清单文件')
       const file={name:'lesson.json',mimeType:'application/json',buffer:list}
+      await incoming.setInputFiles({...file,buffer:Buffer.from(JSON.stringify({...lesson,aircraft:id==='737'?'a320':'737'}))})
+      await expect(pad.getByText(/文件机型与当前机型不符/)).toBeVisible()
+      await incoming.setInputFiles({...file,buffer:Buffer.from(JSON.stringify({...lesson,score:100}))})
+      await expect(pad.getByText(/伴学文件格式有误/)).toBeVisible()
       await incoming.setInputFiles(file)
       await expect(button(pad,'取消导入')).toBeVisible()
       expect(await pad.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0)
       await button(pad,'取消导入').click()
-      expect(await pad.evaluate(k=>localStorage.getItem(k),exchange+'checklist:'+id)).toBeNull()
-      await incoming.setInputFiles(file)
+      expect(await pad.evaluate(()=>({...localStorage}))).toEqual(beforePreview)
+      if(old) {
+        await incoming.setInputFiles({...file,buffer:Buffer.from(JSON.stringify({...lesson,items:[...lesson.items,{chapter:'retired'}]}))})
+        await expect(pad.getByText(/跳过 1 项/)).toBeVisible()
+      } else await incoming.setInputFiles(file)
       await button(pad,'确认导入').click()
       const open=pad.locator('.carry-group a').first()
       await expect(open).toBeVisible()
+      await incoming.setInputFiles(file)
+      await expect(pad.getByText('新增 0 项 · 重复 '+lesson.items.length+' 项 · 跳过 0 项')).toBeVisible()
+      await expect(button(pad,'确认导入')).toBeDisabled()
+      await button(pad,'取消导入').click()
+      expect(await pad.evaluate(k=>localStorage.getItem(k),exchange+'checklist:'+id)).toBe(list.toString())
       expect(await snapshot(pad)).toEqual(tabletBefore)
       await open.click()
       if(id==='c172') {
@@ -78,6 +98,7 @@ for(const [id,issue,width,height] of [['c172','state',390,844],['a320','read',76
       pad=await context.newPage()
       expect((await pad.goto(home+'#carry/'+id))?.fromServiceWorker()).toBe(true)
       await pad.locator('.carry-group a').first().click()
+      if(id==='c172') await expect(pad.getByRole('link',{name:'返回原课'})).toHaveAttribute('title','三维座舱需联网')
       await button(pad,'我卡住了').click()
       const dialog=pad.getByRole('dialog',{name:'记录疑问'})
       await dialog.getByRole('combobox',{name:'步骤'}).selectOption('2')
@@ -90,6 +111,7 @@ for(const [id,issue,width,height] of [['c172','state',390,844],['a320','read',76
         items:[{chapter:id==='c172'?'workshop/mfd-a':'power',step:2,issue}]})
       expect(await pad.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0)
       expect(models).toEqual([])
+      if(old) expect(await pad.evaluate(k=>localStorage.getItem(k),exam)).toBe(legacy)
       const received={name:'questions.json',mimeType:'application/json',buffer:question}
       const upload=page.getByLabel('练习疑问文件')
       await upload.setInputFiles(received)
@@ -112,6 +134,7 @@ for(const [id,issue,width,height] of [['c172','state',390,844],['a320','read',76
       if(id==='c172') await expect(page.getByRole('complementary',{name:'按现象排查'})).toContainText('单题补练')
       if(id==='a320') await expect(page.getByRole('heading',{name:'控件定位训练'})).toBeVisible()
       if(id==='737') await expect(page.getByRole('button',{name:'带到游戏练'})).toBeVisible()
+      if(old) expect(await page.evaluate(k=>localStorage.getItem(k),exam)).toBe(legacy)
     } finally {await context.close()}
   })
 }

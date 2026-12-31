@@ -43,6 +43,39 @@ test('新平板先选机，下载按实际文件计数，断网重开并切机�
   await expect(reopened.locator('.guide-step[open]').getByRole('img')).toHaveJSProperty('naturalWidth',1520)
 })
 
+for(const previous of [null,'{"id":"modes-A","kind":"solo","actions":[],"date":42}']) {
+  test((previous?'旧考卷':'空白档')+' 单独下载 737，清空缓存并修复后仍能断网读新段落',async({page,context})=>{
+    const key='learning-airplane-driving:737:exam:v1:modes-A:solo:42:historical'
+    await page.goto('/companion/?offline=choose')
+    if(previous) await page.evaluate(([k,v])=>localStorage.setItem(k,v),[key,previous])
+    await firstPack(page,'737 MAX 8').click()
+    await tools(page).click()
+    await expect(page.getByText('本任务可离线阅读')).toBeVisible({timeout:15000})
+    await page.close()
+    await context.setOffline(true)
+    const reader=await context.newPage()
+    expect((await reader.goto('/companion/#737/guide/power/1'))?.fromServiceWorker()).toBe(true)
+    await expect(reader.locator('.guide-step[open]').getByRole('img')).toHaveJSProperty('naturalWidth',1520)
+    await reader.getByText('游戏里怎么对照').click()
+    await expect(reader.locator('.game-check').getByText(/查看原文需联网/)).toBeVisible()
+    await reader.evaluate(async()=>{
+      for(const name of await caches.keys()) await caches.delete(name)
+    })
+    await tools(reader).click()
+    await expect(reader.getByText('737 MAX 8 图解尚未下载')).toBeVisible()
+    expect(await reader.evaluate(k=>localStorage.getItem(k),key)).toBe(previous)
+    await context.setOffline(false)
+    await reader.getByRole('button',{name:'下载或修复'}).click()
+    await expect(reader.getByText('本任务可离线阅读')).toBeVisible({timeout:15000})
+    await reader.close()
+    await context.setOffline(true)
+    const next=await context.newPage()
+    expect((await next.goto('/companion/#737/guide/plan/2'))?.fromServiceWorker()).toBe(true)
+    await expect(next.locator('.guide-step[open]').getByRole('img')).toHaveJSProperty('naturalWidth',1520)
+    expect(await next.evaluate(k=>localStorage.getItem(k),key)).toBe(previous)
+  })
+}
+
 test('弱网中断后续传只取缺图，缓存内同长度损坏也可单独修复',async({page,context})=>{
   const target='/companion/air-a320-elec.webp'
   let broken=true

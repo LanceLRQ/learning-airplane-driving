@@ -133,6 +133,23 @@ describe('本机文件备份',()=>{
     expect(store.getItem(home)).toBe('a320')
     expect(store.getItem(quality)).toBe('performance')
   })
+  it('全部写完后复核发现冲突，保留另一页新值并撤销其余新增和覆盖',async()=>{
+    class Concurrent extends Store {
+      setItem(k:string,v:string) {
+        super.setItem(k,v)
+        if(k===ground) super.setItem(home,'a320')
+      }
+    }
+    const store=new Concurrent()
+    store.setItem(home,'c172')
+    store.setItem(quality,'standard')
+    const grade=JSON.stringify({total:0,passed:0,attempts:[]})
+    const plan=await previewBackup(file([[quality,'high'],[home,'737'],[ground,grade]]),store)
+    expect(()=>restoreBackup(plan,store)).toThrow(/其他页面/)
+    expect(store.getItem(home)).toBe('a320')
+    expect(store.getItem(quality)).toBe('standard')
+    expect(store.getItem(ground)).toBeNull()
+  })
   it('空间不足时回退已写新增键与覆盖键，保全原值和无关记录',async()=>{
     class Limited extends Store {
       setItem(k:string,v:string){if(k===ground) throw new Error('满');super.setItem(k,v)}

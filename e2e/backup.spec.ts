@@ -19,7 +19,7 @@ async function choose(page:Page,entries:[string,string][]) {
   await page.getByLabel('备份文件',{exact:true}).setInputFiles({name:'学院备份.json',mimeType:'application/json',buffer})
 }
 
-test('平板下载文件，桌面预览、取消，再恢复三机原始学习记录',async({page,browser})=>{
+for(const old of [false,true]) test((old?'旧考卷':'空白档')+' 平板下载文件，桌面预览、取消、拒绝损坏文件，再恢复三机原始学习记录',async({page,browser})=>{
   await page.setViewportSize({width:820,height:1180})
   await page.goto('/companion/#flight')
   await page.evaluate(({home,ground,grade,exam,legacy,prefix})=>{
@@ -40,21 +40,35 @@ test('平板下载文件，桌面预览、取消，再恢复三机原始学习�
   try {
     const dest=await clean.newPage()
     await dest.goto(new URL('/',page.url()).href)
-    await dest.evaluate(({home})=>{localStorage.setItem(home,'c172');localStorage.setItem('other-app','保留')},{home})
+    if(old) await dest.evaluate(({home,exam,legacy,quality})=>{
+      localStorage.setItem(home,'c172')
+      localStorage.setItem(exam,legacy)
+      localStorage.setItem(quality,'standard')
+      localStorage.setItem('other-app','保留')
+    },{home,exam,legacy,quality})
+    const before=await dest.evaluate(()=>({...localStorage}))
     const panel=await openBackup(dest)
     const file={name:'平板备份.json',mimeType:'application/json',buffer:content}
-    await dest.getByLabel('备份文件',{exact:true}).setInputFiles(file)
-    await expect(panel).toContainText('新增 4 项，覆盖 1 项，相同 0 项')
+    const input=dest.getByLabel('备份文件',{exact:true})
+    await input.setInputFiles(file)
+    await expect(panel).toContainText(old?'新增 3 项，覆盖 1 项，相同 1 项':'新增 5 项，覆盖 0 项，相同 0 项')
     await expect(panel).toContainText('A320neo')
     await panel.getByRole('button',{name:'取消恢复'}).click()
     await expect(panel).toContainText('已取消恢复')
-    expect(await dest.evaluate(k=>localStorage.getItem(k),ground)).toBeNull()
-    await dest.getByLabel('备份文件',{exact:true}).setInputFiles(file)
+    expect(await dest.evaluate(()=>({...localStorage}))).toEqual(before)
+    await input.setInputFiles(file)
+    await expect(panel.getByRole('button',{name:'确认恢复'})).toBeEnabled()
+    await input.setInputFiles({...file,buffer:content.subarray(0,-1)})
+    await expect(panel).toContainText('无法解析备份 JSON 文件')
+    await expect(panel.getByRole('button',{name:'确认恢复'})).toHaveCount(0)
+    expect(await dest.evaluate(()=>({...localStorage}))).toEqual(before)
+    await input.setInputFiles(file)
     await Promise.all([dest.waitForEvent('load'),panel.getByRole('button',{name:'确认恢复'}).click()])
     await expect(dest.getByRole('radio',{name:'737 MAX 8'})).toBeChecked()
     await dest.getByRole('button',{name:'学习记录',exact:true}).click()
     await expect(dest.getByRole('dialog',{name:'学习记录'})).toContainText('停转')
-    expect(await dest.evaluate(({exam,ground})=>[localStorage.getItem(exam),localStorage.getItem(ground),localStorage.getItem('other-app')],{exam,ground})).toEqual([legacy,grade,'保留'])
+    expect(await dest.evaluate(()=>({...localStorage}))).toEqual({...before,...Object.fromEntries(JSON.parse(content.toString()).entries)})
+    expect(await dest.evaluate(({exam,ground})=>[localStorage.getItem(exam),localStorage.getItem(ground)],{exam,ground})).toEqual([legacy,grade])
     await dest.goto(new URL('/#/courses/mistakes/737',page.url()).href)
     await expect(dest.locator('main')).toContainText('模式')
   } finally {await clean.close()}
@@ -62,7 +76,11 @@ test('平板下载文件，桌面预览、取消，再恢复三机原始学习�
 
 test('拒绝未知键、预览期间的其他标签更新和第二项写入失败均保留原记录',async({page,context})=>{
   await page.goto('/')
-  await page.evaluate(({home,quality})=>{localStorage.setItem(home,'737');localStorage.setItem(quality,'standard')},{home,quality})
+  await page.evaluate(({home,quality,exam,legacy})=>{
+    localStorage.setItem(home,'737')
+    localStorage.setItem(quality,'standard')
+    localStorage.setItem(exam,legacy)
+  },{home,quality,exam,legacy})
   const panel=await openBackup(page)
   await choose(page,[[home,'c172'],[prefix+'a320:power:fake','solo']])
   await expect(panel).toContainText('未知记录键')
@@ -85,6 +103,7 @@ test('拒绝未知键、预览期间的其他标签更新和第二项写入失�
   await panel.getByRole('button',{name:'确认恢复'}).click()
   await expect(panel).toContainText('已撤回本次恢复')
   expect(await other.evaluate(({home,quality,ground})=>[localStorage.getItem(home),localStorage.getItem(quality),localStorage.getItem(ground)],{home,quality,ground})).toEqual(['c172','standard',null])
+  expect(await other.evaluate(k=>localStorage.getItem(k),exam)).toBe(legacy)
 })
 
 test('Chrome 实际填满存储后仍能预览，恢复失败时保留覆盖前的值',async({page})=>{

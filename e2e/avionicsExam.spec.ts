@@ -76,6 +76,7 @@ test('从课程中心进校表，交卷回看误读、只补备用表、返回�
   await press('更多视角')
   await press('备用高度表')
   await aim(0,0)
+  await expect(page.locator('.ground-exam')).toContainText('已点选 1 次')
   await press('备用表气压加',6)
   await submit()
   await expect(page.locator('.summary')).toContainText('未通过')

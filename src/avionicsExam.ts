@@ -228,5 +228,7 @@ export function assessAvionics({paper,drill,moments}:AvionicsRound,p:Panel,durat
     check('remaining',picks.has(430) && onMap(p),'按右屏 Engine、System，点 GAL REM。按 Back 返回常规栏和地图。',
       picks.has(430)?'map':'remaining')
   }
-  return {issues:issues.sort((x,y)=>x.moment.at-y.moment.at),duration}
+  // 同一拍可有多次点读，交卷时才发现的漏项排在实际操作之后。
+  const order=(m:Moment)=>m===final?moments.length:moments.indexOf(m)
+  return {issues:issues.sort((x,y)=>order(x.moment)-order(y.moment)),duration}
 }

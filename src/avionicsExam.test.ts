@@ -447,3 +447,13 @@ test('查频 B 的判据也接受四格确认，已选目的格但未按 ENT 不
   fms('ent');read(4);fms('home')
   expect(issues()).toEqual([])
 })
+
+test('校表误读和交卷在同一拍，先回看实际点读，再补漏项',()=>{
+  const {read,set,issues}=exam('altA')
+  read(17)
+  set('StandbyBaro',2996)
+  const result=issues()
+  expect(result.map(item=>item.target)).toEqual(['standby','baro','altitude'])
+  expect(result[0].moment.detail).toContain('29.90')
+  expect(result[1].moment.title).toBe('交卷')
+})

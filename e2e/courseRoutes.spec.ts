@@ -7,11 +7,15 @@ const link=(page:Page,name:string)=>page.getByRole('link',{name,exact:true})
 test('找到下一课入口',async({page})=>{
   await page.goto('/#/courses')
   await expect(page.getByText('自动驾驶',{exact:false}).first()).toBeVisible()
+  const landing=page.getByRole('group',{name:'学习方式'})
+  await expect(landing).toBeVisible()
   const groups=page.getByRole('navigation',{name:'座舱课程'})
   for (const width of [320,768,1280]) {
     await page.setViewportSize({width,height:800})
     for (const group of ['冷舱','地面','无线电','航电','自动驾驶','综合练习']) {
       await groups.getByRole('link',{name:group,exact:true}).press('Enter')
+      // 首页也高亮冷舱，等独立课程页接管导航后再按下一项。
+      if(group==='冷舱') await expect(landing).toHaveCount(0)
       await expect(groups.getByRole('link',{name:group,exact:true})).toHaveAttribute('aria-current','page')
       if (group==='自动驾驶') {
         const climb=link(page,'爬降与截获 · A 组')

@@ -26,6 +26,7 @@ const lessons:Record<Aircraft,[string,string,string[]][]>={
     ['上电对照','power/available',['ext-pwr','bat-1','bat-2','elec','sd','pfd','gpu']],
     ['地面能源','systems/cold',['apu-master','apu-start','apu-bleed','apu-gen','ecam']],
     ['双发与关车','engines/cold',['eng-mode','eng-1','eng-2','ewd']],
+    ['RMP 换频','avionics/radio-B',['rmp']],
     ['FCU 与模式','modes/track-A',['hdg','fma','fcu','ap','fd']],
     ['航电输入','avionics/init-A',['mcdu','init']],
     ['修改离场','avionics/route-B',['f-pln','nd']]
@@ -35,6 +36,7 @@ const lessons:Record<Aircraft,[string,string,string[]][]>={
     ['地面系统','systems/generator',['apu','apu-gen','apu-off-bus']],
     ['气源与管压','systems/bleed',['duct','apu-bleed','isolation','packs']],
     ['双发与关车','engines/ready',['engine-start','start-levers','engine']],
+    ['VHF 2 监听','avionics/radio-B',['rtp','acp']],
     ['MCP 与模式','modes/nav',['fma','mcp','heading','hdg-sel','lnav']],
     ['航电输入','avionics/A',['cdu','legs','exec','nd']]
   ]
@@ -64,7 +66,7 @@ export function ReadingActions({aircraft,id,controls,choose,cockpit,term}:{
     ||cockpit?.covered
   const view=cockpit?.view
   return <div className="air-reading-actions">
-    {cockpit&&<p className="air-reading-state">当前 · {absent?'没有对应的三维实物':cockpit.status??(item.classroom==='仅辨认'?'只辨认位置，不演示功能':'此情景没有可核对的独立读数')}</p>}
+    {cockpit&&<p className="air-reading-state">当前 · {absent?'没有对应的三维实物':cockpit.status??(item.classroom==='仅辨认'?'只辨认位置，不演示功能':'本卡未列出读数，请按课堂要求查看实物')}</p>}
     <div className="air-reading-links">
       {!absent&&(cockpit?view&&<button title={area?'靠近所在区域':'靠近实物'} onClick={()=>cockpit.focus({...view})}><ZoomIn/>{area?'查看所在区域':'定位实物'}</button>:
         <a href={'#/cockpit/'+aircraft+'/lookup/'+id+(term?'?q='+encodeURIComponent(term):'')}>在三维座舱查看</a>)}

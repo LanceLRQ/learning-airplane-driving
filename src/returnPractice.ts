@@ -96,7 +96,9 @@ function skyhawk({chapter,step,issue}:Item):Destination {
         if(id==='rpm' && chapter==='4') return {href:'#/cockpit/contrast/rpm/b',label:'判读 · 松匙后的 RPM'}
       }
       const device=findDevices('').find(d=>d.view && deviceId(d)===id)!
-      return {href:'#/cockpit/locate/'+encodeURIComponent(device.name),label:(issue==='read'?'判读 · ':'查卡 · ')+device.mark}
+      const paper=place?.card.id
+      const origin=paper==='comA'||paper==='comB'?'?paper='+paper:''
+      return {href:'#/cockpit/locate/'+encodeURIComponent(device.name)+origin,label:(issue==='read'?'判读 · ':'查卡 · ')+device.mark}
     }
   }
   if(cold) return {href:'#/cockpit/drill/cold/'+cold.lesson,label:'补练 · '+lessonTitles[cold.lesson],note}

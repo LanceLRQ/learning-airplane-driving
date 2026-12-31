@@ -30,7 +30,7 @@ export const practiceGroups:Record<Exclude<Section,'cold'|'integrated'>,Practice
   radio:[
     {scene:'com1',alternate:'com1-alt',choices:['现用 118.300','现用 124.850'],title:'COM1 单台',devices:['通信换频','通信待用频率']},
     {scene:'com2',alternate:'com2-alt',choices:['待用 119.800','待用 121.850'],title:'COM2 双台',devices:[]},
-    {scene:'monitor',title:'监听与发话',devices:['音频面板','驾驶盘通话键','左座通话键','右座通话键','通信音量','一号发话台','监听第一台','监听第二台']},
+    {scene:'monitor',title:'监听与发话',devices:['音频面板','驾驶盘通话键','左座通话键','右座通话键','通信音量','一号发话台','监听第二台']},
     {scene:'transmit',title:'改用 COM2',devices:['二号发话台']},
     {scene:'nav',title:'NAV 识别',devices:['导航换频','导航待用频率','导航音量','监听导航一台','监听导航二台']},
     {scene:'xpdr',alternate:'xpdr-alt',choices:['延时登记','第四位立即登记'],title:'XPDR 应答机',devices:['屏幕软键']}
@@ -70,12 +70,12 @@ export function courseSection(hash:string) {
   if (hash==='#/courses/integrated/com2' || hash==='#/courses/integrated/mfd') return 'integrated'
   return (Object.keys(sections) as Section[]).find(id=>hash==='#/courses/'+id)
 }
-export function devicePractice(name:string) {
+export function devicePractice(name:string,current?:Start) {
   for (const entry of practices) {
     const alternate=entry.alternateDevices?.includes(name)
     if (alternate || entry.devices.includes(name)) {
       const scene=alternate && entry.alternate || entry.scene
-      return {href:practiceHash(scene),label:'带练 · '+entry.title+(alternate?' · B 组':'')}
+      return {href:practiceHash(scene),current:current!==undefined&&(current===entry.scene||current===entry.alternate),label:'带练 · '+entry.title+(alternate?' · B 组':'')}
     }
   }
 }

@@ -166,3 +166,13 @@ test('两屏查频按本题装载，左屏 B 的 COM1 点读不落到第二台',
   expect(comPath(right,'map-alt').note).toContain('保留 COM2 现用')
   expect(comPath(right,'map-alt').note).not.toContain('交换')
 })
+
+test('通信 B 先核实第二台可用，直通接收和自检不提示错选监听或发话',()=>{
+  const p=radioPanel('comB','ptt')
+  p.controls.Listen1=1
+  const off=setControl(p,{type:'SET',id:'Bus2',value:0})
+  const boot=setControl(off,{type:'SET',id:'Bus2',value:1})
+  expect(comPath(off,'comB').note).toContain('BUS 2')
+  expect(comPath(boot,'comB').note).toContain('自检')
+  expect(comPath(p,'comB').note).toContain('MIC 2')
+})

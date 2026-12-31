@@ -33,7 +33,10 @@ test('三机 59 段、216 步分别返回可开的原机型入口，不进独立
         }
         if(aircraft==='c172') {
           const practice=href.endsWith('/practice') && href.slice(0,-'/practice'.length)
-          expect(cards.includes(href) || contrastRoute(href) || practiceRoute(href) || drillRoute(href)?.kind==='cold' ||
+          const paper=chapter==='workshop/radio-b'?'comB':chapter==='workshop/radio-a'?'comA':undefined
+          const locate=paper && href.startsWith('#/cockpit/locate/')
+          if(locate) expect(href.endsWith('?paper='+paper),message).toBe(true)
+          expect(cards.includes(locate?href.split('?')[0]:href) || contrastRoute(href) || practiceRoute(href) || drillRoute(href)?.kind==='cold' ||
             chapter.startsWith('workshop/radio-') && drillRoute(href)?.kind==='radio' ||
             practice && (practice===turnaroundHash || diagnosticRoute(practice)),message).toBeTruthy()
         } else {

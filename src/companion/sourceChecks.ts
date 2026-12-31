@@ -118,7 +118,10 @@ export const sourceChecks:SourceCheck[]=[
 // 只关联已核对的图鉴控件和伴学段落。两机共用的缩写和章节名不能跨机型匹配。
 const topics:Record<SourceCheck['aircraft'],Record<string,string>>={
   c172:{
-    Bus2:'mfd-off','05:COM ↔':'com2','05:MENU':'leg','05:D→ · DIRECT-TO':'leg','A4:AP DISC':'disconnect',
+    'breaker-3-6':'mfd-off',Bus2:'mfd-off',
+    COM:'com2',COMVolume:'com2','07':'com2',Mic1:'com2',Mic2:'com2',Listen1:'com2',Listen2:'com2',
+    '14':'com2',PttL:'com2',PttR:'com2',
+    '05:COM ↔':'com2','05:MENU':'leg','05:D→ · DIRECT-TO':'leg','A4:AP DISC':'disconnect',
     'workshop/mfd-a':'mfd-off','workshop/mfd-b':'mfd-off','workshop/com2-a':'com2','workshop/com2-b':'com2',
     'workshop/radio-a':'com2','workshop/radio-b':'com2'
   },

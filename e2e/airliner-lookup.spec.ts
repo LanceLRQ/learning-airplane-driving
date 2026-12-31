@@ -128,6 +128,30 @@ for(const aircraft of ['a320','737']) {
     await expect(page.getByText('操作记录 · 0')).toBeVisible()
   })
 
+  test(aircraft+' 从音频控制面板查到实物，按本机范围进入换频或监听',async({page})=>{
+    await page.goto('/#/hangar/'+aircraft+'/reference')
+    await page.getByRole('searchbox').fill('音频控制面板')
+    await page.getByRole('link',{name:'在三维座舱查看'}).click()
+    const card=page.getByRole('article')
+    await expect(card.getByRole('heading')).toHaveText('ACP')
+    await expect(card).toContainText(airbus?'仅行程':'有限演示')
+    await card.getByRole('button',{name:'定位实物'}).click()
+    const lesson=card.getByRole('link',{name:/另开课堂/})
+    if(airbus) {
+      await expect(lesson).toHaveCount(0)
+      await card.getByRole('button',{name:'查RMP'}).click()
+    }
+    await expect(lesson).toHaveAttribute('href','#/cockpit/'+aircraft+'/learn/avionics/radio-B')
+    const [tab]=await Promise.all([page.waitForEvent('popup'),lesson.click()])
+    if(airbus) {
+      await expect(tab.getByLabel('航电任务')).toHaveValue('radio')
+      await expect(tab.getByLabel('航电起点')).toHaveValue('B')
+    } else await expect(tab.getByLabel('航电情景')).toHaveValue('radio-B')
+    await tab.close()
+    await page.getByRole('button',{name:'回到练习'}).click()
+    await expect(page.getByText('操作记录 · 0')).toBeVisible()
+  })
+
   test(aircraft+' 独立考核仍须先确认转带练，取消不提供查卡和关联提示',async({page})=>{
     await page.goto('/#/cockpit/'+aircraft+'/exam')
     await page.getByRole('button',{name:'辨认控件'}).click()

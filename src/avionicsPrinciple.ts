@@ -38,17 +38,19 @@ export function comPath(p:Panel,scene:ComScene='powered'):PrinciplePath<View> {
   const unavailable=(first?d.pfd:d.mfd)==='boot'?(first?'左':'右')+'屏自检中':name+' 未通电'
   const volume=standby.startsWith('VOL')
   const note=!active?unavailable+'，等频率可读后再核对。':
+    first && !otherActive?d.mfd==='boot'?'右屏自检中，等 COM2 就绪再核对。':'右屏未就绪，先查 BUS 2。音频板无电时左座直通 COM1。':
     audio.tx?'正在用 COM'+audio.tx+' 发话。松开 PTT 后再核对接收。':
     volume?'VOL 暂时盖住待用频率。等音量提示消失，再读右栏。':
     scene==='map-start'?'下排是 COM2。确认右屏启动页和对照显示备份时，无需调频。':
     map?'从右屏列表装入 COM2 待用并点读，保留 COM2 现用、COM1 两栏和 MIC 1。':
-    single?'在 COM1 行核对现用与待用，交换后读两栏，再交换还原。':
+    single?'核对 COM1 两栏，短按交换，观察两栏对调。再交换还原后，依次点读现用与待用。':
     nearest?'从左屏列表装入 '+name+' 待用，先点读待用，再换到现用。保留 MIC 1，'+(first?'COM1 随发话台接收。':'COM 2 监听灯灭时才加听。')+'最后点读 '+name+' RX。':
     signal!=='RX'?standby==='120.825'?'目标还在待用栏。核对青框选中 '+name+'，再交换两栏。':
       '青框选择调谐行。把 120.825 调到 '+name+' 待用栏，保留 '+other+' 原现用。':
     !listen?'RX 表示收到信号，音频板还未加听 '+name+'。':
     !audio.volume?'RX 仍可见。检查 '+name+' 音量，机内音量为零时没有字幕。':
     audio.source!==radio?'当前播报来自 '+other+'。核对两台的现用频率和音量。':
+    !d.mic?'发话台未就绪，先核对供电与自检。':
     d.mic!==mic?'当前 MIC '+d.mic+'，本题要求 MIC '+mic+' 选中 COM'+mic+' 发话。':
     scene==='transmit'?'MIC 2 同时接收 COM2。松开 PTT 后恢复收听。':
     name+' 正在加听，MIC '+mic+' 保留 COM'+mic+' 发话。再核对 '+other+' 原现用。'

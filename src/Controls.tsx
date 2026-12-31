@@ -20,7 +20,7 @@ import { pfdKey, softkeys } from './transponder'
 import { KnowledgeCard } from './Briefing'
 import { DeviceIndex } from './DeviceIndex'
 import { groundScenes, type GroundRound, type GroundStep } from './ground'
-import { devicePractice, practiceHash } from './courseRoutes'
+import { communicationChapters, devicePractice, practiceHash } from './courseRoutes'
 import { LightWatch } from './LightWatch'
 import { ConfigurationWatch, SurfaceWatch } from './ConfigurationWatch'
 import { GroundPractice, PracticeGuide } from './GroundPractice'
@@ -33,6 +33,7 @@ import type { View } from './Seat'
 import type { useAircraft } from './session'
 
 type Props = {
+  fromPaper?:keyof typeof communicationChapters|'altB'
   principle?:React.ReactNode
   aircraft: ReturnType<typeof useAircraft>
   device?:Device
@@ -413,11 +414,20 @@ export function PilotControls({p,send,disabled,start}:Operate & {disabled:boolea
   </>
 }
 
-export function Controls({principle, aircraft,ground,hint,quiet,onQuiet,locate,device,masterCard,previousView,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
+export function Controls({fromPaper,principle, aircraft,ground,hint,quiet,onQuiet,locate,device,masterCard,previousView,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
   const { p,start,playing,recorded,replay,send } = aircraft
-  const related=device && devicePractice(device.name)
-  const otherPressure=start==='altimeter-alt' && related?.href===practiceHash('altimeter')
+  const related=device && devicePractice(device.name,start)
   const id=device && deviceId(device)
+  const lookup=['nearest','nearest-alt','map','map-alt'].includes(start)
+  const tune=id==='COM' || id==='05:COM ↔'
+  const radioB=id==='Mic2' || id==='Listen1'
+  const radioCard=tune || radioB || related?.href===practiceHash('monitor')
+  // 列表装载不能改用手调或直飞。改用 COM2 发话也不同于 B 卷保留 MIC 2、加听 COM1。
+  const otherTask=fromPaper==='altB' || start==='altimeter-alt' && related?.href===practiceHash('altimeter') ||
+    lookup && id && ['05:NRST','05:FMS','05:ENT','10:FMS','10:ENT'].includes(id) ||
+    (lookup || start==='map-start' || start==='transmit' || start==='com2-alt') && radioCard ||
+    start==='monitor' && (radioB || tune) || start==='com2' && radioB
+  const showPractice=related && !related.current && !fromPaper && !otherTask && !(start==='com2' && tune)
   const neighbors=id && [
     ['19','21','22','26'],['33','rpm','oil-pressure'],['02','03','Bus1','Bus2'],['FuelPump','19','fuel-flow'],
     ['volts','amps','Bat','Alt'],['Heading','Altitude','Course'],['Baro','09','09:IN HG'],['25','A4:TRIM']
@@ -574,7 +584,8 @@ export function Controls({principle, aircraft,ground,hint,quiet,onQuiet,locate,d
         </div>
         {principle}
         <LocateLinks aircraft="c172" id={deviceId(device)}/>
-        <SendGuide aircraft="c172" control={otherPressure?undefined:id}/>
+        <SendGuide aircraft="c172" control={otherTask || first && tune?undefined:id}
+          chapter={fromPaper && fromPaper!=='altB'?communicationChapters[fromPaper].chapter:start==='map-start' && id==='10:ENT'?'workshop/mfd-b':undefined}/>
         {previousView && <button className="text" onClick={previousView}>上一个视角</button>}
         <p className="feedback">{device.note}</p>
         {neighbors && <div className="device-related">
@@ -582,7 +593,7 @@ export function Controls({principle, aircraft,ground,hint,quiet,onQuiet,locate,d
             <button className="text" key={deviceId(d)} onClick={()=>select(d)}>对照 {d.mark}</button>)}
         </div>}
         {device.scope && <p className="scope">{device.scope}</p>}
-        {related && !otherPressure && related.href!==location.hash && <a className="practice-link" href={related.href}>{related.label}</a>}
+        {showPractice && <a className="practice-link" href={related.href}>{related.label}</a>}
         <KnowledgeCard described key={device.no+device.mark} device={device} panel={p}/>
         <SourceNotes aircraft="c172" topic={deviceId(device)}/>
         <small className="scope">{device.no.startsWith('A')?'课堂补充项，原机位置待核。':'C172S NAV III · 修订 2 · 图 7-2 设备组 '+device.no} · 游戏待核</small>

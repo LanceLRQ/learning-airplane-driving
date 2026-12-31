@@ -378,9 +378,13 @@ export default function Cockpit(props:Props) {
     if (device?.node?.includes('Yoke')) setYoke(true)
     if (device?.view) seat.focus(resolveDevice(device,p).view!)
   }
+  const [locator,sourcePaper]=props.locate?.split('?paper=')??[]
+  // 打开原理会收起定位卡，仍按来源卷解读，换控件或进入练习后退出。
+  const fromPaper=!ground && !active && !exercise && (!selected || encodeURIComponent(selected.name)===locator) &&
+    (sourcePaper==='comA'||sourcePaper==='comB'||sourcePaper==='altB')?sourcePaper:undefined
   useLayoutEffect(()=>{
-    if (!props.locate || props.mode!=='free') return
-    const target=findDevices('').find(d=>d.view && (encodeURIComponent(d.name)===props.locate || deviceId(d)===props.locate))
+    if (!locator || props.mode!=='free') return
+    const target=findDevices('').find(d=>d.view && (encodeURIComponent(d.name)===locator || deviceId(d)===locator))
     if (target) select(target)
   },[props.locate])
   const focus = (view:View,fromCoach=false) => {
@@ -568,7 +572,7 @@ export default function Cockpit(props:Props) {
 
   const principle=useC172Principle({
     p:state,start:aircraft.start,device:selected ?? goal?.target,frame,
-    communication:radio?.paper==='comA'||radio?.paper==='comB'?radio.paper:undefined,
+    communication:radio?.paper==='comA'||radio?.paper==='comB'?radio.paper:fromPaper==='altB'?undefined:fromPaper,
     enabled:sidebar && !closeup && !peek && !hideHelp && !immersive && !measuring && !find && navFind===undefined &&
       (review || !diagnostic || !!diagnostic.hint) &&
       !(ground && radioQuiet && (isPilotScene(ground.scene) || isRadioScene(ground.scene) || isAvionicsScene(ground.scene))),
@@ -850,7 +854,7 @@ export default function Cockpit(props:Props) {
         {sidebar && !historyView && turn && <Turnaround principle={principle} run={turn} submit={submit} review={()=>showHistory()}
           recordWarning={submitted?.warning} aircraft={aircraft} start={startTurn} group={group} onGroup={setGroup}
           locate={select} close={()=>{setDevice(undefined);setSidebar(false)}}/>}
-        {sidebar && !active && !historyView && !exercise && <Controls principle={principle.panel} aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>{
+        {sidebar && !active && !historyView && !exercise && <Controls fromPaper={fromPaper} principle={principle.panel} aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>{
             if(selected?.node?.includes('Yoke')) setYoke(true)
             if(cardView) setCardView({...cardView,previous:camera.current})
             seat.focus(view)

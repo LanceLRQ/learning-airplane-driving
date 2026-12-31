@@ -58,3 +58,10 @@ test('相同铭牌按机型查依据，伴学和控件卡指向同一份解释',
   expect(sourceFor('a320','grd-pwr')).toBeUndefined()
   expect(sourceFor('737','ext-pwr')).toBeUndefined()
 })
+
+test('通信调谐、加听和发话用同一组资料，断路器只对照实际负载',()=>{
+  for(const id of ['COM','COMVolume','07','Mic1','Mic2','Listen1','Listen2','14','PttL','PttR'])
+    expect(sourceFor('c172',id)).toBe(sourceFor('c172','05:COM ↔'))
+  expect(sourceFor('c172','breaker-3-6')).toBe(sourceFor('c172','Bus2'))
+  expect(sourceFor('c172','breaker-3-5')).toBeUndefined()
+})

@@ -85,7 +85,10 @@ function summaryEvidence(paper:keyof typeof paperNames,title:string):MistakeEvid
     if(drill) info.practiceHref=link.href
   }
   const location=info.practiceHref?locate(device):undefined
-  return {...info,companionControl:info.companionControl??location?.companionControl,principle:paper==='comA'||paper==='comB'?info.principle:location?.principle??info.principle,locateHref:location?.locateHref}
+  const communication=paper==='comA'||paper==='comB'
+  return {...info,companionControl:info.companionControl??location?.companionControl,
+    principle:communication?info.principle:location?.principle??info.principle,
+    locateHref:location?.locateHref && location.locateHref+(communication||paper==='altB'?'?paper='+paper:'')}
 }
 
 function integrationCategory(title:string):MistakeCategory {

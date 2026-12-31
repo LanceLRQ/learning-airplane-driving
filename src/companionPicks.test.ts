@@ -92,7 +92,7 @@ it('地面关车、通信和航电按原题映射，不同起点和未收录的�
   expect(target('comB')?.item).toEqual({chapter:'workshop/radio-b',step:2,issue:'check'})
   expect(target('altA','预选高度')?.item).toBeUndefined()
   for(const [title,name] of [['主表指示','主飞行显示器'],['备用高度表','备用高度表']]) {
-    expect(target('altB',title)).toMatchObject({item:undefined,href:'#/cockpit/locate/'+encodeURIComponent(name)})
+    expect(target('altB',title)).toMatchObject({item:undefined,href:'#/cockpit/locate/'+encodeURIComponent(name)+'?paper=altB'})
   }
   expect(target('trackA','导航来源')?.item).toMatchObject({chapter:'workshop/route-a',step:1})
   expect(target('trackA','预位模式')?.item).toMatchObject({chapter:'workshop/route-b',step:2})
@@ -153,6 +153,7 @@ it('通信两卷换频与监听分别定位原题，排查 B 和查频 A 不串�
   for(const [paper,chapter,mic] of [['comA','workshop/radio-a',1],['comB','workshop/radio-b',2]] as const) {
     expect(pick(paper,'通信换频').item).toEqual({chapter,step:2,issue:'check'})
     expect(pick(paper,'监听与发话').item).toEqual({chapter,step:3,issue:'check'})
+    for(const item of ['通信换频','监听与发话']) expect(pick(paper,item).href).toContain('?paper='+paper)
     expect(pick(paper,'监听与发话').reason).toContain('评分摘要')
     expect(book.items.find(m=>m.paper===paper)?.principle).toContain('用 COM'+mic+' 发话')
   }

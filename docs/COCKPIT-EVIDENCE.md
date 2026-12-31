@@ -14,9 +14,23 @@
 
 两架客机的 CHECKLISTS 指游戏 EFB 检查单，网页没有对应的三维实物。遇到本课能操作的设备暂时黑屏，先查供电和自检状态。
 
+## 三道容易混淆的座舱判断
+
+以下数字和灯态来自网页的固定练习。回到原课时，先看任务给的起点和要求保留的设置。三道判断都未在同一构建的 MSFS 2024 中实测。
+
+| 机型与原课 | 在原课怎样验证 | 容易得出的错误结论 |
+|---|---|---|
+| [C172 G1000 · 校表 B](/#/cockpit/practice/altimeter-alt) | 起初两表都是 29.94 inHg、60 ft。先点读 STD BARO，退出后切到 hPa 读回当地气压。过早调备用表会要求还原 29.94。切回 IN，主表调至 29.86 后白字为 −20 ft，备用表仍为 60 ft。再调备用表，最后按任务把预选从 3500 改到 2300 ft。 | 青色预选值不能证明指示高度。若备用表已是给定值，先查主屏有无 STD BARO，别照搬两表都调的动作。 |
+| [A320neo · 换频 B](/#/cockpit/a320/learn/avionics/radio-B) | 左 RMP 选 VHF2。只调右窗时 ACTIVE 仍为 125.700。交换后左窗为 124.100，右窗为 125.700。VHF1 现用应保留 122.800，换错台要先恢复。 | ACTIVE 正确只说明频率现用。能否加听还要去机长 ACP 分别核对接收和音量。发射键行程无法证明接收已开。 |
+| [737 MAX 8 · 地面系统 B](/#/cockpit/737/learn/systems/battery) | 无外电，保留 APU BLEED 关闭，只选左 APU GEN。右 SOURCE OFF 亮、右 TRANSFER BUS OFF 灭，机长主屏仍有显示。误选右侧会熄灭右 SOURCE OFF，撤销右侧选择后应重新亮起。 | 主屏可读不代表左右都已选源。[地面系统 C](/#/cockpit/737/learn/systems/generator) 从外电交接，误接回外电后还要看 APU GEN OFF BUS。 |
+
+主屏标准气压与显示单位可对照 [Garmin Cessna NAV III 190-02177-03 Rev. B，PDF 第 70 页](https://static.garmin.com/pumac/190-02177-03_b.pdf#page=70)。[微软公开的 Working Title G1000 快照](https://github.com/microsoft/msfs-avionics-mirror/blob/366be5056166c639a2189e09e5af7143174fd910/src/workingtitle-instruments-g1000/html_ui/PFD/Components/FlightInstruments/Altimeter.tsx#L491-L530)在切入标准气压时保留原设定，退出时恢复。网页的静压和高度差只用于比较这两只表。
+
+空客接收与音量按 [iniBuilds 默认机 FAQ](https://forum.inibuilds.com/topic/24063-how-to-transmitreceive-audio-for-atc-audio-control-panel/)区分，接收灯颜色与旧手册有差异。波音采用网页两路共用受电结果、分侧选源的简化，[微软 1.2.7.0 更新说明](https://www.flightsimulator.com/release-notes-1-2-7-0-available-now-msfs-2024/)只提到修正过交接时的 APU GEN 指示，不能据此推断所有灯态。
+
 ## 资料适用范围
 
-- C172 以默认轮式 Skyhawk G1000 为对照对象。实机 172S NAV III 手册 172SPHBUS-02 修订 2 的 PDF 130–131（印刷 4-12 至 4-13）用于对照冷机启动，图 7-7 只解释配电。Garmin G1000 NXi Cessna NAV III 指南为 190-02177-03 Rev. A。微软 G1000 V2 航电代码只查快照 `366be505`，不能代填游戏构建号。
+- C172 以默认轮式 Skyhawk G1000 为对照对象。实机 172S NAV III 手册 172SPHBUS-02 修订 2 的 PDF 130–131（印刷 4-12 至 4-13）用于对照冷机启动，图 7-7 只解释配电。下表引用 Garmin G1000 NXi Cessna NAV III 指南 190-02177-03 Rev. A，前述校表对照单独引用 Rev. B 第 70 页。微软 G1000 V2 航电代码只查快照 `366be505`，不能代填游戏构建号。
 - A320neo 的 [iniBuilds V2 手册 1.0.4](https://flightsimulator.azureedge.net/wp-content/uploads/2024/05/A320-MSFS-Manual.pdf#page=2) 标注 2023-12-05，早于 MSFS 2024。默认机 FAQ 只支持帖子明确写出的行为，未指定机型包版本。
 - 737 MAX 8 限默认客运型。微软公告只证明相应版本公布过该项修订。FAA 737 MAX 最低设备清单（MMEL）修订 7a 只用于核对设备名称，第三方通用 737 图解只帮助认件。
 - 下表手册页码依次为 PDF 页序和印刷页码。可在[网页资料数据](../src/companion/sourceChecks.ts)查完整条目和原文链接。带“游戏里怎么对照”的段落另有输入与反馈说明，见[游戏伴学](COMPANION.md)。

@@ -59,6 +59,17 @@ export function cockpitMaterials(root:Object3D,aircraft:Aircraft) {
       if(['Alt','Bat','Bus1','Bus2','Standby','Backup'].includes(name)) surface='cap'
       if(name==='Button') mat.roughness=.37
       if(name==='COMInner') mat.color.multiplyScalar(2.8)
+      if(name==='Key') {
+        // OFF 零位向左，避开中央挂环轴，只涂高出黑色嵌槽的指向圆点。
+        const geometry=obj.geometry=obj.geometry.clone()
+        owned.push(geometry)
+        const {position}=geometry.attributes
+        const colors=new Float32BufferAttribute(new Float32Array(position.count*3).fill(1),3)
+        for(let i=0;i<position.count;i++)
+          if(position.getX(i)<-.004&&position.getZ(i)>.0192) colors.setXYZ(i,2.25,2.2,2.2)
+        geometry.setAttribute('color',colors)
+        mat.vertexColors=true
+      }
     } else if(visor||overhead) {
       if(name==='VisorPanelFace') surface='visor'
       if(['ElecPlate','TopPanel','TopBone'].includes(name)) surface='paint'

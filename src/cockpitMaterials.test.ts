@@ -7,7 +7,7 @@ import { cockpitMaterials } from './cockpitMaterials'
 type Part=Mesh<BufferGeometry,MeshStandardMaterial>
 const samples=[
   {aircraft:'c172',panels:['Case','SwitchPanel'],knob:'Heading',button:'Bat',metal:'Key',
-    untouched:['Screen','MfdScreen','AvionicsInk','TestLamp','Glass','Yoke']},
+    untouched:['Screen','MfdScreen','AvionicsInk','TestLamp','Glass','Yoke','KeySlot','KeyRing']},
   {aircraft:'a320',panels:['ElecPlate','VisorPanelFace'],knob:'hdg',button:'bat-1',metal:'TopFastener',
     untouched:['fcu','bat-1Off','ext-pwrAvail','TopBus','ElecLegend','PedestalPanel']},
   {aircraft:'737',panels:['TopPanel','VisorPanelFace'],knob:'heading',button:'cmd-a',metal:'grd-pwr',
@@ -44,6 +44,23 @@ test.each(samples)('$aircraft 近景区分烤漆、旋钮和金属，保留灯�
     expect(geometry).toBe(original(name).geometry)
   }
   if(sample.aircraft==='c172') {
+    const key=part('Key'),source=original('Key')
+    const {position,color}=key.geometry.attributes
+    expect(key.material.vertexColors).toBe(true)
+    expect(key.material.color).toEqual(source.material.color)
+    expect(key.material.emissive).toEqual(source.material.emissive)
+    expect(source.geometry.hasAttribute('color')).toBe(false)
+    expect(position.array).toEqual(source.geometry.attributes.position.array)
+    expect(key.geometry.index?.array).toEqual(source.geometry.index?.array)
+    // OFF 位漆点直径 1.92 mm，正面和倒角各有一圈顶点。
+    const painted=Array.from({length:position.count},(_,i)=>i).filter(i=>
+      color.getX(i)!==1||color.getY(i)!==1||color.getZ(i)!==1)
+    expect(painted).toHaveLength(32)
+    for(const i of painted) {
+      expect(Math.hypot(position.getX(i)+.00647,position.getY(i)-.0038)).toBeLessThan(.001)
+      expect(position.getZ(i)).toBeGreaterThan(.0192)
+      expect(Math.min(color.getX(i),color.getY(i),color.getZ(i))).toBeGreaterThan(1)
+    }
     const cap=part('COMInner').material
     expect(cap.color.r).toBeGreaterThan(original('COMInner').material.color.r)
     expect(cap.emissive).toEqual(original('COMInner').material.emissive)

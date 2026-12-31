@@ -67,7 +67,7 @@ for (const [width,height] of [[1280,800],[1920,1080]]) {
     await expect(button('求助')).toBeFocused()
     await button('展开侧栏').press('Enter')
     await expect(page.getByRole('heading',{name:'针对练习'})).toBeFocused()
-    expect(await canvas.boundingBox()).toEqual(box)
+    await expect.poll(()=>canvas.boundingBox()).toEqual(box)
     expect(await pose()).toBe(manual)
   })
 

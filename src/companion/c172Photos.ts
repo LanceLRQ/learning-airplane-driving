@@ -57,7 +57,24 @@ const activeFreq=frame('c172-active',[59.3,22,7.4,3.7],'下排左栏 120.825 已
 const listening=frame('c172-listen',[46.5,10.3,7,9.4],'MIC 1 和 COM 2 同时亮，保留第一台发话。')
 
 // 每段按原课步骤排列。不同状态即使共用一只开关，也分别取景。
+function communicationPhotos(a:boolean):Row[] {
+  const base=a?'c172-radio-a-':'c172-radio-b-'
+  const first=a?'radioA':'radioB',swap=a?'radioSwapA':'radioSwapB',listen=a?'radioListenA':'radioListenB'
+  const radio=a?'COM2':'COM1',mic=a?'MIC 1':'MIC 2',tx=a?'COM1':'COM2'
+  const onAir=frame(base+'tx',[10.6,a?27.6:34,35,6.5],`按住期间，${tx} 现用旁显示 TX。`)
+  return [
+    [first,frame(base+'start',[52,42,13,23],a?'切到下排，外圈和内圈各加一格。':'青框已在上排，外圈和内圈各减一格。'),
+      frame(base+'standby',[25.4,a?34:27.6,13.1,6.5],radio+' 待用为 120.825。')],
+    [swap,at(swap,'在选中的天气台短按 ↔。'),frame(base+'swap',figures[first].box,radio+' 左栏为 120.825。')],
+    [listen,at(listen,'灯灭才按右列监听键。'),frame(base+'listen',[76.5,17,17.5,21.5],mic+' 和两排右键的灯都亮。')],
+    ['ptt',at('ptt','按住驾驶盘上的 PTT。'),onAir],
+    ['ptt',onAir,frame(base+'listen',[10.6,27.6,35,13],`松开后 ${tx} 的 TX 消失，${radio} 仍有 RX。`)]
+  ]
+}
+
 const photos:Record<string,Row[]>={
+  'workshop/radio-a':communicationPhotos(true),
+  'workshop/radio-b':communicationPhotos(false),
   '1':[
     ['cold',at('cold','选机页未复现。搜 172，核对 G1000 后按双屏布局认机。'),cold],
     ['cold',at('cold','地图和载荷页未复现。在游戏中选普通停机位并核对燃油与辅助。'),at('prop','图示螺旋桨位置，停机坪与静止状态在游戏中核对。')],

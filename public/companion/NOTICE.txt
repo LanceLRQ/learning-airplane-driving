@@ -53,11 +53,12 @@ THE SOFTWARE.
 
 左座课堂 · C172 G1000 伴学图解
 图解取自本项目原创整机和座舱，按 GPL-3.0-only 分发。环境与模型来源见 art/c172/SOURCES.md。
-座舱图来自本项目日间标准画质的网页课堂，尺寸为 1520 × 962。机外图 door、nose 保留整机原图。
+座舱图来自本项目日间标准画质的网页课堂，除通信卷近照外，尺寸为 1520 × 962。机外图 door、nose 保留整机原图。
 入门位置图取自冷舱到双屏就绪的地面练习。配平、襟翼和主屏近照取自自由练习，音频与换频近照分别取自监听与发话、COM2 无声 A 组。
-以下排查及综合练习图的文件名省略 c172- 前缀与 .webp 后缀。
+以下排查、通信及综合练习图的文件名省略 c172- 前缀与 .webp 后缀。
 右屏排查取自 A、B 两道短题，含 bus2-off、bus2-on、self、volts。入门接通两路航电后也用 self 展示自检。COM2 无声 B 组取 muted。
 航线与高度短题分别取 route-a、route-b、cdi、nav-a、nav-b 和 alt-a、alt-b、vs-a、vs-b。
+通信卷近照为 968 × 612。radio-a- 和 radio-b- 分别取自无线电考核通信 A、B 卷，start、standby、swap、listen 和 tx 对应起点、调好待用、换至现用、加听和按住发话。松开后复用 listen，两卷共用 ptt 驾驶盘位置图。
 整套地面练习取 map、standby、swap、listened、baro、backup、activate、active、listen、idle、dark、coast、zero、left。
 选机、绑定和机外检查按实际游戏提示操作。图中仪表、频率、航点与时序仅作示例。
 

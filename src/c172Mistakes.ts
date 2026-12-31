@@ -1,4 +1,4 @@
-import { coldPractice, drillRoute, paperPractice } from './courseRoutes'
+import { communicationGuide, coldPractice, drillRoute, paperPractice } from './courseRoutes'
 import { coldChapter, courseInfo, lessonByFinding } from './courses'
 import { items } from './catalog'
 import { deviceId, devices, details } from './devices'
@@ -51,7 +51,7 @@ function summaryEvidence(paper:keyof typeof paperNames,title:string):MistakeEvid
         info.companionChapter=drill.target==='navSource'?'workshop/route-a':'workshop/route-b'
         info.companionControl=drill.target
       }
-      if(drill.paper==='freqA'||drill.paper.startsWith('direct')||drill.paper.startsWith('alt')&&drill.target!=='altitude')
+      if(drill.paper.startsWith('direct')||drill.paper.startsWith('alt')&&drill.target!=='altitude')
         info.companionChapter='workshop/turnaround/setup'
       if(drill.target==='baro') info.companionControl='Baro'
     }
@@ -76,12 +76,16 @@ function summaryEvidence(paper:keyof typeof paperNames,title:string):MistakeEvid
       device=drill.target==='reading'?'':items[drill.target].name
     } else if(drill?.kind==='radio') {
       info.principle=radioGoal(drill.paper)
-      if(drill.paper==='comA') info.companionChapter='workshop/turnaround/setup'
+      const guide=communicationGuide(drill.paper,drill.target)
+      if(guide) {
+        info.companionChapter=guide.chapter
+        info.companionControl=guide.control
+      }
     }
     if(drill) info.practiceHref=link.href
   }
   const location=info.practiceHref?locate(device):undefined
-  return {...info,companionControl:info.companionControl??location?.companionControl,principle:location?.principle??info.principle,locateHref:location?.locateHref}
+  return {...info,companionControl:info.companionControl??location?.companionControl,principle:paper==='comA'||paper==='comB'?info.principle:location?.principle??info.principle,locateHref:location?.locateHref}
 }
 
 function integrationCategory(title:string):MistakeCategory {

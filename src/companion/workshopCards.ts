@@ -1,14 +1,16 @@
-import { diagnosticGroups, diagnosticHash, turnaroundHash, type DiagnosticId } from '../courseRoutes'
+import { examHash } from '../taskBookmark'
+import { communicationChapters, diagnosticGroups, diagnosticHash, turnaroundHash, type DiagnosticId } from '../courseRoutes'
 import type { groundFlow } from '../turnaround'
 import type { Instruction } from './course'
 import { stepNumber } from './sharing'
 
 type Stage=typeof groundFlow[number]['id']
-export type WorkshopTarget='workshop'|`workshop/${DiagnosticId}`|`workshop/turnaround/${Stage}`
+type Communication=keyof typeof communicationChapters
+export type WorkshopTarget='workshop'|typeof communicationChapters[Communication]['chapter']|`workshop/${DiagnosticId}`|`workshop/turnaround/${Stage}`
 type Step=Instruction & {mark:string;check:string}
 type Guide={action:string;observe:string;compact:string;checklist:string;replace?:string;steps:Step[]}
-type Segment=Guide & {id:Stage|DiagnosticId;title:string;target:Exclude<WorkshopTarget,'workshop'>}
-type Card={id:DiagnosticId|'turnaround';title:string;origin:string;segments:Segment[]}
+type Segment=Guide & {id:Stage|DiagnosticId|Communication;title:string;target:Exclude<WorkshopTarget,'workshop'>}
+type Card={id:DiagnosticId|'turnaround'|Communication;title:string;origin:string;segments:Segment[]}
 
 const readPower:Step={
   spot:'eisStrip',mark:'VOLTS',title:'读回母线电压',position:'右屏地图左边的发动机栏下部。',
@@ -279,6 +281,50 @@ export const workshopCards:Card[]=diagnosticGroups.flatMap(group=>group.ids.map(
 }))
 workshopCards.push({id:'turnaround',title:'从冷舱自己做一遍',origin:turnaroundHash,
   segments:ground.map(s=>({...s,target:`workshop/turnaround/${s.id}`}))})
+
+for(const id of ['comA','comB'] as const) {
+  const {chapter:target,radio,mic}=communicationChapters[id]
+  const a=id==='comA', row=a?'下排':'上排', other=a?'上排':'下排'
+  const rx='COM'+radio, tx='COM'+mic, original=a?'118.300':'123.450', active=a?'123.450':'118.300'
+  const title=`通信 ${a?'A':'B'} 卷 · 保留 ${tx} 发话，用 ${rx} 加听`
+  const segment:Segment={
+    id,title,target,replace:frequency+'按本局绑定核对 PTT。网页只演示发话状态，不录音。',
+    action:`双屏就绪。先核对 MIC ${mic} 和 ${tx} 原现用。在${row}调 ${rx} 待用，短按 ↔ 交换。右列 COM ${radio} 灯灭才加听。`,
+    observe:`核对天气频率在左栏、VOL 非零、两台监听灯亮。按住 PTT 看 ${tx} TX，松开后 TX 消失。发话台不符就停。`,
+    compact:`保留 ${tx} 原现用与 MIC ${mic} · 青框在${row}，${rx} 右栏调好才交换 · 左栏核对目标、RX 与 VOL，双台监听 · 按住 PTT 看 ${tx} TX，松开后 TX 消失`,
+    checklist:`MIC ${mic} 和 ${tx} 原现用不变 · ${rx} 目标已现用，VOL 非零，双台监听 · 按住 PTT 见 ${tx} TX，松开后 TX 消失`,
+    steps:[
+      {spot:a?'radioA':'radioB',mark:'COM / PUSH 1–2',title:`调 ${rx} 待用`,position:'屏幕右上角，左栏现用，右栏待用。双层旋钮在 ↔ 键下方。',
+        action:`先看音频板左列 MIC ${mic} 和${other} ${tx} 现用 ${original}。`+(a?
+          '青框在上排才按一次 COM 小旋钮切到下排。从 119.800 起，外圈和内圈各加一格。':
+          '青框已在上排，不按小旋钮。从 121.850 起，外圈和内圈各减一格。'),
+        why:'青框选择调谐行，外圈调 MHz，内圈调小数。发话台由 MIC 决定。',
+        feedback:`${row}右栏为 120.825，左栏仍为 ${active}。绿色现用值在${other}。`,
+        check:`若显示 VOL，等频率重现。只练监听与发话时 ${rx} 已预置为现用，直接查监听。`},
+      {spot:a?'radioSwapA':'radioSwapB',mark:'COM ↔',title:`交换 ${rx} 两栏`,position:'屏幕右框，VOL 下方的双箭头键。',
+        action:`确认青框在${row}、右栏为目标天气频率，短按一次 ↔。`,
+        why:'待用频率尚不能接收。交换只影响青框所在行，整卷需要实际换频。',
+        feedback:`${rx} 现用 120.825，右栏变为 ${active}。${tx} 现用仍为 ${original}。`,
+        check:'错行就先在原行换回。目标已在左栏时不要重复交换。'},
+      {spot:a?'radioListenA':'radioListenB',mark:`COM ${radio} / MIC ${mic}`,title:`加听 ${rx}`,position:`两屏间音频板，第${radio===1?'一':'二'}排右键 COM ${radio}。`,
+        action:`保留左列 MIC ${mic}。右列 COM ${radio} 灯灭才按一次。检查 ${rx} 的 VOL 高于零。`,
+        why:'RX 只说明收到信号。接收还要开监听并调高机内音量。',
+        feedback:`两排右键都亮，${rx} 左栏旁见 RX。网页静音时仍可看天气字幕。`,
+        check:`别按同排左键。若选错发话台，先松开 PTT，选回 MIC ${mic}，再核对两盏监听灯。`},
+      {spot:'ptt',mark:'MIC / PTT',title:`按住 PTT 用 ${tx} 发话`,position:'任一驾驶盘右握把上方的 PTT 键。',
+        action:`核对 MIC ${mic} 灯亮、${tx} 现用 ${original}，再按住 PTT 看${other}。`,
+        why:'两座共用音频板选定的发话台。按住期间课堂暂停天气播报。',
+        feedback:`${other}显示 ${tx} TX，侧栏显示发话中。`,
+        check:`如果 TX 出现在天气台，松开后改回 MIC ${mic}，检查双台监听，再发话。`},
+      {spot:'ptt',mark:'PTT / TX',title:'松开并核对接收',position:`驾驶盘右握把和屏幕右上角${other}的 ${tx}。`,
+        action:'主动松开 PTT，读回发话台和结束状态，再交卷。',
+        why:'只有当前设置下的一次完整按下与松开，才能确认发话结束。',
+        feedback:`${tx} 的 TX 消失，侧栏显示已松开。核对 ${rx} 天气接收恢复。`,
+        check:'失焦或交卷时自动释放不计入完成。改变发话台、监听或天气台音量过零后要重新按住并松开。'}
+    ]
+  }
+  workshopCards.push({id,title,origin:examHash('c172',id),segments:[segment]})
+}
 
 export const workshopCardIds=()=>workshopCards.map(card=>card.id)
 

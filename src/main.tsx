@@ -568,6 +568,7 @@ export default function Cockpit(props:Props) {
 
   const principle=useC172Principle({
     p:state,start:aircraft.start,device:selected ?? goal?.target,frame,
+    communication:radio?.paper==='comA'||radio?.paper==='comB'?radio.paper:undefined,
     enabled:sidebar && !closeup && !peek && !hideHelp && !immersive && !measuring && !find && navFind===undefined &&
       (review || !diagnostic || !!diagnostic.hint) &&
       !(ground && radioQuiet && (isPilotScene(ground.scene) || isRadioScene(ground.scene) || isAvionicsScene(ground.scene))),

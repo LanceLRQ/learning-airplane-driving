@@ -97,6 +97,17 @@ const radioIssues:Record<RadioRound['paper'],NonNullable<RadioRound['drill']>[]>
   comA:['com','ptt'],comB:['com','ptt'],navA:['nav','station'],navB:['nav','station'],
   xpdrA:['code','mode','read'],xpdrB:['code','mode','read']
 }
+export const communicationChapters={
+  comA:{chapter:'workshop/radio-a',radio:2,mic:1},
+  comB:{chapter:'workshop/radio-b',radio:1,mic:2}
+} as const
+
+export function communicationGuide(paper:RadioRound['paper'],target?:RadioRound['drill']) {
+  if(paper!=='comA'&&paper!=='comB') return
+  const {chapter,radio}=communicationChapters[paper]
+  return {chapter,control:target==='com'?'05:COM ↔':target==='ptt'?'Listen'+radio:undefined}
+}
+
 const coldDrills=lessons.slice(1).map(target=>({kind:'cold' as const,paper:'cold' as const,target}))
 const paperDrills=[
   ...(Object.keys(groundTargets) as Paper[]).flatMap(paper=>groundTargets[paper].map(target=>({kind:'ground' as const,paper,target}))),

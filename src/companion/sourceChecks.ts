@@ -24,10 +24,10 @@ export const sourceChecks:SourceCheck[]=[
       ['官方手册依据','实机 Garmin G1000 NXi Cessna NAV III · 190-02177-03 Rev. A · 右屏启动确认 · PDF 28–29 / 印刷 8–9',garmin+28],
       ['辅助资料','微软 MSFS 2024 G1000 V2 · 366be505 · 启动确认 StartupLogo.tsx 第 70–77 行',mirror+'Shared/StartupLogo.tsx#L70-L77']
     ]},
-  {aircraft:'c172',id:'com2',title:'COM2 换频与监听',
-    verified:'下排右栏是待用，短按 COM ↔ 交换所选行。RX 表示收到信号，还要查 COM 2 监听灯和音量。',
-    scope:'课堂用 25 kHz 和 120.825 MHz 的示例播报，保留 MIC 1 发话。',
-    pending:'先查本局 Channel Spacing 是 25 还是 8.33 kHz，再查自动调频、有效频率和接收效果。',
+  {aircraft:'c172',id:'com2',title:'COM 换频与监听',
+    verified:'右栏是待用，短按 COM ↔ 交换所选行。RX 表示收到信号，还要查对应监听灯和音量。按住 PTT 看所选发话台的 TX，松开后 TX 消失。',
+    scope:'课堂用 25 kHz 和 120.825 MHz 的示例播报。左列 MIC 选发话台，右列 COM 加听。COM2 无声和通信 A 卷保留 MIC 1，通信 B 卷保留 MIC 2。手册示例面板与本机型号有别。',
+    pending:'先查本局 Channel Spacing 是 25 还是 8.33 kHz，再查自动调频、有效频率、接收效果和 PTT 绑定。',
     sources:[
       ['官方手册依据','实机 Garmin G1000 NXi Cessna NAV III · 190-02177-03 Rev. A · 换频与 RX · PDF 141–142 / 印刷 121–122',garmin+141],
       ['官方手册依据','实机 Garmin G1000 NXi Cessna NAV III · 190-02177-03 Rev. A · 音频板 · PDF 138 / 印刷 118',garmin+138],
@@ -119,7 +119,8 @@ export const sourceChecks:SourceCheck[]=[
 const topics:Record<SourceCheck['aircraft'],Record<string,string>>={
   c172:{
     Bus2:'mfd-off','05:COM ↔':'com2','05:MENU':'leg','05:D→ · DIRECT-TO':'leg','A4:AP DISC':'disconnect',
-    'workshop/mfd-a':'mfd-off','workshop/mfd-b':'mfd-off','workshop/com2-a':'com2','workshop/com2-b':'com2'
+    'workshop/mfd-a':'mfd-off','workshop/mfd-b':'mfd-off','workshop/com2-a':'com2','workshop/com2-b':'com2',
+    'workshop/radio-a':'com2','workshop/radio-b':'com2'
   },
   a320:{
     'bat-1':'power','bat-2':'power','ext-pwr':'power','apu-bleed':'apu','apu-start':'apu',

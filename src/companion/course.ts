@@ -1,6 +1,7 @@
 import type { Lesson } from '../courses'
 
-export type Spot = 'com2'|'com2Swap'|'monitor2'|'navMode'|'vsMode'|'standbyAlt'|'baro'|'cold'|'nose'|'prop'|'door'|'pfd'|'brake'|'keyOff'|'breakers'|'avionics'|'selector'|'shutoff'|
+export type Spot = 'radioA'|'radioB'|'radioSwapA'|'radioSwapB'|'radioListenA'|'radioListenB'|'ptt'|
+  'com2'|'com2Swap'|'monitor2'|'navMode'|'vsMode'|'standbyAlt'|'baro'|'cold'|'nose'|'prop'|'door'|'pfd'|'brake'|'keyOff'|'breakers'|'avionics'|'selector'|'shutoff'|
   'throttle'|'mix'|'standby'|'single'|'reserve'|'battery'|'beacon'|'lights'|'pump'|'heat'|'flow'|'key'|
   'zero'|'revs'|'oil'|'power'|'alert'|'two'|'mfd'|'nav'|'pair'|'heel'|'toe'|'rightToe'|
   'proc'|'mfdProc'|'actLeg'|'fpl'|'mfdFpl'|'direct'|'mfdDirect'|'pfdMenu'|'eisMenu'|'system'|'eisStrip'|'mfdFms'|'mfdEnt'|'mfdClr'|'menu'|'range'|'apt'|'freq'|'detail'|'nrst'|'fms'|'clr'|'ent'|'trim'|'flaps'|'ias'|'attitude'|'height'|'vsi'|'hsi'|'cdi'|'crs'

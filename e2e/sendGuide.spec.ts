@@ -104,3 +104,14 @@ test('737 地面供电核对通过后可带走整段',async({page})=>{
   await expect(page.getByRole('status')).toContainText('核对通过')
   await checkGuide(page,'737/guide/power')
 })
+
+test('查频 A 卷列表装载没有对应章节，复盘保留目录和原补练，避免进手调',async({page})=>{
+  await page.goto('/#/cockpit/c172/exam/freqA')
+  await button(page,'提交考核').click()
+  await button(page,'确认交卷').click()
+  await send(page).click()
+  await expect(page.getByRole('dialog',{name:'带到游戏练'}).getByRole('link')).toHaveAttribute('href','/companion/')
+  await page.keyboard.press('Escape')
+  await button(page,'补练列表装载').click()
+  await expect(page.locator('.ground-exam')).toContainText('从左屏列表查 SIMB')
+})

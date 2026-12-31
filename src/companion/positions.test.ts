@@ -6,14 +6,14 @@ import { a320Guide, guideLocation as airbusLocation } from './a320Guide'
 import { maxGuide, guideLocation as boeingLocation } from './maxGuide'
 import { chaptersFor, controlPosition, positionLink } from './positions'
 
-test('目录保留三机原顺序和全部 206 步，步骤用原课标题或对应铭牌',()=>{
+test('目录保留三机原顺序并接入通信两卷共 216 步，步骤用原课标题或对应铭牌',()=>{
   const workshop=workshopCards.flatMap(card=>card.segments)
   const c172=chaptersFor('c172')
   expect(c172.map(c=>c.id)).toEqual(['1','2','3','4','5',...workshop.map(s=>s.target)])
   expect(c172.map(c=>c.steps)).toEqual([...segments,...workshop].map(s=>s.steps.map(step=>step.title)))
   expect(chaptersFor('a320').map(c=>c.id)).toEqual(a320Guide.map(c=>c.id))
   expect(chaptersFor('737').map(c=>c.id)).toEqual(maxGuide.map(c=>c.id))
-  for(const [aircraft,count] of [['c172',98],['a320',53],['737',55]] as const) {
+  for(const [aircraft,count] of [['c172',108],['a320',53],['737',55]] as const) {
     const steps=chaptersFor(aircraft).flatMap(c=>c.steps)
     expect(steps).toHaveLength(count)
     expect(steps.every(Boolean)).toBe(true)

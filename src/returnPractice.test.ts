@@ -8,7 +8,7 @@ import { locateRoute } from './locateTraining'
 import { airlinerTaskRoute } from './taskBookmark'
 import { returnPractice } from './returnPractice'
 
-test('三机 57 段、206 步分别返回可开的原机型入口，不进独立考卷或依赖解锁',()=>{
+test('三机 59 段、216 步分别返回可开的原机型入口，不进独立考卷或依赖解锁',()=>{
   let segments=0,steps=0
   const cards=findDevices('').filter(d=>d.view).map(d=>'#/cockpit/locate/'+encodeURIComponent(d.name))
   for(const aircraft of ['c172','a320','737'] as const) {
@@ -34,6 +34,7 @@ test('三机 57 段、206 步分别返回可开的原机型入口，不进独立
         if(aircraft==='c172') {
           const practice=href.endsWith('/practice') && href.slice(0,-'/practice'.length)
           expect(cards.includes(href) || contrastRoute(href) || practiceRoute(href) || drillRoute(href)?.kind==='cold' ||
+            chapter.startsWith('workshop/radio-') && drillRoute(href)?.kind==='radio' ||
             practice && (practice===turnaroundHash || diagnosticRoute(practice)),message).toBeTruthy()
         } else {
           const prefix='#/cockpit/'+aircraft
@@ -44,7 +45,7 @@ test('三机 57 段、206 步分别返回可开的原机型入口，不进独立
       }
     }
   }
-  expect([segments,steps]).toEqual([57,206])
+  expect([segments,steps]).toEqual([59,216])
 })
 
 test('找不到查原步骤控件，读不懂优先点读相应仪表，状态不同先对照起点',()=>{
@@ -82,4 +83,12 @@ test('双发和监听按步骤保留对应侧别及起点，未带组别的疑�
   expect(returnPractice('a320',{chapter:'power'}).href).toBe('#/cockpit/a320/lookup/ext-pwr')
   expect(returnPractice('a320',{chapter:'plan',step:3}).href).toBe('#/cockpit/a320/lookup/nd')
   expect(returnPractice('737',{chapter:'plan',step:2}).href).toBe('#/cockpit/737/lookup/legs')
+})
+
+test('通信疑问按原卷送回换频或预调好的监听补练，不开启考试',()=>{
+  for(const [key,paper] of [['radio-a','comA'],['radio-b','comB']]) {
+    const chapter='workshop/'+key
+    for(const step of [1,2,3,4,5])
+      expect(returnPractice('c172',{chapter,step}).href).toBe('#/cockpit/drill/'+paper+(step<=2?'/com':'/ptt'))
+  }
 })

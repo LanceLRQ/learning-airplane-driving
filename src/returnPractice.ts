@@ -16,6 +16,7 @@ type Destination={href:string;label:string;note?:string}
 
 // 同一处图框可能包括拨杆和灯窗，找位置与读结果分别选目标。
 const cards:Partial<Record<Spot,string>>={
+  radioA:'COM',radioB:'COM',radioSwapA:'05:COM ↔',radioSwapB:'05:COM ↔',radioListenA:'Listen2',radioListenB:'Listen1',ptt:'PttL',
   brake:'30',keyOff:'33',breakers:'31',battery:'01',standby:'02',avionics:'04',lights:'32',pump:'FuelPump',
   heat:'Pitot',pfd:'05',selector:'22',shutoff:'21',throttle:'26',mix:'19',single:'05',reserve:'volts',
   beacon:'Beacon',zero:'rpm',pair:'33',key:'33',flow:'fuel-flow',revs:'rpm',oil:'oil-pressure',power:'volts',
@@ -23,6 +24,7 @@ const cards:Partial<Record<Spot,string>>={
   baro:'Baro',standbyAlt:'09',direct:'05:D→ · DIRECT-TO',cdi:'05:CDI',hsi:'05',navMode:'05:NAV',height:'Altitude',vsMode:'05:VS'
 }
 const readings:Partial<Record<Spot,string>>={
+  radioA:'05',radioB:'05',radioSwapA:'05',radioSwapB:'05',ptt:'05',
   key:'rpm',pair:'rpm',throttle:'rpm',pump:'fuel-flow',mix:'fuel-flow',mfd:'rpm',
   com2:'05',com2Swap:'05',direct:'05',baro:'05',navMode:'05',height:'05',vsMode:'05'
 }
@@ -31,6 +33,7 @@ const coldStarts=['停机位冷机，无外电。','主备电源均关，发动�
 
 const setupScenes=['com2','com2','monitor','altimeter','altimeter','direct'] as const
 const workshopStarts={
+  comA:'双屏就绪，保留 COM1 现用 118.300 和 MIC 1。',comB:'双屏就绪，保留 COM2 现用 123.450 和 MIC 2。',
   cold:'冷机停稳，无外电。',start:'冷舱检查已完成，主备电源均关。',running:'松匙后转速维持，油压已建立。',
   setup:'驻车制动锁定，双屏已就绪，AP 断开。',cross:'沿用上一段的收听、气压和直飞设定。',park:'已停稳，发动机仍在运转。',
   'mfd-a':'左屏已亮，右屏全黑。','mfd-b':'右屏正在自检，BUS 2 已开。',
@@ -99,6 +102,10 @@ function skyhawk({chapter,step,issue}:Item):Destination {
   if(cold) return {href:'#/cockpit/drill/cold/'+cold.lesson,label:'补练 · '+lessonTitles[cold.lesson],note}
 
   const {card,segment:{id,title}}=place!
+  if(card.id==='comA'||card.id==='comB') {
+    const target=step&&step>=3?'ptt':'com'
+    return {href:'#/cockpit/drill/'+card.id+'/'+target,label:'补练 · '+title,note}
+  }
   if(card.id!=='turnaround') return {href:card.origin+'/practice',label:'补练 · '+card.title,note}
   const scene=id==='park'?'shutdown':id==='setup' && step && setupScenes[step-1]
   if(scene) return {href:practiceHash(scene),label:'带练 · '+practiceTitle(scene),note}

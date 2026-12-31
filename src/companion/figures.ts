@@ -14,6 +14,20 @@ type Figure = {
 
 // 标记框为原图百分比。取景保留参照物，依次为水平中心、垂直中心和相对宽度。
 export const figures:Record<DetailSpot,Figure> = {
+  radioA:{file:'c172-radio-a-start',name:'通信 A 卷起点',mark:'COM2',alt:'青框在上排。保留 MIC 1 和 COM1 现用，切到下排调 COM2 待用。',
+    box:[10.8,34,35,6],focus:[50,39,1]},
+  radioB:{file:'c172-radio-b-start',name:'通信 B 卷起点',mark:'COM1',alt:'青框已在上排。保留 MIC 2 和 COM2 现用，调 COM1 待用。',
+    box:[10.8,27.8,35,6.3],focus:[50,39,1]},
+  radioSwapA:{file:'c172-radio-a-standby',name:'第二台换频',mark:'COM ↔',alt:'下排右栏 120.825 已选中。右框双箭头键用于交换。',
+    box:[51,31,8,8],focus:[36,38,1.34]},
+  radioSwapB:{file:'c172-radio-b-standby',name:'第一台换频',mark:'COM ↔',alt:'上排右栏 120.825 已选中。右框双箭头键用于交换。',
+    box:[51,31,8,8],focus:[36,38,1.34]},
+  radioListenA:{file:'c172-radio-a-swap',name:'加听第二台',mark:'COM 2',alt:'MIC 1 已亮，第二排右键 COM 2 灯灭。',
+    box:[85,28,9,10],focus:[73,34,1.85],side:'left'},
+  radioListenB:{file:'c172-radio-b-swap',name:'加听第一台',mark:'COM 1',alt:'MIC 2 已亮，第一排右键 COM 1 灯灭。',
+    box:[85,17,9,10],focus:[73,34,1.85],side:'left'},
+  ptt:{file:'c172-ptt',name:'驾驶盘通话键',mark:'PTT',alt:'驾驶盘右握把上方，按住 PTT 发话，松开结束。',
+    box:[45.5,46,8,12],focus:[50,50,1.2]},
   com2:{file:'display-detail',name:'第二通信台',mark:'COM2',alt:'屏幕右上角下排，右框是交换键和双层旋钮。静态数字仅供定位',
     box:[65.2,9,22.5,4.1],focus:[75.5,24.4,2.05],side:'left'},
   com2Swap:{file:'com2-detail',name:'第二台待用已选中',mark:'COM2',alt:'下排右栏 120.825 有青框，右侧双箭头键用于交换，无需再按小旋钮',

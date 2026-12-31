@@ -52,10 +52,10 @@ test('每个控件的示例图都能从产品目录打开，目标框完整落�
   }
 })
 
-test('C172 入门五段、八道排错题和整套六段均按步骤绑定本机操作与反馈图',()=>{
+test('C172 入门五段、八道排错题、整套六段和通信两卷均按步骤绑定本机操作与反馈图',()=>{
   const groups=[...segments.map((s,i)=>({...s,target:String(i+1)})),...workshopCards.flatMap(c=>c.segments)]
-  expect(groups).toHaveLength(19)
-  expect(groups.flatMap(g=>g.steps)).toHaveLength(98)
+  expect(groups).toHaveLength(21)
+  expect(groups.slice(0,19).flatMap(g=>g.steps)).toHaveLength(98)
   for(const {target,steps} of groups) for(const [i,{spot,title}] of steps.entries()) {
     const guide=c172Photo(target,i,spot)!
     expect(guide,target+' '+title).toBeDefined()
@@ -140,4 +140,16 @@ test('排查先看本题的起点，再看纠正后的读数，不混淆停机�
 
 test('启动特写在静音下也能按 RPM 跃升松匙',()=>{
   expect(c172Photo('3',6,'key')!.action[0].caption).toMatch(/RPM.*跃升.*松/)
+})
+
+test('通信 B 卷各步图解只用本卷实拍和驾驶盘，按下与松开分别显示 TX 和消失',()=>{
+  const segment=workshopCards.find(c=>c.id==='comB')!.segments[0]
+  for(const [i,{spot}] of segment.steps.entries()) {
+    const photo=c172Photo(segment.target,i,spot)!
+    if(spot==='pair') throw Error('需要通信定位图')
+    const files=[figures[spot].file,...photo.action.map(f=>f.file),...photo.result.map(f=>f.file)]
+    for(const file of files) expect(file).toMatch(/^c172-(radio-b-|ptt$)/)
+    if(i===3) expect(photo.result[0].caption).toContain('COM2 现用旁显示 TX')
+    if(i===4) expect(photo.result[0].caption).toContain('COM2 的 TX 消失')
+  }
 })

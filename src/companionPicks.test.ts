@@ -67,7 +67,7 @@ it('同一步的收藏和不同问题都保留，导出不夹带标题、原因�
 })
 
 it('综合诊断四对 A/B 均复用原题落点，彼此不拼接，综合练习补齐前置段',async()=>{
-  const entries=workshopCards.map(({id},i)=>['c172.integration.v1:00000000-0000-0000-0000-'+String(i+1).padStart(12,'0'),
+  const entries=workshopCards.filter(c=>c.id!=='comA'&&c.id!=='comB').map(({id},i)=>['c172.integration.v1:00000000-0000-0000-0000-'+String(i+1).padStart(12,'0'),
     {id,events:[{at:0,input:{type:'submit'}}],date:i+10,passed:false,kind:'independent'}])
   setup(Object.fromEntries(entries))
   const picks=companionPicks('c172',(await readMistakeBook('c172')).items,new Set())
@@ -89,7 +89,7 @@ it('地面关车、通信和航电按原题映射，不同起点和未收录的�
   const target=(paper:string,title='')=>picks.find(p=>p.id===book.items.find(m=>m.paper===paper&&m.title.includes(title))?.id)
   expect(target('stop')?.item).toEqual({chapter:'workshop/turnaround/park',step:3,issue:'find'})
   expect(target('reserve')).toMatchObject({item:undefined,href:expect.stringContaining('/locate/')})
-  expect(target('comB')).toMatchObject({item:undefined,href:expect.stringContaining('/locate/')})
+  expect(target('comB')?.item).toEqual({chapter:'workshop/radio-b',step:2,issue:'check'})
   expect(target('altA','预选高度')?.item).toBeUndefined()
   expect(target('trackA','导航来源')?.item).toMatchObject({chapter:'workshop/route-a',step:1})
   expect(target('trackA','预位模式')?.item).toMatchObject({chapter:'workshop/route-b',step:2})
@@ -135,4 +135,27 @@ it.each(['c172','a320','737'] as const)('%s 所有收藏逐项显示，导入乱
   }
   const chapters=chaptersFor(aircraft).map(c=>c.id)
   expect(pickItems(aircraft,select(...[...chapters].reverse())).map(i=>i.chapter)).toEqual(chapters)
+})
+
+it('通信两卷换频与监听分别定位原题，排查 B 和查频 A 不串题，也不推断旧档漏松手',async()=>{
+  const log=(...entries:string[][])=>({total:entries.length,passed:0,attempts:entries.map(([paper,...mistakes],i)=>
+    ({paper,mistakes,date:i+1,duration:5,passed:false}))})
+  setup({[prefix+'c172-radio:v1']:log(['comA','通信换频','监听与发话'],['comB','通信换频','监听与发话']),
+    [prefix+'c172-avionics:v1']:log(['freqA','列表装载','换频与接收']),
+    'c172.integration.v1:00000000-0000-0000-0000-000000000001':
+      {id:'com2-b',events:[{at:0,input:{type:'submit'}}],date:10,passed:false,kind:'independent'}})
+  const book=await readMistakeBook('c172')
+  const picks=companionPicks('c172',book.items,new Set())
+  const pick=(paper:string,title:string)=>picks.find(p=>p.id===book.items.find(m=>m.paper===paper&&m.title===title)?.id)!
+  for(const [paper,chapter,mic] of [['comA','workshop/radio-a',1],['comB','workshop/radio-b',2]] as const) {
+    expect(pick(paper,'通信换频').item).toEqual({chapter,step:2,issue:'check'})
+    expect(pick(paper,'监听与发话').item).toEqual({chapter,step:3,issue:'check'})
+    expect(pick(paper,'监听与发话').reason).toContain('评分摘要')
+    expect(book.items.find(m=>m.paper===paper)?.principle).toContain('用 COM'+mic+' 发话')
+  }
+  expect(pickItems('c172',picks).map(i=>i.chapter)).toEqual([
+    'workshop/com2-b','workshop/radio-a','workshop/radio-a','workshop/radio-b','workshop/radio-b'])
+  for(const [title,target] of [['列表装载','load'],['换频与接收','receive']])
+    expect(pick('freqA',title)).toMatchObject({item:undefined,href:'#/cockpit/drill/freqA/'+target})
+  expect(await readMistakeBook('c172')).toEqual(book)
 })

@@ -3,7 +3,7 @@ import { PerspectiveCamera, Vector3 } from 'three'
 import { views } from '../src/seatViews'
 import { savedOutsideTask } from './savedOutsideTask'
 
-async function cockpit(page:Page,scene:'com2'|'track') {
+async function cockpit(page:Page,scene:'com2'|'track'|'nearest-alt'|'map-alt') {
   await page.goto('/#/cockpit/practice/'+scene)
   const canvas=page.getByLabel('C172 三维座舱')
   await expect(canvas).toBeVisible({timeout:15000})
@@ -129,4 +129,15 @@ test('关提示后原理与定位收起，仍能靠左屏读回完成 GPS 跟随
   await tap('0.5 格')
   await read(362,95)
   await expect(page.locator('.ground')).toContainText('导航截获完成')
+})
+
+test('查频课原理区分左屏 COM1 接收和右屏只装入待用',async({page})=>{
+  for(const scene of ['nearest-alt','map-alt'] as const) {
+    const {panel,point}=await cockpit(page,scene)
+    const radio=scene==='nearest-alt'?'COM1':'COM2'
+    await panel.getByRole('button',{name:radio,exact:true}).click()
+    await expect(point(radio+' 待用')).toBeVisible()
+    await expect(panel).toContainText(scene==='nearest-alt'?'从左屏列表装入 COM1':'保留 COM2 现用')
+    await expect(panel).not.toContainText('再交换两栏')
+  }
 })

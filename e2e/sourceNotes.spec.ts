@@ -44,7 +44,8 @@ test('手机断网大字夜读，三机分段按本题展示依据和简化，�
     ['a320/guide/power',/AVAIL.*ELEC/],['a320/guide/apu',/AVAIL.*BLEED/],
     ['737/guide/power',/GRD POWER.*BAT/],['737/guide/apu',/APU GEN.*GEN OFF BUS/],
     ['737/guide/start',/CUTOFF.*GRD.*N2/],['737/guide/radio',/ACTIVE.*接收灯.*音量/],
-    ['workshop/mfd-b',/BUS 2.*ENT/],['workshop/com2-a',/MIC 1.*8.33/]
+    ['workshop/mfd-b',/BUS 2.*ENT/],['workshop/com2-a',/MIC 1.*8.33/],
+    ['workshop/radio-b',/通信 B 卷保留 MIC 2.*8.33/]
   ] as const) {
     await page.goto('/companion/#'+path)
     const note=page.locator(path.startsWith('workshop/')?'.source-notes':'.air-guide .source-notes')

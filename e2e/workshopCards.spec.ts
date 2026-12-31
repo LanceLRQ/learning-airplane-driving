@@ -292,3 +292,29 @@ test('快速切换求助时，上一弹窗的关闭事件不会清空新内容�
   await page.keyboard.press('Escape')
   await expect(button(page,'找不到')).toBeFocused()
 })
+
+test('通信 A、B 与 COM2 排查按题分开，十步均可直达，原题和图片不会串卷',async({page})=>{
+  for (const [key,paper,mic,rx,tx] of [['a','comA','MIC 1','COM2','COM1'],['b','comB','MIC 2','COM1','COM2']]) {
+    for (let i=1;i<=5;i++) {
+      await page.goto(start+'radio-'+key+'/step/'+i)
+      const row=page.getByRole('list',{name:'本段操作步骤'}).getByRole('listitem').nth(i-1)
+      await expect(row).toBeFocused()
+      await expect(link(page,'返回原课')).toHaveAttribute('href','/#/cockpit/c172/exam/'+paper)
+      await expect(page.getByRole('region',{name:'本段概览'})).toContainText(mic)
+      await expect(page.locator('h1')).toContainText('保留 '+tx+' 发话，用 '+rx+' 加听')
+      await row.getByRole('button').click()
+      const sheet=page.getByRole('dialog')
+      await button(page,'仪表反馈').click()
+      const image=sheet.getByRole('img')
+      await expect(image).toHaveAttribute('src',new RegExp('c172-radio-'+key+'-'))
+      await expect(image).toHaveJSProperty('complete',true)
+      expect(await image.evaluate(el=>(el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+      await page.keyboard.press('Escape')
+    }
+    await button(page,'这段已核对').click()
+  }
+  await page.goto(start+'com2-b')
+  await expect(page.getByRole('region',{name:'本段概览'})).toContainText('保留 MIC 1')
+  await expect(button(page,'这段已核对')).toBeVisible()
+  await expect(link(page,'返回原课')).toHaveAttribute('href','/#/cockpit/diagnostics/com2-b')
+})

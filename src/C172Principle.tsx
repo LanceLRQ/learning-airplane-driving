@@ -5,7 +5,7 @@ import type { View } from './seatViews'
 import { PowerDiagram } from './PowerDiagram'
 import type { Device } from './devices'
 import type { Moment } from './timeline'
-import { comPath, comPoint, trackPath, trackPoint } from './avionicsPrinciple'
+import { comChannel, comPath, comPoint, trackPath, trackPoint } from './avionicsPrinciple'
 import { enginePath, enginePoint } from './enginePrinciple'
 import { powerPath, powerPoint } from './powerPrinciple'
 import { Principle, usePrinciple } from './Principle'
@@ -23,19 +23,20 @@ const topics={
 } as const
 type Topic=keyof typeof topics
 type Props={
-  start:Start;device?:Device;frame?:Moment
+  start:Start;communication?:'comA'|'comB';device?:Device;frame?:Moment
   p:Panel; enabled:boolean; replay:boolean; review:boolean
   exitCard:()=>void; focus:(view:View)=>void; reset?:(start:Start)=>void
 }
 
-export function useC172Principle({p,start,device,frame,enabled,replay,review,exitCard,focus,reset}:Props) {
+export function useC172Principle({p,start,communication,device,frame,enabled,replay,review,exitCard,focus,reset}:Props) {
   const guide=usePrinciple<Topic>()
   useLayoutEffect(()=>{
     if (!enabled) guide.close()
     else if (guide.topic) guide.open(guide.topic)
   },[enabled,replay,review])
   const topic=guide.topic
-  const path=enabled && topic && topics[topic].path(p)
+  const scene=communication??start
+  const path=enabled && topic && (topic==='com'?comPath(p,scene):topics[topic].path(p))
   const starts=reset && topic ? topics[topic].starts.map(([start,label])=>({label,select:()=>{
     reset(start)
     guide.open(topic)
@@ -51,6 +52,7 @@ export function useC172Principle({p,start,device,frame,enabled,replay,review,exi
       device.controls?.some(id=>['FuelSelector','FuelShutoff','FuelPump','Mixture','Throttle','Key'].includes(id)) :
       isEngineScene(start) || frame?.missing || frame?.lesson===4
     exitCard()
+    if (communication) return guide.open('com')
     if (engine) return guide.open('engine')
     if (device) {
       if (device.controls?.some(id=>['COM','COMVolume','Listen2','Mic2','PttL','PttR'].includes(id)) || device.mark.includes('COM')) return guide.open('com')
@@ -63,7 +65,7 @@ export function useC172Principle({p,start,device,frame,enabled,replay,review,exi
     <Principle guide={guide} path={path} visible={visible} focus={focus} starts={starts}>
       <div className="segments principle-topics" role="group" aria-label="原理主题">
         {(Object.keys(topics) as Topic[]).map(id=>
-          <button key={id} aria-pressed={topic===id} onClick={()=>guide.open(id)}>{topics[id].label}</button>)}
+          <button key={id} aria-pressed={topic===id} onClick={()=>guide.open(id)}>{id==='com'?'COM'+comChannel(scene):topics[id].label}</button>)}
       </div>
       {topic==='power' && <details><summary>展开供电线路</summary><PowerDiagram panel={p}/></details>}
       {topic==='engine' && <>
@@ -76,7 +78,7 @@ export function useC172Principle({p,start,device,frame,enabled,replay,review,exi
     <button className="principle-entry" onClick={open}>看工作原理</button>)
   function read(screen:Screen,row:number) {
     if (!path || !topic || replay || review) return
-    const id=topics[topic].point(p,screen,row)
+    const id=topic==='com'?comPoint(p,screen,row,scene):topics[topic].point(p,screen,row)
     if (id) guide.read(path,id,topic==='com' || topic==='track' ? screen :
       row>=170 ? screen+p.eis[screen] : undefined)
   }

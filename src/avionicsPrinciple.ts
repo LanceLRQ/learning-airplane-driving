@@ -1,49 +1,71 @@
 import { captureCom, captureMode, captureNavigation, type Screen } from './assessment'
 import { captureCdi } from './cdiGround'
 import { instrumentData } from './instrumentData'
-import { readings, type Panel } from './panelState'
+import { readings, type Panel, type Start } from './panelState'
 import type { PrinciplePath } from './Principle'
 import type { View } from './seatViews'
 
-export function comPoint(p:Panel,screen:Screen,row:number):string|undefined {
+type ComScene=Start|'comA'|'comB'
+
+export function comChannel(scene:ComScene) {
+  return scene==='comB'||scene==='nearest-alt'||scene==='com1'||scene==='com1-alt'?1:2
+}
+
+export function comPoint(p:Panel,screen:Screen,row:number,scene:ComScene='powered'):string|undefined {
   const d=instrumentData(p)
   const page=screen==='display'?d.pfd:d.mfd
   if (page==='off' || page==='boot') return
-  if (row===1 && d.comActive) return 'com1'
-  if (row===3 && d.com2Active) return 'active'
-  if (captureCom(p,screen,row,0)) return row===2?'com1':row===4?'standby':row===13?'rx':undefined
+  const first=comChannel(scene)===1
+  if (row===1 && d.comActive) return first?'active':'com1'
+  if (row===3 && d.com2Active) return first?'com2':'active'
+  if (!captureCom(p,screen,row,0)) return
+  if (row===2) return first?'standby':'com1'
+  if (row===4) return first?'com2':'standby'
+  if (row===(first?12:13)) return 'rx'
 }
 
-export function comPath(p:Panel):PrinciplePath<View> {
+export function comPath(p:Panel,scene:ComScene='powered'):PrinciplePath<View> {
   const d=instrumentData(p)
   const {power,audio}=readings(p)
-  const listen=power.audio && !!p.controls.Listen2
-  const unavailable=d.mfd==='boot'?'右屏自检中':'COM2 未通电'
-  const volume=d.com2.startsWith('VOL')
-  const note=!d.com2Active?unavailable+'，等第二排频率可读后再核对。':
+  const radio=comChannel(scene), mic=scene==='transmit'||scene==='comB'?2:1
+  const first=radio===1, name='COM'+radio, other=first?'COM2':'COM1'
+  const map=scene==='map'||scene==='map-alt'
+  const single=scene==='com1'||scene==='com1-alt'
+  const nearest=scene==='nearest'||scene==='nearest-alt'
+  const active=first?d.comActive:d.com2Active, standby=first?d.com:d.com2
+  const otherActive=first?d.com2Active:d.comActive, otherStandby=first?d.com2:d.com
+  const signal=first?d.signal1:d.signal2, listen=power.audio && !!(first?p.controls.Listen1:p.controls.Listen2)
+  const unavailable=(first?d.pfd:d.mfd)==='boot'?(first?'左':'右')+'屏自检中':name+' 未通电'
+  const volume=standby.startsWith('VOL')
+  const note=!active?unavailable+'，等频率可读后再核对。':
     audio.tx?'正在用 COM'+audio.tx+' 发话。松开 PTT 后再核对接收。':
     volume?'VOL 暂时盖住待用频率。等音量提示消失，再读右栏。':
-    d.signal2!=='RX'?d.com2==='120.825'?'目标还在待用栏。核对青框选中 COM2，再交换两栏。':
-      '青框选择调谐行。把 120.825 调到 COM2 待用栏，保留 COM1 两栏。':
-    !listen?'RX 表示收到信号，音频板还未加听 COM2。':
-    !audio.volume?'RX 仍可见。检查 COM2 音量，机内音量为零时没有字幕。':
-    audio.source!==2?'当前播报来自 COM1。核对两台的现用频率和音量。':
-    d.mic!==1?'MIC 2 选择第二台发话。要保留 COM1 发话，选回 MIC 1。':
-    'COM2 正在加听，MIC 1 保留 COM1 发话。再核对 COM1 两栏频率。'
+    scene==='map-start'?'下排是 COM2。确认右屏启动页和对照显示备份时，无需调频。':
+    map?'从右屏列表装入 COM2 待用并点读，保留 COM2 现用、COM1 两栏和 MIC 1。':
+    single?'在 COM1 行核对现用与待用，交换后读两栏，再交换还原。':
+    nearest?'从左屏列表装入 '+name+' 待用，先点读待用，再换到现用。保留 MIC 1，'+(first?'COM1 随发话台接收。':'COM 2 监听灯灭时才加听。')+'最后点读 '+name+' RX。':
+    signal!=='RX'?standby==='120.825'?'目标还在待用栏。核对青框选中 '+name+'，再交换两栏。':
+      '青框选择调谐行。把 120.825 调到 '+name+' 待用栏，保留 '+other+' 原现用。':
+    !listen?'RX 表示收到信号，音频板还未加听 '+name+'。':
+    !audio.volume?'RX 仍可见。检查 '+name+' 音量，机内音量为零时没有字幕。':
+    audio.source!==radio?'当前播报来自 '+other+'。核对两台的现用频率和音量。':
+    d.mic!==mic?'当前 MIC '+d.mic+'，本题要求 MIC '+mic+' 选中 COM'+mic+' 发话。':
+    scene==='transmit'?'MIC 2 同时接收 COM2。松开 PTT 后恢复收听。':
+    name+' 正在加听，MIC '+mic+' 保留 COM'+mic+' 发话。再核对 '+other+' 原现用。'
   return {
-    question:'COM2 有 RX，为什么还听不到？',
+    question:map?'为什么只装入 COM2 待用？':single?'怎样交换并还原 COM1？':nearest?'怎样从列表装入 '+name+'？':name+' 有 RX，为什么还听不到？',
     nodes:[
-      {id:'com1',label:'COM1',target:'display',state:d.comActive?'on':'off',
-        detail:d.comActive?d.comActive+' / '+d.com:d.pfd==='boot'?'左屏自检中':'未通电'},
-      {id:'tune',label:'调谐行',target:'display',state:!d.tuning?'off':d.tuning===2?'on':'wait',
+      {id:first?'com2':'com1',label:other,target:'display',state:otherActive?'on':'off',
+        detail:otherActive?otherActive+' / '+otherStandby:(first?d.mfd:d.pfd)==='boot'?(first?'右':'左')+'屏自检中':'未通电'},
+      {id:'tune',label:'调谐行',target:'display',state:!d.tuning?'off':d.tuning===radio?'on':'wait',
         detail:d.tuning?'青框 · COM'+d.tuning:'青框不可见'},
-      {id:'standby',label:'COM2 待用',target:'display',state:!d.com2||volume?'off':'on',detail:d.com2||unavailable},
-      {id:'active',label:'COM2 现用',target:'display',state:d.com2Active?'on':'off',detail:d.com2Active||unavailable},
-      {id:'listen',label:'COM 2 监听',target:'center',state:listen?'on':'off',detail:!power.audio?'音频板无电':listen?'灯亮':'灯灭'},
-      {id:'mic',label:'MIC',target:'center',state:!power.audio?'off':p.controls.Mic1?'on':'wait',
+      {id:'standby',label:name+' 待用',target:'display',state:!standby||volume?'off':'on',detail:standby||unavailable},
+      {id:'active',label:name+' 现用',target:'display',state:!active?'off':'on',detail:active||unavailable},
+      {id:'listen',label:'COM '+radio+' 监听',target:'center',state:listen?'on':'off',detail:!power.audio?'音频板无电':listen?'灯亮':'灯灭'},
+      {id:'mic',label:'MIC',target:'center',state:!power.audio?'off':d.mic===mic?'on':'wait',
         detail:!power.audio?'音频板无电':p.controls.Mic1?'MIC 1':'MIC 2'},
-      {id:'rx',label:'COM2 RX',target:'display',state:!d.com2Active?'off':d.signal2==='RX'?'on':'wait',
-        detail:!d.com2Active?unavailable:d.signal2||'未见 RX'}
+      {id:'rx',label:name+' RX',target:'display',state:!active?'off':signal==='RX'?'on':'wait',
+        detail:!active?unavailable:signal||'未见 RX'}
     ],
     note
   }

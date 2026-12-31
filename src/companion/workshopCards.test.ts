@@ -1,19 +1,20 @@
 import { expect, test } from 'vitest'
 import { diagnosticGroups, diagnosticRoute, turnaroundHash } from '../courseRoutes'
 import { comPair, diagnosticPanel, initialPanel, operateRadio } from '../panelState'
+import { cards, radioPanel } from '../radioExam'
 import { groundFlow } from '../turnaround'
 import { figures } from './figures'
 import { shareLink } from './sharing'
 import { workshopCardIds, workshopCards, workshopLocation } from './workshopCards'
 
 test('平板伴学',()=>{
-  expect(workshopCardIds().length).toBe(9)
+  expect(workshopCardIds().length).toBe(11)
 })
 
-test('八道诊断和六段综合都能按铭牌速读，保留全部 51 步',()=>{
+test('八道诊断、六段综合和通信两卷都能按铭牌速读，保留原 51 步',()=>{
   const segments=workshopCards.flatMap(c=>c.segments)
-  expect(segments).toHaveLength(14)
-  expect(segments.flatMap(s=>s.steps)).toHaveLength(51)
+  expect(segments).toHaveLength(16)
+  expect(segments.slice(0,14).flatMap(s=>s.steps)).toHaveLength(51)
   for (const s of segments) {
     for (const text of [s.compact,s.checklist]) {
       expect(text,s.target).toMatch(/[A-Z].* · /)
@@ -35,7 +36,7 @@ test('三档分别保留启动时的连续动作和关车前的停转证据',()=
 })
 
 test('八题同名，返回各自原题，整套依次对应六个现场',()=>{
-  expect(new Set(workshopCardIds()).size).toBe(9)
+  expect(new Set(workshopCardIds()).size).toBe(11)
   for (const {title,ids} of diagnosticGroups) {
     ids.forEach((id,i)=>{
       const card=workshopLocation('workshop/'+id)?.card
@@ -119,4 +120,37 @@ test('综合伴学精确步骤复用原段标识，错误步号不选步，缺�
   }
   for(const id of ['turnaround','turnaround/unknown','mfd-a/cold','__proto__'])
     expect(workshopLocation('workshop/'+id+'/step/2')).toBeUndefined()
+})
+
+test.each([
+  ['radio-a','comA','COM2','COM1','MIC 1','118.300','119.800'],
+  ['radio-b','comB','COM1','COM2','MIC 2','123.450','121.850']
+] as const)('%s 收听、保留、发话和松开按原卷独立读回', (key,paper,rx,tx,mic,original,standby)=>{
+  const {radio,mic:talk}=cards[paper]
+  const start=radioPanel(paper)
+  expect([rx,tx,mic]).toEqual(['COM'+radio,'COM'+talk,'MIC '+talk])
+  expect(comPair(start,talk)[0]).toBe(Number(original)*1000)
+  expect(comPair(start,radio)[1]).toBe(Number(standby)*1000)
+  expect(comPair(radioPanel(paper,'ptt'),radio)[0]).toBe(120825)
+  const chapter='workshop/'+key
+  const {segment,card}=workshopLocation(chapter)!
+  expect(card.origin).toBe('#/cockpit/c172/exam/'+paper)
+  expect(segment.title).toContain('保留 '+tx+' 发话，用 '+rx+' 加听')
+  for(const text of [segment.action+segment.observe,segment.compact,segment.checklist]) {
+    expect(text).toContain(mic)
+    expect(text).toContain(rx)
+    expect(text).toMatch(/按住 PTT.*TX.*松开.*TX 消失/)
+  }
+  const [tune,swap,listen,press,release]=segment.steps
+  expect(tune.action).toContain(standby)
+  expect(tune.action).toContain(original)
+  expect(tune.feedback).toContain('120.825')
+  expect(swap.feedback).toContain(rx+' 现用 120.825')
+  expect(swap.feedback).toContain(original)
+  expect(listen.action).toContain(mic)
+  expect(listen.feedback).toMatch(/RX.*静音/)
+  expect(press.feedback).toContain(tx+' TX')
+  expect(release.feedback).toContain('TX 消失')
+  expect(release.check).toContain('失焦')
+  for(let step=1;step<=5;step++) expect(workshopLocation(chapter+'/step/'+step)).toEqual({card,segment,target:chapter,step})
 })

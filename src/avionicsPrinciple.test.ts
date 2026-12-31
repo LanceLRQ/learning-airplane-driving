@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { createActor } from 'xstate'
+import { radioPanel } from './radioExam'
 import { comPath, comPoint, trackPath, trackPoint } from './avionicsPrinciple'
 import { advance, diagnosticPanel, initialPanel, panel, setControl, type Panel } from './panel'
 
@@ -132,4 +133,36 @@ test('进近装入和激活按顶栏各自显示，丢失有效航段后不能�
   expect(nav(p,'leg')).toMatchObject({state:'off',detail:'NO LEG'})
   expect(trackPoint(p,'display',20)).toBeUndefined()
   expect(trackPoint(p,'mfd',20)).toBeUndefined()
+})
+
+test('通信 B 卷原理随原题改看 COM1，不提示改动 COM2 现用或选回 MIC 1',()=>{
+  const p=radioPanel('comB','ptt')
+  const path=comPath(p,'comB')
+  expect(path.question).toContain('COM1')
+  expect(path.nodes.find(n=>n.label==='COM1 现用')?.detail).toBe('120.825')
+  expect(path.nodes.find(n=>n.label==='COM2')?.detail).toBe('123.450 / 119.800')
+  expect(path.note).toContain('未加听 COM1')
+  p.controls.Listen1=1
+  expect(comPath(p,'comB').note).toContain('MIC 2')
+  p.controls.Mic1=1
+  p.controls.Mic2=0
+  expect(comPath(p,'comB').note).toContain('MIC 2')
+  expect(comPath(p,'comB').note).not.toContain('选回 MIC 1')
+})
+
+test('两屏查频按本题装载，左屏 B 的 COM1 点读不落到第二台',()=>{
+  const left=initialPanel('nearest-alt')
+  expect(comPath(left,'nearest-alt').note).toContain('列表')
+  expect(comPoint(left,'display',1,'nearest-alt')).toBe('active')
+  expect(comPoint(left,'display',2,'nearest-alt')).toBe('standby')
+  expect(comPoint(left,'display',3,'nearest-alt')).toBe('com2')
+  left.com.active1=120825
+  expect(comPoint(left,'display',12,'nearest-alt')).toBe('rx')
+  expect(comPath(left,'nearest-alt').note).toContain('MIC 1')
+  expect(comPath(initialPanel('nearest'),'nearest').note).toContain('列表')
+  expect(comPath(initialPanel('map-start'),'map-start').note).toContain('无需调频')
+  const right=initialPanel('map-alt')
+  right.com.standby2=120825
+  expect(comPath(right,'map-alt').note).toContain('保留 COM2 现用')
+  expect(comPath(right,'map-alt').note).not.toContain('交换')
 })

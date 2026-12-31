@@ -44,6 +44,7 @@ test('与已有 C172 对照和客机伴学交叉核对，区分默认机说明�
 test('相同铭牌按机型查依据，伴学和控件卡指向同一份解释',()=>{
   for (const [plane,section,control] of [
     ['c172','workshop/mfd-b','Bus2'],['c172','workshop/com2-a','05:COM ↔'],
+    ['c172','workshop/radio-a','05:COM ↔'],['c172','workshop/radio-b','05:COM ↔'],
     ['c172','leg','05:MENU'],['c172','disconnect','A4:AP DISC'],
     ['a320','power','ext-pwr'],['a320','apu','apu-bleed'],['a320','radio','acp'],['a320','code','xpdr'],
     ['737','power','grd-pwr'],['737','start','engine-start'],['737','post','gen'],['737','radio','acp']

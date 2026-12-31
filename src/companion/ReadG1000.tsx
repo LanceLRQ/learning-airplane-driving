@@ -453,7 +453,7 @@ export default function ReadG1000({initial}:{initial?:string}) {
         <h2>找机场</h2>
         <p>退出光标，FMS 外圈转到 NRST 组，内圈选 Nearest Airports。按中心或 APT 开光标，内圈选机场，外圈切栏。按 FREQ 高亮频率，也可按 MENU 选频率窗口。</p>
         <h2>核对目的格</h2>
-        <p>先用 COM 小旋钮选目标台，FREQ 高亮后按 ENT。若已写入，直接读待用栏。若出现 Load Frequency，选目标 Standby，再按 ENT。短按 CLR 可取消。网页 SIMB 组用四格窗，SIMC 组直接写入。核对 COM2 待用、原现用和 COM1 两栏，MIC 1 保持发话。</p>
+        <p>青框不在目标台时才按 COM 小旋钮。FREQ 高亮后按 ENT。若已写入，直接读待用栏，CLR 不会撤销。若出现 Load Frequency，选目标 Standby，再按 ENT。确认前短按 CLR 可取消。网页 SIMB 组用四格窗，SIMC 组直接写入。核对 COM2 待用、原现用和 COM1 两栏，MIC 1 保持发话。</p>
         <h2>回图与查图</h2>
         <p>长按 CLR 回地图。转 RANGE 缩放，按下后移动指针，再按回中。按 Detail 或在 MENU 选 Declutter，比较道路、空域和机场符号。</p>
         <h2>启动与恢复</h2>
@@ -470,9 +470,9 @@ export default function ReadG1000({initial}:{initial?:string}) {
         <h2>查机场频率</h2>
         <p>按 NRST（Nearest），转右下角 FMS，把高亮移到目标机场的 COM 数字。光标消失时按旋钮。误入资料按 CLR 返回。</p>
         <h2>装入待用</h2>
-        <p>按 COM 小旋钮选青框所在行。按 ENT 后读回右栏，左栏应保持原值。显示 VOL 时等频率恢复。</p>
+        <p>青框不在目标行时才按 COM 小旋钮。按 ENT 后点读右栏待用，左栏应保持原值。显示 VOL 时等频率恢复。</p>
         <h2>交换与收听</h2>
-        <p>短按 COM ↔，核对左栏和 RX。加听第二台按音频板 COM 2，保留 MIC 1。松开 PTT，检查 VOL。</p>
+        <p>短按 COM ↔，核对左栏。保留 MIC 1，A 组只在 COM 2 灯灭时加听，B 组已随 MIC 1 接收。松开 PTT，检查 VOL，点读目标台 RX。</p>
         <p>课堂 A 组用 COM2 查 SIMB，B 组用 COM1 查 SIMC。网页静音看字幕。机场和播报均为虚构，游戏请按实际显示核对。</p>
       </div>
     </div>

@@ -43,7 +43,7 @@ export const diagnostics:Record<DiagnosticId,{before:Target[];after:Target[];tas
   'altitude-b':{...altitude,before:[16,32],task:'核对预选和纵向。保持 AP 接通，以 VS −300 FPM 降向 4000 ft，再读预选、纵向和预位。',help:'点高度带上方青色预选和绿色 ALT 的保持参考。ALT 仍保持 4200 ft。未进入 VS 才按 VS。用 NOSE − 或 + 调到 −300 FPM，复读预选、VS 和 ALTS。'}
 }
 
-function evidence(p:Panel,target:Target,screen:Screen,at:number):Evidence|undefined {
+export function evidence(p:Panel,target:Target,screen:Screen,at:number):Evidence|undefined {
   const {power,mfd,pfd}=readings(p)
   const item=(label:string,value:string)=>({target,at,label,value})
   if (target==='Listen2') return power.audio?item('COM 2 监听',p.controls.Listen2?'亮':'灭'):undefined
@@ -52,9 +52,10 @@ function evidence(p:Panel,target:Target,screen:Screen,at:number):Evidence|undefi
   if (target===37 && screen==='mfd' && mfd==='boot') return {...item('MFD','SYSTEM SELF TEST'),screen}
   if ((screen==='mfd'?mfd:pfd)!=='on') return
   if (target===20 && screen==='mfd') return {...item('GPS',guidance(p).status),screen}
-  if (target===3) {
-    const value=instrumentData(p).com2Active
-    if (value) return {...item('COM2 现用',value),screen}
+  if (target===1 || target===3) {
+    const d=instrumentData(p)
+    const value=target===1?d.comActive:d.com2Active
+    if (value) return {...item(target===1?'COM1 现用':'COM2 现用',value),screen}
     return
   }
   const pick=target===604?screen==='mfd' && capture(p,screen,target,at):

@@ -4,9 +4,13 @@ import { ChevronDown, Keyboard, Pause, Play, RefreshCw, Square, X } from 'lucide
 import { GuideButton } from './StudyDialogs'
 import { PanelControls, PilotControls } from './Controls'
 import { pilotPowerStep } from './autopilotGround'
-import { diagnosticGroups, type DiagnosticId } from './courseRoutes'
+import { diagnosticGroups, diagnosticHash, observationTopics, type DiagnosticId } from './courseRoutes'
 import { diagnostics, diagnosticPhase, type DiagnosticRound } from './diagnostics'
 import { details, explain, type Device } from './guide'
+import type { beginObservation } from './diagnosticPractice'
+import { items } from './catalog'
+import { readings } from './panel'
+import { timeLabel } from './timeLabel'
 import type { useAircraft } from './session'
 
 type Props={
@@ -28,6 +32,13 @@ type Props={
   close:()=>void
 }
 
+function diagnosticTargets(id:DiagnosticId) {
+  return id.startsWith('mfd')?[explain('Bat'),explain('Bus2'),details.find(d=>d.readout===604)]:
+    id.startsWith('com2')?[explain('Listen2'),details.find(d=>d.mark==='COM ↔')]:
+    id.startsWith('route')?[details.find(d=>d.mark==='CDI'),details.find(d=>d.name==='导航模式')]:
+    [details.find(d=>d.mark==='VS'),details.find(d=>d.mark===(id==='altitude-a'?'NOSE +':'NOSE −'))]
+}
+
 export function Diagnostics({principle,round,drill,result,submit,review,aircraft,start,restart,hint,locate,inspect,inspecting,group,onGroup,close}:Props) {
   const confirm=useRef<HTMLDialogElement>(null)
   const {p,playing,paused,recorded}=aircraft
@@ -46,10 +57,7 @@ export function Diagnostics({principle,round,drill,result,submit,review,aircraft
   }
   const disabled=playing || paused
   const switches=id.startsWith('com2') || id.startsWith('mfd')
-  const targets=id.startsWith('mfd')?[explain('Bat'),explain('Bus2'),details.find(d=>d.readout===604)]:
-    id.startsWith('com2')?[explain('Listen2'),details.find(d=>d.mark==='COM ↔')]:
-    id.startsWith('route')?[details.find(d=>d.mark==='CDI'),details.find(d=>d.name==='导航模式')]:
-    [details.find(d=>d.mark==='VS'),details.find(d=>d.mark===(id==='altitude-a'?'NOSE +':'NOSE −'))]
+  const targets=diagnosticTargets(id)
   return <aside className="study ground-exam" aria-label="按现象排查">
     <div className="caption row">
       <h1>哪里卡住了</h1>
@@ -121,5 +129,108 @@ export function Diagnostics({principle,round,drill,result,submit,review,aircraft
         <button className="primary" disabled={disabled || !!blocked} onClick={()=>{confirm.current?.close();submit()}}>确认交卷</button>
       </div>
     </dialog>
+  </aside>
+}
+
+
+type ObservationProps=Pick<Props,'aircraft'|'group'|'onGroup'|'inspect'|'inspecting'|'close'|'locate'|'principle'> & {
+  run:ReturnType<typeof beginObservation>
+  restart:(change?:boolean,start?:boolean)=>void
+  update:()=>void
+  index?:number
+  seek:(index?:number)=>void
+}
+
+export function Observation({run,aircraft,group,onGroup,inspect,inspecting,close,locate,principle,restart,update,index,seek}:ObservationProps) {
+  const {id,topic,waiting,result,initial,final,checked,hint,guided}=run
+  const mfd=topic==='mfd'
+  const {p,paused}=aircraft
+  const title=observationTopics[topic]
+  const controls=mfd?['Alt','Bat','Bus1','Bus2'] as const:['Mic1','Listen1','Mic2','Listen2'] as const
+  const fields=mfd?[[0,'屏面中央'],[170,'RPM'],[604,'VOLTS'],[680,'AMPS']] as const:
+    [[1,'COM1 现用'],[12,'COM1 收发'],[2,'COM1 待用'],[3,'COM2 现用'],[13,'COM2 收发'],[4,'COM2 待用']] as const
+  const frames=result?run.frames:[]
+  return <aside className="study ground-exam" aria-label="不看组别练">
+    <div className="caption row">
+      <h1>{title}</h1>
+      {!result && !waiting && <button className="tool" aria-label="暂停练习" onClick={aircraft.pause} disabled={paused}><Pause/></button>}
+      <button className="tool" aria-label="收起侧栏" onClick={close}><X/></button>
+    </div>
+    <div className="settings" key={id+String(!!result)}>
+      {result && <div role="status">
+        <h2 className={result.issue?'warn':'ok'}>{result.issue?'还需重练':guided?'求助后完成':'自己完成'}</h2>
+        {result.issue && <p>{result.issue}</p>}
+        <p>{result.summary}</p>
+        {result.correction && <p>{result.correction}</p>}
+      </div>}
+      <span className="eyebrow">{guided?'已求助':'不看组别练'} · 本轮不计成绩</span>
+      {!result && <>
+        <p>{mfd?'恢复双屏可用，在右屏读回母线电压。':'让 COM2 收到 120.825，保留 COM1 两栏频率和 MIC 1。两台机内音量都要高于零。'}</p>
+        <p className="quiet">{mfd?'初查点读当时的右屏画面和供电开关。':'初查点读目标频率和监听灯。'}结束初查后按需调整，再复读{mfd?'右屏 VOLTS':'现用频率和监听状态'}。</p>
+        <p className="quiet">读开关先选「指认开关」。键盘可用准星和 Enter 或展开「键盘点读」。</p>
+      </>}
+      {waiting?<button className="primary" onClick={()=>restart(false,true)}>开始观察</button>:<>
+        <div className="ground" aria-live="polite">
+          {initial.size>0 && <div className="sample">初查 · {[...initial.values()].join(' / ')}</div>}
+          {final.size>0 && <div className="sample">复读 · {[...final.values()].join(' / ')}</div>}
+          {!result && run.message && <p>{run.message}</p>}
+        </div>
+        {result?<>
+          {frames.length>0 && <>
+            <div className="row ground-select">
+              <label>回看现场
+                <select aria-label="回看现场" value={index??-1} onChange={e=>seek(Number(e.currentTarget.value))}>
+                  <option value="-1">本轮结尾</option>
+                  {frames.map((f,i)=><option key={i} value={i}>{timeLabel(f.at)} · {f.title} · {f.detail}</option>)}
+                </select>
+              </label>
+            </div>
+            {index!==undefined && <>
+              <p>{frames[index].title} · {frames[index].detail}</p>
+              <button className="text" onClick={()=>seek()}>返回本轮结果</button>
+            </>}
+          </>}
+          <a className="practice-link" href={diagnosticHash(id)+'/practice'}>回到原题带练</a>
+          <a className="practice-link" href={diagnosticHash(id)}>离开本轮，进入原题独立排查</a>
+        </>:<>
+          <div className="segments">
+            <button aria-pressed={inspecting} onClick={inspect}>{inspecting?'取消指认':'指认开关'}</button>
+            <GuideButton guided={guided} open={hint} disabled={paused} toggle={()=>{run.guide();update()}}/>
+          </div>
+          {hint && !run.missed && <>
+            <div className="coach-hint">
+              <p>{diagnostics[id].help}</p>
+              <div className="segments">
+                {diagnosticTargets(id).map(d=>d && <button key={d.mark} aria-label={'定位 '+d.mark} onClick={()=>locate(d)}>{d.readout?'VOLTS':d.mark}</button>)}
+              </div>
+            </div>
+            {principle}
+          </>}
+          <details className="check-list">
+            <summary><Keyboard/>键盘点读<ChevronDown/></summary>
+            <div className="choices avionics-choices">
+              {fields.map(([row,label])=><button key={row} onClick={()=>{
+                run.point(!row && readings(p).mfd==='boot'?37:row,mfd?'mfd':'display')
+                update()
+              }}>点读 {label}</button>)}
+              {controls.map(key=><button key={key} onClick={()=>{run.point(key);update()}}>点读 {items[key].mark}</button>)}
+            </div>
+          </details>
+          <details className="check-list">
+            <summary><Keyboard/>操纵面板<ChevronDown/></summary>
+            <PanelControls p={p} send={aircraft.send} group={group} onGroup={onGroup} disabled={paused || inspecting} exam blind/>
+          </details>
+        </>}
+      </>}
+      <a className="practice-link" href={'#/courses/integrated/'+topic}>返回「{title}」</a>
+    </div>
+    {!waiting && <div className="metrics row">
+      <button className="text" onClick={()=>restart()}><RefreshCw/>本段再来</button>
+      <button className="text" onClick={()=>restart(true)}>换个起点</button>
+    </div>}
+    {!waiting && !result && <div className="study-actions">
+      <button className="text" onClick={()=>{run.toggleInitial();update()}}>{checked?'回到初查':'结束初查'}</button>
+      <button className="primary" disabled={paused} onClick={()=>{run.check();update()}}>核对本段</button>
+    </div>}
   </aside>
 }

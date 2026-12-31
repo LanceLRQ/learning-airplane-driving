@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import { courseInfo, courseStatus, lessons, lessonTitles, recommended, type Course } from './courses'
 import { measure, type StudyBook } from './studyBook'
-import { turnaroundHash, diagnosticGroups, diagnosticHash, courseSection, practiceGroups, practiceHash, sections } from './courseRoutes'
+import { observationHash, observationTopics, type ObservationTopic, turnaroundHash, diagnosticGroups, diagnosticHash, courseSection, practiceGroups, practiceHash, sections } from './courseRoutes'
 import { ColdPractice, GroundHistory, PaperPractice } from './GroundHistory'
 import type { AvionicsLog, GroundLog, RadioLog } from './groundProgress'
 import { segmentStart, type Progress } from './progress'
@@ -247,6 +247,9 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,act
 }) {
   const section=courseSection(hash) ?? 'cold'
   const integrated=section==='integrated'
+  useEffect(()=>{
+    if (integrated) document.getElementById(hash)?.focus()
+  },[hash,integrated])
   const turnaround=<a className="ac-more" href={turnaroundHash}><Play/>从冷舱自己做一遍<ChevronRight/></a>
   const feature=section!=='cold' && <div className="ac-feature" data-section={section}>
     <img src={practiceCovers[section][0]} alt=""/>
@@ -302,6 +305,12 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,act
       <a className="ac-more" href="/companion/#workshop"><TabletSmartphone/>综合伴学<ChevronRight/></a>
       <h2>哪里卡住了</h2>
       <ContrastMenu/>
+      <section className="ac-contrast" aria-label="不看组别练">
+        <div>{(Object.keys(observationTopics) as ObservationTopic[]).map(topic=>
+          <a key={topic} className="practice-link" id={'#/courses/integrated/'+topic} href={observationHash(topic)}>
+            <span>不看组别练</span>{observationTopics[topic]}<ChevronRight/>
+          </a>)}</div>
+      </section>
       <h2>独立排查</h2>
       <div className="ac-practice-list">
         {diagnosticGroups.map(({title,ids})=><div key={title}>

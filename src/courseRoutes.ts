@@ -67,6 +67,7 @@ export function practiceRoute(hash:string) {
   return scenes.find(scene=>practiceHash(scene)===hash)
 }
 export function courseSection(hash:string) {
+  if (hash==='#/courses/integrated/com2' || hash==='#/courses/integrated/mfd') return 'integrated'
   return (Object.keys(sections) as Section[]).find(id=>hash==='#/courses/'+id)
 }
 export function devicePractice(name:string) {
@@ -144,6 +145,15 @@ export function alternateDiagnostic(id:DiagnosticId) {
   return pair.ids[0]===id?pair.ids[1]:pair.ids[0]
 }
 export const diagnosticRoute=(hash:string)=>diagnosticIds().find(id=>hash===diagnosticHash(id))
+
+export const observationTopics={com2:'COM2 无声',mfd:'右屏暂时读不到'}
+export type ObservationTopic=keyof typeof observationTopics
+export const observationHash=(topic:ObservationTopic)=>'#/cockpit/observe/'+topic
+export const observationRoute=(hash:string)=>(Object.keys(observationTopics) as ObservationTopic[]).find(t=>hash===observationHash(t))
+export function diagnosticReturn(hash:string) {
+  const topic=observationRoute(hash)
+  if(topic) return '#/courses/integrated/'+topic
+}
 
 export const turnaroundHash='#/cockpit/turnaround'
 

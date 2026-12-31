@@ -8,7 +8,7 @@ import { avionicsDrillRoute, airlinerTaskRoute, c172ExamRoute, coldTaskRoute, le
 import { AirlinerTaskContext } from './airliners/useLessonBookmark'
 import { chapters } from './basics'
 import { readBook, routePractice } from './studyBook'
-import { contrastRoute, turnaroundHash, diagnosticHash, diagnosticIds, diagnosticRoute, courseSection, drillRoute, practiceRoute } from './courseRoutes'
+import { observationRoute, diagnosticReturn, contrastRoute, turnaroundHash, diagnosticHash, diagnosticIds, diagnosticRoute, courseSection, drillRoute, practiceRoute } from './courseRoutes'
 import { courseStatus, type Course } from './courses'
 import { readAvionicsLog, readGroundLog, readRadioLog } from './groundProgress'
 import { readProgress, segmentStart } from './progress'
@@ -81,7 +81,10 @@ function Entry() {
   const [radioLog,setRadioLog] = useState(readRadioLog)
   const [log,setLog] = useState(readGroundLog)
   const [book,setBook] = useState(readBook)
-  const [{hash,index},setRoute] = useState(()=>({hash:segmentRoute(location.hash)?'#/courses/'+segmentRoute(location.hash):historyHash(),index:history.state?.index??0}))
+  const [{hash,index},setRoute] = useState(()=>{
+    const lesson=segmentRoute(location.hash)
+    return {hash:lesson?'#/courses/'+lesson:diagnosticReturn(location.hash)??historyHash(),index:history.state?.index??0}
+  })
   const changedDuringLesson=useRef(false)
   const [mode,setMode] = useState<Course|'free'|'ground'|'radio'|'avionics'>('free')
   const leave = useRef('')
@@ -91,11 +94,12 @@ function Entry() {
   const turnaround=workshop===turnaroundHash
   const similar=diagnosticIds().find(id=>hash===diagnosticHash(id)+'/similar')
   const contrast=contrastRoute(hash)
+  const observation=observationRoute(hash)
   const locate=locateRoute(hash)
   const reviewId=/^#\/cockpit\/review\/([a-f0-9-]{36})(?:\/step\/\d+)?$/.exec(hash)?.[1]
   const airTask=airlinerTaskRoute(hash),coldTask=coldTaskRoute(hash),paperTask=c172ExamRoute(hash),avionicsDrill=avionicsDrillRoute(hash)
   const segment=segmentRoute(hash)
-  const c172Task=segment||coldTask||paperTask||avionicsDrill||reviewId||practice||drill||diagnostic||turnaround||contrast||similar
+  const c172Task=segment||coldTask||paperTask||avionicsDrill||reviewId||practice||drill||diagnostic||turnaround||contrast||similar||observation
   const page=locate?'locate':airTask?(airTask.aircraft==='737'?'max':'a320'):c172Task?'cockpit':pageFor(hash)
 
   useLayoutEffect(()=>{
@@ -193,7 +197,7 @@ function Entry() {
       <CockpitDisplay aircraft="c172" night={storage.data.night}>
         <Cockpit avionicsLog={avionicsLog} setAvionicsLog={setAvionicsLog} radioLog={radioLog} setRadioLog={setRadioLog} log={log} setLog={setLog} key={index}
           segment={segment} coldTask={coldTask && courseStatus(storage.data,coldTask)!=='locked'?coldTask:undefined} paperTask={paperTask} avionicsDrill={avionicsDrill} reviewId={reviewId} practice={practice} workshopPractice={workshop!==hash} turnaround={turnaround} diagnostic={diagnostic} similar={similar} contrast={contrast} drill={drill} bookmark={bookmark}
-          locate={hash.startsWith('#/cockpit/locate/')?hash.split('/')[3]:undefined} storage={storage}
+          observation={observation} locate={hash.startsWith('#/cockpit/locate/')?hash.split('/')[3]:undefined} storage={storage}
           setStorage={next=>setStorage({...next,unsaved:!!next.warning})} mode={mode} leave={leave}/>
       </CockpitDisplay>
     </Suspense>

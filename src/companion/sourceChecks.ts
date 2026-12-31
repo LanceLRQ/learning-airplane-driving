@@ -73,8 +73,12 @@ export const sourceChecks:SourceCheck[]=[
   {aircraft:'a320',id:'power',title:'电压窗与外电',
     verified:'点 BAT 1、2 电压窗只读数。EXT PWR 显示 AVAIL 时外电可选，ON 时已选。到下屏 ELEC 核对来源。',
     scope:'上电课固定为 26.5 V 和 26.4 V。C 组外电虽可用，仍由 APU GEN 供电。',
-    lesson:'上电对照 · A、B、C 组',
-    pending:['V2 手册早于 MSFS 2024。核对本局初始电压、地勤连接、自检和实际供电来源。'],
+    lesson:'上电对照 · A 外电可用、B 起初无外电、C 由 APU GEN 供电',
+    pending:[
+      '分别记 BAT 1、BAT 2 按键的白色 OFF 和各自电压窗的读数，注明点的是按键还是读数窗。',
+      '先查地勤是否已连接外电，再记 EXT PWR 选用前后的 AVAIL 或 ON、PFD 自检和下屏 ELEC 所示来源。',
+      '本局若已有 APU 供电，保留原选择，另记外电 AVAIL 与 ELEC 实际来源。缺少对应机况就留待核。'
+    ],
     sources:[
       ['官方手册依据','iniBuilds A320neo 旧版 V2 手册 1.0.4 · 顶板灯色 · PDF 18 / 印刷 17',airbus+18],
       ['官方手册依据','iniBuilds A320neo 旧版 V2 手册 1.0.4 · 电瓶与外电检查 · PDF 101 / 印刷 100',airbus+101]
@@ -82,8 +86,12 @@ export const sourceChecks:SourceCheck[]=[
   {aircraft:'a320',id:'apu',title:'APU 可用与引气',
     verified:'APU START 显示 AVAIL 时仍可能没有供气。核对 APU BLEED、下屏 BLEED 管压和上屏备忘，再看同侧 N2。',
     scope:'课堂分步推进。右发排查只核对带转，补足引气后，原先失败的请求需要关回再试。',
-    lesson:'APU 可用，右发没转 · A、B 组',
-    pending:['V2 手册只作旧版对照。核对本局引气指示、下屏切页和恢复供气后是否需要重发请求。'],
+    lesson:'APU 可用，右发没转 · A 已请求但缺引气、B 有气但未请求',
+    pending:[
+      '先看 APU START 的 AVAIL，再分别记 APU BLEED 选择、SD BLEED 管压和 E/WD 备忘。',
+      '记录 ENG 2 MASTER 的位置和请求时机。下屏若换页，注明是自动选页还是手动选页。',
+      '观察右发 N2 是否开始上升，只有看到稳定读数才另记稳定状态。若本局出现过失败请求，记录恢复供气后的反应。没看到恢复过程，就不判断是否需要重试。'
+    ],
     sources:[
       ['官方手册依据','iniBuilds A320neo 旧版 V2 手册 1.0.4 · APU 页与备忘 · PDF 55 / 印刷 54',airbus+55],
       ['官方手册依据','iniBuilds A320neo 旧版 V2 手册 1.0.4 · AVAIL、APU BLEED 与双发 · PDF 70–71 / 印刷 69–70',airbus+70]
@@ -91,8 +99,12 @@ export const sourceChecks:SourceCheck[]=[
   {aircraft:'a320',id:'radio',title:'ACP 收发提示',
     verified:'RMP 旋钮改待用频率，交换后才进入 ACTIVE。ACP 的发射键、接收旋钮和音量各有用途。',
     scope:'课堂练 RMP 换频。ACP 发射键只演示行程，接收和音量只供辨认，灯色不评分。',
-    lesson:'航电输入 · 交换频率',
-    pending:['2024 默认机 FAQ 写接收蓝灯，旧版 V2 手册写白灯。请核对本局接收灯色、旋钮动作和音量。'],
+    lesson:'航电输入 · 交换频率 B 组，左 RMP 选择 VHF2。认识座舱 · 左 ACP',
+    pending:[
+      '记 RMP 选台灯和 STBY/CRS，交换后读回 ACTIVE，再到左 ACP 核对选中的发射通道。',
+      '分别记接收旋钮的按压或拉出位置、接收灯位置和颜色。默认机 FAQ 写蓝灯，旧版 V2 手册写白灯。',
+      '记录旋钮音量和实际可听性。本局没有可接收信号时，只记录面板状态。'
+    ],
     sources:[
       ['游戏公开资料核实','iniBuilds MSFS 2024 默认 A320neo FAQ · 2024-11-15 · CALL/RECEIVE 接收蓝灯','https://forum.inibuilds.com/topic/24063-how-to-transmitreceive-audio-for-atc-audio-control-panel/'],
       ['官方手册依据','iniBuilds A320neo 旧版 V2 手册 1.0.4 · 第 8 项接收白灯 · PDF 40 / 印刷 39',airbus+40]
@@ -100,8 +112,12 @@ export const sourceChecks:SourceCheck[]=[
   {aircraft:'a320',id:'code',title:'ATC 清码与输码',
     verified:'新题手输前按 ATC CLR 清旧码，再输四位。保留开头的零，另查左上模式旋钮。',
     scope:'空位用短横线表示。未输完时 CLR 退一位，输满即提交。历史考卷沿用原规则。',
-    lesson:'航电输入 · 应答机码',
-    pending:['默认机 FAQ 要求手输前清旧码，未写明次数。核对本局退格、提交和 ATC 菜单代填后的码窗。'],
+    lesson:'航电输入 · 应答机码 A 组，从 EFB 任务单核对 0426 和 AUTO',
+    pending:[
+      '默认机 FAQ 要求手输前清旧码，未写明次数。仅在离线模拟中记旧码和每次按 CLR 后的码窗，画面缺失就留空。',
+      '手输时观察未满四位按 CLR 是否退格，记前导零、四位何时生效及左上模式旋钮位置。',
+      '本局若使用 ATC 菜单代填，另记代填前后的码窗和模式，手输过程仍待单独核对。'
+    ],
     sources:[
       ['游戏公开资料核实','iniBuilds MSFS 2024 默认 A320neo FAQ · 2024-11-18 · XPDR / TCAS 首段，手输与代填','https://forum.inibuilds.com/topic/24091-how-to-set-transponder-xpdr-tcas-modes/'],
       ['官方手册依据','iniBuilds A320neo 旧版 V2 手册 1.0.4 · 应答机面板 · PDF 41 / 印刷 40',airbus+41]

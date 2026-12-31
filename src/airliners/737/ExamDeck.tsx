@@ -12,7 +12,7 @@ import { dragSwitch, groundHold, headingDial } from './direct'
 import Lookup from './Lookup'
 import { useGroundPrinciple } from './useGroundPrinciple'
 import { useAvionicsPrinciple } from './useAvionicsPrinciple'
-import { aimAt, locatePart, pickPart } from './cockpit'
+import { aimAt, locatePart, ndMiss, pickPart } from './cockpit'
 import type { Pulse } from './motion'
 import { systemIndications, systemPower, type Step } from './systems'
 import { engineAction, engineMotion } from './enginePanel'
@@ -207,7 +207,7 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
     if(modes) modeEffect(play,animate,id as ModeAction,step)
     mark({id,step})
   }
-  function hit(name:string) {
+  function hit(name:string,uv?:{x:number}) {
     if(lookup) return choose(subject(name,name))
     if(frozen) return
     const id=engines?engineAction(name):avionics?avionicsAction(name):modeAction(name)
@@ -217,6 +217,8 @@ export default function ExamDeck({night,header,play,back,radio}:ComponentProps<t
       if(dial) return touch(dial,'read')
       return say((label||'此处')+' · 仅辨认')
     }
+    const miss=!engines&&ndMiss(id,uv?.x)
+    if(miss) return say(miss)
     const dial=engines||['audio-1','xpdr-mode','xpdr-select','rtp-coarse','rtp-fine','grd-pwr',
       'heading','course','right-course','altitude','speed','vs'].includes(id)
     touch(id,direction==='read'?'read':name==='grd-on'?'forward':dial?direction:undefined)

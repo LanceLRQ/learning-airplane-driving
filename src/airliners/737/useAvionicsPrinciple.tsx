@@ -55,10 +55,8 @@ export function useAvionicsPrinciple({state,start,frame,initial,lookup,card,exit
       if(lookup) exitCard()
       guide.open(topic)
     }}>看工作原理</button>)
-  function read(id:string,step?:string,u?:number) {
+  function read(id:string,step?:string) {
     if(!path||frame!==undefined) return
-    // 与 instruments.ts 的机长内屏裁切一致。右侧发动机区不提供航段读数。
-    if(id==='nd'&&(u===undefined||u>=515/1024)) return
     // 旋钮、开关和告警灯还可执行动作，只有显式点读才记录。
     if(step!=='read'&&['audio-1','heading','fd','at-arm','reset-0','reset-1'].includes(id)) return
     if(path.nodes.some(n=>n.id===id&&n.readable)) guide.read(path,id)

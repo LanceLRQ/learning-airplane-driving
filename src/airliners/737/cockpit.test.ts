@@ -12,7 +12,7 @@ import { modeNodes } from './modes'
 import { modeAction, modeView } from './modePanel'
 import { engineAction, engineNodes } from './enginePanel'
 import { systemAction, systemNodes } from './systemPanel'
-import { controls,findControls } from './index'
+import { controls,findControls,normalize } from './index'
 
 test('查 CDU 定位中央台，双侧同名键区分左右，屏和行键分开',()=>{
   const view=locatePart(findControls('CDU')[0].id)
@@ -147,6 +147,22 @@ test('整舱实际网格中，准星先击中目标或遮挡它的护盖，不�
     const actual=hit(modeView(node))
     expect.soft(modeAction(actual),node+' → '+actual).toBe(node)
   }
+  for(const [label,name,queries] of [
+    ['FIRE WARN','Red',['FIRE WARN','fire','火警','火警灯']],
+    ['MASTER CAUTION','Warning',['MASTER CAUTION','主注意灯']]
+  ] as const) {
+    for(const query of queries) {
+      const card=findControls(query)[0]
+      expect.soft(card,query).toMatchObject({id:'caution',classroom:'仅辨认'})
+      expect.soft(hit(locatePart(card.id,normalize(query))!),query).toBe(name)
+    }
+    for(const prefix of ['','right-']) {
+      const node=hit(aimAt(prefix+name))
+      expect.soft(pickPart(node)).toMatchObject({id:'caution',label,side:prefix?'副驾驶侧':'机长侧'})
+      expect.soft(move({},node)).toEqual({state:{},message:'仅辨认'})
+    }
+  }
+  expect(hit(locatePart(findControls('FIRE SWITCH')[0].id,'FIRESWITCH')!)).toBe('fire-1')
   for(const card of controls) {
     const view=locatePart(card.id)
     if(!view) continue

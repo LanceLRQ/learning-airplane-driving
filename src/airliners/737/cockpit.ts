@@ -145,6 +145,13 @@ export function pickPart(name:string) {
   return {node,id,item,side,label,touch:lessons[node]}
 }
 
+// 航电和模式课在记录 ND 动作前，按 instruments.ts 的机长内屏地图裁切范围判断。
+export function ndMiss(id:string,u?:number) {
+  if(id!=='nd') return
+  if(u===undefined) return '机长内屏 · 未命中地图'
+  if(u>=515/1024) return '机长内屏 · 发动机区'
+}
+
 // 三维目标通过公共视区的同一条射线拾取。铰链及转轴有局部偏移时，准星跟随实际握持点。
 export function aimAt(node:string):View {
   const {id,item}=pickPart(node)
@@ -231,6 +238,7 @@ const focusNode:Record<string,string>={
 export function locatePart(id:string,term='') {
   if(!controls.some(c=>c.id===id)||id==='tablet'||id==='checklists') return
   let node=focusNode[id]??id
+  if(id==='caution'&&['FIRE','FIREWARN','火警','火警灯'].includes(term)) node='Red'
   if(id==='scratchpad' && (term==='DEL'||term==='CLR')) node='cdu-'+term.toLowerCase()
   if(/^(右|二号)|2$/.test(term)&&['apu-gen','transfer-bus','source-off','engine-start','start-levers'].includes(id))
     node=node.slice(0,-1)+'2'

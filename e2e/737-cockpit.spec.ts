@@ -247,3 +247,21 @@ test('固定英文铭牌可点查且不代操作，两侧 EFIS 和同区按钮�
   await click('地面供电')
   await expect(page.getByText('操作记录 · 0')).toBeVisible()
 })
+
+test('火警与主注意按检索铭牌定位，点查两灯不记录操作',async({page})=>{
+  await page.goto('/#/cockpit/737/learn/avionics/B')
+  const canvas=page.getByLabel('737 MAX 8 三维座舱')
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click()
+  await expect(canvas).toBeVisible({timeout:15000})
+  await click('辨认控件')
+  for(const label of ['FIRE WARN','MASTER CAUTION']) {
+    await page.getByRole('searchbox').fill(label)
+    await page.getByRole('button',{name:/^FIRE WARN \/ MASTER CAUTION/}).click()
+    await click('定位实物')
+    await canvas.press('Enter')
+    await expect(page.getByText('机长侧 · '+label,{exact:true})).toBeVisible()
+    await click('返回结果')
+  }
+  await click('回到练习')
+  await expect(page.getByText('操作记录 · 0')).toBeVisible()
+})

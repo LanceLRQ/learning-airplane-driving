@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMachine } from '@xstate/react'
 import { ArrowLeft, ChevronRight, Crosshair, RotateCcw } from 'lucide-react'
 import Cockpit, { type View } from '../Cockpit'
-import { pickPart } from './cockpit'
+import { ndMiss, pickPart } from './cockpit'
 import { Model } from './Model'
 import { dragSwitch, groundHold } from './direct'
 import Lookup from './Lookup'
@@ -160,12 +160,12 @@ export default function AvionicsDeck({night,header,play,back,radio,avionicsSampl
     const related=node==='lsk-6l'&&s.page==='LEGS'&&s.pendingChange?'erase':id
     read(item?{id:related,view:avionicsView(node),side:[side,label!==item.label?label:''].filter(Boolean).join(' · ')}:undefined)
   }
-  function touch(id:AvionicsAction,step?:AvionicsStep,u?:number) {
+  function touch(id:AvionicsAction,step?:AvionicsStep) {
     if(paused||record||lookup||turn.current?.open) return
     avionicsEffect(play,animate,id,step)
     say('')
     setHint(0)
-    trace.read(id,step,u)
+    trace.read(id,step)
     send({type:'touch',id,step})
   }
   function hit(name:string,uv?:{x:number}) {
@@ -173,8 +173,10 @@ export default function AvionicsDeck({night,header,play,back,radio,avionicsSampl
     if(paused||record) return
     const id=avionicsAction(name)
     if(!id) return say((pickPart(name).label||'此处')+' · 仅辨认')
+    const miss=ndMiss(id,uv?.x)
+    if(miss) return say(miss)
     const dial=id==='audio-1'||id==='xpdr-mode'||id==='xpdr-select'||id==='rtp-coarse'||id==='rtp-fine'||id==='grd-pwr'
-    touch(id,direction==='read'?'read':name==='grd-on'?'forward':dial?direction:undefined,uv?.x)
+    touch(id,direction==='read'?'read':name==='grd-on'?'forward':dial?direction:undefined)
   }
   const result=message||(complete?'核对通过':r.answer!==undefined?'尚未吻合，请重新核对操作和读数。':last?feedback(last):'')
   const target=record?.id&&avionicsNodes.includes(record.id)?record.id:undefined

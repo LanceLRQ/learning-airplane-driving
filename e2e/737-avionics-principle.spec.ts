@@ -194,12 +194,13 @@ test('航电卷交卷后按当时的选台核对 ACTIVE，补练不沿用原理�
 })
 
 for(const [path,fix] of [['avionics/B','VOTEL'],['modes/nav','LUMAB']]) {
-  test(path+' 机长内屏右侧发动机区保留课程操作，原理只从左侧地图读取航段',async({page})=>{
+  test(path+' 机长内屏右侧发动机区不记 ND，课程与原理只从左侧地图读取航段',async({page})=>{
     const {canvas,click,hit,read}=await cockpit(page,'learn/'+path)
     await click('看工作原理')
     await click('机长内屏')
     await canvas.click({position:{x:985,y:481}})
-    await expect(page.getByText('操作记录 · 1')).toBeVisible()
+    await expect(page.getByText('操作记录 · 0')).toBeVisible()
+    await expect(page.getByRole('status')).toContainText('发动机区')
     await expect(read).toHaveCount(0)
     await canvas.click({position:{x:535,y:481}})
     await expect(read).toContainText(fix)
@@ -208,11 +209,67 @@ for(const [path,fix] of [['avionics/B','VOTEL'],['modes/nav','LUMAB']]) {
     await expect(read).toHaveCount(0)
     await hit('机长 ND')
     await expect(read).toContainText(fix)
-    await expect(page.getByText('操作记录 · 3')).toBeVisible()
+    await expect(page.getByText('操作记录 · 2')).toBeVisible()
     await click('收起原理')
     await click('看工作原理')
     // 定位后准星右移 130 像素仍应落在地图内。
     await canvas.click({position:{x:890,y:481}})
     await expect(read).toContainText(fix)
+  })
+}
+
+for(const path of ['learn/avionics/B','exam/avionics-B','learn/modes/nav','exam/modes-A']) {
+  test(path+' 误读发动机区后仍缺机长 ND，补读地图才通过本段',async({page})=>{
+    const {canvas,click}=await cockpit(page,path)
+    const status=page.getByRole('status')
+    const point=(x:number,y:number)=>canvas.click({position:{x,y}})
+    const exam=path.startsWith('exam')
+    const route=path.includes('avionics')
+    if(route) {
+      await click('CDU')
+      await canvas.press('PageUp')
+      await point(760,264)
+      await canvas.press('PageDown')
+      await point(760,264)
+      await canvas.pressSequentially('lumab')
+      await point(760,264)
+      await canvas.press('Shift+Digit1')
+      await point(760,264)
+      await expect(status).toContainText('MOD RTE 1 LEGS')
+      await point(973,558)
+      await point(760,264)
+      await expect(status).toContainText('ACT RTE 1 LEGS')
+    } else {
+      if(!exam) {
+        await click('MCP')
+        await point(746,427)
+      }
+      await click('PFD')
+      await point(760,481)
+      await expect(status).toContainText('横向 HDG SEL / 预位 LNAV')
+      await click('MCP')
+      await point(629,507)
+      await point(629,507)
+      await click('推进模拟')
+      await click('PFD')
+      await point(760,481)
+      await expect(status).toContainText('横向 LNAV')
+    }
+    await click('机长内屏')
+    await point(985,481)
+    await canvas.press('ArrowRight')
+    await canvas.press('Enter')
+    await click(route?'NEROT':'HDG SEL')
+    await expect(status).toContainText('尚未吻合')
+    await canvas.press('ArrowLeft')
+    await canvas.press('Enter')
+    await expect(status).toContainText('LUMAB')
+    await click(route?'NEROT':'HDG SEL')
+    await expect(status).toContainText(exam?'本段已核对':'核对通过')
+    if(exam) {
+      await click('交卷复盘')
+      await expect(page.getByLabel('操作时刻').locator('option').filter({hasText:/\sND/})).toHaveCount(1)
+      await expect(page.locator('.exam-report')).toContainText('已修正')
+    }
   })
 }

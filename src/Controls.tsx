@@ -20,7 +20,7 @@ import { pfdKey, softkeys } from './transponder'
 import { KnowledgeCard } from './Briefing'
 import { DeviceIndex } from './DeviceIndex'
 import { groundScenes, type GroundRound, type GroundStep } from './ground'
-import { communicationChapters, devicePractice, practiceHash } from './courseRoutes'
+import { communicationChapters, devicePractice, practiceHash, practiceTitle } from './courseRoutes'
 import { LightWatch } from './LightWatch'
 import { ConfigurationWatch, SurfaceWatch } from './ConfigurationWatch'
 import { GroundPractice, PracticeGuide } from './GroundPractice'
@@ -418,6 +418,7 @@ export function PilotControls({p,send,disabled,start}:Operate & {disabled:boolea
 
 export function Controls({fromPaper,principle, aircraft,ground,hint,quiet,onQuiet,locate,device,masterCard,previousView,inspecting,select,group,onGroup,focus,reset,onClose,measuring,measure,report,ready }: Props) {
   const { p,start,playing,recorded,replay,send } = aircraft
+  const baroCheck=start==='baro-check'
   const related=device && devicePractice(device.name,start)
   const id=device && deviceId(device)
   const lookup=['nearest','nearest-alt','map','map-alt'].includes(start)
@@ -425,7 +426,7 @@ export function Controls({fromPaper,principle, aircraft,ground,hint,quiet,onQuie
   const radioB=id==='Mic2' || id==='Listen1'
   const radioCard=tune || radioB || related?.href===practiceHash('monitor')
   // 列表装载不能改用手调或直飞。改用 COM2 发话也不同于 B 卷保留 MIC 2、加听 COM1。
-  const otherTask=fromPaper==='altB' || start==='altimeter-alt' && related?.href===practiceHash('altimeter') ||
+  const otherTask=baroCheck || fromPaper==='altB' || start==='altimeter-alt' && related?.href===practiceHash('altimeter') ||
     lookup && id && ['05:NRST','05:FMS','05:ENT','10:FMS','10:ENT'].includes(id) ||
     (lookup || start==='map-start' || start==='transmit' || start==='com2-alt') && radioCard ||
     start==='monitor' && (radioB || tune) || start==='com2' && radioB
@@ -470,6 +471,10 @@ export function Controls({fromPaper,principle, aircraft,ground,hint,quiet,onQuie
     setPilotMenu(false)
     if (settings.current) settings.current.scrollTop = 0
   },[device,group,start])
+  const baroComplete=baroCheck && hint?.complete
+  useLayoutEffect(()=>{
+    if (baroComplete && settings.current) settings.current.scrollTop=0
+  },[baroComplete])
   return <aside aria-label="座舱控制">
     <div className="caption row">
       <h1>{inspecting ? '控件辨认 · 只读' : '座舱练习'}</h1>
@@ -487,21 +492,24 @@ export function Controls({fromPaper,principle, aircraft,ground,hint,quiet,onQuie
             </button>)}
           <button className="radio-entry" aria-pressed={radio} disabled={!ready || measuring}
             onClick={()=>{if (!radio) reset('com1')}}>无线电带练</button>
-          <button className="radio-entry" aria-pressed={avionics} disabled={!ready || measuring}
-            onClick={()=>{if (!avionics) reset('nearest')}}>航电带练</button>
+          <button className="radio-entry" aria-pressed={avionics && !baroCheck} disabled={!ready || measuring}
+            onClick={()=>{if (!avionics || baroCheck) reset('nearest')}}>航电带练</button>
           <button className="radio-entry" aria-expanded={pilot || pilotMenu} aria-pressed={pilot} disabled={!ready || measuring}
             onClick={()=>{if (!pilot) setPilotMenu(!pilotMenu)}}>自动驾驶带练</button>
         </div>
         <button className="tool" aria-label="重新开始" title="重新开始" onClick={()=>reset(start)}><RefreshCw/></button>
       </div>
       <div className="row ground-select">
-        <label>地面练习
+        {baroCheck ? <>
+          <h2>{practiceTitle(start)}</h2>
+          <button className="text" onClick={()=>{select();onQuiet(!quiet)}}>{quiet?'显示提示':'关闭提示'}</button>
+        </> : <label>地面练习
           <select aria-label="地面练习" value={pilot?'':ground?.scene ?? ''} disabled={!ready || measuring}
             onChange={e=>reset(e.currentTarget.value as Ground)}>
             <option value="" disabled>选择情景</option>
             {Object.entries(groundScenes).map(([id,name])=><option value={id} key={id}>{name}</option>)}
           </select>
-        </label>
+        </label>}
         <button className="tool" aria-label="暂停练习" title="暂停练习" disabled={!ready || playing || measuring || aircraft.paused}
           onClick={aircraft.pause}><Pause/></button>
       </div>
@@ -516,7 +524,7 @@ export function Controls({fromPaper,principle, aircraft,ground,hint,quiet,onQuie
         <button className="text" onClick={()=>reset(alternate?pilotTopic:`${pilotTopic}-alt`)}>换组初值</button>
         <button className="text" onClick={()=>{select();onQuiet(!quiet)}}>{quiet?'显示提示':'关闭提示'}</button>
       </div>}
-      {avionics && <div role="group" aria-label="航电带练">
+      {avionics && !baroCheck && <div role="group" aria-label="航电带练">
         <div className="segments flight-lessons">
           <button aria-pressed={avionicsTopic==='nearest'} onClick={()=>reset(avionicsTopic==='nearest'?start:'nearest')}>左屏查频</button>
           <button aria-pressed={start==='map' || start==='map-alt'} onClick={()=>reset(start==='map-alt'?start:'map')}>右屏与地图</button>

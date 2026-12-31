@@ -78,6 +78,33 @@ export function GroundPractice({round,p,step,locate,children,quiet}:Props) {
   useLayoutEffect(()=>{
     if (history.current) history.current.scrollTop=history.current.scrollHeight
   },[round.picks,independent,!!step])
+  if (scene==='baro-check') {
+    const before=pfd==='on'?round.baroBefore:undefined
+    const rows=before ?? round.picks
+    return <div className="ground">
+      {!step?<p>正在回放本轮操作，暂停取证。</p>:<>
+        {!step.complete && <p>{altimeterTask(scene)}</p>}
+        {!independent && <>
+          <div className="row">
+            <h2>{step.title}</h2>
+            {step.target && <button className="text" onClick={locate}><Crosshair/>找位置</button>}
+          </div>
+          <p>{step.help}</p>
+        </>}
+        {independent && pfd!=='on' && <p>{pfd==='boot'?'左屏自检中':'左屏无电'}，只能读备用表。左屏就绪后请重新核对。</p>}
+        {round.message && <p role="status">{round.message}</p>}
+        {rows.length>0 && <table className="baro-readings" aria-label="主备高度表点读">
+          <thead><tr><th>仪表</th>{before && <th>起始</th>}<th>本次</th></tr></thead>
+          <tbody>{rows.map(pick=><tr key={pick.row}>
+            <th scope="row">{pick.label}</th>
+            {before && <td>{pick.value}</td>}
+            <td>{round.picks.find(r=>r.row===pick.row)?.value ?? '—'}</td>
+          </tr>)}</tbody>
+        </table>}
+        {children}
+      </>}
+    </div>
+  }
   if (isPilotScene(scene)) return <div className="ground">
     <div className="ground-pair"><span>{scene==='track-alt'?'固定进近':'固定巡航'} · {scene.endsWith('-alt')?'B':'A'} 组</span>
       <span>PFD · {pfd==='off'?'无电':pfd==='boot'?'自检中':backup?'备份':'就绪'}</span>

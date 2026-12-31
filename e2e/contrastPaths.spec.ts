@@ -20,3 +20,13 @@ test('从现象选择六组对照，同一现象下次换条件，刷新回原�
   await expect(links.first()).toHaveAttribute('href','#/cockpit/contrast/mfd/b')
   await expect(links.nth(1)).toHaveAttribute('href','#/cockpit/contrast/start/a')
 })
+
+test('综合练习的控件短练按机型区分，保留旧卷与原课入口',async({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('/#/courses/integrated')
+  const menu=page.getByRole('region',{name:'控件短练'})
+  await expect(menu.getByRole('link',{name:/C172.*主备高度差/})).toHaveAttribute('href','#/cockpit/practice/baro-check')
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await page.goto('/#/courses/avionics')
+  await expect(page.locator('a[href="#/cockpit/practice/altimeter-alt"]').first()).toBeVisible()
+})

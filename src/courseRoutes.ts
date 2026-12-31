@@ -56,7 +56,7 @@ export const practiceGroups:Record<Exclude<Section,'cold'|'integrated'>,Practice
     {scene:'disconnect',alternate:'disconnect-alt',choices:['手动断开','指引失效'],title:'断开与恢复',devices:['自动驾驶断开键']}
   ]
 }
-const practices=Object.values(practiceGroups).flat()
+const practices:Practice[]=[...Object.values(practiceGroups).flat(),{scene:'baro-check',title:'主备高度差',devices:[]}]
 const scenes=practices.flatMap(p=>p.alternate?[p.scene,p.alternate]:[p.scene])
 export function practiceTitle(scene:Scene) {
   const entry=practices.find(p=>p.scene===scene||p.alternate===scene)!

@@ -344,6 +344,12 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,emb
       {feature}
       {turnaround}
       <a className="ac-more" href="/companion/#workshop"><TabletSmartphone/>综合伴学<ChevronRight/></a>
+      <section className="ac-contrast" aria-label="控件短练">
+        <h2>控件短练</h2>
+        <div>
+          <a className="practice-link" href="#/cockpit/practice/baro-check"><span>C172</span>主备高度差<ChevronRight/></a>
+        </div>
+      </section>
       <h2>哪里卡住了</h2>
       <ContrastMenu/>
       <section className="ac-contrast" aria-label="不看组别练">

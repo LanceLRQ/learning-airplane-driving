@@ -5,13 +5,13 @@ export const altimeterCases={
   altimeter:{pressureAltitude:500,heading:347,initial:2990,bug:358,selected:1500,pressure:2996,turn:2,target:2700},
   'altimeter-alt':{pressureAltitude:40,heading:14,initial:2994,bug:2,selected:3500,pressure:2986,turn:358,target:2300}
 }
-export type AltimeterScene=keyof typeof altimeterCases
+export type AltimeterScene=keyof typeof altimeterCases|'baro-check'
 export function isAltimeterScene(scene:string):scene is AltimeterScene {
-  return scene==='altimeter' || scene==='altimeter-alt'
+  return scene==='altimeter' || scene==='altimeter-alt' || scene==='baro-check'
 }
 
 export type Altimeter={
-  sample:AltimeterScene|null
+  sample:keyof typeof altimeterCases|null
   menu:'options'|'units'|null
   unit:'IN'|'HPA'
   standard:boolean

@@ -16,6 +16,7 @@ export function captureAltitude(p:Panel,screen:Screen,row:number,at:number):Pick
 }
 
 export function altimeterTask(scene:AltimeterScene) {
+  if (scene==='baro-check') return '给定 29.86 inHg。按给定气压核对两表，保留已调好的设置。'
   const s=altimeterCases[scene]
   return '备用表先保持 '+(s.initial/100).toFixed(2)+' inHg。主表设标准气压，点读 STD BARO。退出标准气压，切到 hPa 点读当地气压。再切回 inHg，先把主表调到 '+(s.pressure/100).toFixed(2)+' 并点指示高度，再调齐并点备用高度表。预选航向 '+bearing(s.turn)+' 后按压同步，预选 '+s.target+' ft。依次点指示和预选高度。'
 }
@@ -23,7 +24,7 @@ export function altimeterTask(scene:AltimeterScene) {
 export function altimeterStep(scene:AltimeterScene,round:GroundRound,p:Panel):GroundStep {
   const n=round.picks.length
   const {altimeter:a,controls:c}=p
-  const s=altimeterCases[scene]
+  const s=altimeterCases[scene==='baro-check'?'altimeter-alt':scene]
   const {pfd}=readings(p)
   if (pfd!=='on') {
     if (pfd==='boot') return {title:'等左屏完成自检',help:'屏幕就绪后重新核对。自检期间只能读备用表。'}
@@ -35,24 +36,41 @@ export function altimeterStep(scene:AltimeterScene,round:GroundRound,p:Panel):Gr
   }
   if (p.xpdr.page!=='home') return key('Back','退出应答机菜单','按第 11 键 Back，逐层回到首页。')
   if (p.nearest.list) return key('NRST','收起最近机场','窗口挡住了气压。按第 11 键 NRST 关闭。')
-  if (!n && !a.standard || n>0 && a.standard) {
-    if (a.menu==='units') return key('Back','返回主屏选项','按 Back 找 STD Baro。')
-    if (a.menu!=='options') return key('PFD Opt','打开主屏选项','按 PFD Opt 找 STD Baro。')
-    return key('STD Baro',n?'恢复当地气压':'设标准气压',n?'再按 STD Baro，确认原设定恢复。':'按 STD Baro，看高度带下方的状态。备用表保持原值。')
-  }
-  const unit=n===1?'HPA':'IN'
-  if (n && a.unit!==unit) {
-    if (!a.menu) return key('PFD Opt',n>1?'切回英寸汞柱':'先找气压单位',n>1?
-      '按 PFD Opt，准备和备用表的英寸汞柱刻度对照。':'先看左屏右侧高度带和下方的备用高度表。按左屏下沿第 4 键 PFD Opt，准备切换气压单位。')
-    if (a.menu==='options') return key('ALT Units','打开 ALT Units','按 ALT Units 选气压单位。高度仍用英尺。')
-    return key(unit,n>1?'选 IN':'选 HPA','按 '+unit+'，看高度带下方的单位。换单位时压力和指示高度不变。')
-  }
-  if (a.menu) return key('Back','返回上一级','按第 11 键 Back，保留当前单位。')
   function read(row:number,title:string,help:string):GroundStep {
     const w=altitudeWindows.find(w=>w.row===row)!
     return {title,help,screen:'display',row,target:{no:'05',name:w.label,mark:w.label,view:'display',note:'',
       point:[(896-512)*211/1024,(384-w.y)*158/768-100,-619]}}
   }
+  function standard():GroundStep {
+    if (a.menu==='units') return key('Back','返回主屏选项','按 Back 找 STD Baro。')
+    if (a.menu!=='options') return key('PFD Opt','打开主屏选项','按 PFD Opt 找 STD Baro。')
+    return key('STD Baro',a.standard?'恢复当地气压':'设标准气压',a.standard?'再按 STD Baro，确认原设定恢复。':'按 STD Baro，看高度带下方的状态。备用表保持原值。')
+  }
+  function switchUnit(unit:'IN'|'HPA'):GroundStep {
+    if (!a.menu) return key('PFD Opt',unit==='IN'?'切回英寸汞柱':'先找气压单位',unit==='IN'?
+      '按 PFD Opt，准备和备用表的英寸汞柱刻度对照。':'先看左屏右侧高度带和下方的备用高度表。按左屏下沿第 4 键 PFD Opt，准备切换气压单位。')
+    if (a.menu==='options') return key('ALT Units','打开 ALT Units','按 ALT Units 选气压单位。高度仍用英尺。')
+    return key(unit,unit==='IN'?'选 IN':'选 HPA','按 '+unit+'，看高度带下方的单位。换单位时压力和指示高度不变。')
+  }
+  if (scene==='baro-check') {
+    if (c.Altitude!==s.selected) return {title:'还原预选高度',help:'转 ALT 把顶部青字调回 3500 ft。',target:explain('Altitude')}
+    if (c.StandbyBaro!==s.pressure) return {title:'还原备用表',help:'转右侧圆表左下旋钮，调回给定的 29.86 inHg。',target:explain('StandbyBaro')}
+    if (round.baroBefore ? a.standard : !a.standard || n===3) return standard()
+    if (!a.standard && Math.round(c.Baro)!==s.pressure) {
+      if (a.unit==='HPA') return switchUnit('IN')
+      return {title:'核对主表气压',help:'转 CRS / BARO 外圈，把气压调回 29.86 inHg。',target:{...explain('Baro')!,node:undefined,point:[119,-81,-605]}}
+    }
+    const missing=[14,15,17].find(row=>!round.picks.some(pick=>pick.row===row))
+    if (missing===14) return read(14,'读主表气压','点左屏高度带下方的气压窗。')
+    if (missing===15) return read(15,'读主表指示高度','点高度带中间黑窗的白字。顶部青字是预选高度。')
+    if (missing===17) return {title:'读备用高度表',screen:'display',row:17,target:devices[8],
+      help:'点三只圆表中最右一只。看右侧气压窗和长针。NEG 表示负值，长针在零位左边一小格。'}
+    return {complete:true,title:'两表核对完成',help:'此处静压固定。主表用标准气压时比备用表高 60 ft。两表各自设为 29.86 inHg 后都指示 −20 ft，青字仍为 3500 ft。'}
+  }
+  if (!n && !a.standard || n>0 && a.standard) return standard()
+  const unit=n===1?'HPA':'IN'
+  if (n && a.unit!==unit) return switchUnit(unit)
+  if (a.menu) return key('Back','返回上一级','按第 11 键 Back，保留当前单位。')
   if (!n) return read(14,'读回标准气压','点高度带下方的 STD BARO。标准状态下读这个标志。')
   const localHpa=hpa(round.localBaro ?? a.previous)
   if (n===1 && hpa(c.Baro)!==localHpa) return {title:'恢复原当地气压',help:'转 CRS / BARO 外圈，调回进入标准状态前的 '+localHpa+' hPa，再读气压窗。',target:{...explain('Baro')!,node:undefined,point:[119,-81,-605]}}
@@ -85,6 +103,12 @@ export function altimeterStep(scene:AltimeterScene,round:GroundRound,p:Panel):Gr
 
 export function altimeterRead(round:GroundRound,p:Panel,step:GroundStep,screen:Screen,row:number,at:number):GroundRound {
   const pick=captureAltitude(p,screen,row,at)
+  if (round.scene==='baro-check') {
+    if (!pick) return {...round,message:'这里没有可读的高度或气压。'}
+    if (row===16) return {...round,message:'青字 '+pick.value+' 是预选高度，指示高度看中间的白字。'}
+    const picks=[...round.picks.filter(item=>item.row!==row),pick].sort((a,b)=>a.row-b.row)
+    return {...round,picks,message:undefined}
+  }
   if (readings(p).pfd!=='on' && row===17 && pick) return {...round,picks:[pick]}
   if (step.complete) return round
   if (row!==step.row || !pick) return {...round,message:step.row?'位置不符。请核对当前仪表和窗口。':'先完成当前设定，再点选读数。'}
@@ -95,6 +119,23 @@ export function altimeterTransition(scene:AltimeterScene,round:GroundRound,befor
   const {picks}=round
   const a=before.controls,b=after.controls
   const pfd=readings(after).pfd
+  if (scene==='baro-check') {
+    if (pfd!==readings(before).pfd) return {...round,picks:picks.filter(r=>r.row===17),message:undefined}
+    const {standard,unit,menu}=after.altimeter
+    const units=unit!==before.altimeter.unit
+    const unitNote='ALT Units 只切换气压单位，指示高度不变。'
+    if (!units && standard===before.altimeter.standard && a.Baro===b.Baro && a.StandbyBaro===b.StandbyBaro && a.Altitude===b.Altitude)
+      return menu==='units' && menu!==before.altimeter.menu?{...round,message:unitNote}:round
+    // 只有离开标准气压之前实读的三项，才可作为这轮的起始对照。
+    const {pressure,selected}=altimeterCases['altimeter-alt']
+    const compared=before.altimeter.standard && !standard && picks.length===3 && a.StandbyBaro===pressure && a.Altitude===selected
+    const baroBefore=round.baroBefore ?? (compared?picks:undefined)
+    const message=units?unitNote:b.Altitude!==selected?'ALT 改的是预选高度，原值为 3500 ft。':
+      b.StandbyBaro!==pressure?b.StandbyBaro===2992 && b.Baro===2992?'两表都指示 40 ft，但 29.92 inHg 偏离了给定气压。':'备用表气压已偏离给定值。':
+      !baroBefore && !standard?'还缺起始读数。恢复原状态后再核对两表。':
+      !standard && Math.round(b.Baro)!==pressure?'主表气压偏离了给定值。':undefined
+    return {scene,picks:[],baroBefore,message}
+  }
   if (pfd!==readings(before).pfd || pfd!=='on' && a.StandbyBaro!==b.StandbyBaro) return {scene,picks:[]}
   if (!input) return round
   if (picks.length>=3 && (a.Baro!==b.Baro || after.altimeter.unit!=='IN' || after.altimeter.standard)) return {scene,picks:picks.slice(0,2)}

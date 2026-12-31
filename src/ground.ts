@@ -30,7 +30,7 @@ import { engineStep, engineTransition, type EngineStop } from './engineGround'
 export const groundScenes=Object.fromEntries(
   [...practiceGroups.ground,...practiceGroups.radio,...practiceGroups.avionics].flatMap(({scene,title,alternate})=>
     alternate ? [[scene,title],[alternate,title+' · B 组']] : [[scene,title]])
-) as Record<Ground,string>
+) as Record<Exclude<Ground,'baro-check'>,string>
 
 export type GroundRound = {
   scene:Ground | PilotScene
@@ -49,6 +49,7 @@ export type GroundRound = {
   headingSynced?:boolean
   xpdrRegistered?:boolean
   localBaro?:number
+  baroBefore?:Pick[]
   frequency?:'loaded'|'swapped'
   mapPhase?:'zoomed'|'centered'|'done'
   navFind?:0|1|2

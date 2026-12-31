@@ -152,6 +152,8 @@ export default function Cockpit(props:Props) {
   const {audio,nav1,nav2}=readings(state)
   const [ground,setGround] = useState<GroundRound>()
   const [radioQuiet,setRadioQuiet] = useState(false)
+  const [baroQuiet,setBaroQuiet] = useState(true)
+  const baroCheck=ground?.scene==='baro-check'
   const [records,setRecords] = useState(false)
   const [marker,setMarker] = useState<string>()
   const {mode:guidance}=study.coach
@@ -498,7 +500,8 @@ export default function Cockpit(props:Props) {
     setPeek(false)
     if (standalone || start==='powered' || start==='cold' || checkpoint && (isAvionicsScene(start) || isPilotScene(start))) setGround(undefined)
     else {
-      saveTaskBookmark('c172',practiceHash(start),practiceTitle(start))
+      if (start==='baro-check') setBaroQuiet(true)
+      else saveTaskBookmark('c172',practiceHash(start),practiceTitle(start))
       setGround({scene:start,picks:[],navFind:start==='nav'?0:undefined})
       aircraft.session.listen((_,before,after,input)=>{
         if (input) setMarker(undefined)
@@ -578,7 +581,7 @@ export default function Cockpit(props:Props) {
     window.addEventListener('keydown',escape)
     return ()=>window.removeEventListener('keydown',escape)
   },[cardView,closeup,immersive,immersivePanel,panelOpen,review,paused,holding,input])
-  const teachKnob=!observation && !closeup && !peek && !hideHelp && !review && !immersive && !inspecting && !radioQuiet && !study.coach.skip && !measuring && !playing
+  const teachKnob=!baroCheck && !observation && !closeup && !peek && !hideHelp && !review && !immersive && !inspecting && !radioQuiet && !study.coach.skip && !measuring && !playing
   const current = !historyView && !exercise && !isCdiScene(aircraft.start) && !p.altimeter.sample && !exam && !review && !find && !assess && (acted ?? hover)
   const label = current && (typeof current==='object' ? radioFeedback(current,p) :
     items[current].name+' · '+items[current].mark+'  '+controlValue(current,p))
@@ -587,7 +590,7 @@ export default function Cockpit(props:Props) {
   const principle=useC172Principle({
     p:state,start:aircraft.start,device:selected ?? goal?.target,frame,
     communication:radio?.paper==='comA'||radio?.paper==='comB'?radio.paper:fromPaper==='altB'?undefined:fromPaper,
-    enabled:sidebar && !closeup && !peek && !hideHelp && !immersive && !measuring && !find && navFind===undefined &&
+    enabled:!baroCheck && sidebar && !closeup && !peek && !hideHelp && !immersive && !measuring && !find && navFind===undefined &&
       (review || !diagnostic || !!diagnostic.hint) &&
       !(ground && radioQuiet && (isPilotScene(ground.scene) || isRadioScene(ground.scene) || isAvionicsScene(ground.scene))),
     replay:playing,review,exitCard:()=>{closeCard();setDevice(undefined)},focus,
@@ -902,7 +905,7 @@ export default function Cockpit(props:Props) {
               seat.focus(meter ? resolveDevice(meter,p).view! : 'power')
             }}/>:undefined}
           ground={ground} hint={hint} locate={locatePractice}
-          quiet={radioQuiet} onQuiet={setRadioQuiet}
+          quiet={baroCheck?baroQuiet:radioQuiet} onQuiet={baroCheck?setBaroQuiet:setRadioQuiet}
           onClose={()=>{setMarker(undefined);setDevice(undefined);closeCard();setSidebar(false)}} ready={ready}
           measuring={measuring} measure={()=>{setReport(null);setMeasuring(!measuring)}} report={report}/>}
         <div className="broadcasts">

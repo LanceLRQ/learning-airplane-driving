@@ -165,9 +165,13 @@ export function initialPanel(input: Start): Panel {
       controls.Course=initial
     }
     else if (isAltimeterScene(input)) {
-      const sample=altimeterCases[input]
-      p.altimeter.sample=input
-      controls.Baro=controls.StandbyBaro=sample.initial
+      p.altimeter.sample=input==='baro-check'?'altimeter-alt':input
+      const sample=altimeterCases[p.altimeter.sample]
+      if (input==='baro-check') {
+        p.altimeter.standard=true
+        controls.Baro=2992
+        p.altimeter.previous=controls.StandbyBaro=sample.pressure
+      } else controls.Baro=controls.StandbyBaro=sample.initial
       controls.Heading=sample.bug
       controls.Altitude=sample.selected
     }

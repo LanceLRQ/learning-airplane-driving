@@ -32,6 +32,7 @@ function Listen({start,reset}:{start:ListenStart;reset:(swap:boolean)=>void}) {
   const {play}=useJetSound()
   const night=useCockpitDisplay().light==='night'
   const [history,record]=useState(()=>[initialListen(start)])
+  const [press,animate]=useState<{id:string}>()
   const [action,choose]=useState<ListenAction>('read')
   const [help,guide]=useState<'none'|'open'|'closed'>('none')
   const [checked,finish]=useState(false)
@@ -46,7 +47,11 @@ function Listen({start,reset}:{start:ListenStart;reset:(swap:boolean)=>void}) {
   function hit(name:string,operation=action) {
     if(checked) return
     const next=listenHit(state,name,operation)
-    if(next.state!==state) play(resolvePart(name)!.node)
+    if(next.state!==state) {
+      const id=resolvePart(name)!.node
+      play(id)
+      if(id==='rmp-swap') animate({id})
+    }
     record([...history,next])
     preview('')
     choose('read')
@@ -97,7 +102,7 @@ function Listen({start,reset}:{start:ListenStart;reset:(swap:boolean)=>void}) {
     <Cockpit label="A320neo 三维座舱" views={views} targets={targets} lookup={false} night={night}
       hit={name=>hit(name)} onTarget={j=>preview('选位 · '+controls[j][1])}
       drag={name=>!checked&&resolvePart(name)?.node==='acp-vol2'?direction=>hit(name,direction===1?'up':'down'):undefined}>
-      <Model night={night} state={power} systems={state} step={checked?undefined:history.length-1}
+      <Model night={night} state={power} systems={state} step={checked?undefined:history.length-1} press={checked?undefined:press}
         motion={{node:'acp-vol2',angle:(1-state.volume)*1.4,offset:0}}/>
     </Cockpit>
   </PanelPractice>

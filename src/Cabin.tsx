@@ -258,6 +258,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, recor
       e.stopPropagation()
     }
     window.addEventListener('blur', cancel)
+    window.addEventListener('resize', cancel)
     window.addEventListener('pointercancel', release)
     canvas.addEventListener('lostpointercapture', release)
     canvas.addEventListener('pointerleave', release)
@@ -266,6 +267,7 @@ export function Cabin({ p, night, yoke, look, input, hover, ready, locked, recor
     return () => {
       cancel()
       window.removeEventListener('blur', cancel)
+      window.removeEventListener('resize', cancel)
       window.removeEventListener('pointercancel', release)
       canvas.removeEventListener('lostpointercapture', release)
       canvas.removeEventListener('pointerleave', release)

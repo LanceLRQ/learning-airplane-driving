@@ -279,7 +279,7 @@ export function knobLayer(node?:Object3D) {
 }
 
 export function controls(send: (command: Command) => void) {
-  let drag: (Hit & Binding & {node:Object3D; value:number; held:boolean; moved:boolean; scrolled?:boolean; started:number; hpa:boolean; turns?:number; wheel?:ReturnType<typeof knobWheel>}) | undefined
+  let drag: (Hit & Binding & {node:Object3D; value:number; held:boolean; moved:boolean; scrolled?:boolean; started:number; hpa:boolean; turns?:number; horizontal?:boolean; wheel?:ReturnType<typeof knobWheel>}) | undefined
   let fms:(Hit & {steps:number;moved:boolean;screen:FmsInput['screen'];started:number;pan:boolean;horizontal:number})|undefined
   const turn=(action:FmsInput['action'],steps=1,screen:FmsInput['screen']='display')=>send({type:'FMS',screen,action,steps})
   const set = (id:Control,value:number) => send({type:'SET', id, value})
@@ -371,8 +371,10 @@ export function controls(send: (command: Command) => void) {
         const steps=Math.round(up/9)
         if (steps!==value) send({type:id,action:drag.step?'outer':'inner',steps:steps-value,screen:drag.screen!})
         drag.value=steps
-      } else if (id==='Heading') {
-        const steps=Math.round(up/9)
+      } else if (id==='Heading' || id==='Baro') {
+        // BARO 按起手方向计格，跨过内芯时不把横向位移再算一遍。
+        if (id==='Baro') drag.horizontal??=Math.abs(dx)>Math.abs(up)
+        const steps=Math.round((drag.horizontal?dx:up)/9)
         if (steps!==(drag.turns??0)) rotate(drag,steps)
         drag.turns=steps
       } else if (rocker(id)) {

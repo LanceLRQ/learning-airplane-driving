@@ -24,7 +24,7 @@ type Props={
   hit:(name:string,uv?:Vector2)=>void
   dial?:(name:string)=>Dial|undefined
   drag?:(name:string)=>((step:1|-1)=>void)|undefined
-  hold?:(name:string)=>((released:boolean)=>void)|undefined
+  hold?:(name:string)=>((released:boolean,scrolled:boolean)=>void)|undefined
   lookup:boolean
   aim?:View
   children:ReactNode
@@ -142,9 +142,11 @@ function Seat({label,shot,home,zoom,lookup,interactive,show}:SeatProps) {
     canvas.setAttribute('aria-label',label)
     canvas.tabIndex=0
     const ray=new Raycaster()
-    let held:((released:boolean)=>void)|undefined
+    let held:ReturnType<NonNullable<Props['hold']>>
+    let scrolled=false
     function release(confirmed:boolean) {
-      held?.(confirmed)
+      held?.(confirmed,scrolled)
+      scrolled=false
       held=undefined
     }
     function pick(x:number,y:number) {
@@ -233,7 +235,8 @@ function Seat({label,shot,home,zoom,lookup,interactive,show}:SeatProps) {
     zoom.current=magnify
     let grip:{steps:number;wheel:ReturnType<typeof knobWheel>}|undefined
     function wheel(e:WheelEvent) {
-      // 微滚后松手不补点按。已按住的瞬时开关仍按原规则释放。
+      // 微滚不补短按。按住的拨杆由各自的释放规则处理。
+      if(drag && held) scrolled=true
       if(drag && !held) stationary=false
       if(grip) {
         if(e.ctrlKey||e.metaKey) return

@@ -7,7 +7,7 @@ import { useCockpitDisplay } from '../CockpitDisplay'
 type Mix={apu:number;bleed?:boolean;packs?:boolean[];left?:number;right?:number}
 type Contact=(node:string)=>'key'|'guard'|'down'|'back'|'spring'
 type Seat={camera:Object3D;meshes:Record<string,Object3D>;contact:Contact}
-export type Play=(node:string,action?:'down'|'spring')=>void
+export type Play=(node:string,action?:'down'|'back'|'spring')=>void
 
 // 取按下瞬间从眼点到控件的真实方向，不用屏幕横坐标或预设视角。
 export function contactPan(camera:Object3D,part:Object3D) {

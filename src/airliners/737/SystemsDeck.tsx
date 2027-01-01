@@ -9,7 +9,7 @@ import { ArrowLeft, ChevronRight, Crosshair, RotateCcw } from 'lucide-react'
 import Cockpit, { type View } from '../Cockpit'
 import { aimAt, closeViews, locatePart, pickPart } from './cockpit'
 import { Model } from './Model'
-import { dragSwitch, groundHold } from './direct'
+import { dragSwitch, powerHold } from './direct'
 import Lookup from './Lookup'
 import { useGroundPrinciple, type GroundSample } from './useGroundPrinciple'
 import type { Pulse } from './motion'
@@ -183,7 +183,7 @@ function GroundDeck({sample,night,header,play,back,r,change,operate,answer}:Less
   }
   function touch(id:EngineAction,step=direction,uv?:{x:number;y:number}) {
     if(paused||record||lookup) return
-    groundEffect(play,animate,id,state,step)
+    if(!id.startsWith('apu-gen-')) groundEffect(play,animate,id,state,step)
     say('')
     setHint(0)
     trace.read(id,uv)
@@ -207,7 +207,7 @@ function GroundDeck({sample,night,header,play,back,r,change,operate,answer}:Less
     {header(lookup,()=>lookup?inspect(false):help(()=>{read(undefined);inspect(true)}))}
     <main>
       <Cockpit label="737 MAX 8 三维座舱" busy={busy} lookup={lookup} views={engines?engineViews:views} aim={aim} targets={engines?engineTargets:targets} hit={hit} night={night}
-        hold={paused||record||lookup||busy?undefined:name=>groundHold(name,animate,hit,direction,play)}
+        hold={paused||record||lookup||busy?undefined:name=>powerHold(name,animate,hit,direction,play)}
         drag={paused||record||lookup||busy?undefined:name=>dragSwitch(name,state,touch,engines?touch:undefined)}>
         <Model step={paused||record||lookup?undefined:r.history.length} onPose={busy?()=>setApplied(revision):undefined}
           state={power} systems={state} motion={motion} pulse={record?undefined:pulse} night={night}/>

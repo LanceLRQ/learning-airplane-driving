@@ -6,7 +6,7 @@ import { JetSound, useJetSound } from '../jetSound'
 import PanelPractice from '../PanelPractice'
 import { Model } from './Model'
 import { aimAt, closeViews, pickPart } from './cockpit'
-import { groundHold } from './direct'
+import { powerHold } from './direct'
 import type { Pulse } from './motion'
 import { initialSource, sourceLever, sourceLevers, sourceNeed, sourcePoints, sourceTouch } from './sourceLesson'
 import { systemMotion } from './systemPanel'
@@ -62,8 +62,10 @@ function SourcePractice() {
     if(node==='grd-on') step='forward'
     if(node==='grd-off') step='back'
     if(sourceLever(id)) {
-      animate({node:id,sign:step==='forward'?1:-1})
-      play(id)
+      if(!id.startsWith('apu-gen-')) {
+        animate({node:id,sign:step==='forward'?1:-1})
+        play(id)
+      }
       select(undefined)
     }
     say('')
@@ -133,7 +135,7 @@ function SourcePractice() {
   </>
   return <PanelPractice aircraft="737" retry={reset} panel={panel}>
     <Cockpit label="737 MAX 8 三维座舱" night={night} views={views} targets={targets} aim={aim} lookup={false}
-      hit={name=>hit(name)} hold={locked?undefined:name=>groundHold(name,animate,hit,direction,play)}
+      hit={name=>hit(name)} hold={locked?undefined:name=>powerHold(name,animate,hit,direction,play)}
       onTarget={locked?undefined:index=>say('选位 · '+systemLabels[nodes[index]])}>
       <Model night={night} state={power} systems={state} motion={motion} pulse={locked?undefined:pulse} step={locked?undefined:history.length}/>
     </Cockpit>

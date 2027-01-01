@@ -69,9 +69,11 @@ export function boeingMechanisms(meshes:Record<string,Mesh>) {
 
     // 状态刷新不会重按。APU START 从当前位置下拨后弹回机型决定的 ON 或 OFF。
     if(motion&&'grd-pwr' in motion) x('grd-pwr',at('grd-pwr')*.43)
-    // 持续按住的杆帽只走去程，释放时直接回中，不再重播一次瞬拨。
-    if(pulse?.held||last?.held) x('grd-pwr',pulse?.held?pulse.sign*.43:0)
-    const hit=pulse!==last&&!pulse?.held&&!last?.held?pulse:undefined
+    // 已偏转的杆帽只回中。若在首个动画帧前就松手，仍画一次完整瞬拨。
+    const returning=last?.held && pulse?.node===last.node && Math.sign(meshes[last.node].rotation.x)===last.sign
+    if(last?.held && (!pulse?.held || last.node!==pulse.node)) x(last.node,0)
+    if(pulse?.held) x(pulse.node,pulse.sign*.43)
+    const hit=pulse!==last&&!pulse?.held&&!returning?pulse:undefined
     last=pulse
     const on=systems?['on','starting','running'].includes(systems.apu):state.apuRunning
     x('apu',on?.37:0,255,hit?.node==='apu'?.74:undefined)

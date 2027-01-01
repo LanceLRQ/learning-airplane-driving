@@ -205,6 +205,19 @@ test('整舱实际网格中，准星先击中目标或遮挡它的护盖，不�
     drive.frame(400)
     expect(meshes['grd-pwr'].rotation.x).toBe(0)
   }
+  // 回中途中反向瞬拨，松手早于下一帧也要先经过 OFF 再回中。
+  const node='apu-gen-1'
+  pose({state,pulse:{node,sign:1,held:true}},drive.move)
+  drive.frame(120)
+  pose({state,pulse:{node,sign:1}},drive.move)
+  drive.frame(40)
+  expect(meshes[node].rotation.x).toBeGreaterThan(0)
+  pose({state,pulse:{node,sign:-1,held:true}},drive.move)
+  pose({state,pulse:{node,sign:-1}},drive.move)
+  drive.frame(95)
+  expect(meshes[node].rotation.x).toBeLessThan(0)
+  drive.frame(400)
+  expect(meshes[node].rotation.x).toBe(0)
   for(const [guard,node] of [['bus-transfer','bus-switch'],['standby-power','standby-switch']]) {
     scene.getObjectByName(guard)!.rotation.y=-1.75
     scene.updateMatrixWorld(true)

@@ -73,6 +73,31 @@ for(const plane of ['a320','737']){
   })
 }
 
+test('空客加听练习中 RMP 双箭头下压回弹，双窗只交换一次',async({page})=>{
+  await page.goto('/#/cockpit/a320/listen')
+  const canvas=page.getByLabel('A320neo 三维座舱')
+  const panel=page.getByRole('complementary',{name:'加听 VHF 2'})
+  await expect(canvas).toBeVisible({timeout:15000})
+  await page.getByRole('button',{name:'RMP',exact:true}).click()
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  const {x,y}=(await canvas.boundingBox())!
+  // 只截键帽，避开两侧会换字的频率窗。
+  const photo=()=>page.screenshot({clip:{x:x+725,y:y+264,width:80,height:60}})
+  const before=await photo()
+  const next=await holdFrames(page)
+  await page.mouse.click(x+765,y+294)
+  await expect(panel.getByRole('status')).toContainText('ACTIVE 125.700 · STBY/CRS 124.100 · 双窗已交换')
+  await next.evaluate(fn=>fn(false))
+  await next.evaluate(fn=>fn(false))
+  const pressed=await photo()
+  await next.evaluate(fn=>fn(true))
+  expect(pressed.equals(before)).toBe(false)
+  await expect.poll(async()=>(await photo()).equals(before)).toBe(true)
+  await panel.getByRole('button',{name:'核对本段'}).click()
+  await panel.getByText('操作记录').click()
+  await expect(panel.getByRole('button',{name:/双窗已/})).toHaveCount(1)
+})
+
 test('冷舱没有操作记录时点按软键，重新开始的首帧复位键帽',async({page})=>{
   await page.setViewportSize({width:2000,height:1018})
   await page.goto('/#/cockpit')
@@ -96,4 +121,24 @@ test('冷舱没有操作记录时点按软键，重新开始的首帧复位键�
   await next.evaluate(fn=>fn(true))
   expect(pressed.equals(before)).toBe(false)
   expect(reset.equals(before)).toBe(true)
+})
+
+test('737 已有读回后快速点按 APU GEN，首帧前松手也看得到一次瞬拨',async({page})=>{
+  await page.goto('/#/cockpit/737/source')
+  await expect(page.getByLabel('737 MAX 8 三维座舱')).toBeVisible({timeout:15000})
+  await page.getByRole('button',{name:'配电',exact:true}).click()
+  await page.mouse.click(582,482)
+  await expect(page.getByRole('status')).toContainText('左 SOURCE OFF · 亮')
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  const cap=()=>page.screenshot({clip:{x:655,y:575,width:60,height:105}})
+  const before=await cap()
+  const next=await holdFrames(page)
+  await page.mouse.click(685,634)
+  await expect(page.getByRole('status')).toContainText('左 APU GEN · ON')
+  await next.evaluate(fn=>fn(false))
+  await next.evaluate(fn=>fn(false))
+  const moving=await cap()
+  await next.evaluate(fn=>fn(true))
+  expect(moving.equals(before)).toBe(false)
+  await expect.poll(async()=>(await cap()).equals(before)).toBe(true)
 })

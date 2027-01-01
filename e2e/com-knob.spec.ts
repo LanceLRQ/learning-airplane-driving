@@ -86,6 +86,24 @@ test('COM 指针越界、取消、失焦和暂停后不续调，鼠标与键盘�
   }
 })
 
+test('抓住 COM 内帽后改窗，旧坐标松手不换台，重新点按仍有效',async({page})=>{
+  const {canvas,button,point,standby,layer}=await setup(page)
+  const width=(await canvas.getAttribute('width'))!
+  await point(1255)
+  await expect(layer).toHaveText('内帽')
+  await page.mouse.down()
+  expect(await canvas.evaluate(el=>el.hasPointerCapture(1))).toBe(true)
+  await page.setViewportSize({width:1992,height:1018})
+  await expect(canvas).not.toHaveAttribute('width',width)
+  const captured=await canvas.evaluate(el=>el.hasPointerCapture(1))
+  await page.mouse.up()
+  await expect(standby).toHaveValue('121700')
+  await expect(button('操作回放')).toBeDisabled()
+  expect(captured).toBe(false)
+  await canvas.click({position:{x:1255,y:268}})
+  await expect(standby).toHaveValue('119800')
+})
+
 test('COM 查阅、右键转头和浏览器缩放均不调台，微滚后松手不换台',async({page})=>{
   const {canvas,button,point,standby,layer}=await setup(page)
   await point(1255)

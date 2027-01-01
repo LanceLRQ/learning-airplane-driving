@@ -21,6 +21,21 @@ export function groundHold(name:string,animate:(pulse?:Pulse)=>void,hit:(name:st
   }
 }
 
+// 配电练习中，按住 APU GEN 只移动杆帽，松开时才向机型发出一次请求。
+export function powerHold(name:string,animate:(pulse?:Pulse)=>void,hit:(name:string)=>void,direction:Step|undefined,play:Play) {
+  const {node}=pickPart(name)
+  if(node!=='apu-gen-1'&&node!=='apu-gen-2') return groundHold(name,animate,hit,direction,play)
+  play(node,'down')
+  const pulse={node,sign:direction==='back'?-1:1}
+  animate({...pulse,held:true})
+  return (confirmed:boolean,scrolled:boolean)=>{
+    const apply=confirmed && !scrolled
+    animate(apply?pulse:undefined)
+    play(node,'back')
+    if(apply) hit(name)
+  }
+}
+
 export function dragSwitch(name:string,state:Pick<Systems,'guardOpen'|'battery'|'left'|'right'>,
   touch:(id:'bat'|'bat-guard',step:Step)=>void,
   start?:(id:'start-1'|'start-2'|'eng-start-1'|'eng-start-2',step:Step)=>void) {

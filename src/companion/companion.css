@@ -506,6 +506,8 @@ body:has(dialog[open]) { overflow:hidden }
 @media(max-width:600px) and (max-height:749px) {
   .lesson:has(.captions) .visual { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px }
   .lesson .visual:has(.captions) .figure { aspect-ratio:1.78 }
+  .lesson .visual:has(.captions) .target b { --leg:6px; padding-inline:.2em; letter-spacing:0 }
+  .lesson .visual:has(.captions) .expand>span { width:24px; height:24px; bottom:4px; right:4px }
   .lesson .captions,.lesson .captions>div { flex-direction:column; gap:0; margin:0 }
   .lesson .captions button { width:100% }
 }

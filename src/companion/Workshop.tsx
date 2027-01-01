@@ -208,7 +208,7 @@ export default function Workshop({path}:{path:string}) {
         <button aria-label="夜读" aria-pressed={night} onClick={()=>save({night:!night})}>
           {night?<Sun/>:<Moon/>}<span>夜读</span>
         </button>
-        <Tools index={place?.step?`${place.target}/step/${place.step}`:place?.target??'workshop'} text={narration}
+        <Tools topic={place?.target} index={place?.step?`${place.target}/step/${place.step}`:place?.target??'workshop'} text={narration}
           path={place && 'C172 → 综合伴学 → '+place.segment.title+(place.step?' → 第 '+place.step+' 步':'')}/>
       </div>
     </div></header>

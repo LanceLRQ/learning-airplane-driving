@@ -20,6 +20,7 @@
 .tools-row button,.tools-share button {
   flex:1; font-size:16px; background:var(--surface); border:1px solid var(--line);
 }
+.tools-row button small { display:block; color:var(--muted); font-size:14px }
 .tools-share button { padding-inline:12px }
 .tools-row button:disabled { opacity:.6; cursor:default }
 .companion-tools button:enabled:hover,.companion-tools button[aria-pressed=true] { color:var(--gold) }

@@ -94,3 +94,69 @@ test('重复打开本段旧链接时保留已选视图和展开状态',async({pa
   await expect(key).toHaveAttribute('aria-pressed','true')
   await expect(page.getByRole('list',{name:'本段操作步骤'})).toBeVisible()
 })
+
+test('入门直达后概览和首次放大沿用当前步的图，换图后仍能回原步',async({page})=>{
+  await page.setViewportSize({width:320,height:640})
+  const button=(name:string|RegExp)=>page.getByRole('button',{name,exact:typeof name==='string'})
+  const images=(selector:string)=>page.locator(selector+' img').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('src')))
+  for(const [path,step,title,files] of [
+    ['5/5',5,'接通两路航电',['radio-on']],
+    ['3/8',8,'点火即松手、推富',['both','rich']],
+    ['3/6',6,'关掉电泵',['beacon-on']],
+    ['2/2',2,'让备用电池待命',['battery-arm']]
+  ] as const) {
+    await page.goto('/companion/#'+path)
+    await expectStep(page,step,title)
+    await button('回概览').press('Enter')
+    const expected=files.map(file=>'/companion/'+file+'.webp')
+    expect.soft(await images('.expand'),path).toEqual(expected)
+    const zoom=button('放大示例图')
+    await zoom.press('Enter')
+    const dialog=page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    expect.soft(await images('dialog[open]'),path).toEqual(expected)
+    if(step!==5) await expect(dialog.getByLabel('查找步骤')).toHaveValue(title)
+    await page.keyboard.press('Escape')
+    await expect(zoom).toBeFocused()
+    if(path==='3/6') {
+      await button('点火钥匙').click()
+      await expect(zoom.locator('img')).toHaveAttribute('src','/companion/start.webp')
+      await button('第 6 步').click()
+      expect(await images('.expand')).toEqual(expected)
+    }
+    await button(/展开详细步骤/).press('Enter')
+    await expectStep(page,step,title)
+  }
+  await button('回概览').click()
+  await button('看 RPM').click()
+  await expect(button('放大示例图').locator('img')).toHaveAttribute('src','/companion/zero.webp')
+  await button('夜读').click()
+  await expect(button('看 RPM')).toHaveAttribute('aria-pressed','true')
+  await expect(page.getByText('已核对 0 / 5',{exact:true})).toBeVisible()
+})
+
+test('手动改看备用电池或航电开关，概览和首次放大保持相同档位',async({page})=>{
+  for(const [path,spot,file] of [['2/9','备用电池','test-lit'],['5/1','航电开关','radio-on']]){
+    await page.goto('/companion/#'+path)
+    await page.getByRole('button',{name:'回概览'}).click()
+    await page.getByRole('button',{name:spot,exact:true}).click()
+    const zoom=page.getByRole('button',{name:'放大示例图'})
+    expect.soft(await zoom.locator('img').getAttribute('src')).toBe('/companion/'+file+'.webp')
+    await zoom.click()
+    await expect(page.getByRole('dialog').getByRole('img')).toHaveAttribute('src','/companion/'+file+'.webp')
+    await page.keyboard.press('Escape')
+  }
+})
+
+test('320 宽概览铭牌不截字，放大图标不盖住文字',async({page})=>{
+  await page.setViewportSize({width:320,height:640})
+  for(const path of ['1/9','1/11','1/17','3/5','5/1']){
+    await page.goto('/companion/#'+path)
+    await page.getByRole('button',{name:'回概览'}).press('Enter')
+    const mark=page.locator('.expand .target b')
+    await expect(mark).toBeInViewport({ratio:1})
+    const label=(await mark.boundingBox())!
+    const icon=(await page.locator('.expand > span').boundingBox())!
+    expect(label.x+label.width<=icon.x || label.y+label.height<=icon.y).toBe(true)
+  }
+})

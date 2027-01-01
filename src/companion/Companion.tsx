@@ -35,11 +35,9 @@ function Emphasis({text}:{text:string}) {
     i%2 ? <strong key={i}>{part}</strong> : part)
 }
 
-function OverviewPhoto({spot,index}:{spot:Spot;index:number}) {
+function OverviewPhoto({spot,index,choices,initial}:{spot:Spot;index:number;choices:Instruction[];initial?:Instruction}) {
   const {steps}=segments[index]
-  const choices=steps.filter(s=>s.spot===spot ||
-    (s.spot==='pair' && (spot==='mix'||spot==='key') && s.photos?.[spot]))
-  const [step,select]=useState(()=>choices.find(s=>!s.photos)??choices[0])
+  const [step,select]=useState(initial)
   if (!step) return <Inspection spot={spot}/>
   return <>
     {choices.length>1 && <select className="photo-step" aria-label="查找步骤" value={step.title}
@@ -56,6 +54,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
   const [resumed,setResumed]=useState(!linked && initial.session.index>0 && initial.session.screen!=='summary')
   const {mode,picker,notice}=useReadingMode()
   const [{step:selected,expanded},setDetails]=useState({step:linked?.step,expanded:!!linked?.step})
+  const [followStep,setFollowStep]=useState(true)
   const row=useRef<HTMLLIElement>(null)
   const [sheet,show]=useState<Sheet>()
   const [problemStep,setProblemStep]=useState<number>()
@@ -64,7 +63,12 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
   const steps=useRef<HTMLHeadingElement>(null)
   const {screen,index,marks,night,view}=session
   const summary=screen==='summary', reviewing=screen==='review'
-  const segment=segments[index], spot=segment.views[view]
+  const segment=segments[index]
+  const target=selected?segment.steps[selected-1]:undefined
+  const spot=followStep && target?target.spot:segment.views[view]
+  const choices=segment.steps.filter(s=>s.spot===spot ||
+    (s.spot==='pair' && (spot==='mix'||spot==='key') && s.photos?.[spot]))
+  const current=target?.spot===spot?target:choices.find(s=>!s.photos)??choices[0]
   const count=marks.filter(m=>m.state==='done').length
   const next=pendingIndex(session)
   const narration=summary?'':segment.name+'。'+segment.steps.map((step,i)=>
@@ -115,6 +119,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
     show(undefined)
     if (['done','later','jump','summary','reset'].includes(action.type)) {
       setDetails({step:undefined,expanded:false})
+      setFollowStep(true)
       setResumed(false)
     }
   }
@@ -149,7 +154,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
           <button aria-label="夜读" aria-pressed={night} onClick={()=>change({type:'night'})}>
             {night?<Sun/>:<Moon/>}<span>{night?'退出夜读':'夜读'}</span>
           </button>
-          <Tools index={selected?`${index+1}/${selected}`:index} text={narration}
+          <Tools topic={summary?undefined:'cold'} index={selected?`${index+1}/${selected}`:index} text={narration}
             path={'C172 → 第 '+(index+1)+' 段 · '+segment.name+(selected?' → 第 '+selected+' 步':'')}/>
         </div>
       </div>
@@ -188,14 +193,16 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
         <section className="lesson" aria-label="本段概览">
           <div className="visual">
             <button className="expand" aria-label="放大示例图" onClick={()=>show({image:spot})}>
-              <Figure spot={spot}/><span><Maximize2/></span>
+              <Figure spot={spot} photos={current?.photos}/><span><Maximize2/></span>
             </button>
             <div className="captions">
               <div>{segment.views.map((image,i)=>
-                <button key={image} aria-pressed={view===i} onClick={()=>change({type:'view',index:i})}>
+                <button key={image} aria-pressed={spot===image} onClick={()=>{setFollowStep(false);change({type:'view',index:i})}}>
                   {spotName(image)}
                 </button>)}</div>
-              <span><ImageIcon/>学院示例图</span>
+              {target && !segment.views.includes(target.spot)?
+                <button aria-pressed={followStep} onClick={()=>setFollowStep(true)}>第 {selected} 步</button>:
+                <span><ImageIcon/>学院示例图</span>}
             </div>
           </div>
           <div className="guide">
@@ -331,7 +338,7 @@ export default function Companion({initial,linked}:{initial:{session:Session; wa
           </div>
         </>}
         {zoom && <>
-          <OverviewPhoto spot={zoom} index={index}/>
+          <OverviewPhoto spot={zoom} index={index} choices={choices} initial={current}/>
           <p className="muted">学院座舱定位示例。请在自己的游戏里核对开关位置和仪表读数。</p>
         </>}
       </div>

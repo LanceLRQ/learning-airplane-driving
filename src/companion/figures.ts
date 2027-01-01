@@ -13,6 +13,11 @@ type Figure = {
 }
 
 // 标记框为原图百分比。取景保留参照物，依次为水平中心、垂直中心和相对宽度。
+export const mfdSelfTest:Figure={
+  file:'c172-self',name:'右屏自检',mark:'MFD',alt:'右屏中央显示 SYSTEM SELF TEST，仪表还未就绪',
+  box:[38,40,24,14],focus:[50,47,2.1],side:'above'
+}
+
 export const figures:Record<DetailSpot,Figure> = {
   radioA:{file:'c172-radio-a-start',name:'通信 A 卷起点',mark:'COM2',alt:'青框在上排。保留 MIC 1 和 COM1 现用，切到下排调 COM2 待用。',
     box:[10.8,34,35,6],focus:[50,39,1]},

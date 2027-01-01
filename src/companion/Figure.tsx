@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import type { Illustration } from './course'
-import { figures, panelAreas, spotName, type DetailSpot } from './figures'
+import { figures, mfdSelfTest, panelAreas, spotName, type DetailSpot } from './figures'
 import { PhotoCrop } from './GuidePhotoViewer'
 import type { PhotoFrame } from './guidePhotos'
 import type { C172Photo } from './c172Photos'
 
 function View({spot,photo,paired=false,close}:{spot:DetailSpot;photo?:string;paired?:boolean;close:boolean}) {
   const [missing,setMissing]=useState(false)
-  const scene=figures[spot]
-  const alt=photo==='both'?'松开钥匙后回到 BOTH 档':scene.alt
+  const scene=photo===mfdSelfTest.file?mfdSelfTest:figures[spot]
+  const alt=photo==='both'?'松开钥匙后回到 BOTH 档':
+    photo==='c172-volts'?'发动机停转，右屏地图左侧 VOLTS 的 M 和 E 两列均有电压':scene.alt
   const [x,y,w,h]=scene.box
   const [cx,cy,zoom]=paired?[x+w/2,spot==='mix'?55:39,2.46]:scene.focus
   // 手机上的弹窗和概览几乎等宽，按目标框重新取景才能看清铭牌。

@@ -51,11 +51,11 @@ export default function Carry({aircraft}:{aircraft:Aircraft}) {
       </div>
       <div className="carry-sections">
         <section>
-          <h2>伴学清单</h2>
+          <h2>带去游戏的伴学清单</h2>
           <ImportFile kind="checklist" aircraft={aircraft}>{items=><Checklist aircraft={aircraft} items={items}/>}</ImportFile>
         </section>
         <section>
-          <h2>练习疑问</h2>
+          <h2>带回电脑的练习疑问</h2>
           <LocalItems kind="questions" aircraft={aircraft}>{items=><>
             <p>{items.length?'勾选本次疑问，导出后回电脑的「个人伴学清单」导入。':'在段落中点「我卡住了」，把疑问记在这台设备上。'}</p>
             {items.map(item=>{

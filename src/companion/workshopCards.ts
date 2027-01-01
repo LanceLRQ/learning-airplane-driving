@@ -13,7 +13,7 @@ type Segment=Guide & {id:Stage|DiagnosticId|Communication;title:string;target:Ex
 type Card={id:DiagnosticId|'turnaround'|Communication;title:string;origin:string;segments:Segment[]}
 
 const readPower:Step={
-  spot:'eisStrip',mark:'VOLTS',title:'读回母线电压',position:'右屏地图左边的发动机栏下部。',
+  spot:'eisStrip',photos:{eisStrip:'c172-volts'},mark:'VOLTS',title:'读回母线电压',position:'右屏地图左边的发动机栏下部。',
   action:'若启动资料页要求确认，读完后按右下 ENT。看到地图再读 VOLTS 的 M、E 两列。',
   why:'屏幕得电后还要自检。电压能说明主母线和必要母线是否有供电。',
   feedback:'两屏就绪，在右屏读出有效电压。停机用电时，主电池电流可能为负。',
@@ -76,11 +76,11 @@ const short:Record<DiagnosticId,Guide>={
     observe:'右屏自检后进入地图，在左下读出 VOLTS。红叉或横线就暂停。',
     compact:'停机位，MFD 全黑 · 确认 BAT、BUS 1 已开，只接通缺的 BUS 2 · 自检后在地图左侧读 VOLTS 两列，红叉或横线就停',
     checklist:'停机位 MFD 全黑 · BAT、BUS 1 已开，BUS 2 补开 · 地图 VOLTS 两列可读，异常就停',steps:[
-      {spot:'battery',mark:'MASTER / BAT',title:'先确认主电源',position:'左屏左下方，红色双联开关右片。',
+      {spot:'battery',photos:{battery:'c172-bus2-off'},mark:'MASTER / BAT',title:'先确认主电源',position:'左屏左下方，红色双联开关右片。',
         action:'确认发动机已停，BAT 和白色 BUS 1 已开，右屏连自检字样都没有。',
         why:'左屏也可由备用电池供电，左亮不能证明主电源已接。',
         feedback:'右片 BAT 在 ON，右屏纯黑。',check:'BAT 未开先回冷舱通电段。若已有自检字样，改查 B 组。'},
-      {spot:'avionics',mark:'AVIONICS / BUS 2',title:'恢复右屏供电',position:'红色 MASTER 右侧，白色双联开关右片。',
+      {spot:'avionics',photos:{avionics:'c172-bus2-off'},mark:'AVIONICS / BUS 2',title:'恢复右屏供电',position:'红色 MASTER 右侧，白色双联开关右片。',
         action:'读 BUS 2 的档位。从 OFF 拨到 ON。',why:'本网页第二路航电给右屏、COM2、音频板和选装 AP 供电。',
         feedback:'右屏出现开机或自检画面。',check:'仍黑就复核上游电源、亮度与机型配置。已开不用反复断电。'},readPower]
   },
@@ -89,10 +89,10 @@ const short:Record<DiagnosticId,Guide>={
     observe:'自检结束后看地图左边的 VOLTS。单看亮屏还不能读表。红叉或横线就暂停。',
     compact:'停机位，MFD 已有 SYSTEM SELF TEST · 保持 BUS 2 供电，等自检结束 · 进入地图读 VOLTS 两列，红叉或横线就停',
     checklist:'停机位 MFD 自检中 · BUS 2 保持 ON · 地图 VOLTS 两列可读，异常就停',steps:[
-      {spot:'two',mark:'MFD',title:'辨认自检画面',position:'右侧多功能显示器的中央。',
+      {spot:'two',photos:{two:'c172-self'},mark:'MFD',title:'辨认自检画面',position:'右侧多功能显示器的中央。',
         action:'开机时先找 SYSTEM SELF TEST 或本局启动提示。',why:'出现启动文字说明右屏已经得电。',
         feedback:'课堂先显示自检文字，仪表还没就绪。',check:'若全黑先查 A 组。错过初态，下次启动时再看，不用断电重试。'},
-      {spot:'avionics',mark:'AVIONICS / BUS 2',title:'保持供电',position:'主电源旁的白色双联开关右片。',
+      {spot:'avionics',photos:{avionics:'c172-bus2-on'},mark:'AVIONICS / BUS 2',title:'保持供电',position:'主电源旁的白色双联开关右片。',
         action:'核对 BUS 2 仍在 ON，等自检完成。',why:'切断这一路会中止启动。',
         feedback:'右屏进入资料页或地图。',check:'若停在资料页，先读页面上的确认提示。'},readPower]
   },

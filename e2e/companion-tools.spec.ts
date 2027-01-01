@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { readdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
@@ -274,3 +275,62 @@ for (const fault of ['无响应','异常']) {
     await expect(page.getByText('离线准备失败，请联网阅读')).toBeVisible()
   })
 }
+
+test('工具按用途区分三机清单、疑问和人工核对单，下载与正文一致',async({page})=>{
+  await page.setViewportSize({width:320,height:640})
+  for(const [path,model,entry] of [
+    ['5/5','C172 G1000','c172-cold'],['workshop/mfd-b/step/2','C172 G1000','c172-mfd-off'],
+    ['a320/guide/power/3','A320neo','a320-power'],['737/guide/radio/2','737 MAX 8','737-radio']
+  ]) {
+    await page.goto('/companion/#'+path)
+    const note=page.locator('main > .source-notes, .air-guide .source-notes')
+    await note.locator('summary').click()
+    const original=note.getByRole('button',{name:'下载核对单',exact:true})
+    const before=await page.evaluate(()=>JSON.stringify(localStorage))
+    await tools(page).click()
+    const dialog=page.getByRole('dialog',{name:'伴学工具'})
+    const carry=button(page,'清单与疑问')
+    await expect(carry).toContainText(model)
+    await expect(carry).toContainText(/清单带去游戏.*疑问带回电脑/)
+    const manual=dialog.getByRole('button',{name:'下载核对单',exact:true})
+    await expect(manual).toContainText(model)
+    await expect(manual).toContainText('人工填写')
+    await expect(manual).toHaveAccessibleDescription(new RegExp(model+'.*人工填写'))
+    expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
+    const [download]=await Promise.all([page.waitForEvent('download'),manual.click()])
+    expect(download.suggestedFilename()).toBe(entry+'-核对单.txt')
+    await page.keyboard.press('Escape')
+    await expect(tools(page)).toBeFocused()
+    await expect(original).toContainText(model)
+    await expect(original).toContainText('人工填写')
+    const [file]=await Promise.all([page.waitForEvent('download'),original.click()])
+    expect(await readFile(await file.path())).toEqual(await readFile(await download.path()))
+    expect(await page.evaluate(()=>JSON.stringify(localStorage))).toBe(before)
+    await tools(page).click()
+    await carry.click()
+    await expect(page.getByLabel('机型',{exact:true})).toHaveValue(entry.split('-')[0])
+    await expect(page.getByRole('heading',{name:/带去游戏.*清单/})).toBeVisible()
+    await expect(page.getByRole('heading',{name:/带回电脑.*疑问/})).toBeVisible()
+  }
+  await page.goto('/companion/#workshop/turnaround/start')
+  await tools(page).click()
+  await expect(button(page,'下载核对单')).toHaveCount(0)
+  await expect(button(page,'本机备份与恢复')).toBeVisible()
+})
+
+test('737 速查只为当前可见的卡片提供核对单',async({page})=>{
+  await page.setViewportSize({width:1024,height:768})
+  await page.goto('/companion/#737')
+  await page.getByRole('searchbox').fill('GRD PWR')
+  await expect(page.getByRole('article').locator('.source-notes')).toBeVisible()
+  await tools(page).click()
+  const manual=page.getByRole('dialog').getByRole('button',{name:'下载核对单'})
+  await expect(manual).toBeVisible()
+  const [download]=await Promise.all([page.waitForEvent('download'),manual.click()])
+  expect(download.suggestedFilename()).toBe('737-power-核对单.txt')
+  await page.keyboard.press('Escape')
+  await page.setViewportSize({width:390,height:844})
+  await expect(page.getByRole('article')).toBeHidden()
+  await tools(page).click()
+  await expect(manual).toHaveCount(0)
+})

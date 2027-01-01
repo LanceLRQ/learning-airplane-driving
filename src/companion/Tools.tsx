@@ -1,4 +1,6 @@
 import BackupLauncher from '../BackupLauncher'
+import { ChecklistDownload } from '../SourceNotes'
+import { sourceFor } from './sourceChecks'
 import { useEffect, useRef, useState } from 'react'
 import { Copy, SlidersHorizontal, Square, Sun, Volume2, X } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
@@ -13,7 +15,7 @@ const lightStatus={
   off:'常亮已关闭', denied:'无法开启常亮，请检查系统设置'
 }
 
-export default function Tools({index,text,path}:{index:ShareTarget;text:string;path?:string}):React.JSX.Element {
+export default function Tools({index,text,path,topic}:{index:ShareTarget;text:string;path?:string;topic?:string}):React.JSX.Element {
   const dialog=useRef<HTMLDialogElement>(null)
   const installation=useRef<Promise<ServiceWorkerRegistration|string>>(null)
   const [offline,setOffline]=useState('')
@@ -23,6 +25,9 @@ export default function Tools({index,text,path}:{index:ShareTarget;text:string;p
   const currentPack:OfflinePack=typeof index==='string' && index.startsWith('a320')?'a320':
     typeof index==='string' && index.startsWith('737')?'737':
     typeof index==='string' && index.startsWith('compare/')?initialPack():'c172'
+  const aircraft=currentPack==='all'?'c172':currentPack
+  const item=topic && sourceFor(aircraft,topic)
+  const direction='清单带去游戏 · 疑问带回电脑'
   const [copy,setCopy]=useState('')
   const link=shareLink(new URL(location.href),index)
   const destination=typeof index==='number'?'第 '+(index+1)+' 段':
@@ -153,8 +158,12 @@ export default function Tools({index,text,path}:{index:ShareTarget;text:string;p
         {light!=='idle' && <p>{lightStatus[light]}</p>}
       </div>
       <div className="tools-row">
-        <button onClick={()=>{location.hash='carry/'+(currentPack==='all'?'c172':currentPack)}}>清单与疑问</button>
+        <button aria-label="清单与疑问" aria-description={packLabels[aircraft]+' · '+direction}
+          onClick={()=>{location.hash='carry/'+aircraft}}>
+          <span>清单与疑问 · {packLabels[aircraft]}<small>{direction}</small></span>
+        </button>
       </div>
+      {item && <div className="tools-row"><ChecklistDownload item={item}/></div>}
       <BackupLauncher/>
       <h3>离线阅读</h3>
       {offline!=='当前环境仅支持在线阅读' && <div className="tools-row tools-packs">

@@ -16,6 +16,7 @@ details.source-notes {
 .source-notes strong { display:block; font-size:.88em; color:var(--muted); font-weight:600 }
 .source-notes p:first-of-type strong { color:var(--mint,var(--accent,currentColor)) }
 .source-notes small { display:block; color:var(--muted); margin-bottom:.65em }
+.source-notes button small { margin:0 }
 .source-notes a {
   display:flex;
   align-items:center;

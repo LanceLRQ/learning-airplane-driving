@@ -67,6 +67,18 @@ node e2e/measure-baseline.mjs --output baseline.json
 
 自动回归使用 `--quick --check`。`--check` 将桌面视口设为 1280 × 800，减少托管运行器的软件绘制开销。它要求首页已请求的 JS 解码总量在 512 KiB 以内，首页不取三维资源。每次冷暖进舱只各取一份本机模型和共用 HDR，换机后页面内只有一幅画布。按 Chrome 的编码响应体积检查，C172 模型上限为 20 MiB，两架客机各 30 MiB，环境贴图 6 MiB。它在快检和常规档均可启用。回到相同起点、完成相同的 BAT 操作后，快检还会比较首尾两次显式 GC 快照。两次均应只余当前画布的一个有效 WebGL renderer，当前 renderer 的几何体、纹理计数不得高于起始读数。已失去上下文且正等待 JS 回收的旧 renderer 可出现在快照中。各场景耗时也输出到 CI 日志。解读时请先核对运行环境。
 
+要在 1920 × 1080 下复核预算，采样时省略 `--check`，再对常规档报告运行以下命令。比较两版时，暂停其他浏览器回归，分别构建、重启预览并另存报告。两次使用相同的 `--cache` 设置，按同机型、同访问方式比较三次中位数。
+
+```sh
+node --input-type=module - baseline.json <<'JS'
+import { readFileSync } from 'node:fs'
+import { checkResourceBudget, checkRecoveredScene } from './e2e/measure-baseline.mjs'
+const { samples, soak } = JSON.parse(readFileSync(process.argv[2], "utf8"))
+for (const sample of samples) if (sample.modelAndEnvironment) checkResourceBudget(sample)
+checkRecoveredScene(soak[0], soak.at(-1))
+JS
+```
+
 ## 比较刷新和重开标签时的缓存
 
 运行 `node e2e/measure-baseline.mjs --cache --output baseline-cache.json`。加 `--quick` 可先跑一轮，加 `--check` 可检查每次进舱的资源种类和编码体积。通过体积检查不代表命中缓存。省略 `--cache` 时仍只测原有的冷、暖标签。

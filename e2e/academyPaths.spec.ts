@@ -18,6 +18,42 @@ test('空档只有一个主动作，按用途找入口，键盘进入第一课�
   await expect(page.getByRole('group',{name:'学习方式'})).toBeVisible()
 })
 
+test('窄窗课程先看到当前任务，选课表仍能直达课卡',async({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('/#/courses')
+  const start=page.getByRole('button',{name:'开始第一课'})
+  await expect(start).toBeInViewport({ratio:1})
+  await expect(page.locator('.ac-action')).toHaveCount(1)
+  await page.getByRole('navigation',{name:'小课和考核'}).getByRole('link',{name:/找到自己/}).press('Enter')
+  await expect(page.getByRole('article').getByRole('button',{name:'开始学习'})).toBeVisible()
+})
+
+test('从首页主动作进舱后退，键盘回到读档后的任务',async({page})=>{
+  await page.goto('/')
+  await page.getByRole('button',{name:'开始第一课'}).press('Enter')
+  await expect(page.getByRole('heading',{name:'点选主飞行显示器'})).toBeVisible({timeout:15000})
+  page.once('dialog',d=>d.accept())
+  await page.goBack()
+  await expect(page.getByRole('button',{name:'继续第 1 课'})).toBeFocused()
+})
+
+test('客机自由探索只显示一个本机型面板入口，后退回原分类和入口',async({page})=>{
+  for(const path of ['/', '/#/courses']){
+    await page.goto(path)
+    for(const [name,id] of [['A320neo','a320'],['737 MAX 8','737']]){
+      await page.getByRole('radio',{name}).check()
+      await page.getByRole('button',{name:'自由探索'}).press('Enter')
+      const panel=page.locator('a[href="#/hangar/'+id+'/reference"]')
+      await expect(panel).toHaveCount(1)
+      await panel.press('Enter')
+      await expect(page.getByRole('searchbox')).toBeVisible()
+      await page.goBack()
+      await expect(page.getByRole('button',{name:'自由探索'})).toHaveAttribute('aria-pressed','true')
+      await expect(panel).toBeFocused()
+    }
+  }
+})
+
 test('课程中心和首页共用机型、续学与错项，390 宽不溢出，明确指定的旧课不受影响',async({page})=>{
   await page.setViewportSize({width:390,height:844})
   await page.addInitScript(()=>{

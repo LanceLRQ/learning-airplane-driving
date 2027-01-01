@@ -183,7 +183,8 @@ function Entry() {
   }
 
   function remember(origin:AcademyChoice) {
-    choice.current=origin
+    // 主任务只需在浏览器后退时恢复焦点，保留座舱原来的退出入口。
+    choice.current=origin.index==='primary'?undefined:origin
     history.replaceState({...history.state,academy:origin},'')
   }
 

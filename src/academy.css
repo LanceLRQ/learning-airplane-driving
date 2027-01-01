@@ -561,8 +561,6 @@
   .ac-home h1, .ac-home p { max-width: 51%; text-wrap: balance }
 }
 .ac-course-action:empty { display: none }
-.ac-info .ac-current { margin: .7em 0 0; padding: 0; border: 0 }
-.ac-info .ac-current strong { color: var(--ink); font-size: 1.3em }
 .ac-home a.ac-action { color: #231909 }
 .ac-jet-tiles { grid-template-columns: repeat(4,minmax(0,1fr)) }
 .ac-related { text-align: right; color: var(--muted); font-size: .88em }

@@ -22,7 +22,7 @@ import { topics } from './companion/topics'
 import './academy.css'
 import './basics.css'
 
-export type AcademyChoice={aircraft:Aircraft;path:string;index:number;home:boolean}
+export type AcademyChoice={aircraft:Aircraft;path:string;index:number|'primary';home:boolean}
 
 type Props = {
   remember:(choice:AcademyChoice)=>void
@@ -71,7 +71,7 @@ function StudyLanding(props:Props) {
   const [path,setPath]=useState(origin?.path??'新手学院')
   const choices=useRef<HTMLDivElement>(null)
   useEffect(()=>{
-    if(origin) {
+    if(origin && origin.index!=='primary') {
       const links=choices.current?.querySelectorAll<HTMLElement>('a,button')
       links?.[origin.index]?.focus()
     }
@@ -82,6 +82,10 @@ function StudyLanding(props:Props) {
   }
   function rememberChoice(event:React.MouseEvent) {
     if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    if(event.currentTarget!==choices.current) {
+      props.remember({aircraft,path,index:'primary',home:page==='home'})
+      return
+    }
     const {target}=event
     const links=choices.current?.querySelectorAll('a,button')
     if(!links || !(target instanceof Element)) return
@@ -133,9 +137,16 @@ function StudyLanding(props:Props) {
       {aircraftNames[id]}
     </label>)}
   </fieldset>
+  const restorePrimary=useRef(origin?.index==='primary')
+  function focusPrimary(element:HTMLElement|null) {
+    if(!element || !restorePrimary.current) return
+    restorePrimary.current=false
+    if(document.activeElement===document.body) element.focus()
+  }
+  const action={className:'ac-action',ref:focusPrimary,onClickCapture:rememberChoice}
   const primary=!state?<span>正在读取本机记录…</span>:lesson
-    ?<button className="ac-action" onClick={()=>launch(lesson)}><Play fill="currentColor"/>{label}</button>
-    :<a className="ac-action" href={href}><ArrowRight/>{label}</a>
+    ?<button {...action} onClick={()=>launch(lesson)}><Play fill="currentColor"/>{label}</button>
+    :<a {...action} href={href}><ArrowRight/>{label}</a>
   const practice=review?.practice
   const feedback=state && <>{(recent || review) && <div className="ac-home-history">
     <strong>{recent?'最近考核':'定位训练'}</strong>
@@ -197,7 +208,7 @@ function StudyLanding(props:Props) {
       <div className="row">{state && <div><strong>{modelName} · {mainTitle}</strong><p>{description}</p></div>}{primary}</div>
       {feedback}
     </section>
-    if(cold) return <CourseCenter {...props} picker={picker} task={task} embedTask={!!lesson} activeLesson={activeLesson} pathways={pathways} options={options} navigation={navigation}/>
+    if(cold) return <CourseCenter {...props} picker={picker} task={task} taskIsLesson={!!lesson} activeLesson={activeLesson} pathways={pathways} options={options} navigation={navigation}/>
     return <div className="ac-wrap ac-courses ac-jet-center">
       <div className="ac-heading"><h1>课程中心</h1>{picker}</div>
       {task}
@@ -206,7 +217,7 @@ function StudyLanding(props:Props) {
         {options??<div className="ac-tiles ac-jet-tiles">{jetTiles}</div>}
         <div className="ac-options">
           <a href={base+'/exam'}><Trophy/>独立重做</a>
-          <a href={'#/hangar/'+aircraft+'/reference'}><BookOpen/>面板索引</a>
+          {path!=='自由探索' && <a href={'#/hangar/'+aircraft+'/reference'}><BookOpen/>面板索引</a>}
           <a href={graduationHash(aircraft)}>复习与毕业考核</a>
           <a href={'#/courses/mistakes/'+aircraft}>座舱操作错题本</a>
           <a href={'/companion/#'+aircraft}><TabletSmartphone/>游戏伴学</a>
@@ -224,7 +235,7 @@ function StudyLanding(props:Props) {
         <div className={'ac-actions'+(href?' ac-has-review':'')}>
           {primary}
           {cold?<button className="ac-outline" onClick={()=>launch('free')}><Scan/>自由练习</button>:
-            <a className="ac-outline" href={'#/hangar/'+aircraft+'/reference'}><BookOpen/>面板索引</a>}
+            path!=='自由探索' && <a className="ac-outline" href={'#/hangar/'+aircraft+'/reference'}><BookOpen/>面板索引</a>}
           <a className="ac-outline" href={cold?'/companion/':'/companion/#'+aircraft}><TabletSmartphone/>游戏伴学</a>
         </div>
       </div>
@@ -277,9 +288,9 @@ const practiceCovers={
   integrated:['/academy/night-close.webp','短题与独立考核']
 }
 
-function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,embedTask,activeLesson,pathways,options,navigation}:Props & {
+function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,taskIsLesson,activeLesson,pathways,options,navigation}:Props & {
   navigation?:React.ComponentPropsWithRef<'div'>
-  picker?:ReactNode;task?:ReactNode;embedTask?:boolean;activeLesson?:Course;pathways?:ReactNode;options?:ReactNode
+  picker?:ReactNode;task?:ReactNode;taskIsLesson?:boolean;activeLesson?:Course;pathways?:ReactNode;options?:ReactNode
 }) {
   const section=courseSection(hash) ?? 'cold'
   const integrated=section==='integrated'
@@ -322,7 +333,7 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,emb
       <a className="basics-access" href="/companion/#flight"><Plane/>飞行任务</a>
       <a className="ac-more" href="#/hangar/c172"><Plane/>Cessna 172 · G1000<ChevronRight/></a>
     </div>
-    {(!embedTask||options) && task}
+    {task}
     {pathways}
     {options ? <div {...navigation}>
       <div className="ac-options ac-assessments" role="group" aria-label="独立考核">
@@ -406,13 +417,13 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,emb
         </button>
         <div className="ac-info">
           <div className="ac-kicker">{current==='exam' ? '无提示 · 从冷舱开始' : '第 0'+current+' 课 · 跟随教练'}</div>
-          {embedTask?task:<><h2>{title(current)}</h2>
-          <p>{detail.summary}</p></>}
+          <h2>{title(current)}</h2>
+          <p>{detail.summary}</p>
           <ul aria-label="学习目标">{detail.goals.map(item=><li key={item}>{item}</li>)}</ul>
           <div className="ac-course-action">
             {locked ? <><span><LockKeyhole/>完成第 0{Number(current)-1} 课后解锁</span>
               <a href={'#/courses/'+(data.completed+1)} className="ac-more">查看可学课程<ArrowRight/></a></>
-              : !embedTask && <Launch data={data} course={current} launch={launch} secondary={!!task}/>}
+              : !taskIsLesson && <Launch data={data} course={current} launch={launch} secondary={!!task}/>}
             {(current===3 || current===4 || current===5) && data.completed>=current && (segmentStart(data,current)
               ? <a className="ac-more" href={'#/cockpit/segment/'+current}>只看任务，再练一段<ArrowRight/></a>
               : <a className="ac-more" href={'#/cockpit/c172/cold/'+(current-1)}>缺少可用起点，回上一课准备<ArrowRight/></a>)}

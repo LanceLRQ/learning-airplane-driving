@@ -52,7 +52,8 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   const [radio,setRadio]=useState<RadioRound>()
   const [round,setRound]=useState<ExamRound>()
   const [run,setRun] = useState<Run>()
-  const [decision,setDecision] = useState<{action:Action;onCancel?:()=>void}>()
+  const [decision,setDecision] = useState<{action:Action;onCancel?:()=>void} |
+    {action:'retest'|'reviewPractice';onConfirm:()=>void;onCancel?:never}>()
   const pending = decision?.action
   const [question,setQuestion] = useState<Topic>()
   const [preference,setCoach]=useState(readCoach)
@@ -302,8 +303,13 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
       setDecision({action,onCancel})
     } else start(action)
   }
+  function replaceReview(action:'retest'|'reviewPractice',onConfirm:()=>void) {
+    if (switchWarning) setDecision({action,onConfirm})
+    else onConfirm()
+  }
   function confirm() {
     setDecision(undefined)
+    if (pending==='retest' || pending==='reviewPractice') return decision?.onConfirm()
     if (pending==='avionics' || pending==='radio' || pending==='ground') return
     if (pending==='help') {
       setRun(r=>r?.segment && !r.result?{...r,segment:{...r.segment,helped:true}}:r)
@@ -362,6 +368,6 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   return {coach,updateCoach,coachWarning,firstGuidance,avionics,avionicsLog,startAvionics,takeAvionics,clearAvionics,
     radio,setRadio,radioLog,startRadio,takeRadio,clearRadio,round,log,startGround,readGround,chooseGround,clearGround,run,data,warning,save,exam,goal,topic,answer,read,choose,discard,setQuestion,frame,setFrame,
     startSegment,checkSegment,chooseColumn,mark,find,picked,finish,canTry:!!tryStart,resume:()=>start(data.current),
-    tryFifth:fifth && (()=>start(5,fifth,newSegment(5,true))),pending,switchWarning,request,practice,repeatLesson,confirm,cancel}
+    tryFifth:fifth && (()=>start(5,fifth,newSegment(5,true))),pending,switchWarning,request,practice,repeatLesson,replaceReview,confirm,cancel}
 }
 export type Study = ReturnType<typeof useTraining>

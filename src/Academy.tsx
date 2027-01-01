@@ -17,6 +17,7 @@ import { segmentStart, type Progress } from './progress'
 import { kinds } from './airliners/examLog'
 import { aircraftNames, airlinerCourses, c172History, currentTask, loadHomeExams, readAircraft, selectAircraft, type Aircraft, type HomeHistory } from './homeStudy'
 import type { Mistake } from './mistakeBook'
+import { rememberPracticeOrigin } from './practiceOrigin'
 import { timeLabel } from './timeLabel'
 import { topics } from './companion/topics'
 import './academy.css'
@@ -83,6 +84,7 @@ function StudyLanding(props:Props) {
   function rememberChoice(event:React.MouseEvent) {
     if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
     if(event.currentTarget!==choices.current) {
+      if(href && review?.card && href===review.link?.href) rememberPracticeOrigin(href,review.card,'')
       props.remember({aircraft,path,index:'primary',home:page==='home'})
       return
     }

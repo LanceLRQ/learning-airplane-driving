@@ -40,13 +40,14 @@ export function GuideButton({guided,open,disabled,toggle}:{
   </>
 }
 
-export function Confirm({study,ready}:{study:Study;ready:boolean}) {
+export function Confirm({study,ready,unsavedReview}:{study:Study;ready:boolean;unsavedReview:boolean}) {
   const {pending,run,round,radio,avionics,confirm,cancel} = study
   const [task,setTask]=useState<AvionicsPaper>(avionics?.paper ?? 'freqA')
   const [card,setCard]=useState<RadioPaper>(radio?.paper ?? 'comA')
   const [paper,setPaper]=useState<Paper>(round?.paper ?? 'dual')
   const ref = useDialog()
   if (!pending) return null
+  const warning=unsavedReview && <p className="warn">{study.switchWarning}</p>
   if (pending==='avionics') {
     const kind=avionicsCards[task].kind
     const variant=task.endsWith('A')?'A':'B'
@@ -69,6 +70,7 @@ export function Confirm({study,ready}:{study:Study;ready:boolean}) {
       </div>
       <p>{avionicsGoal(task)}</p>
       <p className="quiet">仅评网页课堂。开始后清空当前操作，未交卷的考核不记成绩。</p>
+      {warning}
       <div className="row">
         <button className="text" onClick={cancel}>取消</button>
         <button className="primary" disabled={!ready} onClick={()=>study.startAvionics(task)}>开始航电考核<ArrowRight/></button>
@@ -91,6 +93,7 @@ export function Confirm({study,ready}:{study:Study;ready:boolean}) {
       </div>
       <p>{radioGoal(card)}</p>
       <p className="quiet">仅评课堂操作。开始后清空当前操作，未交卷的考核不记成绩。</p>
+      {warning}
       <div className="row">
         <button className="text" onClick={cancel}>取消</button>
         <button className="primary" disabled={!ready} onClick={()=>study.startRadio(card)}>开始无线电考核<ArrowRight/></button>
@@ -114,6 +117,7 @@ export function Confirm({study,ready}:{study:Study;ready:boolean}) {
     </div>
     <p>{tasks[paper].goal}</p>
     <p className="quiet">在三维屏幕取两处读数并判断。仅评网页情景，开始后清空当前操作。</p>
+    {warning}
     <div className="row">
       <button className="text" onClick={cancel}>取消</button>
       <button className="primary" disabled={!ready} onClick={()=>study.startGround(paper)}>开始地面考核<ArrowRight/></button>
@@ -125,6 +129,8 @@ export function Confirm({study,ready}:{study:Study;ready:boolean}) {
     ? ['提交本次考核？','交卷后将按当前机况和已选证据判定，未作答的项目会列入复盘。','确认交卷']
     : pending==='help'
     ? ['转为带练？','保留当前机况和读数。本轮会标为「已求助」，重来后可再独立尝试。','从现场求助']
+    : pending==='retest' ? ['从原题起点重考？',leave,'确认重考']
+    : pending==='reviewPractice' ? ['开始补练？',leave,'确认补练']
     : pending==='retry' && run?.segment
     ? ['本段再来？','恢复本段起点，清空本轮操作、读数和求助标记。','重新开始']
     : pending==='clear'
@@ -141,6 +147,7 @@ export function Confirm({study,ready}:{study:Study;ready:boolean}) {
     <h2>{title}</h2><p>{note}</p>
     {pending==='exam' && <>
       <p className="quiet">仅评本网页模型，未校准特定游戏版本。当前未保存的操作会清空。</p>
+      {warning}
     </>}
     <div className="row">
       <button className="text" onClick={cancel}>{pending==='submit' ? '继续作答' : '取消'}</button>

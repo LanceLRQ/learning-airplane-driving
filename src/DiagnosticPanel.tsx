@@ -1,11 +1,12 @@
 import { c172ExamRoute, coldTaskRoute, readTaskBookmark } from './taskBookmark'
 import SendGuide from './SendGuide'
-import { useReducer, useRef } from 'react'
+import { useLayoutEffect, useReducer, useRef } from 'react'
+import type { submitAttempt } from './integrationHistory'
 import { ChevronDown, Keyboard, Pause, Play, RefreshCw, Square, X } from 'lucide-react'
 import { GuideButton } from './StudyDialogs'
 import { PanelControls, PilotControls } from './Controls'
 import { pilotPowerStep } from './autopilotGround'
-import { diagnosticGroups, diagnosticHash, diagnosticRoute, observationTopics, turnaroundHash, type DiagnosticId } from './courseRoutes'
+import { diagnosticGroups, diagnosticHash, diagnosticRoute, diagnosticVariant, integrationTitle, observationTopics, turnaroundHash, type DiagnosticId } from './courseRoutes'
 import { diagnostics, diagnosticPhase, type DiagnosticRound } from './diagnostics'
 import { details, explain, type Device } from './guide'
 import { mapPredictions, type beginObservation } from './diagnosticPractice'
@@ -15,10 +16,11 @@ import { timeLabel } from './timeLabel'
 import type { useAircraft } from './session'
 
 type Props={
+  questionRef:React.RefObject<HTMLSelectElement|null>
   principle?:React.ReactNode
   round:DiagnosticRound
   drill:boolean
-  result?:{passed:boolean;warning:string}
+  result?:ReturnType<typeof submitAttempt>
   submit:()=>void
   review:()=>void
   aircraft:ReturnType<typeof useAircraft>
@@ -40,8 +42,14 @@ function diagnosticTargets(id:DiagnosticId) {
     [details.find(d=>d.mark==='VS'),details.find(d=>d.mark===(id==='altitude-a'?'NOSE +':'NOSE −'))]
 }
 
-export function Diagnostics({principle,round,drill,result,submit,review,aircraft,start,restart,hint,locate,inspect,inspecting,group,onGroup,close}:Props) {
+export function Diagnostics({questionRef,principle,round,drill,result,submit,review,aircraft,start,restart,hint,locate,inspect,inspecting,group,onGroup,close}:Props) {
   const confirm=useRef<HTMLDialogElement>(null)
+  const verdict=useRef<HTMLHeadingElement>(null)
+  const saved=useRef<HTMLParagraphElement>(null)
+  const {passed,retryFrom}=result?.review??{}
+  useLayoutEffect(()=>{
+    if(result) (result.warning?saved:verdict).current?.focus()
+  },[result])
   const {p,playing,paused,recorded}=aircraft
   const {id,before,after,guided}=round
   const question=diagnostics[id]
@@ -58,11 +66,12 @@ export function Diagnostics({principle,round,drill,result,submit,review,aircraft
   }
   const disabled=playing || paused
   const independent=!guided && !drill
+  const emphasizeRetry=passed && !independent
   const switches=id.startsWith('com2') || id.startsWith('mfd')
   const targets=diagnosticTargets(id)
   return <aside className="study ground-exam" aria-label="按现象排查">
     <div className="caption row">
-      <h1>哪里卡住了</h1>
+      <h1>{result?'C172 · '+integrationTitle(id):'哪里卡住了'}</h1>
       <button className="tool" aria-label="暂停练习" title="暂停练习" onClick={aircraft.pause} disabled={disabled}><Pause/></button>
       <button className="tool" aria-label="收起侧栏" title="收起侧栏" onClick={close}><X/></button>
     </div>
@@ -70,27 +79,27 @@ export function Diagnostics({principle,round,drill,result,submit,review,aircraft
       {principle}
       {!result && <div className="row ground-select">
         <label>短题
-          <select aria-label="排查题目" value={id} onChange={e=>start(e.currentTarget.value as DiagnosticId)}>
+          <select ref={questionRef} aria-label="排查题目" value={id} onChange={e=>start(e.currentTarget.value as DiagnosticId)}>
             {diagnosticGroups.map(({title,ids})=>ids.map((key,i)=>
               <option key={key} value={key}>{title} · {i?'B':'A'}</option>))}
           </select>
         </label>
       </div>}
-      <p className="quiet">{drill?'单题补练':guided?'带练':'独立练习'} · {p.afcs?'固定巡航':'固定停机位'} · 游戏待核</p>
+      <p className="quiet">{drill?'单题补练':guided?'带练':'独立练习'}{retryFrom && ' · 原题 '+diagnosticVariant(retryFrom)} · {p.afcs?'固定巡航':'固定停机位'} · 游戏待核</p>
       <p>{question.task}</p>
-      <p className="quiet">先点读现场，再纠正并复读。{switches?'读开关先选「指认开关」，再点实物。':''}键盘用准星和 Enter。</p>
+      {!result && <p className="quiet">先点读现场，再纠正并复读。{switches?'读开关先选「指认开关」，再点实物。':''}键盘用准星和 Enter。</p>}
       <div className="ground" aria-live="polite">
         {playing?<h3>回放中</h3>:<>
-          <h3 className={phase==='done'?'ok':''}>{result && !result.passed?'未通过':status[phase]}</h3>
+          <h3 ref={verdict} tabIndex={result?-1:undefined} className={phase==='done'?'ok':''}>{result && !passed?'未通过':status[phase]}</h3>
           {before.length>0 && <div className="sample">初查 · {before.map(e=>e.label+' '+e.value).join(' / ')}</div>}
           {after.length>0 && <div className="sample">{round.captured?'截获前复读':'复读'} · {after.map(e=>e.label+' '+e.value).join(' / ')}</div>}
           {(blocked || round.message) && <p role="status">{blocked?.help ?? round.message}</p>}
         </>}
       </div>
       {result ? <>
-        <p role="status" className={result.warning?'warn':'ok'}>{result.warning || '已记入综合练习记录'}</p>
-        <button className={result.passed?'text':'primary'} disabled={disabled} onClick={review}>回看现场</button>
-        <SendGuide primary={result.passed && independent} aircraft="c172" chapter={'workshop/'+id}/>
+        <p ref={saved} tabIndex={-1} role="status" className={result.warning?'warn':'ok'}>{result.warning || '已记入综合练习记录'}</p>
+        <button className={passed?'text':'primary'} disabled={disabled} onClick={review}>回看现场</button>
+        <SendGuide primary={passed && independent} aircraft="c172" chapter={'workshop/'+id}/>
         <a className="practice-link" href="#/courses/history">综合练习记录</a>
       </>:<>
       {!guided && <p className="quiet">打开提示后本轮转为带练，保留现场，不计独立成绩。</p>}
@@ -113,11 +122,11 @@ export function Diagnostics({principle,round,drill,result,submit,review,aircraft
       </>}
       <a className="practice-link" href="#/courses/integrated">返回综合练习</a>
     </div>
-    <div className="metrics row">
+    <div className={emphasizeRetry?'study-actions':'metrics row'}>
       <button className="text" onClick={aircraft.replay} disabled={!recorded || paused}>
         {playing?<Square/>:<Play/>}{playing?'停止回放':'操作回放'}
       </button>
-      <button className={result?.passed && !independent?'primary':'text'} onClick={restart}><RefreshCw/>{result?'原题重考':'重新开始'}</button>
+      <button className={emphasizeRetry?'primary':'text'} onClick={restart}><RefreshCw/>{result?'原题重考':'重新开始'}</button>
     </div>
     {!result && <div className="study-actions">
       <span>交卷后记入本机记录</span>

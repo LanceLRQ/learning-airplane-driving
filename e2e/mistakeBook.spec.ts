@@ -2,6 +2,19 @@ import { expect, test } from '@playwright/test'
 
 test.use({viewport:{width:2000,height:1018}})
 
+test('首页同名通信错项直达原卷卡片，键盘从卡内操作开始',async({page})=>{
+  await page.addInitScript(()=>{
+    const attempts=['comA','comB'].map((paper,i)=>({paper,date:80-i,passed:false,duration:1,mistakes:['通信换频']}))
+    localStorage.setItem('learning-airplane-driving:c172-radio:v1',JSON.stringify({total:2,passed:0,attempts}))
+  })
+  await page.goto('/')
+  await page.getByRole('link',{name:'查看首个待改项'}).press('Enter')
+  const card=page.locator('.mistake-card').filter({hasText:'通信 · A'})
+  await expect(card).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(card.locator('summary')).toBeFocused()
+})
+
 test('从真实 C172 地面交卷进入错题本，筛选、定位、补练并回原题',async({page})=>{
   page.on('dialog',d=>d.accept())
   await page.goto('/#/cockpit/c172/exam/dual')

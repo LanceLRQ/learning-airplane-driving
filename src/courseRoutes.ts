@@ -150,10 +150,11 @@ export const diagnosticGroups=[
   {title:'预选高度变了却没爬降',ids:['altitude-a','altitude-b']}
 ] as const
 export type DiagnosticId=typeof diagnosticGroups[number]['ids'][number]
+export const diagnosticVariant=(id:DiagnosticId)=>id.slice(-1).toUpperCase()+' 组'
 export function integrationTitle(id:DiagnosticId|'turnaround') {
   if(id==='turnaround') return '地面综合练习'
   const group=diagnosticGroups.find(group=>group.ids.some(question=>question===id))!
-  return group.title+' · '+id.slice(-1).toUpperCase()+' 组'
+  return group.title+' · '+diagnosticVariant(id)
 }
 export const diagnosticHash=(id:DiagnosticId)=>'#/cockpit/diagnostics/'+id
 export const diagnosticIds=()=>diagnosticGroups.flatMap(group=>[...group.ids])

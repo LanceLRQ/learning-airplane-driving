@@ -6,6 +6,7 @@ import { PanelControls } from './Controls'
 import { details, explain, type Device } from './guide'
 import type { Control } from './panel'
 import type { useAircraft } from './session'
+import type { Study } from './useTraining'
 import { groundFlow, loadTurnaround, saveTurnaround, type beginTurnaround, type Snapshot } from './turnaround'
 
 const hints:{text:string;targets:(Control|number)[]}[]=[
@@ -22,6 +23,7 @@ type Props={
   submit:()=>void
   review:()=>void
   recordWarning?:string
+  replaceReview:Study['replaceReview']
   run:ReturnType<typeof beginTurnaround>
   aircraft:ReturnType<typeof useAircraft>
   start:(saved?:Snapshot)=>void
@@ -31,7 +33,7 @@ type Props={
   close:()=>void
 }
 
-export function Turnaround({principle,run,submit,review,recordWarning,aircraft,start,group,onGroup,locate,close}:Props) {
+export function Turnaround({principle,run,submit,review,recordWarning,replaceReview,aircraft,start,group,onGroup,locate,close}:Props) {
   const [storage,setStorage]=useState(loadTurnaround)
   const [notice,setNotice]=useState('')
   const [help,setHelp]=useState(false)
@@ -112,7 +114,7 @@ export function Turnaround({principle,run,submit,review,recordWarning,aircraft,s
             {(archive[n]??picks).map(pick=><div className="sample" key={pick.row}>{pick.label} · {pick.value}</div>)}
             <SendGuide aircraft="c172" chapter={'workshop/turnaround/'+s.id}
               next={s.id==='start'?'workshop/turnaround/running':undefined}/>
-            <button className="text" disabled={disabled} onClick={()=>open(run.segment(n))}>补练{s.title}</button>
+            <button className="text" disabled={disabled} onClick={()=>replaceReview('reviewPractice',()=>open(run.segment(n)))}>补练{s.title}</button>
           </div>
         })}
       </> : <>
@@ -157,7 +159,7 @@ export function Turnaround({principle,run,submit,review,recordWarning,aircraft,s
     </div>
     <div className="study-actions">
       {result?<>
-        <button className={passed && (guided || drill)?'primary':'text'} disabled={disabled} onClick={()=>open()}>整套重做</button>
+        <button className={passed && (guided || drill)?'primary':'text'} disabled={disabled} onClick={()=>replaceReview('retest',()=>open())}>整套重做</button>
         {!passed?<button className="primary" disabled={disabled} onClick={review}>回看现场</button>:
           !guided && !drill && <SendGuide primary aircraft="c172" chapter="workshop/turnaround/cold"/>}
       </>:<>

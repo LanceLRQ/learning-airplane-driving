@@ -181,13 +181,14 @@ export default function Cockpit(props:Props) {
   const ask = useRef<HTMLButtonElement>(null)
   const zoom = useRef<HTMLButtonElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
+  const questionRef = useRef<HTMLSelectElement>(null)
   const pause = useRef<HTMLButtonElement>(null)
   const returnTo = useRef<RefObject<HTMLElement|null>>(null)
   useLayoutEffect(()=>{
     if (paused) return
     returnTo.current?.current?.focus({preventScroll:true})
     returnTo.current=null
-  },[immersive,panelOpen,closeup,paused])
+  },[immersive,panelOpen,closeup,paused,short])
   function showPanel(open:boolean) {
     if (!open) setManual(true)
     if (immersive) setImmersivePanel(open)
@@ -444,7 +445,10 @@ export default function Cockpit(props:Props) {
     const {start,state}=diagnosticPanel(id)
     reset(start,state,false,true)
     if(props.workshopPractice && !submitted) events??=[]
-    if(!events) saveTaskBookmark('c172',diagnosticHash(id),integrationTitle(id))
+    if(!events) {
+      if(submitted || historyView) returnTo.current=questionRef
+      saveTaskBookmark('c172',diagnosticHash(id),integrationTitle(id))
+    }
     const lesson=beginDiagnostic(aircraft.session,id,()=>redraw(n=>n+1),()=>camera.current)
     if (events) lesson.practice(events,retryFrom)
     setShort(lesson)
@@ -870,7 +874,8 @@ export default function Cockpit(props:Props) {
         {sidebar && radio && <RadioExam principle={principle.panel} study={study} round={radio} aircraft={aircraft} ready={ready}
           group={group} onGroup={setGroup} close={()=>setSidebar(false)}/>}
         {sidebar && historyView && <IntegrationReview principle={principle.panel} {...historyView}
-          move={i=>showHistory(historyView.review,i)} practice={()=>repeat(true)} retry={()=>repeat(false)}/>}
+          move={i=>showHistory(historyView.review,i)} practice={()=>study.replaceReview('reviewPractice',()=>repeat(true))}
+          retry={()=>study.replaceReview('retest',()=>repeat(false))}/>}
         {sidebar && contrast && <C172ContrastPanel run={contrast} aircraft={aircraft} principle={principle.panel}
           group={group} onGroup={setGroup} locate={select} restart={()=>startContrast(contrast.route)}
           peek={peek} toggle={()=>{setPeek(!peek);setDevice(undefined);setInspecting(false)}}
@@ -882,14 +887,15 @@ export default function Cockpit(props:Props) {
           index={sample} seek={i=>setSample(i===-1?undefined:i)}
           update={()=>{setDevice(undefined);setInspecting(false);redraw(n=>n+1)}}
           close={()=>{setDevice(undefined);setInspecting(false);setSidebar(false)}}/>}
-        {sidebar && !historyView && diagnostic && <Diagnostics principle={principle.panel} drill={short.drill} submit={submit}
-          result={submitted && {passed:submitted.review.passed,warning:submitted.warning}} review={()=>showHistory()} aircraft={aircraft} round={diagnostic} start={startDiagnostic}
-          restart={()=>submitted?startDiagnostic(short.retryFrom??diagnostic.id):startDiagnostic(diagnostic.id,short.retryFrom?[]:undefined,short.retryFrom)}
+        {sidebar && !historyView && diagnostic && <Diagnostics questionRef={questionRef} principle={principle.panel} drill={short.drill} submit={submit}
+          result={submitted} review={()=>showHistory()} aircraft={aircraft} round={diagnostic} start={startDiagnostic}
+          restart={()=>submitted?study.replaceReview('retest',()=>startDiagnostic(short.retryFrom??diagnostic.id)):
+            startDiagnostic(diagnostic.id,short.retryFrom?[]:undefined,short.retryFrom)}
           locate={select} hint={()=>{setDevice(undefined);short.act({type:'guide'})}}
           inspecting={inspecting} inspect={()=>inspect(!inspecting)} group={group} onGroup={setGroup}
           close={()=>{setDevice(undefined);setInspecting(false);setSidebar(false)}}/>}
         {sidebar && !historyView && turn && <Turnaround principle={principle} run={turn} submit={submit} review={()=>showHistory()}
-          recordWarning={submitted?.warning} aircraft={aircraft} start={startTurn} group={group} onGroup={setGroup}
+          recordWarning={submitted?.warning} replaceReview={study.replaceReview} aircraft={aircraft} start={startTurn} group={group} onGroup={setGroup}
           locate={select} close={()=>{setDevice(undefined);setSidebar(false)}}/>}
         {sidebar && !active && !historyView && !exercise && <Controls fromPaper={fromPaper} principle={principle.panel} aircraft={aircraft} group={group} onGroup={setGroup} focus={view=>{
             if(selected?.node?.includes('Yoke')) setYoke(true)
@@ -918,7 +924,7 @@ export default function Cockpit(props:Props) {
       </div>
     </main>
     {records && <Records study={study} ready={ready} close={()=>setRecords(false)}/>}
-    {study.pending && <Confirm study={study} ready={ready && !paused}/>}
+    {study.pending && <Confirm study={study} ready={ready && !paused} unsavedReview={!!submitted?.warning}/>}
     {paused && !interrupted && !holdView && <div className="pause">
       {back}
       <button className="primary" autoFocus onClick={aircraft.resume}>继续练习</button>

@@ -126,7 +126,7 @@ export async function loadHomeExams(model:Aircraft,mark?:TaskBookmark):Promise<H
   return examHistory(records,'solo',key,result,warning)
 }
 
-type Review=HomeResult & {practice?:Link;location?:boolean}
+type Review=HomeResult & {practice?:Link;location?:boolean;card?:Mistake}
 type HomeTask={title:string;description:string;label:string;review?:Review} &
   ({href:string;lesson?:never}|{href?:never;lesson:Course})
 
@@ -144,6 +144,7 @@ export function currentTask(model:Aircraft,data:Progress,history:HomeHistory,mar
     const {paper,paperTitle:title,date,reviewHref,practiceHref,source,retryHref}=mistake
     const href=reviewHref??(source==='location'?practiceHref:'#/courses/mistakes/'+model)
     review={paper,title,date,retryHref,location:source==='location',passed:false,mistakes:[mistake.title],kind:reviewHref?'solo':undefined,
+      card:source==='summary'?mistake:undefined,
       link:href?{href,label:source==='location'?'定位补练':'查看首个待改项'}:undefined,
       practice:practiceHref?{href:practiceHref,label:source==='integration'?'从偏差处补练':mistake.practiceLabel??'针对补练'}:undefined}
   }

@@ -184,7 +184,7 @@ for (const id of ['turnaround','diagnostics/com2-b']) test(id+' 禁存后空白�
   await open(page,id)
   await submit(page)
   await expect(page.getByText(/记录保存失败/)).toBeVisible()
-  for (const mode of ['跟随教练','认识座舱']) {
+  for (const mode of ['跟随教练','认识座舱','独立考核','地面考核','无线电考核','航电考核']) {
     await tap(page,mode)
     await expect(page.getByRole('dialog')).toContainText('本轮记录未保存')
     await tap(page,'取消')
@@ -192,6 +192,43 @@ for (const id of ['turnaround','diagnostics/com2-b']) test(id+' 禁存后空白�
   }
   await tap(page,'认识座舱');await tap(page,'进入辨认')
   await expect(page.getByRole('button',{name:'通电观察'})).toBeVisible()
+})
+
+for(const ground of [false,true]) test((ground?'整套地面练习':'COM2 原 A 补 B')+' 禁存后重考和补练都能取消并保留本轮复盘',async({page})=>{
+  await page.addInitScript(()=>{Storage.prototype.setItem=()=>{throw Error('拒绝写入')}})
+  await page.goto('/#/cockpit/'+(ground?'turnaround':'diagnostics/com2-a/similar'))
+  await expect(page.getByRole('button',{name:'交卷',exact:true})).toBeVisible({timeout:15000})
+  await submit(page)
+  const warning=page.getByText(/记录保存失败/)
+  await expect(warning).toBeVisible()
+  if(!ground) await expect(warning).toBeFocused()
+  const dialog=page.getByRole('dialog')
+  for(const action of ground?['整套重做','补练冷舱检查']:['原题重考']) {
+    const trigger=page.getByRole('button',{name:action})
+    await trigger.press('Enter')
+    await expect(dialog).toContainText('本轮记录未保存，离开后将无法再查看本轮复盘')
+    await tap(page,'取消')
+    await expect(trigger).toBeFocused()
+    await expect(warning).toBeVisible()
+  }
+  await tap(page,'回看现场')
+  const review=page.getByRole('complementary',{name:'综合练习复盘'})
+  await expect(review).toContainText(ground?'停车刹车未锁定':'初查证据不全')
+  if(!ground) await expect(review).toContainText('原题 A 组')
+  await tap(page,'从此处补练')
+  await expect(dialog).toContainText('本轮记录未保存')
+  await page.keyboard.press('Escape')
+  await expect(review.getByRole('button',{name:'从此处补练'})).toBeFocused()
+  await tap(page,'原题重考')
+  await expect(dialog).toContainText('本轮记录未保存')
+  await tap(page,'确认重考')
+  await expect(page.getByText(/独立练习/).first()).toBeVisible()
+  if(!ground) {
+    await expect(page.getByLabel('排查题目')).toHaveValue('com2-a')
+    await expect(page.getByLabel('排查题目')).toBeFocused()
+    await expect(page.getByText('取证 0 / 2')).toBeVisible()
+  }
+  expect(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('c172.integration.v1:')))).toEqual([])
 })
 
 test('错过自检能重置当前组。相近卷经历史重开仍回到最初的独立题',async({page})=>{
@@ -212,4 +249,21 @@ test('错过自检能重置当前组。相近卷经历史重开仍回到最初�
   await tap(page,'原题重考')
   await expect(aside).toContainText('独立练习')
   await expect(aside.getByLabel('排查题目')).toHaveValue('mfd-a')
+})
+
+test('从相近条件补练再换回去，重考仍从最初的原组独立开始',async({page})=>{
+  await page.goto('/#/cockpit/diagnostics/com2-a/similar')
+  const panel=page.getByRole('complementary',{name:'按现象排查'})
+  const id=panel.getByLabel('排查题目')
+  await expect(id).toHaveValue('com2-b',{timeout:15000})
+  await submit(page)
+  await tap(page,'回看现场')
+  await link(page,'练相近条件')
+  await expect(id).toHaveValue('com2-a')
+  await expect(panel).toContainText('单题补练')
+  await submit(page)
+  await tap(page,'原题重考')
+  await expect(id).toHaveValue('com2-a')
+  await expect(panel).toContainText('独立练习')
+  await expect(panel).toContainText('取证 0 / 2')
 })

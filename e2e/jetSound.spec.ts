@@ -25,7 +25,7 @@ async function listen(page:Page) {
           if(node.loop) loops.add(node)
           else {
             taps.push(node.buffer!.duration)
-            starts.push(args[0]||this.currentTime)
+            starts.push(args[0]??this.currentTime)
             if((args[0]??0)>this.currentTime) delayed++
           }
           start(...args)

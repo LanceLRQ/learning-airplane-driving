@@ -236,7 +236,7 @@ function Seat({label,shot,home,zoom,lookup,interactive,show}:SeatProps) {
     let grip:{steps:number;wheel:ReturnType<typeof knobWheel>}|undefined
     function wheel(e:WheelEvent) {
       // 微滚不补短按。按住的拨杆由各自的释放规则处理。
-      if(drag && held) scrolled=true
+      if(held) scrolled=true
       if(drag && !held) stationary=false
       if(grip) {
         if(e.ctrlKey||e.metaKey) return

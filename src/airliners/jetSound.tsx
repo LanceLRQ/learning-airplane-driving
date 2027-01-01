@@ -68,19 +68,19 @@ function synth(ctx:AudioContext) {
     const contact=sound+':'+id
     if((sound==='key'||sound==='knob') && last===contact && ctx.currentTime===time) return
     // 瞬拨在同一音频帧内松手也要听到回中，长按超过回程时间则立即响。
-    const delay=action==='back' && last==='down:'+id?Math.max(0,time+.16-ctx.currentTime):0
+    const returnAt=action==='back' && last==='down:'+id?time+.16:0
     last=contact
-    time=ctx.currentTime
     const part=seat.meshes[id]
     const position=part?contactPan(seat.camera,part):0
-    function tap(buffer:AudioBuffer,delay=0) {
+    function tap(buffer:AudioBuffer,at=0) {
       const node=source(buffer,position)
       taps.add(node)
       node.onended=()=>taps.delete(node)
-      node.start(ctx.currentTime+delay)
+      time=ctx.currentTime
+      node.start(Math.max(time,at))
     }
-    if(sound==='spring') {tap(down);tap(back,.16)}
-    else tap({key,knob,down,guard,back}[sound],delay)
+    if(sound==='spring') {tap(down);tap(back,time+.16)}
+    else tap({key,knob,down,guard,back}[sound],returnAt)
   }
   function loop(id:string,buffer:AudioBuffer,speed=0,balance=0) {
     const current=loops.get(id)

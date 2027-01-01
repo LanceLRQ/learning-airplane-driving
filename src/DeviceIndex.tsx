@@ -1,10 +1,18 @@
 import { Search, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { Afcs } from './autopilot'
 import { FavoriteFilter, useFavorites } from './FavoriteControls'
 import { capability, deviceId, findDevices, type Device } from './devices'
 
-export function DeviceIndex({select,afcs}:{afcs:Afcs|null;select:(device:Device)=>void}) {
+export function DeviceIndex({select,selected,afcs}:{afcs:Afcs|null;selected:boolean;select:(device:Device)=>void}) {
+  const trigger = useRef<HTMLButtonElement>(null)
+  const fromIndex = useRef(false)
+  useLayoutEffect(()=>{
+    if (!selected && fromIndex.current) {
+      fromIndex.current=false
+      if (document.activeElement===document.body) trigger.current?.focus()
+    }
+  },[selected])
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const [query,setQuery] = useState('')
@@ -12,7 +20,7 @@ export function DeviceIndex({select,afcs}:{afcs:Afcs|null;select:(device:Device)
   const favorites = useFavorites('c172')
   const devices = findDevices(query).filter(d=>!only || favorites.has(deviceId(d)))
   return <>
-    <button className="text" onClick={()=>{
+    <button ref={trigger} className="text" onClick={()=>{
       setQuery('')
       setOnly(false)
       dialog.current?.showModal()
@@ -33,6 +41,7 @@ export function DeviceIndex({select,afcs}:{afcs:Afcs|null;select:(device:Device)
         {devices.map(d=>
           <button key={d.no+d.name} disabled={!d.view} title={d.view ? d.name : d.note} onClick={()=>{
             dialog.current?.close()
+            fromIndex.current=true
             select(d)
           }}>
             <span className="number">{d.no}</span><span>{d.name}<small>{d.mark}</small></span>

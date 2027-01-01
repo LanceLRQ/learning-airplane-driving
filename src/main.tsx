@@ -775,6 +775,7 @@ export default function Cockpit(props:Props) {
           {run && (segment || exam || review) && !panelOpen && <div className="lesson-strip" role="group" aria-label={review?'只读复盘':segment?'本段任务':'考核任务'}>
             <div>
               <strong>{review?'本轮复盘':segment?segmentTasks[segment.lesson].title:coldExamTitle}</strong>
+              {segment && !review && <small>{segment.helped?'已求助 · ':''}本轮自检，不计成绩</small>}
               {warning && <small role="status">{warning}</small>}
             </div>
             <button ref={ask} className="text" onClick={toggleTraining}>{review?'查看复盘':segment?'判读与求助':'作答与交卷'}</button>

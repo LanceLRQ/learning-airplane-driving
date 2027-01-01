@@ -432,16 +432,23 @@ function Seat({label,shot,home,zoom,lookup,interactive,show}:SeatProps) {
   return null
 }
 
-// 侧栏按钮可能在退出查阅后复用，先交还焦点，再由课程处理 Escape。
+// 侧栏按钮可能在退出查阅后复用，先交还焦点，再由课程处理返回或 Escape。
 function lookupButton(button:HTMLButtonElement|null) {
   if(!button) return
   const main=button.closest('main')!
-  function key(e:KeyboardEvent) {
-    if(e.key==='Escape' && (e.target===button || e.target instanceof Element && e.target.closest('.air-rail')))
-      main.querySelector('canvas')?.focus({preventScroll:true})
+  const back=main.querySelector('.air-rail > .row > button')
+  function resume() {
+    main.querySelector('canvas')?.focus({preventScroll:true})
   }
+  function key(e:KeyboardEvent) {
+    if(e.key==='Escape' && (e.target===button || e.target instanceof Element && e.target.closest('.air-rail'))) resume()
+  }
+  back?.addEventListener('click',resume)
   main.addEventListener('keydown',key)
-  return ()=>main.removeEventListener('keydown',key)
+  return ()=>{
+    back?.removeEventListener('click',resume)
+    main.removeEventListener('keydown',key)
+  }
 }
 
 export default function Cockpit({label,busy,views,night,targets,onTarget,hit,hold,dial,drag,children,lookup,aim}:Props) {

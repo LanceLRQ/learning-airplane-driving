@@ -77,6 +77,7 @@ for(const aircraft of ['a320','737']) {
       await page.keyboard.press('Enter')
       await expect(heading).toHaveText(airbus?'BAT 2':'GRD PWR')
       await button('回到练习').click()
+      await expect(canvas).toBeFocused()
       await expect(page.getByText('操作记录 · 0')).toBeVisible()
     })
 

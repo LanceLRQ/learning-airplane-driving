@@ -75,11 +75,34 @@ test('反查先给全景，靠近后仍是只读，Esc 还原转头、缩放和�
   await expect(pin).toBeHidden()
   await page.keyboard.press('Escape')
   await expect(card).toHaveCount(0)
+  await expect(button('查找控件')).toBeFocused()
   expect(await locator.innerHTML()).toEqual(pose)
   await expect(button('显示驾驶盘')).toBeVisible()
   await pressed('BAT',false)
   await pressed('ALT',false)
   await expect(button('操作回放')).toBeDisabled()
+})
+
+for(const [width,height] of [[2000,1018],[820,600]]) test('查卡关闭后焦点回到查找控件，不拨动开关或改变原机位 '+width,async({page})=>{
+  await page.setViewportSize({width,height})
+  const {button}=await cockpit(page)
+  await button('前倾').press('Enter')
+  await page.getByLabel('左座视区').press('ArrowRight')
+  const locator=page.getByLabel('视野定位图，点击回正')
+  const pose=await locator.innerHTML()
+  for(const term of ['发电机','油门']) {
+    await button('查找控件').press('Enter')
+    const dialog=page.getByRole('dialog',{name:'查找控件'})
+    await dialog.getByRole('searchbox').fill(term)
+    await dialog.getByRole('button',{name:new RegExp(term+'.*基础可操作')}).first().press('Enter')
+    await button('靠近').press('Enter')
+    if(term==='油门') await page.keyboard.press('Escape')
+    else await button('关闭定位').press('Enter')
+    await expect(button('查找控件')).toBeFocused()
+    await expect(button('查找控件')).toBeInViewport({ratio:1})
+    expect(await locator.innerHTML()).toEqual(pose)
+    await expect(button('操作回放')).toBeDisabled()
+  }
 })
 
 test('图鉴定位右片，遮挡不透视，屏框 ALT 和 ALT SEL 各有身份',async({page})=>{

@@ -44,6 +44,8 @@ for (const [width,height] of [[1280,800],[1920,1080]]) {
     await page.mouse.move(box.x+box.width/2+12*box.height/900,box.y+440*box.height/900)
     await page.mouse.down()
     await expect(page.locator('.goal h2')).toHaveText('已点火，立即松开钥匙')
+    await expect(page.locator('.goal h2')).toBeInViewport({ratio:1})
+    await expect(view).toBeFocused()
     expect(await canvas.boundingBox()).toEqual(box)
     expect(await pose()).toBe(original)
     await expect(button('只读放大')).toBeDisabled()
@@ -129,7 +131,8 @@ for (const [width,height] of [[1280,800],[1920,1080]]) {
     await mode.selectOption('实操时收起')
     await expect(map).toContainText('发动机控制')
     await expect(mode).toBeVisible()
-    const box=(await canvas.boundingBox())!
+    const box=(await view.boundingBox())!
+    await expect.poll(()=>canvas.boundingBox()).toEqual(box)
     await canvas.click({position:{x:box.width/2-121*box.height/900,y:194*box.height/900}})
     await expect(strip).toContainText('找到黑色油门')
     await expect(view).toBeFocused()
@@ -245,11 +248,12 @@ test('地面考核进入沉浸视图保留全宽座舱，不显示带练侧栏�
   await expect(paper).toBeVisible()
 })
 
-test('窄窗带练 · 默认收好讲解，保留未知记录警告和键盘暂停返回',async({page})=>{
-  await page.setViewportSize({width:820,height:800})
+for(const height of [600,800]) test('窄窗带练 '+height+' · 默认收好讲解，保留未知记录警告和键盘暂停返回',async({page})=>{
+  await page.setViewportSize({width:820,height})
   const key='learning-airplane-driving:c172-g1000:v1'
   await page.addInitScript(k=>localStorage.setItem(k,'{"version":999}'),key)
-  const {button}=await lesson(page,3)
+  const {button,canvas}=await lesson(page,3)
+  const box=await canvas.boundingBox()
   await expect(page.locator('.study [role=status].warn')).toContainText('已保留原记录')
   await button('收起侧栏').press('Enter')
   await expect(page.getByRole('group',{name:'本步目标'}).getByRole('status')).toContainText('已保留原记录')
@@ -268,6 +272,11 @@ test('窄窗带练 · 默认收好讲解，保留未知记录警告和键盘暂�
   await button('TEST').press('Space')
   await button('ARM').press('Enter')
   await expect(page.locator('.goal h2')).toHaveText('看备用电池的电流方向')
+  await expect(page.locator('.study [role=status].warn')).toBeInViewport({ratio:1})
+  await expect(page.locator('.goal h2')).toBeInViewport({ratio:1})
+  await expect(button('ARM')).toBeFocused()
+  await expect(button('ARM')).toBeInViewport({ratio:1})
+  expect(await canvas.boundingBox()).toEqual(box)
   expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBe('{"version":999}')
 })
 

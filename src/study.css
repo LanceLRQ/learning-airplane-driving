@@ -16,6 +16,11 @@ section:focus-visible:has(> .reticle):not(:has(> .notice, > .replay))::after {
 .eyebrow, .study time, .records time { font-size:12px; font-variant-numeric:tabular-nums; color:var(--sub) }
 .eyebrow { font-weight:550; color:var(--accent); letter-spacing:.05em }
 .study .settings { padding-top:26px; overscroll-behavior:contain }
+.cold-training > .goal { padding:14px var(--pad) 10px }
+.cold-training > .goal .course-count { margin:0 }
+.cold-training > .goal .warn { font-size:12px; margin:4px 0 0 }
+.cold-training > .goal h2 { margin-top:8px }
+.cold-training > .goal + .settings, .coach .goal p:first-child { padding-top:0; margin-top:0 }
 .study .caption h1 { flex:1 }
 .study .caption select { border:0; background:var(--raised); color:var(--grey); border-radius:5px; height:32px; font-size:12px; padding:0 4px }
 .app aside.study[hidden], .app .exit[hidden] { display:none }
@@ -156,6 +161,11 @@ section:focus-visible:has(> .reticle):not(:has(> .notice, > .replay))::after {
   .study-actions { padding-block:6px }
   .study-actions .primary { height:38px }
   .course-count { margin-bottom:10px }
+}
+@media(max-width:900px) and (max-height:680px) {
+  .cold-training > .goal { display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px; padding-block:6px }
+  .cold-training > .goal .course-count { width:100% }
+  .cold-training > .goal :is(.warn,h2) { margin:0 }
 }
 @media(max-width:540px) {
   header nav { gap:14px }

@@ -89,7 +89,6 @@ function Coach({goal,study,locate,home,level,aircraft,quiet,guidance,onGuidance}
   const text=goal.title+'。'+goal.why+(hint ?? '')
   return <div className="coach">
     <div className="goal" aria-live="polite">
-      <h2>{goal.title}</h2>
       <p>{goal.why}</p>
       {goal.feedback && <p className="coach-feedback">{goal.feedback}</p>}
       {study.picked && <p className="warn">{study.picked}</p>}
@@ -428,17 +427,20 @@ export function Training({origin,principle,panelMode,titleRef,pause,hidden,locke
       {(run.result || goal?.kind==='done') && !run.segment && <button className="text" onClick={records}><BookOpen/>课程目录</button>}
       <button className="tool" aria-label="收起侧栏" onClick={close}><X/></button>
     </div>
+    {goal && lesson!=='exam' && <div className="goal">
+      <div className="course-count">
+        <span className="eyebrow">第 0{lesson} 课 · {lessonTitles[lesson]}</span>
+        {goal.kind!=='done' && <small>{run.exercise?'单课补练':study.firstGuidance?'当前'+guidance:
+          '建议'+recommendGuidance(lesson,study.data,study.coach.repeated)}</small>}
+      </div>
+      {(warning || study.coachWarning) && <p className="warn" role="status">{warning || study.coachWarning}</p>}
+      <h2 aria-live="polite">{goal.title}</h2>
+    </div>}
     <div className="settings" ref={scroll}>
       {!goal && principle}
-      {warning && <p role="status" className="warn">{warning}</p>}
+      {!goal && warning && <p role="status" className="warn">{warning}</p>}
       {run.segment ? <SegmentTask study={study} aircraft={aircraft} ready={ready}/> : run.result ? <Review study={study} ready={ready} aircraft={aircraft}/> :
         lesson==='exam' ? <Exam study={study}/> : goal && <>
-          <div className="course-count">
-            <span className="eyebrow">第 0{lesson} 课 · {lessonTitles[lesson]}</span>
-            {goal.kind!=='done' && <small>{run.exercise?'单课补练':study.firstGuidance?'当前'+guidance:
-              '建议'+recommendGuidance(lesson,study.data,study.coach.repeated)}</small>}
-          </div>
-          {study.coachWarning && !warning && <p className="warn" role="status">{study.coachWarning}</p>}
           <Coach goal={goal} level={level} study={study} guidance={guidance} onGuidance={onGuidance}
             aircraft={aircraft} quiet={quiet} locate={locate} home={home}/>
           {principle}

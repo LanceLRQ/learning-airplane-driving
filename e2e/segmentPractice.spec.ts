@@ -89,6 +89,7 @@ test('窄窗只看任务 · 键盘还原求助焦点，收起和重开不恢复�
   await expect(ask).toBeFocused()
   const strip=page.getByRole('group',{name:'本段任务'})
   await expect(strip).toContainText('完成冷机启动，松手后保持运转')
+  await expect(strip.getByText('本轮自检，不计成绩')).toBeInViewport({ratio:1})
   await expect(strip.getByRole('button',{name:'核对本段'})).toBeInViewport()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading',{name:'只看任务'})).toBeFocused()

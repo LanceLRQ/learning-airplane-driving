@@ -33,7 +33,9 @@ function PracticeStarts({starts,position}:{
     </div>
     <p>以下链接在新标签页打开。{choice?.href && starts.bookmark}</p>
     <div className="question-actions">
-      {choice?.href && <a className="start-lesson" href={choice.href} target="_blank" rel="noopener">开始带练<ArrowUpRight/></a>}
+      {choice?.href && <a className="start-lesson" href={choice.href} target="_blank" rel="noopener">
+        {starts.originalGroup && starts.originalGroup!==choice.group?'换个起点练':'开始带练'}<ArrowUpRight/>
+      </a>}
       <a href={position.href} target="_blank" rel="noopener">{position.level==='步骤'?'回原步':'回原段'}<ArrowUpRight/></a>
     </div>
   </div>
@@ -82,7 +84,7 @@ export default function CompanionList({aircraft}:{aircraft:Aircraft}) {
           </div>
           <div className="question-actions">
             <a href={href}>{label}<ArrowUpRight/></a>
-            {starts && <button aria-expanded={open} onClick={()=>expand(open?undefined:key)}>对照起点<ChevronDown/></button>}
+            {starts && <button aria-expanded={open} onClick={()=>expand(open?undefined:key)}>{starts.button??'对照起点'}<ChevronDown/></button>}
           </div>
           {starts && open && <PracticeStarts starts={starts} position={position}/>}
         </div>

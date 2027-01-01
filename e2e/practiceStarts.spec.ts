@@ -85,3 +85,43 @@ test('737 同一条调台疑问可重选三种起点，进舱手选 VHF 2 再按
   await expect(row.getByRole('radio')).toHaveCount(0)
   await expect(page.getByRole('radio',{checked:true})).toHaveCount(0)
 })
+
+test('C172 供电只对照右屏，黑屏与自检从不同机况开始，专项换组后仍回原步',async({page})=>{
+  const rows=await importQuestions(page,'c172',[
+    {chapter:'5',step:6,issue:'state'},{chapter:'5',issue:'state'},
+    {chapter:'workshop/mfd-b',step:2,issue:'state'},{chapter:'5',step:7,issue:'state'}
+  ])
+  const row=rows.first()
+  await expect(rows.last().getByRole('button')).toHaveCount(0)
+  await expect(rows.last().getByRole('link')).toHaveAttribute('href','#/cockpit/drill/cold/5')
+  await expect(rows.nth(1).getByRole('button',{name:/右屏/})).toBeVisible()
+  const before=await page.evaluate(()=>({...localStorage}))
+  await row.getByRole('button',{name:/对照起点/}).click()
+  await expect(row).toContainText('停机')
+  const lesson=row.getByRole('link',{name:/开始/})
+  for(const [label,side,title] of [[/纯黑/,'a',/指认.*BAT/],[/SYSTEM SELF TEST/,'b',/点读右屏/]] as const) {
+    await row.getByRole('radio',{name:label}).check()
+    await expect(lesson).toHaveAttribute('href','#/cockpit/contrast/mfd/'+side)
+    const [deck]=await Promise.all([page.waitForEvent('popup'),lesson.click()])
+    await expect(deck.getByRole('complementary',{name:'按现象对照'}).locator('.ground h3')).toHaveText(title,{timeout:15000})
+    await deck.close()
+  }
+  for(const name of [/确认提示/,/没看清/]) {
+    await row.getByRole('radio',{name}).check()
+    await expect(lesson).toHaveCount(0)
+    await expect(row.getByRole('link',{name:'回原步'})).toHaveAttribute('href','/companion/#5/6')
+  }
+  const original=rows.nth(2)
+  await original.getByRole('button',{name:/对照起点/}).click()
+  await original.getByRole('radio',{name:/纯黑/}).check()
+  await expect(original.getByRole('link').first()).toHaveAttribute('href','#/cockpit/diagnostics/mfd-b/practice')
+  const [other]=await Promise.all([page.waitForEvent('popup'),original.getByRole('link',{name:/换个起点练/}).click()])
+  await expect(other).toHaveURL(/contrast\/mfd\/a$/)
+  await expect(other.getByRole('complementary',{name:'按现象对照'})).toContainText('A 组',{timeout:15000})
+  await other.close()
+  expect(await page.evaluate(()=>({...localStorage}))).toEqual(before)
+  const [guide]=await Promise.all([page.waitForEvent('popup'),original.getByRole('link',{name:'回原步'}).click()])
+  await expect(guide).toHaveURL(/#workshop\/mfd-b\/step\/2$/)
+  await expect(guide.getByRole('list',{name:'本段操作步骤'}).getByRole('listitem').nth(1)).toBeFocused()
+  await guide.close()
+})

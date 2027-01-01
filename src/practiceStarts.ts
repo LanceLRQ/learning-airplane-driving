@@ -1,6 +1,15 @@
 import type { Item } from './companion/exchange'
 import type { Aircraft } from './homeStudy'
 
+type Starts={
+  button?:string
+  prompt:string
+  setup:string
+  bookmark?:string
+  originalGroup?:string
+  choices:{label:string;group?:string;href?:string;title:string;detail:string}[]
+}
+
 const radio={
   prompt:'先看机长调谐板的灯条。当时选的是 VHF 2 吗？若是，对照两窗和音频板的接收灯。',
   setup:'网页频率固定，和游戏数值可能不同。对照目标在哪一栏、接收是否已开。进舱先见 VHF 1 的 118.100 / 119.450，手动选中 VHF 2 后再核对两窗。保留 VHF 1 发话。',
@@ -20,6 +29,29 @@ const radio={
   ]
 }
 
-export function practiceStarts(aircraft:Aircraft,{chapter,step,issue}:Item) {
-  if(aircraft==='737' && chapter==='radio' && issue==='state' && (step===undefined || step===1 || step===2)) return radio
+const mfd={
+  prompt:'网页对照从停机开始。当时右屏显示什么？',
+  setup:'网页中左屏已亮，BAT 和 BUS 1 已开。',
+  choices:[
+    {label:'左屏亮、右屏纯黑，已核对 BAT 和 BUS 1 开、BUS 2 关',group:'A',href:'#/cockpit/contrast/mfd/a',
+      title:'右屏黑，BUS 2 关',
+      detail:'先指认 BAT 和 BUS 2，再点读右屏。只补开 BUS 2，等地图出现后在右屏复读 VOLTS。'},
+    {label:'右屏显示 SYSTEM SELF TEST，BUS 2 开',group:'B',href:'#/cockpit/contrast/mfd/b',
+      title:'右屏正在自检，BUS 2 开',
+      detail:'先点读自检字样，再指认 BUS 2。保持供电，等地图出现后在右屏复读 VOLTS，无需重新断电。'},
+    {label:'右屏有确认提示或已显示地图',title:'右屏已过自检',
+      detail:'回伴学核对启动页。有确认提示就按本局提示操作，已有地图就不用再按。'},
+    {label:'双屏都黑、两路已开仍黑、供电或亮度不明／没看清',title:'无法确定起点',
+      detail:'回伴学核对主电源、两路航电和屏幕亮度。仅凭黑屏无法判断故障。'}
+  ]
+}
+
+export function practiceStarts(aircraft:Aircraft,{chapter,step,issue}:Item):Starts|undefined {
+  if(issue!=='state') return
+  if(aircraft==='737' && chapter==='radio' && (step===undefined || step===1 || step===2)) return radio
+  if(aircraft!=='c172') return
+  if(chapter==='5' && (step===undefined || step===5 || step===6))
+    return {...mfd,button:step===undefined?'对照起点 · 右屏':undefined,prompt:'伴学「供电」在发动机运转后检查，'+mfd.prompt}
+  if(chapter==='workshop/mfd-a' || chapter==='workshop/mfd-b')
+    return {...mfd,originalGroup:chapter==='workshop/mfd-a'?'A':'B'}
 }

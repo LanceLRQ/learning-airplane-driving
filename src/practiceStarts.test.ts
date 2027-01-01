@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { initialAvionics } from './airliners/737/avionics'
 import { avionicsCases, radioChannel } from './airliners/737/avionicsLesson'
+import { initialPower, powerIndications } from './airliners/a320/power'
 import { contrastPanel } from './c172Contrast'
 import { contrastRoute } from './courseRoutes'
 import { readings } from './panel'
@@ -93,5 +94,40 @@ test('两组右屏专项整段和各步均保留原题，另练时用原组识�
       expect(practiceStarts('c172',item)?.originalGroup).toBe(side.toUpperCase())
     }
     expect(practiceStarts('c172',{chapter,issue:'read',step:2})).toBeUndefined()
+  }
+})
+
+const externalPower={chapter:'power',issue:'state'} as const
+
+test('A320 外电只在整段和第 2、3 步的状态疑问提供对照，保留原查卡',()=>{
+  for(const [step,id] of [[undefined,'ext-pwr'],[1,'bat-1'],[2,'gpu'],[3,'ext-pwr']] as const) {
+    const item={...externalPower,step}
+    expect(returnPractice('a320',item).href).toBe('#/cockpit/a320/lookup/'+id)
+    expect(!!practiceStarts('a320',item)).toBe(step!==1)
+  }
+  expect(practiceStarts('a320',{...externalPower,step:4})).toBeUndefined()
+  expect(practiceStarts('a320',{...externalPower,chapter:'apu'})).toBeUndefined()
+  expect(practiceStarts('737',externalPower)).toBeUndefined()
+  for(const issue of [undefined,'find','read','miss','order','confirm','check'] as const)
+    expect(practiceStarts('a320',{...externalPower,step:3,issue})).toBeUndefined()
+})
+
+test('A320 外电 AVAIL 分冷舱和已有 APU 供电，确认未接才练请求，没看清只回伴学',()=>{
+  const {choices}=practiceStarts('a320',{...externalPower,step:3})!
+  expect(choices.map(c=>c.label)).toEqual([
+    '已确认冷舱无其他供电，外电 AVAIL','确认冷舱且地面电源尚未接入',
+    '已有供电，ELEC 显示 APU GEN 供电，同时外电 AVAIL','都不符合／没看清'
+  ])
+  expect(choices[3].href).toBeUndefined()
+  for(const [i,[group,start,bat,external,source]] of ([
+    ['A','available',false,'AVAIL',null],
+    ['B','absent',false,null,null],
+    ['C','apu',true,'AVAIL','APU GEN']
+  ] as const).entries()) {
+    const state=initialPower(start)
+    expect(choices[i]).toMatchObject({group,href:'#/cockpit/a320/learn/power/'+start})
+    expect(choices[i].title).toContain(bat?'AUTO':'OFF')
+    expect(state).toMatchObject({bat1:bat,bat2:bat,externalInUse:false})
+    expect(powerIndications(state)).toMatchObject({external,source,sd:source?'ELEC':null})
   }
 })

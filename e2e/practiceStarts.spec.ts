@@ -125,3 +125,55 @@ test('C172 供电只对照右屏，黑屏与自检从不同机况开始，专项
   await expect(guide.getByRole('list',{name:'本段操作步骤'}).getByRole('listitem').nth(1)).toBeFocused()
   await guide.close()
 })
+
+test('A320neo 外电同一步分清冷舱、地勤未接与 APU 供电，读灯和查卡不切源',async({page})=>{
+  test.setTimeout(60000)
+  const rows=await importQuestions(page,'a320',[3,2,1,undefined].map(step=>({chapter:'power',step,issue:'state'})))
+  await expect(rows.nth(2).getByRole('button')).toHaveCount(0)
+  const row=rows.first()
+  await row.getByRole('button',{name:'对照起点'}).click()
+  const start=row.getByRole('link',{name:'开始带练'})
+  for(const [name,id] of [[/冷舱.*AVAIL/,'available'],[/地面电源/,'absent'],[/APU GEN/,'apu']] as const) {
+    await row.getByRole('radio',{name}).check()
+    await expect(start).toHaveAttribute('href','#/cockpit/a320/learn/power/'+id)
+    const [deck]=await Promise.all([page.waitForEvent('popup'),start.click()])
+    const click=(label:string)=>deck.getByRole('button',{name:label,exact:true}).click()
+    const tap=async(x:number,y:number,value:string)=>{
+      await deck.getByLabel('A320neo 三维座舱').click({position:{x,y}})
+      await expect(deck.getByRole('status')).toContainText(value)
+    }
+    await expect(deck.getByLabel('起始条件')).toHaveValue(id,{timeout:15000})
+    await click('电源近看')
+    await click('辨认控件')
+    await deck.getByRole('searchbox').fill('EXT PWR')
+    await click('EXT PWR · 外接电源')
+    await click('回到练习')
+    await expect(deck.getByText('操作记录 · 0')).toBeVisible()
+    await tap(931,555,id==='absent'?'灯灭':'AVAIL')
+    await click('PFD')
+    await tap(760,481,id==='apu'?'SELF TEST':'无可读显示')
+    await click('电源近看')
+    if(id!=='apu') {
+      await tap(715,360,'BAT 1 · AUTO')
+      await tap(811,361,'BAT 2 · AUTO')
+      if(id==='absent') {
+        await click('请求 GPU')
+        await tap(931,555,'AVAIL')
+      }
+      await tap(935,621,'EXT PWR · ON')
+    }
+    await tap(571,359,'26.5 V')
+    await tap(947,363,'26.4 V')
+    await tap(931,555,id==='apu'?'AVAIL':'ON')
+    await click('PFD')
+    await tap(760,481,'SELF TEST')
+    await click('SD')
+    await tap(760,481,'SD · ELEC')
+    await click(id==='apu'?'AVAIL · APU GEN':'ON · EXT PWR')
+    await expect(deck.getByRole('status')).toHaveText('核对通过')
+    await deck.close()
+  }
+  await row.getByRole('radio',{name:/没看清/}).check()
+  await expect(start).toHaveCount(0)
+  await expect(row.getByRole('link',{name:'回原步'})).toHaveAttribute('href','/companion/#a320/guide/power/3')
+})

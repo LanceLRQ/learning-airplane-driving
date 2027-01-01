@@ -46,9 +46,29 @@ const mfd={
   ]
 }
 
+const power={
+  prompt:'当时有其他电源供电吗？核对 EXT PWR 键面，SD 可读时再看 ELEC 的供电来源。',
+  setup:'AVAIL 只表示外电可用。PFD 自检只说明屏幕受电。',
+  bookmark:'进入带练会更新 A320neo 的续学书签。',
+  choices:[
+    {label:'已确认冷舱无其他供电，外电 AVAIL',group:'A',href:'#/cockpit/a320/learn/power/available',
+      title:'BAT 1、2 OFF · 外电可用，尚未供电',
+      detail:'选用外电后核对键面 ON，再看 ELEC 上的 EXT PWR 供电连线。'},
+    {label:'确认冷舱且地面电源尚未接入',group:'B',href:'#/cockpit/a320/learn/power/absent',
+      title:'BAT 1、2 OFF · EXT PWR 灯灭',
+      detail:'请求 GPU，看到 AVAIL 后再选用外电，核对 ON 和 ELEC 上的供电来源。'},
+    {label:'已有供电，ELEC 显示 APU GEN 供电，同时外电 AVAIL',group:'C',href:'#/cockpit/a320/learn/power/apu',
+      title:'BAT 1、2 AUTO · APU GEN 供电',
+      detail:'保持 APU 供电，对照 EXT PWR 的 AVAIL 和 ELEC 上的 APU GEN 供电连线。'},
+    {label:'都不符合／没看清',title:'无法确定起点',
+      detail:'只见 AVAIL、只记得黑屏或观察相互矛盾时，回伴学核对。若已显示 ON 且由外电供电，保持原状。'}
+  ]
+}
+
 export function practiceStarts(aircraft:Aircraft,{chapter,step,issue}:Item):Starts|undefined {
   if(issue!=='state') return
   if(aircraft==='737' && chapter==='radio' && (step===undefined || step===1 || step===2)) return radio
+  if(aircraft==='a320' && chapter==='power' && (step===undefined || step===2 || step===3)) return power
   if(aircraft!=='c172') return
   if(chapter==='5' && (step===undefined || step===5 || step===6))
     return {...mfd,button:step===undefined?'对照起点 · 右屏':undefined,prompt:'伴学「供电」在发动机运转后检查，'+mfd.prompt}

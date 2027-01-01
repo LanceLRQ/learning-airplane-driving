@@ -1,0 +1,87 @@
+import { expect, test, type Page } from '@playwright/test'
+import type { Item } from '../src/companion/exchange'
+import type { Aircraft } from '../src/homeStudy'
+
+async function importQuestions(page:Page,aircraft:Aircraft,items:Item[]) {
+  await page.goto('/#/courses/companion/'+aircraft)
+  await page.getByLabel('练习疑问文件').setInputFiles({
+    name:'questions.json',mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify({kind:'questions',version:1,aircraft,items}))
+  })
+  await page.getByRole('button',{name:'确认导入'}).click()
+  const rows=page.locator('.returned-question')
+  await expect(rows).toHaveCount(items.length)
+  return rows
+}
+
+test('737 同一条调台疑问可重选三种起点，进舱手选 VHF 2 再按两窗与接收状态完成',async({page})=>{
+  test.setTimeout(75000)
+  const rows=await importQuestions(page,'737',[1,2,undefined].map(step=>({chapter:'radio',step,issue:'state'})))
+  const row=rows.first()
+  const button=(p:Page,name:string)=>p.getByRole('button',{name,exact:true})
+  const start=row.getByRole('link',{name:'开始带练'})
+  const bookmark=()=>page.evaluate(()=>localStorage.getItem('learning-airplane-driving:task:v1:737'))
+  await expect(row.getByRole('link')).toHaveAttribute('href','#/cockpit/737/learn/avionics/radio-A')
+  await expect(rows.nth(1).getByRole('link')).toHaveAttribute('href','#/cockpit/737/learn/avionics/radio-B')
+  await expect(rows.last().getByRole('link')).toHaveAttribute('href','#/cockpit/737/lookup/rtp')
+  await expect(row.getByRole('button',{name:'对照起点'})).toBeVisible()
+  await row.getByRole('button',{name:'对照起点'}).click()
+  await expect(start).toHaveCount(0)
+  for(const [name,id,active,standby,target,answer,next] of [
+    ['STANDBY','radio-A','121.900','124.250','124.250','121.900','radio-B'],
+    ['ACTIVE','radio-B','123.850','121.900','123.850','接收钮未选','radio-C'],
+    ['两窗','radio-C','121.900','123.225','124.250','STANDBY','atc-A']
+  ]) {
+    const saved=await bookmark()
+    await row.getByRole('radio',{name}).check()
+    await expect(row).toContainText(target)
+    await expect(row).toContainText('VHF 1')
+    await expect(row).toContainText('书签')
+    const href='#/cockpit/737/learn/avionics/'+id
+    await expect(start).toHaveAttribute('href',href)
+    expect(await bookmark()).toBe(saved)
+    const [deck]=await Promise.all([page.waitForEvent('popup'),start.click()])
+    const canvas=deck.getByLabel('737 MAX 8 三维座舱')
+    const tap=async(x:number,y:number,value:string)=>{
+      await canvas.click({position:{x,y}})
+      await expect(deck.getByRole('status')).toContainText(value)
+    }
+    const click=(label:string)=>button(deck,label).click()
+    await expect(deck.getByLabel('航电情景')).toHaveValue(id,{timeout:15000})
+    await expect.poll(bookmark).toContain(href)
+    await click('RTP')
+    await tap(416,343,'118.100')
+    await tap(1104,343,'119.450')
+    await tap(760,456,'灭')
+    await tap(760,507,'VHF 2')
+    await tap(760,456,'亮')
+    await tap(416,343,active)
+    await tap(1104,343,standby)
+    await click('ACP')
+    await click('点读')
+    await tap(482,364,id==='radio-C'?'监听':'接收关闭')
+    await click('自动')
+    await click('RTP')
+    if(id==='radio-C') {
+      await tap(1090,597,'124.225')
+      await tap(1212,603,target)
+    }
+    if(id!=='radio-B') await tap(760,342,'换频')
+    await tap(416,343,target)
+    await click('ACP')
+    if(id!=='radio-C') await tap(482,364,'监听')
+    await click('点读')
+    await tap(482,364,'音量')
+    await click(answer)
+    await expect(deck.getByRole('status')).toContainText('核对通过')
+    await expect.poll(bookmark).toContain('/avionics/'+next)
+    await deck.close()
+    await expect(start).toBeFocused()
+  }
+  await row.getByRole('radio',{name:/没看清/}).check()
+  await expect(start).toHaveCount(0)
+  await expect(row.getByRole('link',{name:'回原步'})).toHaveAttribute('href','/companion/#737/guide/radio/1')
+  await rows.nth(1).getByRole('button',{name:'对照起点'}).click()
+  await expect(row.getByRole('radio')).toHaveCount(0)
+  await expect(page.getByRole('radio',{checked:true})).toHaveCount(0)
+})

@@ -1,19 +1,49 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, X } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, ChevronDown, X } from 'lucide-react'
 import { aircraftNames, type Aircraft } from './homeStudy'
 import { readMistakeBook } from './mistakeBook'
 import { readFavorites } from './favorites'
 import { ImportFile, ExportFile } from './companion/ExchangeFiles'
 import { issueLabels } from './companion/exchange'
 import { returnPractice } from './returnPractice'
+import { practiceStarts } from './practiceStarts'
 import { companionPicks, pickGroups, pickItems, type CompanionPick } from './companionPicks'
 import { chaptersFor, positionLink } from './companion/positions'
 import './companionList.css'
+
+function PracticeStarts({starts,position}:{
+  starts:NonNullable<ReturnType<typeof practiceStarts>>
+  position:ReturnType<typeof positionLink>
+}) {
+  const [index,select]=useState<number>()
+  const choice=index===undefined?undefined:starts.choices[index]
+  return <div className="practice-starts">
+    <fieldset>
+      <legend>{starts.prompt}</legend>
+      <div>{starts.choices.map(({label},i)=><label key={label}>
+        <input type="radio" name="practice-start" checked={index===i} onChange={()=>select(i)}/>{label}
+      </label>)}</div>
+    </fieldset>
+    <div aria-live="polite">
+      {choice && <>
+        <b>{choice.group && '网页固定样本 '+choice.group+' · '}{choice.title}</b>
+        {choice.href && <p>{starts.setup}</p>}
+        <p>{choice.detail}</p>
+      </>}
+    </div>
+    <p>以下链接在新标签页打开。{choice?.href && starts.bookmark}</p>
+    <div className="question-actions">
+      {choice?.href && <a className="start-lesson" href={choice.href} target="_blank" rel="noopener">开始带练<ArrowUpRight/></a>}
+      <a href={position.href} target="_blank" rel="noopener">{position.level==='步骤'?'回原步':'回原段'}<ArrowUpRight/></a>
+    </div>
+  </div>
+}
 
 export default function CompanionList({aircraft}:{aircraft:Aircraft}) {
   const [options,setOptions]=useState<CompanionPick[]>()
   const [warnings,warn]=useState<string[]>([])
   const [ids,select]=useState<string[]>([])
+  const [expanded,expand]=useState<string>()
   useEffect(()=>{
     let active=true
     readMistakeBook(aircraft).then(({items,warnings})=>{
@@ -39,13 +69,22 @@ export default function CompanionList({aircraft}:{aircraft:Aircraft}) {
     {warnings.map(text=><p role="alert" key={text}>{text}</p>)}
     <section className="list-return">
       <h2>从游戏带回的疑问</h2>
-      <ImportFile kind="questions" aircraft={aircraft}>{items=>items.map((item,i)=>{
+      <ImportFile kind="questions" aircraft={aircraft}>{items=>items.map(item=>{
         const {href,label,note}=returnPractice(aircraft,item)
-        return <div key={i} className="returned-question">
-          <div>{item.issue && <strong>{issueLabels[item.issue]}</strong>}{positionLink({aircraft,...item}).path}
-            {note && <p>{note}</p>}
+        const position=positionLink({aircraft,...item})
+        const key=[aircraft,item.chapter,item.step,item.issue].join(':')
+        const starts=practiceStarts(aircraft,item)
+        const fixed=starts?.choices.find(c=>c.href===href)
+        const open=expanded===key
+        return <div key={key} className="returned-question">
+          <div>{item.issue && <strong>{issueLabels[item.issue]}</strong>}{position.path}
+            {starts && fixed?<p>原带练固定起点 {fixed.group} · VHF 2 {fixed.label}。{starts.bookmark}</p>:note && <p>{note}</p>}
           </div>
-          <a href={href}>{label}<ArrowUpRight/></a>
+          <div className="question-actions">
+            <a href={href}>{label}<ArrowUpRight/></a>
+            {starts && <button aria-expanded={open} onClick={()=>expand(open?undefined:key)}>对照起点<ChevronDown/></button>}
+          </div>
+          {starts && open && <PracticeStarts starts={starts} position={position}/>}
         </div>
       })}</ImportFile>
     </section>

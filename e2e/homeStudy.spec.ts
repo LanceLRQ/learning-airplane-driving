@@ -28,6 +28,7 @@ test('手机用键盘选三机，更换课程、画面与入口，刷新后保�
 
 test('空客入口反映已有核对，旧波音考卷只在波音首页提示',async({page})=>{
   await page.addInitScript(()=>{
+    localStorage.setItem('learning-airplane-driving:task:v1:c172',JSON.stringify({href:'#/cockpit/practice/cdi',date:20,label:'导航源'}))
     localStorage.setItem('learning-airplane-driving:a320:power:available','guided')
     localStorage.setItem('learning-airplane-driving:737:exam:v1:legacy',JSON.stringify({
       id:'ground-B',date:100,kind:'solo',actions:[]
@@ -43,11 +44,22 @@ test('空客入口反映已有核对，旧波音考卷只在波音首页提示',
   await expect(recent).toContainText('地面整套 B')
   await expect(recent).toContainText('待复习')
   await expect(recent).toContainText('独立未通过')
+  await page.getByRole('radio',{name:'C172'}).check()
+  await expect(page.locator('.ac-action')).toHaveAttribute('href','#/cockpit/practice/cdi')
+  await page.getByRole('radio',{name:'737 MAX 8'}).check()
   await page.getByRole('radio',{name:'A320neo'}).check()
+  await expect(page.getByRole('radio',{name:'A320neo'})).toBeChecked()
+  await expect(page.locator('.ac-home h1')).toHaveText('修改离场')
   await expect(recent).toHaveCount(0)
-  await page.locator('.ac-action').click()
+  await page.getByRole('link',{name:'继续学习',exact:true}).click()
   await expect(page.getByLabel('A320neo 三维座舱')).toBeVisible({timeout:15000})
   await expect(page).toHaveURL(/#\/cockpit\/a320\/plan$/)
+  await expect(page.getByLabel('航电任务')).toHaveValue('route')
+  await expect(page.getByLabel('航电起点')).toHaveValue('A')
+  const task=(id:string)=>page.evaluate(id=>JSON.parse(localStorage.getItem('learning-airplane-driving:task:v1:'+id)??'null')?.href,id)
+  expect(await task('a320')).toBe('#/cockpit/a320/learn/avionics/route-A')
+  expect(await task('c172')).toBe('#/cockpit/practice/cdi')
+  expect(await task('737')).toBeUndefined()
 })
 
 test('浏览器拒存时可切机，离开首页再返回仍保留本次选择',async({page})=>{

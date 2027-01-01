@@ -23,7 +23,14 @@ test('窄窗课程先看到当前任务，选课表仍能直达课卡',async({pa
   await page.goto('/#/courses')
   const start=page.getByRole('button',{name:'开始第一课'})
   await expect(start).toBeInViewport({ratio:1})
-  await expect(page.locator('.ac-action')).toHaveCount(1)
+  await start.focus()
+  for(const [width,height] of [[1280,720],[390,844]]){
+    await page.setViewportSize({width,height})
+    await expect(page.getByRole('article').getByRole('button',{name:'开始第一课'})).toHaveCount(width===1280?1:0)
+    await expect(page.locator('.ac-action')).toHaveCount(1)
+    await expect(start).toBeFocused()
+    await expect(start).toBeInViewport({ratio:1})
+  }
   await page.getByRole('navigation',{name:'小课和考核'}).getByRole('link',{name:/找到自己/}).press('Enter')
   await expect(page.getByRole('article').getByRole('button',{name:'开始学习'})).toBeVisible()
 })

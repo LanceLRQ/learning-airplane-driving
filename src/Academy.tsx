@@ -141,9 +141,11 @@ function StudyLanding(props:Props) {
   </fieldset>
   const restorePrimary=useRef(origin?.index==='primary')
   function focusPrimary(element:HTMLElement|null) {
-    if(!element || !restorePrimary.current) return
+    if(!element) return
+    if(restorePrimary.current && document.activeElement===document.body) element.focus()
     restorePrimary.current=false
-    if(document.activeElement===document.body) element.focus()
+    // 课程页在窄窗与桌面之间切换时，主动作会移入或移出课卡。
+    return ()=>{restorePrimary.current=document.activeElement===element}
   }
   const action={className:'ac-action',ref:focusPrimary,onClickCapture:rememberChoice}
   const primary=!state?<span>正在读取本机记录…</span>:lesson
@@ -294,6 +296,14 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,tas
   navigation?:React.ComponentPropsWithRef<'div'>
   picker?:ReactNode;task?:ReactNode;taskIsLesson?:boolean;activeLesson?:Course;pathways?:ReactNode;options?:ReactNode
 }) {
+  const [desktop]=useState(()=>matchMedia('(min-width:980px)'))
+  const [wide,setWide]=useState(desktop.matches)
+  useEffect(()=>{
+    const change=()=>setWide(desktop.matches)
+    desktop.addEventListener('change',change)
+    return ()=>desktop.removeEventListener('change',change)
+  },[desktop])
+  const embedTask=taskIsLesson && wide && !options
   const section=courseSection(hash) ?? 'cold'
   const integrated=section==='integrated'
   useEffect(()=>{
@@ -335,7 +345,7 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,tas
       <a className="basics-access" href="/companion/#flight"><Plane/>飞行任务</a>
       <a className="ac-more" href="#/hangar/c172"><Plane/>Cessna 172 · G1000<ChevronRight/></a>
     </div>
-    {task}
+    {!embedTask && task}
     {pathways}
     {options ? <div {...navigation}>
       <div className="ac-options ac-assessments" role="group" aria-label="独立考核">
@@ -419,8 +429,8 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,tas
         </button>
         <div className="ac-info">
           <div className="ac-kicker">{current==='exam' ? '无提示 · 从冷舱开始' : '第 0'+current+' 课 · 跟随教练'}</div>
-          <h2>{title(current)}</h2>
-          <p>{detail.summary}</p>
+          {embedTask?task:<><h2>{title(current)}</h2>
+          <p>{detail.summary}</p></>}
           <ul aria-label="学习目标">{detail.goals.map(item=><li key={item}>{item}</li>)}</ul>
           <div className="ac-course-action">
             {locked ? <><span><LockKeyhole/>完成第 0{Number(current)-1} 课后解锁</span>

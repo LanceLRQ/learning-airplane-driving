@@ -96,6 +96,8 @@ for(const [width,height] of [[2000,1018],[820,600]]) test('查卡关闭后焦点
     await dialog.getByRole('searchbox').fill(term)
     await dialog.getByRole('button',{name:new RegExp(term+'.*基础可操作')}).first().press('Enter')
     await button('靠近').press('Enter')
+    // 窄窗稍微向下滚动，让查找按钮的一部分留在侧栏顶边。
+    if (width===820 && term==='油门') await page.getByRole('complementary',{name:'座舱控制'}).evaluate(el=>el.scrollTop=16)
     if(term==='油门') await page.keyboard.press('Escape')
     else await button('关闭定位').press('Enter')
     await expect(button('查找控件')).toBeFocused()

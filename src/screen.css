@@ -420,6 +420,7 @@ fieldset:disabled { opacity: .65 }
   footer .tools { justify-content: space-between; width: 100%; gap: 6px }
   aside { width: auto; height: 48%; border-top: 1px solid var(--line); border-left: none; overflow-y: auto; display: block }
   .caption { min-height: 44px }
+  .caption > .text { scroll-margin-block-start: 5px }
   .settings { padding-top: 14px; overflow: visible }
   .metrics button { min-height: 44px }
 }

@@ -5,9 +5,9 @@ import { Volume2, VolumeX } from 'lucide-react'
 import { useCockpitDisplay } from '../CockpitDisplay'
 
 type Mix={apu:number;bleed?:boolean;packs?:boolean[];left?:number;right?:number}
-type Contact=(node:string)=>'key'|'guard'|'down'|'back'|'spring'
+type Contact=(node:string)=>'key'|'knob'|'guard'|'down'|'back'|'spring'
 type Seat={camera:Object3D;meshes:Record<string,Object3D>;contact:Contact}
-export type Play=(node:string,action?:'down'|'back'|'spring')=>void
+export type Play=(node:string,action?:'down'|'back'|'spring'|'knob')=>void
 
 // 取按下瞬间从眼点到控件的真实方向，不用屏幕横坐标或预设视角。
 export function contactPan(camera:Object3D,part:Object3D) {
@@ -28,6 +28,7 @@ function synth(ctx:AudioContext) {
     return buffer
   }
   const key=sample(.062,(t,n)=>(.19*sin(t*4050)+.27*n)*(exp(-t*244)+.42*exp(-Math.abs(t-.029)*354)))
+  const knob=sample(.014,(t,n)=>(.19*sin(tau*1850*t)+.27*n)*exp(-t*420))
   const guard=sample(.15,(t,n)=>(.12*sin(t*1680)+.21*n)*(exp(-t*55)+.76*exp(-Math.abs(t-.084)*122)))
   const down=sample(.078,(t,n)=>(.19*sin(t*3270)+.34*n)*exp(-t*152))
   const back=sample(.048,(t,n)=>(.12*sin(t*7190)+.23*n)*exp(-t*195))
@@ -64,8 +65,11 @@ function synth(ctx:AudioContext) {
     if(!seat||ctx.state!=='running'||document.hidden||!document.hasFocus()) return
     const sound=action??seat.contact(id)
     // 拖旋钮时一个指针事件可跨很多格，合到同一个触点声，避免同相叠加。
-    if(sound==='key' && last===id && ctx.currentTime===time) return
-    last=id
+    const contact=sound+':'+id
+    if((sound==='key'||sound==='knob') && last===contact && ctx.currentTime===time) return
+    // 瞬拨在同一音频帧内松手也要听到回中，长按超过回程时间则立即响。
+    const delay=action==='back' && last==='down:'+id?Math.max(0,time+.16-ctx.currentTime):0
+    last=contact
     time=ctx.currentTime
     const part=seat.meshes[id]
     const position=part?contactPan(seat.camera,part):0
@@ -76,7 +80,7 @@ function synth(ctx:AudioContext) {
       node.start(ctx.currentTime+delay)
     }
     if(sound==='spring') {tap(down);tap(back,.16)}
-    else tap({key,down,guard,back}[sound])
+    else tap({key,knob,down,guard,back}[sound],delay)
   }
   function loop(id:string,buffer:AudioBuffer,speed=0,balance=0) {
     const current=loops.get(id)

@@ -12,7 +12,7 @@ import { Model } from './Model'
 import type SystemsDeck from './SystemsDeck'
 import { closeViews, locatePart, resolvePart } from './cockpit'
 import { systemPower } from './systems'
-import type { AvionicsStart } from './avionics'
+import { dialMoved, radioDials as rotary, type AvionicsStart } from './avionics'
 import { avionicsLesson, exercises, nextAvionicsCheck, readback, type Exercise } from './avionicsLesson'
 import { feedback, keyLabels, keyToNode } from './avionicsInput'
 
@@ -27,14 +27,13 @@ const views:Record<string,View>={
 }
 const targets=Object.keys(keyLabels).map(node=>resolvePart(node)!.view)
 const read=['efb','mcdu','pfd','nd','rmp','rmp-stby','xpdr']
-const rotary=['rmp-outer','rmp-inner','xpdr-switch1']
 type Help='lookup'|'tablet'|'guide'|'replay'
 
 export default function AvionicsDeck({night,header,play,back,subject,flightSample}:ComponentProps<typeof SystemsDeck>&{subject?:string;flightSample?:FlightTopic}) {
   const task=useAirlinerTask()
   const [topic,start]=task?.group==='avionics'?task.question.split('-'):[]
   const sample=flightSample==='route'||flightSample==='radio'?flightSample:undefined
-  const [snap,send]=useMachine(avionicsLesson,{input:{start:(sample?'B':start??'A') as AvionicsStart,topic:(sample??topic??(subject==='plan'?'route':'init')) as Exercise}})
+  const [snap,send,actor]=useMachine(avionicsLesson,{input:{start:(sample?'B':start??'A') as AvionicsStart,topic:(sample??topic??(subject==='plan'?'route':'init')) as Exercise}})
   const r=snap.context
   useLessonBookmark('a320','avionics',r.topic+'-'+r.start,r.complete,exercises)
   const item=exercises[r.topic],pending=nextAvionicsCheck(r)
@@ -106,12 +105,12 @@ export default function AvionicsDeck({night,header,play,back,subject,flightSampl
   function touch(id:string) {
     if(lookup||paused||record||dialog.current?.open) return
     const physical=!read.includes(id) && id!=='advance' && id!=='gpu'
-    if(physical) play(id)
+    send({type:'touch',id,direction})
+    if(physical && (!rotary.includes(id)||dialMoved(state,actor.getSnapshot().context.state))) play(id)
     animate(physical && !rotary.includes(id) && id!=='rmp-on'?{id}:undefined)
     entry.current=id.startsWith('mcdu')?'mcdu':id.startsWith('xpdr')?'xpdr':''
     setHint(0)
     say('')
-    send({type:'touch',id,direction})
   }
   function hit(name:string) {
     const part=resolvePart(name)

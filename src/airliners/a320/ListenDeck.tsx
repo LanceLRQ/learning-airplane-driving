@@ -49,7 +49,7 @@ function Listen({start,reset}:{start:ListenStart;reset:(swap:boolean)=>void}) {
     const next=listenHit(state,name,operation)
     if(next.state!==state) {
       const id=resolvePart(name)!.node
-      play(id)
+      play(id,next.state.volume!==state.volume?'knob':undefined)
       if(id==='rmp-swap') animate({id})
     }
     record([...history,next])

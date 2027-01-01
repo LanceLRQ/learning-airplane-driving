@@ -18,7 +18,7 @@ import { flightTargets, flightViews, modeViews } from './ModesDeck'
 import { actionName, locatePart, resolvePart, type Action } from './cockpit'
 import { systemIndications, systemPower } from './systems'
 import { canAdvance, masterLocked, engineLabels, engineReadings, type EngineAction } from './engines'
-import { avionicsReadings, isAvionics } from './avionics'
+import { avionicsReadings, dialMoved, isAvionics, operateAvionics, radioDials } from './avionics'
 import { feedback, keyLabels, keyToNode } from './avionicsInput'
 import { isModes, modeControls, modeReadings, operateModes, type ModeControl } from './modes'
 import { readLabels, type ModeRead } from './modesLesson'
@@ -218,11 +218,12 @@ export default function ExamDeck({night,header,play,back}:ComponentProps<typeof 
     record(list=>[...list,action])
   }
   function touch(node:string) {
-    const rotary=['rmp-outer','rmp-inner','xpdr-switch1'].includes(node)
+    const rotary=radioDials.includes(node)
     const read=radio?['efb','mcdu','nd','pfd','rmp','rmp-stby','xpdr']:['ewd','sd','efb','thrust-1','thrust-2','rud-trim-read']
     entry.current=node.startsWith('mcdu')?'mcdu':node.startsWith('xpdr')?'xpdr':''
     mark({id:node,action:rotary?motion:undefined})
     if(node==='gpu'||node==='advance'||read.includes(node)||masterLocked(state,node)) return
+    if(rotary && isAvionics(state) && !dialMoved(state,operateAvionics(state,node,motion==='left'?-1:1))) return
     play(node)
     if(!rotary && !/^(rmp-on|eng-|adirs-|trim-|park-brk|speed-brake|flaps|beacon|nav-logo|seat-belts|dome)/.test(node)) animate({id:node})
   }

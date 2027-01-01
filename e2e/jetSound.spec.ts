@@ -4,11 +4,12 @@ import { expect, test, type Page } from '@playwright/test'
 async function listen(page:Page) {
   await page.addInitScript(()=>{
     const contexts:AudioContext[]=[],loops=new Set<AudioBufferSourceNode>()
-    const taps:number[]=[],pans:StereoPannerNode[]=[]
+    const taps:number[]=[],starts:number[]=[],pans:StereoPannerNode[]=[]
+    let delayed=0
     Object.assign(window,{heard:()=>({
       active:contexts.filter(c=>c.state!=='closed').length,
       loops:[...loops].filter(s=>s.context.state==='running').length,
-      taps,pan:pans.at(-1)?.pan.value,time:contexts.at(-1)?.currentTime
+      taps,starts,delayed,pan:pans.at(-1)?.pan.value,time:contexts.at(-1)?.currentTime
     })})
     window.AudioContext=class extends AudioContext {
       constructor(){super();contexts.push(this)}
@@ -22,7 +23,11 @@ async function listen(page:Page) {
         const start=node.start.bind(node),stop=node.stop.bind(node)
         node.start=(...args)=>{
           if(node.loop) loops.add(node)
-          else taps.push(node.buffer!.duration)
+          else {
+            taps.push(node.buffer!.duration)
+            starts.push(args[0]||this.currentTime)
+            if((args[0]??0)>this.currentTime) delayed++
+          }
           start(...args)
         }
         node.stop=when=>{loops.delete(node);stop(when)}
@@ -30,7 +35,7 @@ async function listen(page:Page) {
       }
     }
   })
-  return ()=>page.evaluate(()=>(window as unknown as {heard:()=>{active:number;loops:number;taps:number[];pan:number;time:number}}).heard())
+  return ()=>page.evaluate(()=>(window as unknown as {heard:()=>{active:number;loops:number;taps:number[];starts:number[];delayed:number;pan:number;time:number}}).heard())
 }
 
 for(const plane of ['737','a320']) {
@@ -196,6 +201,33 @@ test('737 只响一次护盖，GRD PWR 按下与回中分别发声，读灯静�
   expect(new Set(taps).size).toBe(3)
 })
 
+test('737 APU GEN 瞬拨与回中有间隔，按住右杆期间不提前回响',async({page})=>{
+  const heard=await listen(page)
+  await page.goto('/#/cockpit/737/source')
+  await expect(page.getByLabel('737 MAX 8 三维座舱')).toBeVisible({timeout:15000})
+  for(const name of ['配电','声音']) await page.getByRole('button',{name,exact:true}).click()
+  await page.mouse.click(685,634)
+  await expect(page.getByRole('status')).toContainText('左 APU GEN · ON')
+  const left=await heard()
+  expect(left.taps).toHaveLength(2)
+  expect(left.starts[1]-left.starts[0]).toBeGreaterThanOrEqual(.159)
+  expect(left.pan).toBeLessThan(0)
+  await page.mouse.click(582,482)
+  await expect(page.getByRole('status')).toContainText('左 SOURCE OFF · 灭')
+  await page.mouse.move(835,633)
+  await page.mouse.down()
+  const down=await heard()
+  expect(down.taps).toHaveLength(3)
+  await expect.poll(async()=>(await heard()).time).toBeGreaterThan(down.starts[2]+.2)
+  const held=await heard()
+  expect(held.taps).toHaveLength(3)
+  expect(held.pan).toBeGreaterThan(0)
+  await page.mouse.up()
+  const right=await heard()
+  expect(right.taps).toEqual([...left.taps,...left.taps])
+  expect(right.starts[3]).toBeLessThanOrEqual(right.time)
+})
+
 test('A320 转头与前探后按同一电瓶键，声音从当前眼点的同一侧传来',async({page})=>{
   const heard=await listen(page)
   await page.goto('/#/cockpit/a320')
@@ -215,6 +247,100 @@ test('A320 转头与前探后按同一电瓶键，声音从当前眼点的同一
   expect(closer.taps).toHaveLength(3)
   expect(turned).toBeGreaterThan(first)
   expect(closer.pan).toBeGreaterThan(turned)
+})
+
+for(const exam of [false,true]) test('A320 换频 B · '+(exam?'独立重做':'带练')+' · RMP 转动比换频键短，关机空转、点读和 ATC 止挡静默',async({page})=>{
+  const heard=await listen(page)
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click()
+  const canvas=page.getByLabel('A320neo 三维座舱')
+  async function hit(x:number,y:number,text:string) {
+    await canvas.click({position:{x,y}})
+    await expect(page.getByRole('complementary').getByRole('status')).toHaveText(text)
+  }
+  await page.goto('/#/cockpit/a320/'+(exam?'exam':'learn/avionics/radio-B'))
+  if(exam) await page.getByLabel('考核情景').selectOption('avionics-B')
+  await expect(canvas).toBeVisible({timeout:25000})
+  for(const sound of [false,true]) {
+    if(sound) {
+      await click('重置本题')
+      await click('声音')
+    }
+    await click('RMP')
+    await hit(470,439,'VHF2 · VHF2 · 125.700 / 125.125')
+    await click('左转')
+    await hit(928,531,'RMP 外圈 · VHF2 · 125.700 / 124.125')
+    await hit(1020,496,'RMP 内圈 · VHF2 · 125.700 / 124.100')
+    await hit(765,295,'双箭头 · VHF2 · 124.100 / 125.700')
+    await hit(525,282,'ACTIVE · VHF2 · 124.100 / 125.700')
+    await hit(985,313,'STBY/CRS · VHF2 · 124.100 / 125.700')
+    if(!sound) expect((await heard()).active).toBe(0)
+  }
+  const {taps,delayed}=await heard()
+  expect(taps).toHaveLength(4)
+  expect.soft(taps[1]).toBeLessThan(taps[3])
+  expect.soft(taps[2]).toBeLessThan(taps[3])
+  expect(delayed).toBe(0)
+  await hit(1163,778,'RMP 电源 · OFF')
+  const off=await heard()
+  await hit(928,531,'RMP 外圈 · OFF')
+  await hit(1020,496,'RMP 内圈 · OFF')
+  expect.soft((await heard()).taps).toEqual(off.taps)
+  await hit(1163,778,'RMP 电源 · ON')
+  await hit(525,282,'ACTIVE · VHF2 · 124.100 / 125.700')
+  await click('应答机')
+  const before=await heard()
+  await hit(290,289,'ATC 模式 · AUTO')
+  await hit(290,289,'ATC 模式 · STBY')
+  const stop=await heard()
+  expect(stop.taps).toHaveLength(before.taps.length+2)
+  await expect.poll(async()=>(await heard()).time).toBeGreaterThan(stop.time)
+  await hit(980,333,'ATC · 1035 · STBY')
+  await hit(290,289,'ATC 模式 · STBY')
+  expect.soft((await heard()).taps).toEqual(stop.taps)
+  await click('右转')
+  const back=await heard()
+  await hit(290,289,'ATC 模式 · AUTO')
+  expect((await heard()).taps).toHaveLength(back.taps.length+1)
+})
+
+test('A320 ACP · 调量和切换接收各有机械声，点读和限位静默，课堂试音只显示文字',async({page})=>{
+  const heard=await listen(page)
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click()
+  const canvas=page.getByLabel('A320neo 三维座舱')
+  const sample=page.getByText('课堂试音 · VHF 2 收听条件已齐备')
+  async function turn(action:string,reading:string) {
+    await click(action)
+    await canvas.click({position:{x:544,y:447}})
+    await expect(page.getByRole('status')).toHaveText(action+' · VHF 2 '+reading)
+  }
+  await page.goto('/#/cockpit/a320/listen')
+  await expect(canvas).toBeVisible({timeout:25000})
+  await click('ACP')
+  await click('声音')
+  await turn('调高音量','接收关闭 · 机内音量 2')
+  await expect(sample).toHaveCount(0)
+  const high=await heard()
+  expect(high.taps).toHaveLength(1)
+  await expect.poll(async()=>(await heard()).time).toBeGreaterThan(high.time)
+  await turn('点读','接收关闭 · 机内音量 2')
+  await turn('调高音量','接收关闭 · 机内音量 2')
+  expect((await heard()).taps).toEqual(high.taps)
+  await turn('切换接收','接收已开 · 机内音量 2')
+  await expect(sample).toBeVisible()
+  const on=await heard()
+  expect(on.taps).toHaveLength(2)
+  expect.soft(high.taps[0]).toBeLessThan(on.taps[1])
+  await turn('调低音量','接收已开 · 机内音量 1')
+  await expect(sample).toBeVisible()
+  await turn('调低音量','接收已开 · 机内音量 0')
+  await expect(sample).toHaveCount(0)
+  const low=await heard()
+  expect(low.taps).toEqual([...on.taps,high.taps[0],high.taps[0]])
+  await expect.poll(async()=>(await heard()).time).toBeGreaterThan(low.time)
+  await turn('点读','接收已开 · 机内音量 0')
+  await turn('调低音量','接收已开 · 机内音量 0')
+  expect((await heard()).taps).toEqual(low.taps)
+  expect(low.delayed).toBe(0)
 })
 
 test('737 单声道仍能练习，按实际得气的组件增减风声',async({page})=>{

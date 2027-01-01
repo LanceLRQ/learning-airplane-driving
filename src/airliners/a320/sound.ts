@@ -1,3 +1,4 @@
+import { radioDials } from './avionics'
 import { isEngines } from './engines'
 import { systemIndications, type Systems } from './systems'
 
@@ -12,5 +13,6 @@ export function airbusMix(s:Systems,i=systemIndications(s)) {
 
 export function airbusContact(node:string) {
   if(node.endsWith('Guard')) return 'guard'
+  if(radioDials.includes(node)) return 'knob'
   return /^(beacon|nav-logo|seat-belts|dome|eng-[12]|rmp-on)$/.test(node)?'down':'key'
 }

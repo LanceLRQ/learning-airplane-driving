@@ -16,6 +16,7 @@ type Sid=keyof typeof departures
 type Terminal='A/C STATUS'|'DATA INDEX'|'INIT'|'F-PLN'|'LAT REV'|'DEPARTURES'
 type Radio={active:number;standby:number}
 export const modes=['STBY','AUTO','ON'] as const
+export const radioDials=['rmp-outer','rmp-inner','xpdr-switch1']
 export type Avionics=Systems & {
   brief:typeof briefs[AvionicsStart]
   tablet:boolean
@@ -37,6 +38,10 @@ export type Avionics=Systems & {
 
 export function isAvionics(s:Systems):s is Avionics {
   return 'brief' in s
+}
+
+export function dialMoved(before:Avionics,after:Avionics) {
+  return before.mode!==after.mode || before.turns.outer!==after.turns.outer || before.turns.inner!==after.turns.inner
 }
 
 export function initialAvionics(start:AvionicsStart):Avionics {

@@ -150,6 +150,38 @@ describe('本机文件备份',()=>{
     expect(store.getItem(quality)).toBe('standard')
     expect(store.getItem(ground)).toBeNull()
   })
+  it('回退新增键被拒时仍撤销先前覆盖，提示保留备份且可用原文件重试',async()=>{
+    class Limited extends Store {
+      blocked=true
+      homeAtRemoval:string|null=null
+      setItem(k:string,v:string){
+        if(this.blocked && k===ground) throw Error('满')
+        super.setItem(k,v)
+      }
+      removeItem(k:string){
+        if(this.blocked && k===quality) {
+          this.homeAtRemoval=this.getItem(home)
+          throw Error('拒绝删除')
+        }
+        super.removeItem(k)
+      }
+    }
+    const store=new Limited()
+    store.setItem(home,'a320')
+    const grade=JSON.stringify({total:0,passed:0,attempts:[]})
+    const backup=file([[home,'737'],[quality,'high'],[ground,grade]])
+    const plan=await previewBackup(backup,store)
+    expect(()=>restoreBackup(plan,store)).toThrow(/阻止了回退。请保留备份文件/)
+    expect(store.homeAtRemoval).toBe('737')
+    expect(store.getItem(home)).toBe('a320')
+    expect(store.getItem(quality)).toBe('high')
+    expect(store.getItem(ground)).toBeNull()
+    store.blocked=false
+    restoreBackup(await previewBackup(backup,store),store)
+    expect(store.getItem(home)).toBe('737')
+    expect(store.getItem(quality)).toBe('high')
+    expect(store.getItem(ground)).toBe(grade)
+  })
   it('空间不足时回退已写新增键与覆盖键，保全原值和无关记录',async()=>{
     class Limited extends Store {
       setItem(k:string,v:string){if(k===ground) throw new Error('满');super.setItem(k,v)}

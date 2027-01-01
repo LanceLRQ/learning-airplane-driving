@@ -74,6 +74,27 @@ for(const old of [false,true]) test((old?'旧考卷':'空白档')+' 平板下载
   } finally {await clean.close()}
 })
 
+test('新旧评分规则与旧书签混合恢复后，重开再导出保留逐键原文',async({page,context})=>{
+  const entries:[string,string][]=[
+    [exam,legacy],
+    [prefix+'737:exam:v1:ground-B:retry:456:xyz','{ "id":"ground-B", "kind":"retry", "date":456, "actions":[], "rules":2 }'],
+    [prefix+'task:v1:a320','{"href":"#/cockpit/a320/exam/modes-A","date":21,"label":"继续"}']
+  ]
+  await page.goto('/')
+  await page.evaluate(({ground,grade})=>localStorage.setItem(ground,grade),{ground,grade})
+  const panel=await openBackup(page)
+  await choose(page,entries)
+  await Promise.all([page.waitForEvent('load'),panel.getByRole('button',{name:'确认恢复'}).click()])
+  await page.close()
+  const next=await context.newPage()
+  await next.goto('/')
+  const tools=await openBackup(next)
+  const [download]=await Promise.all([next.waitForEvent('download'),tools.getByRole('button',{name:'导出备份'}).click()])
+  const saved=JSON.parse(await readFile(await download.path(),'utf8'))
+  expect(saved.entries).toHaveLength(entries.length+1)
+  expect(Object.fromEntries(saved.entries)).toEqual({...Object.fromEntries(entries),[ground]:grade})
+})
+
 test('拒绝未知键、预览期间的其他标签更新和第二项写入失败均保留原记录',async({page,context})=>{
   await page.goto('/')
   await page.evaluate(({home,quality,exam,legacy})=>{

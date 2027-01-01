@@ -9,8 +9,8 @@ section:focus-visible .reticle {
   border-radius:50%; transform:translate(-50%,-50%); border:1px solid white; box-shadow:0 0 3px black;
 }
 .reticle::after { content:""; position:absolute; inset:4px; background:white; border-radius:50%; box-shadow:0 0 2px black }
-section:focus-visible .reticle::before {
-  content:'方向键移动 · Shift 微调 · Enter 选取'; position:absolute; top:24px; left:50%; transform:translateX(-50%);
+section:focus-visible:has(> .reticle):not(:has(> .notice, > .replay))::after {
+  content:'方向键移动 · Shift 微调 · Enter 选取'; pointer-events:none; position:absolute; bottom:16px; left:50%; transform:translateX(-50%);
   width:max-content; color:#fff; padding:5px 9px; border-radius:6px; background:#101113db; font-size:12px;
 }
 .eyebrow, .study time, .records time { font-size:12px; font-variant-numeric:tabular-nums; color:var(--sub) }

@@ -114,7 +114,7 @@ function Entry() {
     clearPracticeOrigin(hash)
     rememberContrast(hash)
     const fromAcademy:AcademyChoice|undefined=history.state?.fromAcademy
-    history.replaceState({index,academy:history.state?.academy,fromAcademy},'',hash||location.href)
+    history.replaceState({index,academy:history.state?.academy,fromAcademy,companionQuestion:history.state?.companionQuestion},'',hash||location.href)
     function change() {
       // 取消后退或前进时回到原历史项，保留座舱和另一方向的历史。
       const next = history.state?.index ?? index+1

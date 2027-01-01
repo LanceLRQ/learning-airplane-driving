@@ -40,7 +40,7 @@ export function encode(kind:Kind,aircraft:Aircraft,items:readonly Item[]) {
   return JSON.stringify({version:1,kind,aircraft,items:selected})
 }
 
-const storageKey=(kind:Kind,aircraft:Aircraft)=>'learning-airplane-driving:exchange:v1:'+kind+':'+aircraft
+export const storageKey=(kind:Kind,aircraft:Aircraft)=>'learning-airplane-driving:exchange:v1:'+kind+':'+aircraft
 const itemKey=({chapter,step,issue}:Item)=>[chapter,step,issue].join(':')
 
 function readRaw(key:string) {

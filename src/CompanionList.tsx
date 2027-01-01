@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, ChevronDown, X } from 'lucide-react'
 import { aircraftNames, type Aircraft } from './homeStudy'
 import { readMistakeBook } from './mistakeBook'
 import { readFavorites } from './favorites'
 import { ImportFile, ExportFile } from './companion/ExchangeFiles'
-import { issueLabels } from './companion/exchange'
+import { issueLabels, storageKey } from './companion/exchange'
 import { returnPractice } from './returnPractice'
 import { practiceStarts } from './practiceStarts'
 import { companionPicks, pickGroups, pickItems, type CompanionPick } from './companionPicks'
@@ -31,7 +31,7 @@ function PracticeStarts({starts,position}:{
         <p>{choice.detail}</p>
       </>}
     </div>
-    <p>以下链接在新标签页打开。{choice?.href && starts.bookmark}</p>
+    <p>以下链接在新标签页打开。{choice?.href && starts.bookmark && <>各标签页共用书签，{starts.bookmark}</>}</p>
     <div className="question-actions">
       {choice?.href && <a className="start-lesson" href={choice.href} target="_blank" rel="noopener">
         {starts.originalGroup && starts.originalGroup!==choice.group?'换个起点练':'开始带练'}<ArrowUpRight/>
@@ -46,6 +46,24 @@ export default function CompanionList({aircraft}:{aircraft:Aircraft}) {
   const [warnings,warn]=useState<string[]>([])
   const [ids,select]=useState<string[]>([])
   const [expanded,expand]=useState<string>()
+  const heading=useRef<HTMLHeadingElement>(null)
+  const [revision,refresh]=useReducer(n=>n+1,0)
+  useEffect(()=>{
+    const origin=history.state?.companionQuestion
+    if(origin) (document.getElementById('question:'+origin)??heading.current)?.focus()
+    // 只刷新已导入的条目，保留待确认的文件预览和冲突检查。
+    function sync(event:StorageEvent) {
+      if(!event.key || event.key===storageKey('questions',aircraft)) refresh()
+    }
+    window.addEventListener('storage',sync)
+    return ()=>window.removeEventListener('storage',sync)
+  },[aircraft])
+  useEffect(()=>{
+    if(expanded && !document.getElementById('question:'+expanded)) {
+      expand(undefined)
+      if(document.activeElement===document.body) heading.current?.focus()
+    }
+  },[expanded,revision])
   useEffect(()=>{
     let active=true
     readMistakeBook(aircraft).then(({items,warnings})=>{
@@ -70,7 +88,7 @@ export default function CompanionList({aircraft}:{aircraft:Aircraft}) {
     </div>
     {warnings.map(text=><p role="alert" key={text}>{text}</p>)}
     <section className="list-return">
-      <h2>从游戏带回的疑问</h2>
+      <h2 ref={heading} tabIndex={-1}>从游戏带回的疑问</h2>
       <ImportFile kind="questions" aircraft={aircraft}>{items=>items.map(item=>{
         const {href,label,note}=returnPractice(aircraft,item)
         const position=positionLink({aircraft,...item})
@@ -83,7 +101,10 @@ export default function CompanionList({aircraft}:{aircraft:Aircraft}) {
             {starts && fixed?<p>原带练固定起点 {fixed.group} · VHF 2 {fixed.label}。{starts.bookmark}</p>:note && <p>{note}</p>}
           </div>
           <div className="question-actions">
-            <a href={href}>{label}<ArrowUpRight/></a>
+            <a id={'question:'+key} href={href} onClick={event=>{
+              if(!event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && event.button===0)
+                history.replaceState({...history.state,companionQuestion:key},'')
+            }}>{label}<ArrowUpRight/></a>
             {starts && <button aria-expanded={open} onClick={()=>expand(open?undefined:key)}>{starts.button??'对照起点'}<ChevronDown/></button>}
           </div>
           {starts && open && <PracticeStarts starts={starts} position={position}/>}

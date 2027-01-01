@@ -160,3 +160,52 @@ test('320 宽概览铭牌不截字，放大图标不盖住文字',async({page})=
     expect(label.x+label.width<=icon.x || label.y+label.height<=icon.y).toBe(true)
   }
 })
+
+test('两条 B 组监听步骤分清收发，COM2 断网重开与控件卡依据一致',async({page,context})=>{
+  await page.goto('/companion/#workshop/radio-b/step/3')
+  await expectStep(page,3,'加听 COM1')
+  const rows=page.getByRole('list',{name:'本段操作步骤'}).getByRole('listitem')
+  // 图框中心应落在原图对应的右键，排除同排 MIC 和另一台监听键。
+  const checkFrame=async(step:number,mark:string,file:string,x:number,y:number)=>{
+    const row=rows.nth(step-1)
+    const frame=row.locator('.target')
+    await expect(frame).toHaveText(mark)
+    const picture=row.locator('img')
+    await expect(picture).toHaveAttribute('src','/companion/'+file+'.webp')
+    await picture.evaluate(image=>(image as HTMLImageElement).decode())
+    const box=(await frame.boundingBox())!
+    const image=(await picture.boundingBox())!
+    expect(Math.abs((box.x+box.width/2-image.x)/image.width-x)).toBeLessThan(.02)
+    expect(Math.abs((box.y+box.height/2-image.y)/image.height-y)).toBeLessThan(.02)
+  }
+  const origin=page.getByRole('link',{name:'返回原课'})
+  await expect(origin).toHaveAttribute('href','/#/cockpit/c172/exam/comB')
+  await expect(rows.nth(2)).toContainText(/保留左列 MIC 2.*COM 1 灯灭才按.*两排右键都亮/)
+  await checkFrame(3,'COM 1','c172-radio-b-swap',.895,.22)
+
+  await page.goto('/companion/#workshop/com2-b/step/2')
+  await expectStep(page,2,'加听第二台')
+  const note=page.locator('.source-notes')
+  await note.locator('summary').click()
+  await expect(note).toContainText(/RX 表示收到信号.*COM2 无声和通信 A 卷保留 MIC 1.*190-02177-03/)
+  const source=await note.textContent()
+  await page.getByRole('button',{name:'伴学工具'}).click()
+  await expect(page.getByText('本任务可离线阅读')).toBeVisible({timeout:15000})
+  await context.setOffline(true)
+  await page.reload()
+  await expectStep(page,2,'加听第二台')
+  await expect(origin).toHaveAttribute('href','/#/cockpit/diagnostics/com2-b')
+  await expect(rows.first()).toContainText(/不要交换.*现用已是 120.825.*有 RX 也可能无声/)
+  await expect(rows.nth(1)).toContainText(/保留 MIC 1.*COM 2 没亮才按.*COM 2 灯亮/)
+  await checkFrame(2,'COM 2','audio-detail',.532,.333)
+  await note.locator('summary').click()
+  expect(await note.textContent()).toBe(source)
+
+  await page.goto('/companion/#atlas')
+  await page.getByRole('searchbox').fill('监听第二台')
+  await page.getByRole('button',{name:'监听第二台 · COM 2'}).click()
+  const card=page.getByRole('article',{name:'监听第二台'})
+  await expect(card).toContainText(/COM 2.*右列加听.*RX 表示有信号/)
+  await card.locator('summary').click()
+  expect(await card.locator('.source-notes').textContent()).toBe(source)
+})

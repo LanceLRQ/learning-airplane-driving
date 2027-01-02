@@ -219,6 +219,11 @@ for(const cause of ['失焦','切窗']) test('START '+cause+'自动回位，不�
   await tap(page,'操纵面板')
   await page.getByLabel('控件分区').selectOption({label:'发动机'})
   const red=page.getByRole('slider',{name:'混合比'})
+  if(cause==='切窗') {
+    // 留下一次带转、手动松匙和停转，下一次中断后只在完整时间线保留它。
+    await button(page,'START').press('Space',{delay:700})
+    await page.waitForTimeout(600)
+  }
   await tap(page,'电动燃油泵 FUEL PUMP')
   await red.press('End')
   await page.waitForTimeout(1100)
@@ -247,7 +252,7 @@ for(const cause of ['失焦','切窗']) test('START '+cause+'自动回位，不�
   await expect(page.locator('.summary')).toContainText('还需重练')
   await expect(page.locator('.study')).toContainText('中断时自动回位')
   await expect(page.locator('.release-pair')).toHaveCount(0)
-  await expect(page.locator('.moments button').filter({hasText:'START → BOTH'})).toHaveCount(0)
+  await expect(page.locator('.moments button').filter({hasText:'START → BOTH'})).toHaveCount(cause==='切窗'?1:0)
   expect(await saved(page)).toEqual(before)
   await expect(page.locator('.next-action')).toContainText('FFLOW')
   await tap(page,'本段再来')

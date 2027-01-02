@@ -15,7 +15,7 @@ import { exams, radioExams, avionicsExams, updateAvionicsLog, type AvionicsLog, 
 import { items } from './catalog'
 import { goalFor,matches,recognitionGoals,type Lesson } from './lessons'
 import { segmentStart,type SegmentLesson,addAttempt,clearProgress,damagedOnSave,emptyProgress,finishLesson,progressChanged,readProgress,writeProgress,type Progress } from './progress'
-import { appendMoment,releaseReview,type Moment } from './timeline'
+import { appendMoment,lastStart,releaseReview,type Moment } from './timeline'
 import type { Device } from './guide'
 import { readings,type Panel,type Start } from './panel'
 import type { useAircraft } from './session'
@@ -287,7 +287,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
       }
     }
     if (!result.passed) {
-      const ignition=!run.checks.startReady && run.moments.filter(m=>m.missing).at(-1)
+      const ignition=!run.checks.startReady && lastStart(run.moments).filter(m=>m.missing).at(-1)
       const last=releaseReview(run.moments)
       if (ignition) setFrame(ignition)
       else if (last?.stopped && p.engine==='stopped') setFrame(last.release)

@@ -242,7 +242,7 @@ async function view(page:Page,name:string) {
   await click(page,name)
 }
 
-async function startEngine(page:Page,miss?:'fuel'|'beacon') {
+async function startEngine(page:Page,miss?:'fuel'|'beacon'|'interrupted') {
   const tap = (name:string)=>click(page,name)
   await tap('操纵面板')
   await zone(page,'中央台')
@@ -259,7 +259,7 @@ async function startEngine(page:Page,miss?:'fuel'|'beacon') {
   await page.getByRole('slider',{name:'油门'}).press('PageUp')
   const key = button(page,'START')
   const red = page.getByRole('slider',{name:'混合比'})
-  if (miss==='fuel') {
+  if (miss==='fuel' || miss==='interrupted') {
     await key.press('Space',{delay:1650})
     await expect(button(page,'BOTH')).toHaveAttribute('aria-pressed','true')
     // 等待带转后的转速降回零，再做冷车预注。
@@ -270,7 +270,13 @@ async function startEngine(page:Page,miss?:'fuel'|'beacon') {
   await page.waitForTimeout(1050)
   await red.press('Home')
   await tap('电动燃油泵 FUEL PUMP')
-  await key.press('Space',{delay:1750})
+  if(miss==='interrupted') {
+    await key.focus()
+    await page.keyboard.down('Space')
+    await page.waitForTimeout(1750)
+    await red.focus()
+    await page.keyboard.up('Space')
+  } else await key.press('Space',{delay:1750})
   await red.press('End')
   if (miss==='beacon') {
     await zone(page,'外部灯与加温')
@@ -388,6 +394,46 @@ test('故意漏供油、松手重试，真实点表，ALT 失效仅更新电气�
   await click(page,'学习记录')
   await expect(page.getByRole('dialog')).toContainText('1 次考核 · 1 次通过')
   expect(errors).toEqual([])
+})
+
+test('第二次点火时失焦回位，交卷通过后不再引用第一次松匙和停转',async({page})=>{
+  test.setTimeout(45000)
+  await open(page)
+  await exam(page)
+  await startEngine(page,'interrupted')
+  await readings(page)
+  await click(page,'提交考核')
+  await click(page,'确认交卷')
+  await expect(page.locator('.summary .ok')).toHaveText('通过')
+  await expect(page.locator('.finding').first()).toContainText('850 RPM')
+  await expect(page.getByRole('group',{name:'松匙前后'})).toHaveCount(0)
+  await expect(button(page,'回到松匙时刻')).toHaveCount(0)
+  await click(page,'时间线')
+  await expect(page.locator('.moments button').filter({hasText:'START → BOTH'})).toHaveCount(1)
+  await expect(page.locator('.moments')).toContainText(/发动机停转.*发动机稳定运转/)
+})
+
+test('第二次只带转时，旧的点火准备遗漏仅留在原时间线',async({page})=>{
+  await open(page)
+  await exam(page)
+  await click(page,'操纵面板')
+  await click(page,'ALT')
+  await zone(page,'发动机')
+  await page.getByRole('slider',{name:'油门'}).press('PageUp')
+  const red=page.getByRole('slider',{name:'混合比'})
+  await red.press('End')
+  await button(page,'START').press('Space',{delay:1800})
+  await red.press('Home')
+  await page.waitForTimeout(1600)
+  await button(page,'START').press('Space',{delay:700})
+  await page.waitForTimeout(600)
+  await click(page,'提交考核')
+  await click(page,'确认交卷')
+  await expect(page.locator('.summary')).toContainText('未通过')
+  await expect(page.getByRole('button',{name:/回看点火/})).toHaveCount(0)
+  await click(page,'时间线')
+  await expect(page.locator('.moments')).toContainText('BCN 未打开')
+  await expect(page.locator('.moments [aria-pressed=true]')).toContainText('尚未点火')
 })
 
 test('点火后补开 BCN，交卷后可直接回看遗漏，离开时间线会回到交卷画面',async({page})=>{

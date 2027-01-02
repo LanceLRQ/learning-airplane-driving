@@ -14,7 +14,7 @@ import { KnowledgeCard, Narration } from './Briefing'
 import { cue, modes, recommendGuidance, type Guidance } from './coach'
 import { capture, questions, topics, type Pick as Reading, type Topic } from './assessment'
 import { goalFor, lessonTitles, recognitionGoals, type Goal, type Lesson } from './lessons'
-import { releaseReview, timeLabel, type Moment } from './timeline'
+import { lastStart, releaseReview, timeLabel, type Moment } from './timeline'
 import type { useAircraft } from './session'
 import type { Study } from './useTraining'
 
@@ -225,7 +225,7 @@ function Review({study,aircraft,ready}:PickReview) {
   }
   const [first,...rest]=[...chapters].sort()
   const last=releaseReview(run.moments)
-  const missedStart = run.checks.startReady ? undefined : run.moments.filter(m=>m.missing).at(-1)
+  const missedStart = run.checks.startReady ? undefined : lastStart(run.moments).filter(m=>m.missing).at(-1)
   const events = all ? run.moments : run.moments.filter(m=>m.important)
   const reading=(f:typeof findings[number])=>{
     const answer=run.answers[f.topic!]

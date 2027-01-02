@@ -224,12 +224,21 @@ export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,in
   return [...list,moment]
 }
 
+// 同一计时刻也能先松手再按下，按事件次序分开两次尝试。
+export function lastStart(events:Moment[]) {
+  const start=events.map(m=>m.startPressed).lastIndexOf(true)
+  return start<0 ? [] : events.slice(start)
+}
+
 // 取本次松匙前的实际显示和其后第一次停稳或持续运转的记录。后补开关不改写这两帧。
 export function releaseReview(events:Moment[]) {
-  const index=events.map(m=>!!m.beforeRelease).lastIndexOf(true)
-  const release=events[index]
+  const attempt=lastStart(events)
+  const index=attempt.findIndex(m=>m.beforeRelease)
+  const release=attempt[index]
   if (!release?.beforeRelease) return
-  const result=events.slice(index).find(m=>m.snapshot.engine==='stopped'||readings(m.snapshot).steady)
+  const following=attempt.slice(index)
+  const end=following.findIndex(m=>m.snapshot.engine==='stopped'||readings(m.snapshot).steady)
+  const result=end<0 ? undefined : following[end]
   const show=(p:Panel)=>{
     const display=capture(p,'display',170,0)
     const rpm=display.row ? display : capture(p,'mfd',170,0)
@@ -240,7 +249,7 @@ export function releaseReview(events:Moment[]) {
   const before=show(release.beforeRelease)
   const after=result && show(result.snapshot)
   const stopped=result?.snapshot.engine==='stopped'
-  const coast=events.slice(index).find(m=>m.snapshot.engine==='coasting' && result && m.at<=result.at)?.snapshot.controls
+  const coast=following.find((m,i)=>i<end && m.snapshot.engine==='coasting')?.snapshot.controls
   const cutoff=release.beforeRelease.engine==='firing' && coast?.Mixture===0 && coast.Key && coast.FuelShutoff
   const conclusion=!before.visible || !after?.visible
     ?'读数不足。先确认屏幕就绪，再比较松匙前后的 RPM。'

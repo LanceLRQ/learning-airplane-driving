@@ -86,7 +86,7 @@ const panels: Partial<Record<View,number>> = {
   ignition:1, air:5, center:8, map:4
 }
 
-function Locator({ seat, closeup }: { seat: Pick<ReturnType<typeof useSeat>,'pose'|'view'|'reset'>; closeup?:boolean }) {
+function Locator({ seat, closeup, blind }: { seat: Pick<ReturnType<typeof useSeat>,'pose'|'view'|'reset'>; closeup?:boolean; blind?:boolean }) {
   const { pose, reset, view } = seat
   const x = 80 + (eye(pose)[0]-.173)*74, y = 60+pose.z*53
   const width = 42*Math.tan(pose.fov*Math.PI/360)
@@ -105,7 +105,7 @@ function Locator({ seat, closeup }: { seat: Pick<ReturnType<typeof useSeat>,'pos
         <circle r="3.8" fill="#ffc16b" stroke="#261504"/>
       </g>
     </svg>
-    <span>{view === 'free' ? '自由视角' : viewNames[view]}</span>
+    <span>{blind ? '回正' : view === 'free' ? '自由视角' : viewNames[view]}</span>
   </button>
 }
 
@@ -301,7 +301,7 @@ export default function Cockpit(props:Props) {
   const [acted,setActed] = useState<Control|RadioInput>()
   const help = useRef<HTMLDialogElement>(null)
   const more = useRef<HTMLDivElement>(null)
-  const seat = useSeat(interrupted || !!closeup,()=>{
+  const seat = useSeat(paused && !holdView || !!closeup,()=>{
     input.cancel()
     if(knob.current) knob.current.hidden=true
   },home)
@@ -771,14 +771,14 @@ export default function Cockpit(props:Props) {
             </i>}
           </div>}
           {!closeup && !historyView && (exercise || assess || find || inspecting || navFind!==undefined || ground && isAvionicsScene(ground.scene) || hint?.screen) && <div className="reticle" aria-hidden="true"/>}
-          {ready && sight.view !== 'home' && <Locator closeup={!!closeup} seat={{...sight,reset:closeup?returnFromCloseup:home}}/>}
+          {ready && sight.view !== 'home' && <Locator blind={!!study.recognitionTask} closeup={!!closeup} seat={{...sight,reset:closeup?returnFromCloseup:home}}/>}
           {run && (segment || exam || review) && !panelOpen && <div className="lesson-strip" role="group" aria-label={review?'只读复盘':segment?'本段任务':'考核任务'}>
             <div>
               <strong aria-live="polite">{review?'本轮复盘':segment?study.recognitionTask?.title ?? segmentTasks[segment.lesson].title:coldExamTitle}</strong>
               {segment && !review && <small>{segment.helped?'已求助 · ':''}本轮自检，不计成绩</small>}
               {warning && <small role="status">{warning}</small>}
             </div>
-            <button ref={ask} className="text" onClick={toggleTraining}>{review?'查看复盘':segment?'判读与求助':'作答与交卷'}</button>
+            <button ref={ask} className="text" onClick={toggleTraining}>{review?'查看复盘':study.recognitionTask?'辨认与求助':segment?'判读与求助':'作答与交卷'}</button>
             {segment && !review && <button className="text" disabled={!ready || paused} onClick={()=>{study.checkSegment();toggleTraining()}}>核对本段</button>}
             {pauseButton}
           </div>}

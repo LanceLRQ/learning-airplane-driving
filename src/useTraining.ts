@@ -67,7 +67,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   const next=goal?.kind==='done' && run && !run.exercise && run.lesson!=='exam'
     ? finishLesson(data,run.lesson,{p,checks:run.checks}) : undefined
   // 结课时已生成下一课的稳定起点，无需先完成下一课。
-  const trial=run?.lesson===3 || run?.lesson===4 ? run.lesson : undefined
+  const trial=typeof run?.lesson==='number' && run.lesson<5 ? run.lesson : undefined
   const tryStart=trial && data.completed===trial-1 && next && next!==data && next.starts[next.current] ? segmentStart(next,trial) : undefined
   const fifth=run?.lesson===5 && !run.segment && run.result?.passed ? segmentStart(data,5) : undefined
   const firstGuidance=goal?.id==='1-pfd' && !run?.exercise && !data.completed && !data.total && !coach.repeated.includes(1)

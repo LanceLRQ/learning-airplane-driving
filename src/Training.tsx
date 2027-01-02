@@ -306,6 +306,10 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
   const [meters,setMeters]=useState(false)
   const [hideHint,setHideHint]=useState(false)
   const guiding=segment.helped && !hideHint
+  const help=useRef<HTMLDivElement>(null)
+  useLayoutEffect(()=>{
+    if (guiding && segment.lesson<=2) help.current?.scrollIntoView({block:'nearest'})
+  },[guiding,segment.lesson])
   const samples=segmentEvidence(segment)
   const task=segmentTasks[segment.lesson]
   if (run.result) {
@@ -360,7 +364,8 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
   return <>
     <div className="goal">
       <span className="eyebrow">第 0{segment.lesson} 课 · {segment.helped?'已求助':'本轮不计成绩'}</span>
-      <h2 aria-live="polite">{study.recognitionTask?.title ?? task.title}</h2><p>{task.task}</p>
+      <h2 aria-live="polite">{study.recognitionTask?.title ?? task.title}</h2>
+      {!(guiding && segment.lesson===1) && <p>{task.task}</p>}
     </div>
     {segment.lesson===1 && <div className="course-count">
       <div aria-hidden="true">{recognitionGoals.map(({id},i)=><i key={id} className={i<count?'filled':''}/>)}</div>
@@ -369,7 +374,7 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
     </div>}
     {segment.helped && <button className="text help-link" aria-expanded={guiding} onClick={()=>setHideHint(!hideHint)}>
       <CircleHelp/>{guiding?'关闭提示':'显示提示'}</button>}
-    {guiding && segment.lesson===1 ? <div className="coach-hint" aria-live="polite">
+    {guiding && segment.lesson===1 ? <div ref={help} className="coach-hint" aria-live="polite">
       {study.recognitionTask?.nextDevice ? <>
         <strong>{study.recognitionTask.nextDevice.hints[1]}</strong>
         <details><summary>具体位置</summary>{study.recognitionTask.nextDevice.hints[2]}</details>
@@ -378,7 +383,7 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
       {afterStart?<><strong>{afterStart.title}</strong><p>{afterStart.detail}</p>
         <details><summary>位置与操作</summary>主屏下方的白色双联开关控制两路航电。双屏就绪后看右屏左边的发动机栏。每次改动供电后重新读表。{afterStart.explanation}</details>
       </>:<p>已取得三组读数和判断，可核对本段。</p>}
-    </div>:hint ? <div className="coach-hint" aria-live="polite">
+    </div>:hint ? <div ref={help} className="coach-hint" aria-live="polite">
       {segment.lesson===3 && segment.standby && <p>仅备用供电时，右列 S 的负值表示放电。TEST 灯只反映测试位置。</p>}
       {hint.id==='2-dark'?<>
         <strong>点读左座正前方的 PFD</strong>

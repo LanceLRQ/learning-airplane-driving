@@ -57,19 +57,20 @@ export function Sample({pick}:{pick:Reading}) {
 function Evidence({study,topic}:{study:Study;topic:Topic}) {
   const {answer,choose,discard} = study
   const q = questions[topic]
+  const cold=study.run?.segment?.lesson===2
   const need = topic==='power' ? 2 : 1
   const count = answer?.picks.length ?? 0
   return <div className="evidence">
-    {(study.exam || study.run?.segment) && <h3>{q.prompt}</h3>}
+    {(study.exam || study.run?.segment) && <h3>{cold?'仅凭主屏，能读出哪种发动机状态？':q.prompt}</h3>}
     <div className="row sample-title">
-      <span className="inline"><MousePointerClick/>{need===1 ? '点选一处仪表' : '点选两处仪表'}</span>
+      <span className="inline"><MousePointerClick/>{cold?'点选屏面':need===1 ? '点选一处仪表' : '点选两处仪表'}</span>
       {!!count && <button className="text" onClick={discard}><RotateCcw/>重选</button>}
     </div>
     <div aria-live="polite">
       {answer?.stale ? <p className="warn">机况已变化，请重新选取证据。</p> : <>
         {answer?.picks.map((pick,i)=><Sample pick={pick} key={i}/>)}
         {count<need && <div className="empty-sample">
-          {count ? '再点一处仪表' : '在座舱显示屏上选取读数'}
+          {count ? '再点一处仪表' : cold?'在座舱中点选一块显示屏':'在座舱显示屏上选取读数'}
         </div>}
       </>}
     </div>
@@ -350,7 +351,9 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
       </div>
     </>
   }
-  const marks=segment.flow?['4-flow']:segment.standby?['3-standby-amps']:[]
+  // 冷舱独练不逐项点确认。求助时只看仍需操作的控件和最后的判读。
+  const marks=segment.lesson===2 ? ['2-both','2-valve','2-cutoff','2-buses'] :
+    segment.flow?['4-flow']:segment.standby?['3-standby-amps']:[]
   const hint=guiding && segment.lesson!==5 && segment.lesson!==1 && goalFor(segment.lesson,p,run.checks,marks,run.answers)
   const count=segment.identified?.length ?? 0
   const afterStart=guiding && segment.lesson===5 && assessSegment(segment,p,run.checks,run.answers).findings.find(f=>!f.ok)
@@ -377,7 +380,11 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
       </>:<p>已取得三组读数和判断，可核对本段。</p>}
     </div>:hint ? <div className="coach-hint" aria-live="polite">
       {segment.lesson===3 && segment.standby && <p>仅备用供电时，右列 S 的负值表示放电。TEST 灯只反映测试位置。</p>}
-      {hint.id==='3-avionics'?<p>核对两路航电仍关闭，点读主屏上的 RPM 并判断发动机状态。</p>:
+      {hint.id==='2-dark'?<>
+        <strong>点读左座正前方的 PFD</strong>
+        <p>没有数字和显示 0 RPM，能得出同一个结论吗？</p>
+        <details><summary>怎样判断</summary>断电时选「读数不可用」。通电后等自检结束，才能看 RPM 是否为零。</details>
+      </>:hint.id==='3-avionics'?<p>核对两路航电仍关闭，点读主屏上的 RPM 并判断发动机状态。</p>:
       segment.ignition?.release==='interruption'?<p>中断时钥匙自动回位，无法补记主动松匙。请停稳后重新预注并点火，或选「本段再来」。</p>:
       hint.kind==='done'?<p>点读当前 RPM，选出与读数相符的判断。</p>:<>
         <strong>{hint.title}</strong><p>{hint.why}</p>
@@ -398,6 +405,9 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
       <summary>键盘点读与操作说明<ChevronDown/></summary>
       <p>方向键转头，Home 回正。准星对准仪表后按 Enter，或在这里选取屏幕上的读数。操纵面板中用方向键调整滑杆，按住空格操作瞬时开关。</p>
       {meters && (['display','mfd'] as const).map(screen=>{
+        if (segment.lesson===2) return <button key={screen} className="text" onClick={()=>study.read(screen,0)}>
+          点读 {screen==='display'?'PFD':'MFD'}
+        </button>
         const rows=eisWindows(p.eis[screen]).map(w=>capture(p,screen,w.row,0)).filter(pick=>pick.row)
         return <div key={screen} className="segment-meters">
           <h3>{screen==='display'?'PFD':'MFD'}</h3>

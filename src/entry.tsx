@@ -10,7 +10,7 @@ import { AirlinerTaskContext } from './airliners/useLessonBookmark'
 import { chapters } from './basics'
 import { readBook, routePractice } from './studyBook'
 import { observationRoute, diagnosticReturn, contrastRoute, turnaroundHash, diagnosticHash, diagnosticIds, diagnosticRoute, courseSection, drillRoute, practiceRoute } from './courseRoutes'
-import { courseStatus, type Course } from './courses'
+import { courseStatus, lessons, type Course } from './courses'
 import { readAvionicsLog, readGroundLog, readRadioLog } from './groundProgress'
 import { readProgress, segmentStart } from './progress'
 import { CockpitDisplay } from './CockpitDisplay'
@@ -76,7 +76,7 @@ function historyHash():string {
 }
 
 function segmentRoute(hash:string) {
-  return ([1,3,4,5] as const).find(lesson=>hash==='#/cockpit/segment/'+lesson)
+  return lessons.find(lesson=>hash==='#/cockpit/segment/'+lesson)
 }
 
 function Entry() {

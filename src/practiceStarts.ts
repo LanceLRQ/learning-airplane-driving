@@ -29,6 +29,19 @@ const radio={
   ]
 }
 
+const listen={
+  prompt:'先确认左 RMP 已选 VHF 2 且目标频率在 ACTIVE，再看左 ACP 的 VHF 2 旋钮。',
+  setup:'两组课堂起点的 VHF 2 现用 / 待用均为 124.100 / 125.700。',
+  choices:[
+    {label:'VHF 2 接收关闭',title:'打开 VHF 2 接收',
+      detail:'保留 VHF 1 发话。核对左 ACP 的 VHF 2 旋钮，别按上排发射键。'},
+    {label:'VHF 2 接收已开，音量为零',title:'只调高 VHF 2 音量',
+      detail:'保留 VHF 1 发话。核对左 ACP 的 VHF 2 旋钮，保持接收开启。'},
+    {label:'只记得无声、没看清选台、频率不对或其他情况',title:'无法确定起点',
+      detail:'仅凭无声无法判断接收状态。回原步核对选台和 ACTIVE。'}
+  ]
+}
+
 const mfd={
   prompt:'网页对照从停机开始。当时右屏显示什么？',
   setup:'网页中左屏已亮，BAT 和 BUS 1 已开。',
@@ -68,6 +81,7 @@ const power={
 export function practiceStarts(aircraft:Aircraft,{chapter,step,issue}:Item):Starts|undefined {
   if(issue!=='state') return
   if(aircraft==='737' && chapter==='radio' && (step===undefined || step===1 || step===2)) return radio
+  if(aircraft==='a320' && chapter==='radio' && step===2) return listen
   if(aircraft==='a320' && chapter==='power' && (step===undefined || step===2 || step===3)) return power
   if(aircraft!=='c172') return
   if(chapter==='5' && (step===undefined || step===5 || step===6))

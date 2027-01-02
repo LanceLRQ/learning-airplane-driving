@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { initialAvionics } from './airliners/737/avionics'
 import { avionicsCases, radioChannel } from './airliners/737/avionicsLesson'
+import { initialListen, listenReadings } from './airliners/a320/listen'
 import { initialPower, powerIndications } from './airliners/a320/power'
 import { contrastPanel } from './c172Contrast'
 import { contrastRoute } from './courseRoutes'
@@ -47,6 +48,34 @@ test('三组现象的目标、现用与待用对应网页带练，没看清不�
     expect(choices[i].label).toContain(monitor?'接收已开':'接收未开')
     expect(choices[i].title).toContain('目标 '+(radioChannel(start)/1000).toFixed(3))
     expect(choices[i].title).toContain(windows(second))
+  }
+})
+
+test('A320 换频只在第 2 步的状态疑问对照接收，保留原 RMP 查卡',()=>{
+  const item={...radio,step:2}
+  expect(returnPractice('a320',item).href).toBe('#/cockpit/a320/lookup/rmp')
+  for(const step of [undefined,1,3]) expect(practiceStarts('a320',{...radio,step})).toBeUndefined()
+  for(const issue of [undefined,'find','read','miss','order','confirm','check'] as const)
+    expect(practiceStarts('a320',{...item,issue})).toBeUndefined()
+  expect(practiceStarts('a320',{...item,chapter:'code'})).toBeUndefined()
+  expect(practiceStarts('c172',item)).toBeUndefined()
+  expect(practiceStarts('a320',item)?.prompt).toMatch(/RMP.*已选 VHF 2.*目标.*ACTIVE.*左 ACP/)
+})
+
+test('A320 对照接收关闭和已开但静音两种起点，单凭无声只回原步',()=>{
+  const {choices,setup}=practiceStarts('a320',{...radio,step:2})!
+  expect(choices.map(c=>c.label)).toEqual([
+    expect.stringContaining('接收关闭'),expect.stringMatching(/接收已开.*音量为零/),
+    expect.stringMatching(/无声.*没看清.*选台.*频率不对.*其他/)
+  ])
+  expect(choices.map(c=>c.href)).toEqual([undefined,undefined,undefined])
+  expect(choices[2].detail).toMatch(/无声.*无法判断.*回原步/)
+  expect(setup).toContain('124.100 / 125.700')
+  for(const [i,start] of (['receive','volume'] as const).entries()) {
+    const {state}=initialListen(start)
+    expect(listenReadings(state).rmp).toBe('VHF 2 · ACTIVE 124.100 · STBY/CRS 125.700')
+    expect(state).toMatchObject({receive:i===1,volume:1-i,transmit:1})
+    expect(choices[i].detail).toMatch(/保留 VHF 1 发话.*核对.*旋钮/)
   }
 })
 

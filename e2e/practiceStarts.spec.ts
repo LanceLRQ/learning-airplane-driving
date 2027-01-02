@@ -15,6 +15,34 @@ async function importQuestions(page:Page,aircraft:Aircraft,items:Item[]) {
   return rows
 }
 
+test('A320neo 仅换频第二步的状态疑问可对照加听，没看清时仍能查 RMP 和回原步',async({page})=>{
+  const rows=await importQuestions(page,'a320',[
+    {chapter:'radio',step:2,issue:'state'},{chapter:'radio',step:1,issue:'state'},
+    {chapter:'radio',issue:'state'},{chapter:'radio',step:2,issue:'read'}
+  ])
+  const row=rows.first()
+  await expect(rows.getByRole('button',{name:'对照起点'})).toHaveCount(1)
+  const expand=row.getByRole('button',{name:'对照起点'})
+  await expand.click()
+  await expect(row.getByRole('radio',{checked:true})).toHaveCount(0)
+  await expect(row.getByRole('group')).toHaveAccessibleName(/VHF 2.*ACTIVE/)
+  for(const width of [1280,390]) {
+    await page.setViewportSize({width,height:800})
+    await row.getByRole('radio',{name:/接收关闭/}).check()
+    await expect(row).toContainText('VHF 1')
+    await row.getByRole('radio',{name:/音量为零/}).check()
+    await expect(row).toContainText('音量')
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    await row.getByRole('radio',{name:/没看清/}).check()
+    await expect(row.getByRole('link')).toHaveCount(2)
+    await expect(row.getByRole('link',{name:/查卡.*RMP/})).toHaveAttribute('href','#/cockpit/a320/lookup/rmp')
+    await expect(row.getByRole('link',{name:'回原步'})).toHaveAttribute('href','/companion/#a320/guide/radio/2')
+  }
+  await expand.click()
+  await expand.click()
+  await expect(row.getByRole('radio',{checked:true})).toHaveCount(0)
+})
+
 test('737 同一条调台疑问可重选三种起点，进舱手选 VHF 2 再按两窗与接收状态完成',async({page})=>{
   test.setTimeout(75000)
   const rows=await importQuestions(page,'737',[1,2,undefined].map(step=>({chapter:'radio',step,issue:'state'})))

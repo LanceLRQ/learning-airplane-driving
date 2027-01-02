@@ -194,6 +194,11 @@ export default function Cockpit(props:Props) {
     if (immersive) setImmersivePanel(open)
     else setSidebar(open)
   }
+  useLayoutEffect(()=>{
+    if (panelOpen || !run?.startup) return
+    if (frame) study.setFrame(undefined)
+    if (playing) live.replay()
+  },[panelOpen,run?.startup,frame,playing])
   function toggleTraining() {
     returnTo.current=panelOpen?ask:titleRef
     showPanel(!panelOpen)

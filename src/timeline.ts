@@ -232,6 +232,15 @@ function lastStart(events:Moment[]) {
   return start<0 ? [] : events.slice(start)
 }
 
+const startRpm=(p:Panel)=>capture(p,readings(p).mfd==='on'?'mfd':'display',170,0)
+
+export function startReading(p:Panel) {
+  const speed=startRpm(p)
+  if (!speed.row) return speed.value
+  const oil=capture(p,speed.screen,366,0)
+  return speed.value+' · '+(oil.row?oil.value:'油压不可读')
+}
+
 // 本次启动的关键帧只取自时间线，当前读数取自核对时的座舱。
 export function startReview(events:Moment[],p:Panel) {
   const attempt=lastStart(events)
@@ -245,8 +254,7 @@ export function startReview(events:Moment[],p:Panel) {
   const stop=following.find(m=>m.snapshot.engine==='stopped')
   const frames=following.filter(m=>m===release || m===coast || m===stable || m===stop)
 
-  const rpm=(p:Panel)=>capture(p,readings(p).mfd==='on'?'mfd':'display',170,0)
-  const now=rpm(p)
+  const now=startRpm(p)
   let summary:string
   if (!now.row) summary=now.value+'，无法确认当前转速。'
   else if (p.controls.Key===4) summary='钥匙还在 START，尚不能确认松手后能否维持运转。'
@@ -254,7 +262,7 @@ export function startReview(events:Moment[],p:Panel) {
     (p.controls.Key===3?'。':'，但钥匙在 '+format('Key',p.controls.Key)+' 档，未回到 BOTH。')
   else if (p.engine==='firing' || p.engine==='running') summary='目前显示 '+now.value+'，转速尚未稳定。'
   else if (stable) {
-    const first=rpm(stable.snapshot)
+    const first=startRpm(stable.snapshot)
     summary='发动机曾稳定'+(first.row?'在 '+first.value:'运转')+(p.engine==='stopped'?'，随后停转。':'，现在转速正在回落。')
   } else if (combustion.at(-1)?.ignition) {
     summary=p.engine==='stopped'?'本次曾点火，转速回落后停转，没能维持运转。':'本次曾点火，转速正在回落。'
@@ -266,15 +274,9 @@ export function startReview(events:Moment[],p:Panel) {
   } else if (combustion.length) summary='本次只有起动机带转，未记录到点火。'
   else summary='本次未见带转或点火记录。'
 
-  const show=(p:Panel)=>{
-    const speed=rpm(p)
-    if (!speed.row) return speed.value
-    const oil=capture(p,speed.screen,366,0)
-    return speed.value+' · '+(oil.row?oil.value:'油压不可读')
-  }
   const result=stable ?? stop
   const pair=release?.beforeRelease && {
-    release,result,before:show(release.beforeRelease),after:result?show(result.snapshot):'未记录到稳定或停转时刻',
+    release,result,before:startReading(release.beforeRelease),after:result?startReading(result.snapshot):'未记录到稳定或停转时刻',
     conclusion:summary,stopped:result?.snapshot.engine==='stopped'
   }
   return {summary,frames,pair,missing}

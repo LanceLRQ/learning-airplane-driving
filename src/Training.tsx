@@ -14,7 +14,7 @@ import { KnowledgeCard, Narration } from './Briefing'
 import { cue, modes, recommendGuidance, type Guidance } from './coach'
 import { capture, questions, topics, type Pick as Reading, type Topic } from './assessment'
 import { goalFor, lessonTitles, recognitionGoals, type Goal, type Lesson } from './lessons'
-import { timeLabel, type Moment } from './timeline'
+import { startReading, timeLabel, type Moment } from './timeline'
 import type { useAircraft } from './session'
 import type { Study } from './useTraining'
 
@@ -209,6 +209,35 @@ export function Timeline({study,aircraft,ready,events,all,setAll}:PickReview & {
   </>
 }
 
+function StartFrames({study,aircraft,ready}:PickReview) {
+  const {frame,setFrame,run}=study
+  if (!run?.startup?.frames.length) return null
+  const {pair,frames}=run.startup
+  return <details name="cold-replay" className="check-list start-frames" onToggle={e=>{
+    if (e.currentTarget.open) e.currentTarget.scrollIntoView({block:'nearest'})
+    else setFrame(undefined)
+  }}>
+    <summary>回看本次启动<ChevronDown/></summary>
+    <div role="group" className={pair && 'release-pair'} aria-label={pair?'松匙前后':'本次关键时刻'}>
+      {frames.map((m,i)=>{
+        const selected=frame===m
+        const label=m.beforeRelease?'松开 START':m.snapshot.engine==='coasting'?'转速回落':
+          m.snapshot.engine==='stopped'?'发动机停转':'转速稳定'
+        return <button key={i} disabled={!ready || aircraft.playing} aria-pressed={selected}
+          onClick={()=>setFrame(selected?undefined:m)}>
+          <time>{timeLabel(m.at)}</time>
+          <span>{label}
+            {pair?.release===m && <small>松匙前 · {pair.before}</small>}
+            {pair?.result===m && <small>松匙后 · {pair.after}</small>}
+            {pair?.release!==m && pair?.result!==m && <small>{startReading(m.snapshot)}</small>}
+          </span>
+        </button>
+      })}
+      {pair && !pair.result && <p className="quiet">{pair.after}</p>}
+    </div>
+  </details>
+}
+
 function Review({study,aircraft,ready}:PickReview) {
   const {run,frame,setFrame,practice} = study
   const [timeline,setTimeline] = useState(aircraft.playing)
@@ -224,7 +253,6 @@ function Review({study,aircraft,ready}:PickReview) {
     chapters.add('4')
   }
   const [first,...rest]=[...chapters].sort()
-  const last=run.startup?.pair
   const missedStart = run.checks.startReady ? undefined : run.startup?.missing
   const events = all ? run.moments : run.moments.filter(m=>m.important)
   const reading=(f:typeof findings[number])=>{
@@ -256,6 +284,7 @@ function Review({study,aircraft,ready}:PickReview) {
       <Timeline study={study} aircraft={aircraft} ready={ready} events={events} all={all} setAll={setAll}/>
     : <>
       {run.startup && <h3 className="start-summary">{run.startup.summary}</h3>}
+      <StartFrames study={study} aircraft={aircraft} ready={ready}/>
       {missed.length>0 && <div className="next-action">
         {missedStart ? <>
           <p>点火前，{missedStart.missing!.join('，')}。</p>
@@ -268,16 +297,6 @@ function Review({study,aircraft,ready}:PickReview) {
           onClick={()=>practice(target)}>重练第 {target} 课 · {lessonTitles[target]}<ArrowRight/></button>)}
       </div>}
       {(!passed || run.lesson!=='exam') && <SendGuide aircraft="c172" chapter={first} next={rest}/>}
-      {last && <div role="group" aria-label="松匙前后" className="release-pair">
-        <h3>松匙前后</h3>
-        <p>松匙前 · {last.before}</p>
-        <p>松匙后 · {last.after}</p>
-        <div className="row">
-          <button className="text" onClick={()=>{setFrame(last.release);setTimeline(true)}}>回到松匙时刻</button>
-          {last.result && last.result!==last.release && <button className="text"
-            onClick={()=>{setFrame(last.result);setTimeline(true)}}>查看后续读数</button>}
-        </div>
-      </div>}
       {findings.filter(f=>f.topic && f!==missed[0]).map(reading)}
       <details className="check-list" open={!checks.every(c=>c.ok)}>
         <summary>启动检查 · {checks.filter(c=>c.ok).length} / {checks.length}<ChevronDown/></summary>
@@ -331,9 +350,9 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
         {run.startup ? <h3 className="start-summary">{run.startup.summary}</h3> : <h3>{missed?.title}</h3>}
         {missed && <p>{missed.detail}</p>}
       </div>}
+      <StartFrames study={study} aircraft={aircraft} ready={ready}/>
       {evidence || samples.map((sample,i)=><Sample key={i} pick={sample}/>)}
       {segment.lesson===3 && <p>你选择的放电列 · {segment.column??'未选择'}</p>}
-      {!evidence && segment.lesson===4 && last && <div className="release-pair"><p>松匙前 · {last.before}</p><p>松匙后 · {last.after}</p></div>}
       {findings.map(f=>{
         const answer=f.topic && run.answers[f.topic]
         return <div className="finding" key={f.title}>
@@ -344,7 +363,7 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
           {f.explanation && <p>{f.explanation}</p>}
         </div>
       })}
-      {segment.lesson!==1 && <details key="timeline" className="check-list" onToggle={e=>{
+      {segment.lesson!==1 && <details key="timeline" name="cold-replay" className="check-list" onToggle={e=>{
         if (e.currentTarget.open) return
         study.setFrame(undefined)
         if (aircraft.playing) aircraft.replay()

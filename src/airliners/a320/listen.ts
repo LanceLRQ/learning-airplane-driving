@@ -49,9 +49,10 @@ export function listenHit(state:ListenState,name:string,action:ListenAction='rea
 }
 
 // 机型只在变位时产生新快照。操作反馈、选位和教练提示都不能代替实物读数。
-export function checkListen(history:ListenStep[]) {
+export function checkListen(history:ListenStep[],mode:'check'|'help'='check') {
   const seen=new Set<ListenStep['read']>()
   const initial=history[0].state
+  const initialAudio=(s:ListenState)=>s.receive===initial.receive && s.volume===initial.volume
   let inspected=false,previous=initial
   for(const {state,read} of history) {
     if(state!==previous) seen.clear()
@@ -59,16 +60,32 @@ export function checkListen(history:ListenStep[]) {
     if(!read) continue
     seen.add(read)
     if(read==='acp-vol2' && seen.has('rmp') && seen.has('rmp-stby')) {
-      if(listenReadings(state).tuned && state.receive===initial.receive && state.volume===initial.volume) inspected=true
+      if(listenReadings(state).tuned && initialAudio(state)) inspected=true
     }
   }
   const i=listenReadings(previous)
   if(!i.tuned) return '双窗已交换。再点双箭头，把 124.100 恢复到 ACTIVE。'
+  if(!inspected && mode==='help' && initialAudio(previous)) {
+    const windows=[]
+    if(!seen.has('rmp')) windows.push('ACTIVE')
+    if(!seen.has('rmp-stby')) windows.push('STBY/CRS')
+    return windows.length?'点读左 RMP 的 '+windows.join(' 和 ')+'。':'先选「点读」，再点左 ACP 上 VHF 2 发射键正下方的旋钮。'
+  }
   if(!inspected) return '初查缺少起点读数。点「本段再来」，先读 ACTIVE 和 STBY/CRS，再点读左 ACP 的 VHF 2 接收旋钮。'
-  if(!i.sample) return !previous.receive?'VHF 2 接收仍关闭。':'机内音量仍为零。'
+  if(!i.sample) {
+    if(!previous.receive) return mode==='help'?'选择「切换接收」，再点左 ACP 的 VHF 2 接收旋钮。':'VHF 2 接收仍关闭。'
+    return mode==='help'?'接收已开，只需调高机内音量。':'机内音量仍为零。'
+  }
   const missing=[]
   if(!seen.has('rmp')) missing.push('ACTIVE')
-  if(!seen.has('acp-vol2')) missing.push('VHF 2 接收和音量')
-  if(!seen.has('acp-vhf1')) missing.push('VHF 1 发话')
+  const needsAudio=!seen.has('acp-vol2')
+  if(needsAudio) missing.push('VHF 2 接收和音量')
+  const needsTransmit=!seen.has('acp-vhf1')
+  if(needsTransmit) missing.push('VHF 1 发话')
+  if(mode==='help') {
+    if(!missing.length) return '复读完成，点「核对本段」。'
+    const action=needsAudio?'先选「点读」，':''
+    return action+'复读 '+missing.join('、')+'。'+(needsTransmit?'点读左 ACP 上排的 VHF 1 发射键。':'')
+  }
   return missing.length?'调整后未复读 · '+missing.join('、'):''
 }

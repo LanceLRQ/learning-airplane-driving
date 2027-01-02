@@ -10,7 +10,7 @@ function practice(start:ListenStart) {
     history.push(step)
     return step
   }
-  return {history,hit,read: (...names:string[])=>names.forEach(name=>hit(name))}
+  return {history,hit,read: (...names:string[])=>names.forEach(name=>hit(name)),hint:()=>checkListen(history,'help')}
 }
 
 test.each(['receive','volume'] as const)('起点 %s 与航电 B 换频结果相同，点读旋钮不改变收听条件',start=>{
@@ -79,23 +79,50 @@ test.each(['receive','volume'] as const)('起点 %s 要核对初查和复读，�
   expect(checkListen(history)).toBe('')
 })
 
-test('直接调好也有试音，但缺少初查时不会算作完整排查',()=>{
-  const {history,hit,read}=practice('volume')
-  expect(listenReadings(hit('acp-vol2','up').state).sample).toBe(true)
+test.each(['receive','volume'] as const)('起点 %s 直接调好也有试音，求助应指出缺初查而非继续复读',start=>{
+  const {history,hit,read,hint}=practice(start)
+  expect(listenReadings(hit('acp-vol2',start==='receive'?'toggle':'up').state).sample).toBe(true)
+  expect(hint()).toContain('本段再来')
   read('rmp','rmp-stby','acp-vol2','acp-vhf1')
   expect(checkListen(history)).toContain('初查')
+  expect(hint()).toBe(checkListen(history))
+})
+
+test.each(['receive','volume'] as const)('起点 %s 求助按实际点读提示，初查后才指引调整，复读不限定顺序',start=>{
+  const {history,hit,read,hint}=practice(start)
+  expect(hint()).toBe('点读左 RMP 的 ACTIVE 和 STBY/CRS。')
+  read('acp-vol2','rmp-stby','right-rmp')
+  expect(hint()).toBe('点读左 RMP 的 ACTIVE。')
+  read('rmp')
+  expect(hint()).toBe('先选「点读」，再点左 ACP 上 VHF 2 发射键正下方的旋钮。')
+  read('acp-vol2')
+  expect(hint()).toBe(start==='receive'?'选择「切换接收」，再点左 ACP 的 VHF 2 接收旋钮。':'接收已开，只需调高机内音量。')
+  hit('acp-vol2',start==='receive'?'toggle':'up')
+  expect(hint()).toBe('先选「点读」，复读 ACTIVE、VHF 2 接收和音量、VHF 1 发话。点读左 ACP 上排的 VHF 1 发射键。')
+  expect(checkListen(history)).toBe('调整后未复读 · ACTIVE、VHF 2 接收和音量、VHF 1 发话')
+  read('acp-vhf1','rmp')
+  expect(hint()).toBe('先选「点读」，复读 VHF 2 接收和音量。')
+  read('acp-vol2')
+  expect(hint()).toBe('复读完成，点「核对本段」。')
+  expect(checkListen(history)).toBe('')
+  read('rmp-swap')
+  expect(hint()).toContain('恢复到 ACTIVE')
+  read('rmp-swap','acp-vol2')
+  expect(hint()).toBe('复读 ACTIVE、VHF 1 发话。点读左 ACP 上排的 VHF 1 发射键。')
 })
 
 test.each(['receive','volume'] as const)('起点 %s 改成另一种无声状态不能算初查，还原后可重读',start=>{
-  const {history,hit,read}=practice(start)
+  const {history,hit,read,hint}=practice(start)
   if(start==='volume') hit('acp-vol2','toggle')
   hit('acp-vol2','up')
   read('rmp','rmp-stby','acp-vol2')
+  expect(hint()).toContain('本段再来')
   hit('acp-vol2','toggle')
   read('rmp','acp-vol2','acp-vhf1')
   expect(checkListen(history)).toContain('初查')
   if(start==='receive') hit('acp-vol2','toggle')
   hit('acp-vol2','down')
+  expect(hint()).toBe('点读左 RMP 的 ACTIVE 和 STBY/CRS。')
   read('rmp','rmp-stby','acp-vol2')
   hit('acp-vol2',start==='receive'?'toggle':'up')
   read('rmp','acp-vol2','acp-vhf1')

@@ -64,7 +64,7 @@ function Listen({start,reset}:{start:ListenStart;reset:(swap:boolean)=>void}) {
       {replay!==undefined&&replay>0&&<p>{step.text}</p>}
       <p>{i.rmp}</p><p>{i.acp}</p><p>{i.transmit}</p>
     </div>:<>
-      <h1>保留当前发话台，加听第二台</h1>
+      <h1>保留发话台，加听 VHF 2</h1>
       <small>点座舱实物，或用 [ ] 选位、Enter 点按。</small>
       <div>
         <h2>选好用途，再点 VHF 2 旋钮</h2>
@@ -86,11 +86,7 @@ function Listen({start,reset}:{start:ListenStart;reset:(swap:boolean)=>void}) {
           onClick={()=>review(j+1)}>{j+1} · {text}</button>)}
       </details>}
     </div>:<>
-      {help==='open'&&<div className="air-cue">
-        <p>点读左 RMP 的 ACTIVE 和 STBY/CRS。到后方的左 ACP，点 VHF 2 发射键正下方的旋钮。</p>
-        <p>{!i.tuned?'按双箭头恢复 ACTIVE 124.100。':!state.receive?'选择「切换接收」，再点同一旋钮。':
-          !state.volume?'接收已开，只需调高机内音量。':'点读 ACTIVE 和这只旋钮，再点上排 VHF 1 发射键确认发话台。'}</p>
-      </div>}
+      {help==='open'&&<div className="air-cue" aria-live="polite"><p>{checkListen(history,'help')}</p></div>}
       <div className="row">
         <button aria-expanded={help==='open'} onClick={()=>guide(help==='open'?'closed':'open')}>
           {help==='open'?'关闭提示':assisted?'显示提示':'请求帮助'}</button>

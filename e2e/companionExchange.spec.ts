@@ -272,17 +272,28 @@ test('通信 B 换频从预览直达第二步，断网重开按段核对，带�
 for(const [id,control,chapter,step,title,choices] of [
   ['c172','10','5',6,'供电',[[/纯黑/,'contrast/mfd/a'],[/SYSTEM SELF TEST/,'contrast/mfd/b']]],
   ['737','rtp','radio',1,'调台、换频与监听',[[/STANDBY/,'737/learn/avionics/radio-A'],[/ACTIVE/,'737/learn/avionics/radio-B']]],
-  ['a320','ext-pwr','power',3,'冷舱与外电',[[/冷舱.*AVAIL/,'a320/learn/power/available'],[/APU GEN/,'a320/learn/power/apu']]]
+  ['a320','ext-pwr','power',3,'冷舱与外电',[[/冷舱.*AVAIL/,'a320/learn/power/available'],[/APU GEN/,'a320/learn/power/apu']]],
+  ['a320','rmp','radio',2,'电台换频',[[/接收关闭/,'a320/listen'],[/音量为零/,'a320/listen/volume']]]
 ] as const) {
-  test(id+' 收藏步骤带去隔离副屏，离线记下状态不同，回电脑对照操作、保持与没看清',async({page,browser})=>{
+  const rmp=control==='rmp'
+  test(rmp?'a320 RMP 收藏整段带去隔离副屏，离线记录换频第 2 步，回电脑对照加听起点':
+    id+' 收藏步骤带去隔离副屏，离线记下状态不同，回电脑对照操作、保持与没看清',async({page,browser})=>{
     test.setTimeout(55000)
-    await page.goto('/')
-    await page.evaluate(([id,control])=>localStorage.setItem('learning-airplane-driving:favorites:v1:'+id,JSON.stringify([control])),[id,control])
+    if(rmp) {
+      await page.goto('/companion/#a320/rmp')
+      await button(page,'收藏').click()
+    } else {
+      await page.goto('/')
+      await page.evaluate(([id,control])=>localStorage.setItem('learning-airplane-driving:favorites:v1:'+id,JSON.stringify([control])),[id,control])
+    }
     await page.goto('/#/courses/companion/'+id)
     await page.getByRole('checkbox').check()
     const list=await download(page,'导出伴学清单')
+    if(rmp) expect(JSON.parse(list.toString())).toEqual({version:1,kind:'checklist',aircraft:id,items:[{chapter}]})
     const home=new URL('/companion/',page.url()).href
-    const path='/companion/#'+(id==='c172'?'':id+'/guide/')+chapter+'/'+step
+    const segment='/companion/#'+(id==='c172'?'':id+'/guide/')+chapter
+    const path=segment+'/'+step
+    const carry=rmp?'.carry-group a':'.carry-step'
     const context=await browser.newContext({viewport:{width:768,height:1024}})
     try {
       const online=await context.newPage()
@@ -293,14 +304,20 @@ for(const [id,control,chapter,step,title,choices] of [
       await button(online,'清单与疑问').click()
       await online.getByLabel('伴学清单文件').setInputFiles({name:'lesson.json',mimeType:'application/json',buffer:list})
       await button(online,'确认导入').click()
-      await expect(online.locator('.carry-step')).toHaveAttribute('href',path)
+      await expect(online.locator(carry)).toHaveAttribute('href',rmp?segment:path)
       await online.close()
       await context.setOffline(true)
       const pad=await context.newPage()
       expect((await pad.goto(home+'#carry/'+id))?.fromServiceWorker()).toBe(true)
-      await pad.locator('.carry-step').click()
+      await pad.locator(carry).click()
+      if(rmp) await pad.locator('.guide-step summary').nth(step-1).click()
       const detail=id==='c172'?pad.getByRole('list',{name:'本段操作步骤'}).getByRole('listitem').nth(step-1):pad.locator('.guide-step[open]')
       await expect(detail.getByText('原理',{exact:true})).toBeVisible()
+      if(rmp) {
+        await expect(pad).toHaveURL(new URL(path,home).href)
+        await detail.getByRole('button',{name:'仪表反馈'}).click()
+        await expect(detail.getByRole('img')).toHaveAttribute('src','/companion/air-a320-tuned.webp')
+      }
       await expect.poll(()=>detail.getByRole('img').evaluate(image=>(image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
       await button(pad,'我卡住了').click()
       if(id==='c172') await button(pad,'手动记录疑问').click()
@@ -312,15 +329,23 @@ for(const [id,control,chapter,step,title,choices] of [
       await pad.getByRole('checkbox').check()
       const question=await download(pad,'导出练习疑问')
       expect(JSON.parse(question.toString())).toEqual({version:1,kind:'questions',aircraft:id,items:[{chapter,step,issue:'state'}]})
-      await page.getByLabel('练习疑问文件').setInputFiles({name:'question.json',mimeType:'application/json',buffer:question})
+      const upload=page.getByLabel('练习疑问文件')
+      const file={name:'question.json',mimeType:'application/json',buffer:question}
+      await upload.setInputFiles(file)
       const preview=page.getByRole('region',{name:'导入预览'})
       await expect(preview).toContainText('新增 1 项 · 重复 0 项 · 跳过 0 项')
       await expect(preview).toContainText(title+' → 第 '+step+' 步')
       await button(page,'确认导入').click()
       const row=page.locator('.returned-question')
       await expect(row).toContainText('状态不同')
+      if(rmp) {
+        await upload.setInputFiles(file)
+        await expect(preview).toContainText('新增 0 项 · 重复 1 项 · 跳过 0 项')
+        await expect(button(page,'确认导入')).toBeDisabled()
+        await button(page,'取消导入').click()
+      }
       await row.getByRole('button',{name:'对照起点'}).click()
-      const start=row.getByRole('link',{name:/开始带练/})
+      const start=row.getByRole('link',{name:rmp?'开始短练':/开始带练/})
       for(const [name,route] of choices) {
         await row.getByRole('radio',{name}).check()
         await expect(start).toHaveAttribute('target','_blank')
@@ -328,14 +353,16 @@ for(const [id,control,chapter,step,title,choices] of [
       }
       await row.getByRole('radio',{name:/没看清/}).check()
       await expect(start).toHaveCount(0)
+      if(rmp) await expect(row.locator('.practice-starts').getByRole('link')).toHaveCount(1)
       const original=row.getByRole('link',{name:'回原步'})
       await expect(original).toHaveAttribute('href',path)
       await expect(original).toHaveAttribute('target','_blank')
       const [guide]=await Promise.all([page.waitForEvent('popup'),original.click()])
       const unchecked=id==='c172'?'已核对 0 / 5':/已确认 0 \//
       await expect(guide.getByText(unchecked)).toBeVisible()
+      if(rmp) await expect(guide).toHaveURL(new URL(path,home).href)
       await guide.close()
-      await pad.locator('.carry-step').click()
+      await pad.locator(carry).click()
       await expect(pad.getByText(unchecked)).toBeVisible()
       if(id==='c172') {
         await button(pad,'核对并小结').click()

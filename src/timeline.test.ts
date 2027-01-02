@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { createActor } from 'xstate'
-import { panel, type Command, type Control } from './panel'
-import { appendMoment, releaseReview, timeLabel, type Moment } from './timeline'
+import { panel, readings, type Command, type Control } from './panel'
+import { appendMoment, releaseReview, startReview, timeLabel, type Moment } from './timeline'
 
 function practice(input:'cold'|'powered'='cold') {
   const actor = createActor(panel,{input}).start()
@@ -28,14 +28,14 @@ function practice(input:'cold'|'powered'='cold') {
     set('Throttle',.1)
     tick(24)
   }
-  function ignite() {
+  function ignite(ticks=18) {
     set('FuelPump',1)
     set('Mixture',1)
     tick(6)
     set('Mixture',0)
     set('FuelPump',0)
     set('Key',4)
-    tick(18)
+    tick(ticks)
     release()
   }
   const text = (entries=list) => entries.map(m=>m.title+' '+m.detail).join('\n')
@@ -435,6 +435,11 @@ test('停稳后重新带转，中断回位不算主动松匙，停转后也不�
   a.tick(20)
   expect(a.state().engine).toBe('stopped')
   expect(releaseReview(a.list())).toBeUndefined()
+  const review=startReview(a.list(),a.state())!
+  expect(review.summary).toMatch(/只有起动机带转.*未记录到点火/)
+  expect(review.summary).not.toMatch(/松匙|中断|红杆/)
+  expect(review.frames.map(m=>m.snapshot.engine)).toEqual(['coasting','stopped'])
+  expect(review.frames.every(m=>!first.includes(m))).toBe(true)
   expect(a.list().slice(0,first.length)).toEqual(first)
 })
 
@@ -464,12 +469,16 @@ test('同拍松匙又按住 START 时旧帧失效，再次主动松匙后等待�
 test('复盘只查真实录下的 START，断电不能把零当作屏幕上的证据',()=>{
   const a=practice()
   expect(releaseReview(a.list())).toBeUndefined()
+  expect(startReview(a.list(),a.state())).toBeUndefined()
   a.set('Key',4)
   a.release()
   const result=releaseReview(a.list())
   expect(result?.before).toContain('未通电')
   expect(result?.after).not.toMatch(/\d+ (RPM|PSI)/)
   expect(result?.conclusion).not.toMatch(/混合比|已停转|没能维持运转/)
+  expect(startReview(a.list(),a.state())?.summary).toContain('未通电')
+  a.set('Bat',1)
+  expect(startReview(a.list(),a.state())?.summary).toContain('自检')
 })
 
 test('钥匙一转即松，零转速不能说明曾经点火',()=>{
@@ -479,4 +488,138 @@ test('钥匙一转即松，零转速不能说明曾经点火',()=>{
   a.release()
   a.tick(50)
   expect(releaseReview(a.list())?.conclusion).toContain('未见带转')
+  const review=startReview(a.list(),a.state())!
+  expect(review.summary).not.toMatch(/过早|太早|已点火/)
+  expect(review.frames).toEqual([review.pair!.release])
+})
+
+test('稳定后停转保留首次稳定帧，摘要说明后续停转，不沿用当时的结论',()=>{
+  const a=practice()
+  a.prepare()
+  a.ignite()
+  a.set('Mixture',1)
+  a.tick(75)
+  const stable=releaseReview(a.list())!.result
+  a.set('Mixture',0)
+  a.tick(25)
+  const pair=releaseReview(a.list())!
+  expect(pair.conclusion).toMatch(/曾稳定.*850 RPM.*停转/)
+  expect(pair.result).toBe(stable)
+  const review=startReview(a.list(),a.state())!
+  expect(review.summary).toBe(pair.conclusion)
+  expect(review.frames).toEqual([pair.release,stable,a.list().find(m=>m.snapshot.engine==='coasting'),a.list().at(-1)])
+})
+
+test('核对时已显示 850 RPM 也要等持续稳定，回看只提供实际记录的帧',()=>{
+  const a=practice()
+  a.prepare()
+  a.ignite()
+  a.set('Mixture',1)
+  a.tick(2)
+  const pending=startReview(a.list(),a.state())!
+  expect(pending.summary).toMatch(/850 RPM.*尚未稳定/)
+  expect(pending.frames).toEqual([pending.pair!.release])
+  a.tick(75)
+  const steady=startReview(a.list(),a.state())!
+  expect(steady.summary).toContain('已稳定在 850 RPM')
+  expect(steady.frames).toEqual([pending.pair!.release,steady.pair!.result])
+  a.set('Bat',0)
+  expect(startReview(a.list(),a.state())?.summary).not.toMatch(/\d|为零|停转/)
+})
+
+test('本次中断后只回看后续稳定帧，重新按住 START 不沿用稳定或准备缺项',()=>{
+  const a=practice()
+  a.prepare()
+  a.ignite()
+  a.tick(75)
+  a.set('Mixture',1)
+  a.set('Key',4)
+  a.tick(14)
+  const ignition=a.list().at(-1)
+  a.send({type:'RELEASE',cause:'interruption'})
+  a.tick(75)
+  const review=startReview(a.list(),a.state())!
+  expect(review.summary).toContain('已稳定在 850 RPM')
+  expect(review.summary).not.toMatch(/松匙|中断/)
+  expect(review.pair).toBeUndefined()
+  expect(review.frames).toEqual([a.list().at(-1)])
+  expect(review.missing).toBe(ignition)
+  a.set('Key',4)
+  a.tick(75)
+  a.set('Beacon',0)
+  expect(readings(a.state()).steady).toBe(true)
+  const held=startReview(a.list(),a.state())!
+  expect(held.summary).toContain('START')
+  expect(held.summary).not.toMatch(/已稳定|保持运转|中断/)
+  expect(held.frames).toEqual([])
+  expect(held.missing).toBeUndefined()
+  a.release()
+  const released=startReview(a.list(),a.state())!
+  expect(released.pair!.result).toBe(released.pair!.release)
+  expect(released.frames).toEqual([released.pair!.release])
+})
+
+test.each(['Mixture','Key','FuelShutoff'] as const)('点火后回落只在证据支持时提红杆，回落时 %s 处于切断位',id=>{
+  const a=practice()
+  a.prepare()
+  a.ignite()
+  a.set(id,0)
+  a.tick(75)
+  a.set('Key',3)
+  a.set('FuelShutoff',1)
+  const review=startReview(a.list(),a.state())!
+  expect(review.summary).toMatch(/曾点火.*回落.*停转/)
+  expect(review.summary.includes('红杆')).toBe(id==='Mixture')
+  expect(review.frames.map(m=>m.snapshot.engine)).toEqual(['firing','coasting','stopped'])
+})
+
+test.each([1,2])('钥匙在单路点火档 %i 时，区分实际转速稳定和未回 BOTH',key=>{
+  const a=practice()
+  a.prepare()
+  a.ignite()
+  a.set('Mixture',1)
+  a.tick(75)
+  a.set('Key',key)
+  a.tick(75)
+  expect(readings(a.state()).steady).toBe(true)
+  expect(startReview(a.list(),a.state())?.summary).toMatch(/已稳定在 760 RPM.*钥匙.*未回.*BOTH/)
+})
+
+test('松匙后先在 R 档稳定再停转，保留单路点火的首次稳定帧',()=>{
+  const a=practice()
+  a.prepare()
+  a.ignite()
+  a.set('Key',1)
+  a.set('Mixture',1)
+  a.tick(75)
+  expect(readings(a.state()).steady).toBe(true)
+  a.set('Mixture',0)
+  a.tick(25)
+  const review=startReview(a.list(),a.state())!
+  expect(review.summary).toMatch(/曾稳定在 760 RPM.*停转/)
+  expect(review.frames.map(m=>m.snapshot.engine)).toEqual(['firing','running','coasting','stopped'])
+  expect(review.frames[1].snapshot.controls.Key).toBe(1)
+  expect(review.pair!.result).toBe(review.frames[1])
+})
+
+test('未带转就中断，之后的 BAT 开关不能当成停转帧',()=>{
+  const a=practice()
+  a.set('Key',4)
+  a.send({type:'RELEASE',cause:'interruption'})
+  a.set('Bat',1)
+  a.tick(24)
+  expect(startReview(a.list(),a.state())?.frames).toEqual([])
+})
+
+test('点火后仍按住 START，退回带转再松手时保留点火经过',()=>{
+  const a=practice()
+  a.prepare()
+  a.ignite(60)
+  expect(a.state().engine).toBe('cranking')
+  expect(startReview(a.list(),a.state())?.summary).toMatch(/曾点火.*带转/)
+  a.tick(15)
+  const review=startReview(a.list(),a.state())!
+  expect(review.summary).toMatch(/曾点火.*带转.*停转/)
+  expect(review.summary).not.toMatch(/未点火|红杆/)
+  expect(a.important()).not.toMatch(/尚未点火|发动机没有点火/)
 })

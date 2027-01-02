@@ -14,7 +14,7 @@ import { KnowledgeCard, Narration } from './Briefing'
 import { cue, modes, recommendGuidance, type Guidance } from './coach'
 import { capture, questions, topics, type Pick as Reading, type Topic } from './assessment'
 import { goalFor, lessonTitles, recognitionGoals, type Goal, type Lesson } from './lessons'
-import { lastStart, releaseReview, timeLabel, type Moment } from './timeline'
+import { timeLabel, type Moment } from './timeline'
 import type { useAircraft } from './session'
 import type { Study } from './useTraining'
 
@@ -224,8 +224,8 @@ function Review({study,aircraft,ready}:PickReview) {
     chapters.add('4')
   }
   const [first,...rest]=[...chapters].sort()
-  const last=releaseReview(run.moments)
-  const missedStart = run.checks.startReady ? undefined : lastStart(run.moments).filter(m=>m.missing).at(-1)
+  const last=run.startup?.pair
+  const missedStart = run.checks.startReady ? undefined : run.startup?.missing
   const events = all ? run.moments : run.moments.filter(m=>m.important)
   const reading=(f:typeof findings[number])=>{
     const answer=run.answers[f.topic!]
@@ -255,6 +255,7 @@ function Review({study,aircraft,ready}:PickReview) {
     {timeline ?
       <Timeline study={study} aircraft={aircraft} ready={ready} events={events} all={all} setAll={setAll}/>
     : <>
+      {run.startup && <h3 className="start-summary">{run.startup.summary}</h3>}
       {missed.length>0 && <div className="next-action">
         {missedStart ? <>
           <p>点火前，{missedStart.missing!.join('，')}。</p>
@@ -271,7 +272,6 @@ function Review({study,aircraft,ready}:PickReview) {
         <h3>松匙前后</h3>
         <p>松匙前 · {last.before}</p>
         <p>松匙后 · {last.after}</p>
-        <p>{last.conclusion}</p>
         <div className="row">
           <button className="text" onClick={()=>{setFrame(last.release);setTimeline(true)}}>回到松匙时刻</button>
           {last.result && last.result!==last.release && <button className="text"
@@ -315,7 +315,7 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
   if (run.result) {
     const {passed,findings}=run.result
     const missed=findings.find(f=>!f.ok)
-    const last=releaseReview(run.moments)
+    const last=run.startup?.pair
     const rpm=run.answers.engine?.picks[0]
     const evidence=segment.fromLesson && passed && segment.flow && last && rpm && <div className="start-evidence" role="group" aria-label="本轮启动证据">
       <span>预注 FFLOW<strong>{segment.flow.value}</strong><time>{timeLabel(segment.flow.at)}</time></span>
@@ -327,7 +327,10 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
         <span className={passed?'ok':'warn'}>{passed?segment.helped?'求助后完成':'自己完成':'还需重练'}</span>
         <small>{segment.helped?'第 '+segment.lesson+' 课已求助 · ':''}本轮自检，不计成绩</small>
       </div>
-      {missed && <div className="next-action"><h3>{missed.title}</h3><p>{missed.detail}</p></div>}
+      {(missed || run.startup) && <div className="next-action">
+        {run.startup ? <h3 className="start-summary">{run.startup.summary}</h3> : <h3>{missed?.title}</h3>}
+        {missed && <p>{missed.detail}</p>}
+      </div>}
       {evidence || samples.map((sample,i)=><Sample key={i} pick={sample}/>)}
       {segment.lesson===3 && <p>你选择的放电列 · {segment.column??'未选择'}</p>}
       {!evidence && segment.lesson===4 && last && <div className="release-pair"><p>松匙前 · {last.before}</p><p>松匙后 · {last.after}</p></div>}

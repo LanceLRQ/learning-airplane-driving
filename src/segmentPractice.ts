@@ -138,12 +138,12 @@ export function assessSegment(s:Segment,p:Panel,checks:Checks,answers:Answers):V
   const ready=!!ignition && !ignition.issues.length && checks.startReady
   const manual=ignition?.release==='manual'
   const findings:Finding[]=[
-    {lesson:4,title:'冷车预注',ok:primed && !!flow,detail:!primed?'本次启动未完成预注。':
-      flow?'预注时点读了 FFLOW，流量为 '+flow.value+'。':'本轮预注时未点读有效的 FFLOW。'},
+    {lesson:4,title:'冷车预注',ok:primed && !!flow,detail:!primed?'缺少本次有效的预注记录。重新预注时点读 FFLOW。':
+      flow?'预注时点读了 FFLOW，流量为 '+flow.value+'。':'缺少预注时的读数。下次在预注结束前点读 FFLOW。'},
     {lesson:4,title:'点火准备',ok:ready,detail:ready?'点火时准备齐全。':
-      ignition?.issues.length?'点火时，'+ignition.issues.join('，')+'。':'本轮未记录到点火。'},
+      ignition?.issues.length?'点火时，'+ignition.issues.join('，')+'。':'缺少有效的点火准备记录。下次留意带转后 RPM 有没有明显跃升。'},
     {lesson:4,title:'松开钥匙',ok:manual,detail:manual?'点火后主动松开 START，钥匙回到 BOTH。':
-      ignition?.release==='interruption'?'钥匙在中断时自动回位，未记录到主动松匙。':'未记录到点火后主动松开 START。'}
+      ignition?.release==='interruption'?'钥匙在中断时自动回位。下次点火后请亲手松开 START。':'缺少点火后亲手松开 START 的有效记录。'}
   ]
   for (const f of all) {
     if (f.title==='供油与点火' || f.title==='持续运转' || f.topic==='engine') findings.push({...f,lesson:4})

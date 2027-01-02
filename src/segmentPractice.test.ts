@@ -406,6 +406,22 @@ test('带转、短暂点火和余转均不算持续运转，预注用尽后下�
   expect(a.check().findings.filter(f=>!f.ok)).toMatchObject([{detail:expect.stringContaining('FFLOW')}])
 })
 
+test('点火后继续带转或重新预注，缺少有效记录不能说从未点火',()=>{
+  const a=practice()
+  a.prime()
+  a.ignite()
+  expect(a.state().engine).toBe('firing')
+  a.step(50)
+  expect(a.state().engine).toBe('cranking')
+  a.release()
+  a.step(30)
+  const missing=()=>a.check().findings.filter(f=>!f.ok).map(f=>f.detail)
+  expect(missing()).not.toContainEqual(expect.stringMatching(/未完成预注|未记录到点火/))
+  a.prime()
+  expect(missing()[0]).toContain('点火准备')
+  expect(a.check().passed).toBe(false)
+})
+
 test('失焦回位后即使稳定也缺主动松匙证据，重按运转中的 START 不能补记',()=>{
   const a=practice()
   a.prime()

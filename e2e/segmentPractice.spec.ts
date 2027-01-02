@@ -126,6 +126,38 @@ test('第 4 课键盘操作、选表改错与主动松匙，核对后回看不�
   expect(await saved(page)).toEqual(before)
 })
 
+async function tryFourth(page:Page,issue:'直接'|'求助'|'漏读'|'误判'|'中断') {
+  const press=(name:string)=>button(page,name).press('Enter')
+  await press('操纵面板')
+  await page.getByLabel('控件分区').selectOption({label:'发动机'})
+  const red=page.getByRole('slider',{name:'混合比'})
+  await press('电动燃油泵 FUEL PUMP')
+  await red.press('End')
+  await page.clock.fastForward(1100)
+  await page.getByText('键盘点读与操作说明').press('Enter')
+  if(issue!=='漏读') await page.getByRole('button',{name:/^FFLOW/}).press('Enter')
+  if(issue==='求助') {
+    await press('收起侧栏')
+    await press('展开侧栏')
+    await press('需要帮助')
+    await press('从现场求助')
+    await press('关闭提示')
+  }
+  await red.press('Home')
+  await press('电动燃油泵 FUEL PUMP')
+  await button(page,'START').focus()
+  await page.keyboard.down('Space')
+  await page.clock.fastForward(1800)
+  if(issue==='中断') await red.focus()
+  await page.keyboard.up('Space')
+  await red.press('End')
+  await page.clock.fastForward(6800)
+  await page.getByRole('button',{name:/^RPM · 850/}).press('Enter')
+  await press(issue==='误判'?'仅带转':'持续运转')
+  await expect(page.locator('.start-summary')).toHaveCount(0)
+  await press('核对本段')
+}
+
 test('第 4 课同一计时下预注后求助再关闭，仪表、主动松匙和操作时间线与直接操作一致',async({page})=>{
   await page.clock.install()
   const before=await open(page)
@@ -134,32 +166,7 @@ test('第 4 课同一计时下预注后求助再关闭，仪表、主动松匙�
   async function run(help:boolean) {
     await press('本段再来')
     await press('重新开始')
-    await press('操纵面板')
-    await page.getByLabel('控件分区').selectOption({label:'发动机'})
-    const red=page.getByRole('slider',{name:'混合比'})
-    await press('电动燃油泵 FUEL PUMP')
-    await red.press('End')
-    await page.clock.fastForward(1100)
-    await page.getByText('键盘点读与操作说明').press('Enter')
-    await page.getByRole('button',{name:/^FFLOW/}).press('Enter')
-    if(help) {
-      await press('收起侧栏')
-      await press('展开侧栏')
-      await press('需要帮助')
-      await press('从现场求助')
-      await press('关闭提示')
-    }
-    await red.press('Home')
-    await press('电动燃油泵 FUEL PUMP')
-    await button(page,'START').focus()
-    await page.keyboard.down('Space')
-    await page.clock.fastForward(1800)
-    await page.keyboard.up('Space')
-    await red.press('End')
-    await page.clock.fastForward(6800)
-    await page.getByRole('button',{name:/^RPM · 850/}).press('Enter')
-    await press('持续运转')
-    await press('核对本段')
+    await tryFourth(page,help?'求助':'直接')
     await expect(page.locator('.summary')).toContainText(help?'求助后完成':'自己完成')
     await expect(page.locator('.study .sample strong')).toHaveText(['3.6 GPH','850 RPM'])
     await expect(page.locator('.release-pair')).toContainText('850 RPM')
@@ -170,6 +177,25 @@ test('第 4 课同一计时下预注后求助再关闭，仪表、主动松匙�
   await page.getByText('本段选项').press('Enter')
   const direct=await run(false)
   expect(await run(true)).toEqual(direct)
+})
+
+test('第 4 课先解释本次机况，再区分漏读流量、误判转速和中断回位',async({page})=>{
+  await page.clock.install()
+  const before=await open(page)
+  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1000))
+  const press=(name:string)=>button(page,name).press('Enter')
+  for(const issue of ['漏读','误判','中断'] as const) {
+    if(issue!=='漏读') {
+      await press('本段再来')
+      await press('重新开始')
+    }
+    await tryFourth(page,issue)
+    await expect(page.locator('.summary')).toContainText('还需重练')
+    const result=page.locator('.next-action')
+    await expect(result.locator('.start-summary')).toContainText('850 RPM')
+    await expect(result).toContainText(issue==='漏读'?'FFLOW':issue==='误判'?'结论与读数不符':'中断时自动回位')
+    expect(await saved(page)).toEqual(before)
+  }
 })
 
 test('第 4 课只操作三维座舱，点读预注和稳定转速',async({page})=>{

@@ -15,7 +15,7 @@ import { exams, radioExams, avionicsExams, updateAvionicsLog, type AvionicsLog, 
 import { items } from './catalog'
 import { goalFor,matches,recognitionGoals,type Lesson } from './lessons'
 import { segmentStart,type SegmentLesson,addAttempt,clearProgress,damagedOnSave,emptyProgress,finishLesson,progressChanged,readProgress,writeProgress,type Progress } from './progress'
-import { appendMoment,lastStart,releaseReview,type Moment } from './timeline'
+import { appendMoment,startReview,type Moment } from './timeline'
 import type { Device } from './guide'
 import { readings,type Panel,type Start } from './panel'
 import type { useAircraft } from './session'
@@ -29,6 +29,7 @@ export type Run = {
   answers:Answers
   moments:Moment[]
   result?:Verdict
+  startup?:ReturnType<typeof startReview>
   duration:number
   exercise?:{p?:Panel;checks:Checks}
   segment?:Segment
@@ -241,9 +242,11 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
 
   function checkSegment() {
     if (!run?.segment || run.result || session.frozen() || aircraft.paused) return
-    const result=assessSegment(run.segment,session.state(),run.checks,run.answers)
+    const current=session.state()
+    const result=assessSegment(run.segment,current,run.checks,run.answers)
+    const startup=run.segment.lesson===4 ? startReview(run.moments,current) : undefined
     session.freeze()
-    setRun({...run,result,duration:session.elapsed()})
+    setRun({...run,result,startup,duration:session.elapsed()})
   }
 
   function repeatLesson(lesson:Lesson) {
@@ -286,15 +289,15 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
         return
       }
     }
-    if (!result.passed) {
-      const ignition=!run.checks.startReady && lastStart(run.moments).filter(m=>m.missing).at(-1)
-      const last=releaseReview(run.moments)
-      if (ignition) setFrame(ignition)
-      else if (last?.stopped && p.engine==='stopped') setFrame(last.release)
+    // 核对时固定本次结论，回看历史帧和播放操作时不重新判读。
+    const startup=startReview(run.moments,p)
+    if (!result.passed && startup) {
+      if (!run.checks.startReady && startup.missing) setFrame(startup.missing)
+      else if (startup.pair?.stopped && p.engine==='stopped') setFrame(startup.pair.release)
     }
     session.freeze()
     setQuestion(undefined)
-    setRun({...run,result,duration})
+    setRun({...run,result,startup,duration})
   }
 
   function request(action:Action,onCancel?:()=>void) {

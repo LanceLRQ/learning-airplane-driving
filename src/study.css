@@ -100,6 +100,9 @@ section:focus-visible:has(> .reticle):not(:has(> .notice, > .replay))::after {
 .summary svg { width:24px; height:24px }
 .summary time { font:500 15px ui-monospace,monospace }
 .report-tabs { margin-top:16px }
+.start-summary { text-wrap:balance }
+.study .report-tabs + .start-summary { margin-top:18px }
+.next-action:has(.start-summary) + .sample { margin-top:10px }
 .report-tabs .lucide, .review-tools .lucide { width:15px }
 .finding { padding-block:20px; border-bottom:1px solid var(--line) }
 .finding h3 span { font-weight:400; font-size:13px }

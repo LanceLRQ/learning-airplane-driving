@@ -406,6 +406,7 @@ test('第二次点火时失焦回位，交卷通过后不再引用第一次松�
   await click(page,'确认交卷')
   await expect(page.locator('.summary .ok')).toHaveText('通过')
   await expect(page.locator('.finding').first()).toContainText('850 RPM')
+  await expect(page.locator('.start-summary')).toContainText('850 RPM')
   await expect(page.getByRole('group',{name:'松匙前后'})).toHaveCount(0)
   await expect(button(page,'回到松匙时刻')).toHaveCount(0)
   await click(page,'时间线')
@@ -431,9 +432,10 @@ test('第二次只带转时，旧的点火准备遗漏仅留在原时间线',asy
   await click(page,'确认交卷')
   await expect(page.locator('.summary')).toContainText('未通过')
   await expect(page.getByRole('button',{name:/回看点火/})).toHaveCount(0)
+  await expect(page.locator('.start-summary')).toContainText('带转')
   await click(page,'时间线')
   await expect(page.locator('.moments')).toContainText('BCN 未打开')
-  await expect(page.locator('.moments [aria-pressed=true]')).toContainText('尚未点火')
+  await expect(page.locator('.moments [aria-pressed=true]')).toContainText(/START → BOTH.*离开 START 时只有起动机带转/)
 })
 
 test('点火后补开 BCN，交卷后可直接回看遗漏，离开时间线会回到交卷画面',async({page})=>{

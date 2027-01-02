@@ -12,7 +12,7 @@ import { capture, startIssues } from './assessment'
 import { format, items, momentary } from './catalog'
 import { comPair, comVolume, mhz, navPair, navVolume, navMHz, greenOil, readyPrime, readings, supplied, throttleOpen, type Control, type Panel } from './panel'
 
-export type Moment = {at:number; title:string; detail:string; lesson:2|3|4|5; important:boolean; snapshot:Panel; startPressed?:boolean; beforeRelease?:Panel; ignition?:boolean; missing?:string[]}
+export type Moment = {at:number; title:string; detail:string; lesson:2|3|4|5; important:boolean; snapshot:Panel; startPressed?:boolean; beforeRelease?:Panel; engineChange?:boolean; ignition?:boolean; missing?:string[]}
 type Drag = {id:Control; before:Panel; both?:boolean}
 const yoke = (id:Control) => id==='Roll' || id==='Pitch'
 const setting = (p:Panel,id:Control) => id==='NAVVolume'?navVolume(p):id==='COMVolume'?comVolume(p):p.controls[id]
@@ -154,7 +154,7 @@ export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,in
           else if (prior && prior.snapshot.controls.Key!==4 && list.at(-1)?.at===at) notes.push('还未带转就离开了 START')
           else notes.push('离开 START 时发动机处于停转状态')
         } else if (after.engine==='cranking') {
-          notes.push('离开 START 时仍在带转，尚未点火')
+          notes.push('离开 START 时只有起动机带转')
           explainCranking()
         } else if (after.engine==='firing' || after.engine==='running') {
           if (!c.FuelShutoff) notes.push('燃油切断阀已关闭，供油中断')
@@ -197,7 +197,7 @@ export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,in
       if (missing.length) notes.push('点火前'+missing.join('，'))
     }
     if (after.engine==='coasting') mark('转速回落',4,change(170),
-      before.engine==='cranking' ? '起动机退出，发动机没有点火' : !c.Key ? '钥匙已回到 OFF' :
+      before.engine==='cranking' ? '起动机退出，发动机未能自行运转' : !c.Key ? '钥匙已回到 OFF' :
         !c.FuelShutoff ? '燃油切断阀已关闭' : '混合比未维持供油')
     if (after.engine==='stopped') mark('发动机停转',4,change(170),
       after.prime<readyPrime ? '停稳后检查油路和油门，重新预注再试' : '检查油路和油门后再试')
@@ -210,7 +210,8 @@ export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,in
     const volts = old.rpm===null || old.mainVolts!==r.mainVolts ? 'VOLTS '+change(604)+'，' : ''
     notes.push(volts+'AMPS '+change(680)+'，'+source)
   }
-  if (r.steady && c.Key===3 && (!old.steady || a.Key!==3)) {
+  const steady=r.steady && c.Key!==4 && (!old.steady || a.Key===4)
+  if (steady) {
     mark('发动机稳定运转',5,change(170))
     if (r.oil!==null) notes.push(value(366))
   }
@@ -218,6 +219,7 @@ export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,in
   const moment:Moment & {drag?:Drag} = {at,title,detail:notes.join('。')+'。',lesson,important,snapshot:after}
   if (a.Key!==4 && c.Key===4) moment.startPressed=true
   if (a.Key===4 && c.Key!==4) moment.beforeRelease=before
+  if (steady || before.engine!==after.engine) moment.engineChange=true
   if (drag) moment.drag=drag
   if (missing) moment.ignition=true
   if (missing?.length) moment.missing=missing
@@ -225,37 +227,60 @@ export function appendMoment(list:Moment[],at:number,before:Panel,after:Panel,in
 }
 
 // 同一计时刻也能先松手再按下，按事件次序分开两次尝试。
-export function lastStart(events:Moment[]) {
+function lastStart(events:Moment[]) {
   const start=events.map(m=>m.startPressed).lastIndexOf(true)
   return start<0 ? [] : events.slice(start)
 }
 
-// 取本次松匙前的实际显示和其后第一次停稳或持续运转的记录。后补开关不改写这两帧。
-export function releaseReview(events:Moment[]) {
+// 本次启动的关键帧只取自时间线，当前读数取自核对时的座舱。
+export function startReview(events:Moment[],p:Panel) {
   const attempt=lastStart(events)
-  const index=attempt.findIndex(m=>m.beforeRelease)
-  const release=attempt[index]
-  if (!release?.beforeRelease) return
-  const following=attempt.slice(index)
-  const end=following.findIndex(m=>m.snapshot.engine==='stopped'||readings(m.snapshot).steady)
-  const result=end<0 ? undefined : following[end]
+  if (!attempt.length) return
+  const missing=attempt.filter(m=>m.missing).at(-1)
+  const combustion=attempt.filter(m=>m.ignition || m.snapshot.engine==='cranking')
+  const following=attempt.filter(m=>m.beforeRelease || m.engineChange && m.snapshot.controls.Key!==4)
+  const release=following.find(m=>m.beforeRelease)
+  const coast=following.find(m=>m.snapshot.engine==='coasting')
+  const stable=following.find(m=>readings(m.snapshot).steady)
+  const stop=following.find(m=>m.snapshot.engine==='stopped')
+  const frames=following.filter(m=>m===release || m===coast || m===stable || m===stop)
+
+  const rpm=(p:Panel)=>capture(p,readings(p).mfd==='on'?'mfd':'display',170,0)
+  const now=rpm(p)
+  let summary:string
+  if (!now.row) summary=now.value+'，无法确认当前转速。'
+  else if (p.controls.Key===4) summary='钥匙还在 START，尚不能确认松手后能否维持运转。'
+  else if (readings(p).steady) summary='发动机保持运转，转速已稳定在 '+now.value+
+    (p.controls.Key===3?'。':'，但钥匙在 '+format('Key',p.controls.Key)+' 档，未回到 BOTH。')
+  else if (p.engine==='firing' || p.engine==='running') summary='目前显示 '+now.value+'，转速尚未稳定。'
+  else if (stable) {
+    const first=rpm(stable.snapshot)
+    summary='发动机曾稳定'+(first.row?'在 '+first.value:'运转')+(p.engine==='stopped'?'，随后停转。':'，现在转速正在回落。')
+  } else if (combustion.at(-1)?.ignition) {
+    summary=p.engine==='stopped'?'本次曾点火，转速回落后停转，没能维持运转。':'本次曾点火，转速正在回落。'
+    const c=coast?.snapshot.controls
+    if (c?.Key===3 && c.FuelShutoff && c.Mixture===0)
+      summary+='回落时混合比在切断位，复核推入红杆的时机。'
+  } else if (combustion.some(m=>m.ignition)) {
+    summary='本次曾点火，随后又靠起动机带转'+(p.engine==='stopped'?'，最终停转。':'。')
+  } else if (combustion.length) summary='本次只有起动机带转，未记录到点火。'
+  else summary='本次未见带转或点火记录。'
+
   const show=(p:Panel)=>{
-    const display=capture(p,'display',170,0)
-    const rpm=display.row ? display : capture(p,'mfd',170,0)
-    if (!rpm.row) return {text:display.value==='屏幕未通电'?rpm.value:display.value,visible:false}
-    const oil=capture(p,rpm.screen,366,0)
-    return {text:rpm.value+' · '+(oil.row?oil.value:'油压不可读'),visible:true}
+    const speed=rpm(p)
+    if (!speed.row) return speed.value
+    const oil=capture(p,speed.screen,366,0)
+    return speed.value+' · '+(oil.row?oil.value:'油压不可读')
   }
-  const before=show(release.beforeRelease)
-  const after=result && show(result.snapshot)
-  const stopped=result?.snapshot.engine==='stopped'
-  const coast=following.find((m,i)=>i<end && m.snapshot.engine==='coasting')?.snapshot.controls
-  const cutoff=release.beforeRelease.engine==='firing' && coast?.Mixture===0 && coast.Key && coast.FuelShutoff
-  const conclusion=!before.visible || !after?.visible
-    ?'读数不足。先确认屏幕就绪，再比较松匙前后的 RPM。'
-    :stopped && !release.beforeRelease.rpm ? '松匙前未见带转。先看电源和钥匙位置，再读 RPM。'
-    :stopped && cutoff ? '松匙后没能维持运转。转速回落时混合比在切断位，复核推入红杆的时机。'
-    :stopped ? '松匙后没能维持运转。复核供油条件，再看 FFLOW。'
-    :'松匙后保持运转。还需分别核对滑油压力和主电池电流。'
-  return {release,result,before:before.text,after:after?.text??'未记录到稳定或停转时刻',conclusion,stopped}
+  const result=stable ?? stop
+  const pair=release?.beforeRelease && {
+    release,result,before:show(release.beforeRelease),after:result?show(result.snapshot):'未记录到稳定或停转时刻',
+    conclusion:summary,stopped:result?.snapshot.engine==='stopped'
+  }
+  return {summary,frames,pair,missing}
+}
+
+export function releaseReview(events:Moment[]) {
+  const last=events.at(-1)
+  return last && startReview(events,last.snapshot)?.pair
 }

@@ -378,6 +378,12 @@ test('点火后补开 BCN 不改写准备情况，停稳后重新预注并点火
   expect(a.check().passed).toBe(true)
 })
 
+test('本轮从未点读 FFLOW 时只提示补读',()=>{
+  const a=practice()
+  a.prime(false)
+  expect(a.check().findings.find(f=>f.title==='冷车预注')?.detail).toBe('缺少预注时的读数。下次在预注结束前点读 FFLOW。')
+})
+
 test('带转、短暂点火和余转均不算持续运转，预注用尽后下一次必须重新点读',()=>{
   const a=practice()
   a.ignite()
@@ -402,8 +408,10 @@ test('带转、短暂点火和余转均不算持续运转，预注用尽后下�
   a.start()
   a.pick(170)
   a.answer()
-  expect(a.evidence()).toHaveLength(1)
-  expect(a.check().findings.filter(f=>!f.ok)).toMatchObject([{detail:expect.stringContaining('FFLOW')}])
+  expect(a.evidence().map(p=>p.value)).toEqual(['3.6 GPH'])
+  expect(a.check().findings.filter(f=>!f.ok)).toMatchObject([
+    {title:'冷车预注',detail:'这些读数不能代替本次预注时的 FFLOW。下次在预注结束前点读 FFLOW。'}
+  ])
 })
 
 test('点火后继续带转或重新预注，缺少有效记录不能说从未点火',()=>{
@@ -434,7 +442,9 @@ test('失焦回位后即使稳定也缺主动松匙证据，重按运转中的 S
   a.pick(170)
   a.answer()
   expect(readings(a.state()).steady).toBe(true)
-  expect(a.check().findings.filter(f=>!f.ok)).toMatchObject([{detail:expect.stringContaining('中断')}])
+  expect(a.check().findings.filter(f=>!f.ok)).toMatchObject([
+    {title:'松开钥匙',detail:expect.stringMatching(/中断时自动回位.*运转后.*无法补记.*点火后亲手松匙/)}
+  ])
 })
 
 test('曾主动松匙也不能替代最后一次 START 的中断回位',()=>{
@@ -445,7 +455,9 @@ test('曾主动松匙也不能替代最后一次 START 的中断回位',()=>{
   a.send({type:'RELEASE',cause:'interruption'})
   a.pick(170)
   a.answer()
-  expect(a.check().findings.filter(f=>!f.ok)).toMatchObject([{detail:expect.stringContaining('中断')}])
+  expect(a.check().findings.filter(f=>!f.ok)).toMatchObject([
+    {title:'松开钥匙',detail:expect.stringMatching(/中断时自动回位.*运转后.*无法补记.*点火后亲手松匙/)}
+  ])
 })
 
 test('按住 START 的稳定转速、断电前的同值读数都需要松匙后重新点读',()=>{

@@ -68,7 +68,7 @@ test('A320 对照接收关闭和已开但静音两种起点，单凭无声只回
     expect.stringContaining('接收关闭'),expect.stringMatching(/接收已开.*音量为零/),
     expect.stringMatching(/无声.*没看清.*选台.*频率不对.*其他/)
   ])
-  expect(choices.map(c=>c.href)).toEqual([undefined,undefined,undefined])
+  expect(choices.map(c=>c.href)).toEqual(['#/cockpit/a320/listen','#/cockpit/a320/listen/volume',undefined])
   expect(choices[2].detail).toMatch(/无声.*无法判断.*回原步/)
   expect(setup).toContain('124.100 / 125.700')
   for(const [i,start] of (['receive','volume'] as const).entries()) {

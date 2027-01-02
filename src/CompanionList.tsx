@@ -34,7 +34,7 @@ function PracticeStarts({starts,position}:{
     <p>以下链接在新标签页打开。{choice?.href && starts.bookmark && <>各标签页共用书签，{starts.bookmark}</>}</p>
     <div className="question-actions">
       {choice?.href && <a className="start-lesson" href={choice.href} target="_blank" rel="noopener">
-        {starts.originalGroup && starts.originalGroup!==choice.group?'换个起点练':'开始带练'}<ArrowUpRight/>
+        {starts.shortPractice?'开始短练':starts.originalGroup && starts.originalGroup!==choice.group?'换个起点练':'开始带练'}<ArrowUpRight/>
       </a>}
       <a href={position.href} target="_blank" rel="noopener">{position.level==='步骤'?'回原步':'回原段'}<ArrowUpRight/></a>
     </div>

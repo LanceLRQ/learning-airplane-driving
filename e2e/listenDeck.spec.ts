@@ -72,6 +72,34 @@ test('左 ACP 加听 · 实物误用、换频恢复、静音试音、只读回�
   expect(await saved(page)).toEqual(before)
 })
 
+test('音量起点能直接打开，重练用当前组，刷新回到链接指定的起点',async({page})=>{
+  await page.goto(path+'/volume')
+  const seat=page.getByLabel('A320neo 三维座舱')
+  const status=page.getByRole('complementary',{name:'加听 VHF 2'}).getByRole('status')
+  async function inspect(text:string) {
+    await expect(seat).toBeVisible({timeout:15000})
+    for(const reading of ['ACTIVE 124.100','STBY/CRS 125.700',text]) {
+      await seat.press(']')
+      await seat.press('Enter')
+      await expect(status).toContainText(reading)
+    }
+  }
+  const change=(name:string)=>page.getByRole('button',{name,exact:true}).click()
+  await inspect('接收已开 · 机内音量 0')
+  await change('调高音量')
+  await seat.press('Enter')
+  await expect(status).toContainText('机内音量 1')
+  await change('本段再来')
+  await inspect('接收已开 · 机内音量 0')
+  await change('换个起点')
+  await inspect('接收关闭 · 机内音量 1')
+  await page.reload()
+  await inspect('接收已开 · 机内音量 0')
+  await page.goto(path+'/unknown')
+  await expect(seat).toHaveCount(0)
+  await expect(page).toHaveTitle(/学习首页/)
+})
+
 test('第二起点 · 求助无变位，再次切换关掉接收，拖动只调音量，重开与离开不带走试音',async({page})=>{
   test.setTimeout(60000)
   const {canvas,panel,sample,click,tap,status}=await open(page)

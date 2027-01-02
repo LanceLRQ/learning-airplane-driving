@@ -56,7 +56,7 @@ class CockpitBoundary extends Component<{children:ReactNode}> {
 
 function pageFor(hash:string) {
   if (/^#\/cockpit\/737(?:\/(walk|source|exam|plan|nav|disconnect|contrast\/(?:[ab]|practice)|lookup\/[a-zA-Z0-9-]+(?:\?q=[^/]+)?))?$/.test(hash)) return 'max'
-  if (/^#\/cockpit\/a320(?:\/(walk|listen|exam|plan|nav|disconnect|contrast\/(?:[ab]|practice)|lookup\/[a-zA-Z0-9-]+(?:\?q=[^/]+)?))?$/.test(hash)) return 'a320'
+  if (/^#\/cockpit\/a320(?:\/(walk|listen(?:\/volume)?|exam|plan|nav|disconnect|contrast\/(?:[ab]|practice)|lookup\/[a-zA-Z0-9-]+(?:\?q=[^/]+)?))?$/.test(hash)) return 'a320'
   if (hash==='#/path' || graduationRoute(hash) || routePractice(hash)) return 'path'
   if (hash==='#/basics' || chapters.some(topic=>hash==='#/basics/'+topic)) return 'basics'
   if (hash==='#/cockpit' || /^#\/cockpit\/locate\/[^/]+$/.test(hash)) return 'cockpit'
@@ -195,7 +195,7 @@ function Entry() {
   </CockpitBoundary>
   if(airliner&&(subject==='listen'||subject==='source')) return <CockpitBoundary key={hash}>
     <Suspense fallback={<div className="placeholder" role="status">正在加载控件短练</div>}>
-      <CockpitDisplay aircraft={page==='max'?'737':'a320'}>{page==='max'?<SourceDeck/>:<ListenDeck/>}</CockpitDisplay>
+      <CockpitDisplay aircraft={page==='max'?'737':'a320'}>{page==='max'?<SourceDeck/>:<ListenDeck initial={hash.endsWith('/volume')?'volume':'receive'}/>}</CockpitDisplay>
     </Suspense>
   </CockpitBoundary>
   if(airliner&&subject==='contrast') {

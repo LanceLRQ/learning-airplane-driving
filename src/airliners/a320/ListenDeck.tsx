@@ -19,8 +19,8 @@ const controls=[
 ]
 const targets=controls.map(([node])=>({...resolvePart(node)!.view,node}))
 
-export default function ListenDeck() {
-  const [start,begin]=useState<ListenStart>('receive')
+export default function ListenDeck({initial}:{initial:ListenStart}) {
+  const [start,begin]=useState(initial)
   const [round,next]=useState(0)
   return <JetSound><Listen key={round} start={start} reset={swap=>{
     if(swap) begin(start==='receive'?'volume':'receive')

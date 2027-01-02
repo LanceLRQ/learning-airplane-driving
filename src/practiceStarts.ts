@@ -1,8 +1,10 @@
 import type { Item } from './companion/exchange'
 import type { Aircraft } from './homeStudy'
+import { panelExercises } from './panelExercises'
 
 type Starts={
   button?:string
+  shortPractice?:boolean
   prompt:string
   setup:string
   bookmark?:string
@@ -30,12 +32,13 @@ const radio={
 }
 
 const listen={
+  shortPractice:true,
   prompt:'先确认左 RMP 已选 VHF 2 且目标频率在 ACTIVE，再看左 ACP 的 VHF 2 旋钮。',
   setup:'两组课堂起点的 VHF 2 现用 / 待用均为 124.100 / 125.700。',
   choices:[
-    {label:'VHF 2 接收关闭',title:'打开 VHF 2 接收',
+    {label:'VHF 2 接收关闭',href:panelExercises.a320.href,title:'打开 VHF 2 接收',
       detail:'保留 VHF 1 发话。核对左 ACP 的 VHF 2 旋钮，别按上排发射键。'},
-    {label:'VHF 2 接收已开，音量为零',title:'只调高 VHF 2 音量',
+    {label:'VHF 2 接收已开，音量为零',href:panelExercises.a320.href+'/volume',title:'只调高 VHF 2 音量',
       detail:'保留 VHF 1 发话。核对左 ACP 的 VHF 2 旋钮，保持接收开启。'},
     {label:'只记得无声、没看清选台、频率不对或其他情况',title:'无法确定起点',
       detail:'仅凭无声无法判断接收状态。回原步核对选台和 ACTIVE。'}

@@ -436,7 +436,7 @@ function CourseCenter({hash,data,launch,log,radioLog,avionicsLog,picker,task,tas
             {locked ? <><span><LockKeyhole/>完成第 0{Number(current)-1} 课后解锁</span>
               <a href={'#/courses/'+(data.completed+1)} className="ac-more">查看可学课程<ArrowRight/></a></>
               : !taskIsLesson && <Launch data={data} course={current} launch={launch} secondary={!!task}/>}
-            {(current===3 || current===4 || current===5) && data.completed>=current && (segmentStart(data,current)
+            {current!=='exam' && current!==2 && data.completed>=current && (segmentStart(data,current)
               ? <a className="ac-more" href={'#/cockpit/segment/'+current}>只看任务，再练一段<ArrowRight/></a>
               : <a className="ac-more" href={'#/cockpit/c172/cold/'+(current-1)}>缺少可用起点，回上一课准备<ArrowRight/></a>)}
           </div>

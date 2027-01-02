@@ -13,7 +13,7 @@ import { PanelControls } from './Controls'
 import { KnowledgeCard, Narration } from './Briefing'
 import { cue, modes, recommendGuidance, type Guidance } from './coach'
 import { capture, questions, topics, type Pick as Reading, type Topic } from './assessment'
-import { goalFor, lessonTitles, type Goal, type Lesson } from './lessons'
+import { goalFor, lessonTitles, recognitionGoals, type Goal, type Lesson } from './lessons'
 import { releaseReview, timeLabel, type Moment } from './timeline'
 import type { useAircraft } from './session'
 import type { Study } from './useTraining'
@@ -336,14 +336,14 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
           {f.explanation && <p>{f.explanation}</p>}
         </div>
       })}
-      <details key="timeline" className="check-list" onToggle={e=>{
+      {segment.lesson!==1 && <details key="timeline" className="check-list" onToggle={e=>{
         if (e.currentTarget.open) return
         study.setFrame(undefined)
         if (aircraft.playing) aircraft.replay()
       }}>
         <summary>本轮操作时间线<ChevronDown/></summary>
         <Timeline study={study} aircraft={aircraft} ready={ready} events={run.moments}/>
-      </details>
+      </details>}
       <div className="study-links">
         <a className="practice-link" href={'#/cockpit/drill/cold/'+segment.lesson}>从本课起点带练</a>
         {!(segment.fromLesson && segment.lesson===5) && <button className="text" onClick={()=>study.request('exam')}>从冷舱开始独立考核<ArrowRight/></button>}
@@ -351,16 +351,27 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
     </>
   }
   const marks=segment.flow?['4-flow']:segment.standby?['3-standby-amps']:[]
-  const hint=guiding && segment.lesson!==5 && goalFor(segment.lesson,p,run.checks,marks,run.answers)
+  const hint=guiding && segment.lesson!==5 && segment.lesson!==1 && goalFor(segment.lesson,p,run.checks,marks,run.answers)
+  const count=segment.identified?.length ?? 0
   const afterStart=guiding && segment.lesson===5 && assessSegment(segment,p,run.checks,run.answers).findings.find(f=>!f.ok)
   return <>
     <div className="goal">
       <span className="eyebrow">第 0{segment.lesson} 课 · {segment.helped?'已求助':'本轮不计成绩'}</span>
-      <h2>{task.title}</h2><p>{task.task}</p>
+      <h2 aria-live="polite">{study.recognitionTask?.title ?? task.title}</h2><p>{task.task}</p>
     </div>
+    {segment.lesson===1 && <div className="course-count">
+      <div aria-hidden="true">{recognitionGoals.map(({id},i)=><i key={id} className={i<count?'filled':''}/>)}</div>
+      <small>已选 {count} / {recognitionGoals.length}</small>
+      <button className="text" disabled={!count} onClick={study.undoRecognition}><RotateCcw/>撤销上一处</button>
+    </div>}
     {segment.helped && <button className="text help-link" aria-expanded={guiding} onClick={()=>setHideHint(!hideHint)}>
       <CircleHelp/>{guiding?'关闭提示':'显示提示'}</button>}
-    {guiding && segment.lesson===5 ? <div className="coach-hint" aria-live="polite">
+    {guiding && segment.lesson===1 ? <div className="coach-hint" aria-live="polite">
+      {study.recognitionTask?.nextDevice ? <>
+        <strong>{study.recognitionTask.nextDevice.hints[1]}</strong>
+        <details><summary>具体位置</summary>{study.recognitionTask.nextDevice.hints[2]}</details>
+      </>:<p>{segment.home?'五处已选，视角已回正。':'点「回正」，或在左座视区按 Home。'}</p>}
+    </div>:guiding && segment.lesson===5 ? <div className="coach-hint" aria-live="polite">
       {afterStart?<><strong>{afterStart.title}</strong><p>{afterStart.detail}</p>
         <details><summary>位置与操作</summary>主屏下方的白色双联开关控制两路航电。双屏就绪后看右屏左边的发动机栏。每次改动供电后重新读表。{afterStart.explanation}</details>
       </>:<p>已取得三组读数和判断，可核对本段。</p>}
@@ -383,7 +394,7 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
     </>}
     {segment.lesson===5 && <Subjects study={study}/>}
     {study.topic && <Evidence study={study} topic={study.topic}/>}
-    <details className="check-list" onToggle={e=>setMeters(e.currentTarget.open)}>
+    {segment.lesson!==1 && <details className="check-list" onToggle={e=>setMeters(e.currentTarget.open)}>
       <summary>键盘点读与操作说明<ChevronDown/></summary>
       <p>方向键转头，Home 回正。准星对准仪表后按 Enter，或在这里选取屏幕上的读数。操纵面板中用方向键调整滑杆，按住空格操作瞬时开关。</p>
       {meters && (['display','mfd'] as const).map(screen=>{
@@ -394,7 +405,7 @@ function SegmentTask({study,aircraft,ready}:PickReview) {
             onClick={()=>study.read(screen,pick.row)}>{pick.label} · {pick.value}</button>):<p>当前无可读发动机栏</p>}
         </div>
       })}
-    </details>
+    </details>}
   </>
 }
 
@@ -413,7 +424,7 @@ export function Training({origin,principle,panelMode,titleRef,pause,hidden,locke
   useLayoutEffect(()=>{
     if (!hidden && scroll.current) scroll.current.scrollTop=0
   },[hidden])
-  const showPanel = !run?.result && (run?.segment || exam || goal?.kind==='operate' || goal?.kind==='confirm')
+  const showPanel = !run?.result && !study.recognitionTask && (run?.segment || exam || goal?.kind==='operate' || goal?.kind==='confirm')
   const title = run?.result ? '本轮复盘' : run?.segment ? '只看任务' : exam ? '独立考核' : run?.exercise ? '针对练习' : '跟随教练'
   if (!run || !lesson) return null
   const solo=run.result?.passed && !run.segment?.helped

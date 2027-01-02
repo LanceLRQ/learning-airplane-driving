@@ -162,12 +162,12 @@ export default function Cockpit(props:Props) {
   const [knobTip,setKnobTip]=useState(false)
   useLayoutEffect(()=>setStepHint(undefined),[goal?.id,run?.id])
   const center = useRef<(()=>void) | null>(null)
-  const find = goal?.kind==='find'
+  const find = goal?.kind==='find' || !!study.recognitionTask
   const assess = !!study.topic || !!avionics && !review || !!radio && !review || !!round && !review && (!round.drill || round.drill==='reading')
   const home = ()=>{
     if (goal?.kind!=='home') setManual(true)
     seat.reset()
-    if (goal?.kind==='home') study.mark()
+    if (goal?.kind==='home' || study.recognitionTask) study.mark()
   }
   const [yoke,setYoke] = useState(true)
   const [sidebar,setSidebar] = useState(true)
@@ -304,7 +304,7 @@ export default function Cockpit(props:Props) {
   const seat = useSeat(interrupted || !!closeup,()=>{
     input.cancel()
     if(knob.current) knob.current.hidden=true
-  })
+  },home)
   // 近看只替换当前画面的眼点，原来的转头角度和前倾量留在 seat。
   const sight = closeup?.view ? {pose:views[closeup.view],view:closeup.view} : seat
   useLayoutEffect(()=>{
@@ -714,10 +714,6 @@ export default function Cockpit(props:Props) {
               center.current?.()
               if (goal && autoHide) showPanel(false)
             }
-            if (e.key==='Home') {
-              if (goal?.kind==='home') study.mark()
-              else setManual(true)
-            }
           }}>
           <LoadBoundary failed={()=>setScene('failed')}>
               <CockpitCanvas night={night} shadows="percentage" dpr={renderScale[quality].dpr} frameloop={measuring ? 'always' : 'demand'}
@@ -778,7 +774,7 @@ export default function Cockpit(props:Props) {
           {ready && sight.view !== 'home' && <Locator closeup={!!closeup} seat={{...sight,reset:closeup?returnFromCloseup:home}}/>}
           {run && (segment || exam || review) && !panelOpen && <div className="lesson-strip" role="group" aria-label={review?'只读复盘':segment?'本段任务':'考核任务'}>
             <div>
-              <strong>{review?'本轮复盘':segment?segmentTasks[segment.lesson].title:coldExamTitle}</strong>
+              <strong aria-live="polite">{review?'本轮复盘':segment?study.recognitionTask?.title ?? segmentTasks[segment.lesson].title:coldExamTitle}</strong>
               {segment && !review && <small>{segment.helped?'已求助 · ':''}本轮自检，不计成绩</small>}
               {warning && <small role="status">{warning}</small>}
             </div>

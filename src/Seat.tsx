@@ -77,7 +77,7 @@ export function Seat({ pose }: { pose: Pose }) {
   return null
 }
 
-export function useSeat(interrupted:boolean, cancelInput?:()=>void) {
+export function useSeat(interrupted:boolean, cancelInput?:()=>void, onHome?:()=>void) {
   const [pose, updatePose] = useState<Pose>(rest)
   const [view, setView] = useState<keyof typeof views | 'free'>('home')
   const { smooth, stop, glide } = useHeadTurn()
@@ -141,7 +141,7 @@ export function useSeat(interrupted:boolean, cancelInput?:()=>void) {
       case 'ArrowDown': setPose(s => turn(s, 0, step)); break
       case '=': case '+': lean(0.1); break
       case '-': lean(-0.1); break
-      case 'Home': reset(); break
+      case 'Home': (onHome ?? reset)(); break
       default: return
     }
     e.preventDefault()

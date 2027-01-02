@@ -1,4 +1,4 @@
-import { assessSegment, newSegment, observeSegment, pickSegment, type Segment } from './segmentPractice'
+import { assessSegment, newSegment, observeSegment, pickSegment, recordRecognition, type Segment } from './segmentPractice'
 import { recordGraduation } from './graduation'
 import { saveColdNote } from './coldNote'
 import { clearTaskBookmark, c172ExamRoute, coldTaskRoute, examHash, saveTaskBookmark } from './taskBookmark'
@@ -13,7 +13,7 @@ import { assessRadio, radioPanel, radioTransition, readRadio, targets, type Radi
 import { assessAvionics, avionicsPanel, avionicsTransition, cards, readAvionics, targets as avionicsTargets, type AvionicsRound, type AvionicsPaper } from './avionicsExam'
 import { exams, radioExams, avionicsExams, updateAvionicsLog, type AvionicsLog, updateGroundLog, updateRadioLog, type RadioLog, type Paper, type GroundLog } from './groundProgress'
 import { items } from './catalog'
-import { goalFor,matches,type Lesson } from './lessons'
+import { goalFor,matches,recognitionGoals,type Lesson } from './lessons'
 import { segmentStart,type SegmentLesson,addAttempt,clearProgress,damagedOnSave,emptyProgress,finishLesson,progressChanged,readProgress,writeProgress,type Progress } from './progress'
 import { appendMoment,releaseReview,type Moment } from './timeline'
 import type { Device } from './guide'
@@ -72,7 +72,10 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   const fifth=run?.lesson===5 && !run.segment && run.result?.passed ? segmentStart(data,5) : undefined
   const firstGuidance=goal?.id==='1-pfd' && !run?.exercise && !data.completed && !data.total && !coach.repeated.includes(1)
     ? preference ? 'current' : 'choose' : undefined
-  const topic = run?.segment && !run.result
+  const recognition=run?.segment?.lesson===1 && !run.result ? run.segment : undefined
+  const nextDevice=recognition && recognitionGoals[recognition.identified?.length ?? 0]
+  const recognitionTask=recognition && {nextDevice,title:nextDevice?'点选'+nextDevice.target.name:recognition.home?'已回正，可以核对':'回正视角'}
+  const topic = run?.segment && !run.result && !recognition
     ? run.segment.lesson===5 ? question ?? 'engine' : 'engine'
     : exam ? question : goal?.topic
   const answer = topic && run?.answers[topic]
@@ -337,16 +340,27 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   }
 
   function mark() {
+    if (run && recognition?.identified?.length===recognitionGoals.length) {
+      setRun({...run,segment:{...recognition,home:true}})
+      return
+    }
     if (!run || !goal) return
     setPicked('')
     const identified = goal.kind==='find' && goal.target ? [...(run.identified ?? []),goal.target] : run.identified
     setRun({...run,identified,marks:[...run.marks,goal.id]})
   }
   function find(device?:Device) {
+    if (run && recognition) {
+      if (device) setRun({...run,segment:recordRecognition(recognition,device)})
+      return
+    }
     if (!goal || goal.kind!=='find') return
     if (device && matches(goal,device)) mark()
     else if (goal.id==='1-pfd' && device?.mark==='MFD · EIS') setPicked('刚才点到的是右侧多功能显示器。看左座正前方。')
     else setPicked(device ? '这里是'+device.name+'，再找找。' : '这里没有可辨认的设备。')
+  }
+  function undoRecognition() {
+    if (run && recognition) setRun({...run,segment:{...recognition,identified:recognition.identified?.slice(0,-1),home:false}})
   }
   function read(screen:Screen,row:number) {
     if (!run || !topic) return
@@ -367,7 +381,7 @@ export function useTraining(aircraft:ReturnType<typeof useAircraft>,reset:(start
   }
   return {coach,updateCoach,coachWarning,firstGuidance,avionics,avionicsLog,startAvionics,takeAvionics,clearAvionics,
     radio,setRadio,radioLog,startRadio,takeRadio,clearRadio,round,log,startGround,readGround,chooseGround,clearGround,run,data,warning,save,exam,goal,topic,answer,read,choose,discard,setQuestion,frame,setFrame,
-    startSegment,checkSegment,chooseColumn,mark,find,picked,finish,canTry:!!tryStart,resume:()=>start(data.current),
+    startSegment,checkSegment,chooseColumn,recognitionTask,undoRecognition,mark,find,picked,finish,canTry:!!tryStart,resume:()=>start(data.current),
     tryFifth:fifth && (()=>start(5,fifth,newSegment(5,true))),pending,switchWarning,request,practice,repeatLesson,replaceReview,confirm,cancel}
 }
 export type Study = ReturnType<typeof useTraining>

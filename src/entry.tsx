@@ -76,7 +76,7 @@ function historyHash():string {
 }
 
 function segmentRoute(hash:string) {
-  return ([3,4,5] as const).find(lesson=>hash==='#/cockpit/segment/'+lesson)
+  return ([1,3,4,5] as const).find(lesson=>hash==='#/cockpit/segment/'+lesson)
 }
 
 function Entry() {

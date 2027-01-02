@@ -14,7 +14,7 @@ export const emptyChecks:Checks = { tested:false,primed:false,startReady:false }
 export type Pick = { screen:Screen; row:number; at:number; label:string; value:string }
 export type Answer = { picks:Pick[]; choice?:string; stale?:boolean }
 export type Answers = Partial<Record<Topic,Answer>>
-export type Finding = { title:string; ok:boolean; detail:string; lesson:2|3|4|5; topic?:Topic; explanation?:string }
+export type Finding = { title:string; ok:boolean; detail:string; lesson:1|2|3|4|5; topic?:Topic; explanation?:string }
 export type Verdict = { passed:boolean; findings:Finding[] }
 
 const unavailable='读数不可用'

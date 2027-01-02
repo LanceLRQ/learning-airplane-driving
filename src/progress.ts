@@ -7,10 +7,10 @@ import type { Lesson } from './lessons'
 import { emptyProc } from './procedures'
 import { emptyPlan } from './flightPlan'
 import { emptyDirect } from './directTo'
-import { audioKeys, constrain, defaultCom, defaultNav, defaultNearest, defaultMfd, navKeys, initial, readings, supplied, throttleOpen, type Control, type Panel } from './panelState'
+import { audioKeys, constrain, defaultCom, defaultNav, defaultNearest, defaultMfd, navKeys, initial, initialPanel, readings, supplied, throttleOpen, type Control, type Panel } from './panelState'
 
 export type Checkpoint = {p:Panel; checks:Checks}
-export type SegmentLesson = 3|4|5
+export type SegmentLesson = Lesson
 export type Attempt = {date:number; passed:boolean; duration:number; mistakes:string[]}
 export type Progress = {
   completed:number; current:Lesson; starts:Partial<Record<Lesson,Checkpoint>>
@@ -40,12 +40,16 @@ function stable(p:Panel) {
 }
 
 export function segmentStart(data:Progress,lesson:SegmentLesson):Checkpoint|undefined {
+  if (data.completed<lesson) return
+  if (lesson===1) return {p:initialPanel('cold'),checks:{tested:false,primed:false,startReady:false}}
   const point=data.starts[lesson]
-  if (data.completed<lesson || !point || !stable(point.p)) return
+  if (!point || !stable(point.p)) return
   const {p,checks}=point, c=p.controls
   if (c.FuelPump || lesson!==5 && (c.Bus1 || c.Bus2)) return
-  if (lesson===3) {
-    if (p.engine!=='stopped' || c.Key || c.Bat || c.Alt || c.Standby || !c.ParkBrake ||
+  if (lesson===2 || lesson===3) {
+    if (p.engine!=='stopped' || c.Key || c.Bat || c.Alt || c.Standby) return
+    if (lesson===2) return structuredClone(point)
+    if (!c.ParkBrake ||
         c.FuelSelector || !c.FuelShutoff || !atSetting('Mixture',c.Mixture,0) || !throttleOpen(c) || c.Throttle>.25) return
     // 即使上一课试过 TEST，本轮也要亲自观察灯亮。
     return structuredClone({p,checks:{...checks,tested:false}})

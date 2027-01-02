@@ -292,6 +292,8 @@ function Review({study,aircraft,ready}:PickReview) {
 type PickReview = {study:Study;aircraft:Props['aircraft'];ready:boolean}
 
 export const segmentTasks={
+  1:{title:'辨认五处实物，再回正',task:'按名称点选实物，或用方向键对准后按 Enter。只记录选择，核对时再看结果。'},
+  2:{title:'完成冷舱准备，核对主屏',task:'检查停车刹车、油路、手柄和开关。保持冷舱，点读主屏，再判断能否读出转速。'},
   3:{title:'比较备用和主供电，确认发动机状态',task:'从断电起点完成通电检查。点读仅备用供电时的电池电流，再点读主电接通后主屏上的转速。两路航电留在关闭位。'},
   4:{title:'完成冷机启动，松手后保持运转',task:'从主屏已通电开始。点读预注时的燃油流量和启动后的转速，再判断发动机状态。'},
   5:{title:'完成启动后检查，核对双屏和供电',task:'从稳定运转开始。确认航电接通，分别选取转速、滑油压力、电压与电流读数，判断发动机、润滑和供电状态。'}

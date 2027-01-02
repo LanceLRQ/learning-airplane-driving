@@ -25,6 +25,23 @@ const summaries:Record<Lesson,string> = {
   5:'三组读数都支持你的判断。可以从新冷舱开始无提示复练。'
 }
 
+function recognition(id:string,target:Device,title:string,why:string,...hints:Goal['hints']) {
+  return {id:'1-'+id,kind:'find' as const,target,title,why,hints}
+}
+
+export const recognitionGoals = [
+  recognition('pfd',devices[4],'点选主飞行显示器','先用主屏认准左座正前方。',
+    '两块大屏里，主屏主要显示飞行姿态、速度和高度。','看左座驾驶盘的上方。','点左侧大屏 PFD 的屏幕中央。'),
+  recognition('attitude',devices[7],'找到备用姿态仪','用三只圆表认出仪表板的中线。',
+    '姿态仪用蓝天与棕色地面的分界表示倾斜。','看两块大屏之间偏下的三只圆表。','点中间蓝棕相间的 ATTITUDE 圆表。'),
+  recognition('throttle',explain('Throttle')!,'找到黑色油门','油门控制发动机输出，运转后能从转速看到变化。',
+    '找成对的大手柄，先认控制功率的那只。','看备用圆表下方。','点左边的黑色 THROTTLE 大手柄。'),
+  recognition('mixture',explain('Mixture')!,'找到红色混合比手柄','这只手柄能增减供油，拉到底会切断供油。',
+    '它和黑色油门并排，颜色不同。','看黑色油门右边。','点红色 MIXTURE 大手柄，避开小红钮。'),
+  recognition('selector',explain('FuelSelector')!,'俯身找选油器','选油器决定从哪个油箱取油。',
+    '找能在三个位置之间转动的白色手柄。','沿着中央台往下看，直到两座之间。','点地板上带 LEFT、BOTH、RIGHT 标记的白柄。')
+] as const
+
 export function matches(goal:Goal,device:Device):boolean {
   return goal.kind==='find' && goal.target?.no===device.no && goal.target.mark===device.mark
 }
@@ -41,16 +58,8 @@ export function goalFor(lesson:Lesson,p:Panel,checks:Checks,marks:string[],answe
   const done = () => step('done','done',undefined,'本课完成',summaries[lesson],'','','')
 
   if (lesson===1) {
-    if (pending('pfd')) return step('pfd','find',devices[4],'点选主飞行显示器','先用主屏认准左座正前方。',
-      '两块大屏里，主屏主要显示飞行姿态、速度和高度。','看左座驾驶盘的上方。','点左侧大屏 PFD 的屏幕中央。')
-    if (pending('attitude')) return step('attitude','find',devices[7],'找到备用姿态仪','用三只圆表认出仪表板的中线。',
-      '姿态仪用蓝天与棕色地面的分界表示倾斜。','看两块大屏之间偏下的三只圆表。','点中间蓝棕相间的 ATTITUDE 圆表。')
-    if (pending('throttle')) return step('throttle','find','Throttle','找到黑色油门','油门控制发动机输出，运转后能从转速看到变化。',
-      '找成对的大手柄，先认控制功率的那只。','看备用圆表下方。','点左边的黑色 THROTTLE 大手柄。')
-    if (pending('mixture')) return step('mixture','find','Mixture','找到红色混合比手柄','这只手柄能增减供油，拉到底会切断供油。',
-      '它和黑色油门并排，颜色不同。','看黑色油门右边。','点红色 MIXTURE 大手柄，避开小红钮。')
-    if (pending('selector')) return step('selector','find','FuelSelector','俯身找选油器','选油器决定从哪个油箱取油。',
-      '找能在三个位置之间转动的白色手柄。','沿着中央台往下看，直到两座之间。','点地板上带 LEFT、BOTH、RIGHT 标记的白柄。')
+    const goal=recognitionGoals.find(g=>!marks.includes(g.id))
+    if (goal) return goal
     if (pending('home')) return step('home','home',undefined,'回到左座正前方','从地板回到主屏，记住三个高度之间的关系。',
       '回正只会调整视角。','看座舱的视角工具。','使用「回正」，让主屏回到正前方。')
     return done()

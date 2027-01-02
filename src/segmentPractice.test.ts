@@ -1,9 +1,10 @@
 import { expect, test } from 'vitest'
 import { createActor } from 'xstate'
 import { capture, emptyChecks, invalidate, observe, type Answers, type Screen, type Topic } from './assessment'
+import { recognitionGoals } from './lessons'
 import { initialPanel, panel, readings, readyPrime, type Control } from './panel'
 import { emptyProgress, segmentStart, type Progress, type SegmentLesson } from './progress'
-import { assessSegment, newSegment, observeSegment, pickSegment, segmentEvidence, type Segment } from './segmentPractice'
+import { assessSegment, newSegment, observeSegment, pickSegment, recordRecognition, segmentEvidence, type Segment } from './segmentPractice'
 import { recorder } from './session'
 
 function progress():Progress {
@@ -15,6 +16,7 @@ function progress():Progress {
   const running=initialPanel('shutdown')
   running.controls.Bus1=running.controls.Bus2=running.mfdTicks=0
   return {...emptyProgress(),completed:5,starts:{
+    2:{p:initialPanel('cold'),checks:{...emptyChecks}},
     3:{p:cold,checks:{...emptyChecks,tested:true}},
     4:{p,checks:{...emptyChecks,tested:true}},
     5:{p:running,checks:{tested:true,primed:true,startReady:true}}
@@ -67,6 +69,101 @@ function practice(lesson:SegmentLesson=4) {
   return {set,state,send,step,release,pick,prime,ignite,start,answer,column,
     evidence:()=>segmentEvidence(segment),check:()=>assessSegment(segment,state(),checks,answers)}
 }
+
+test('前两课只开放已学段，第一课从全新冷舱开始，第二课克隆稳定且未送电的课前副本',()=>{
+  const data=progress()
+  for (const lesson of [1,2] as const)
+    expect(segmentStart({...data,completed:lesson-1},lesson)).toBeUndefined()
+  const first=segmentStart({...data,starts:{}},1)!
+  first.p.controls.Bat=1
+  first.checks.tested=true
+  expect(segmentStart(data,1)).toEqual({p:initialPanel('cold'),checks:emptyChecks})
+  expect(segmentStart({...data,starts:{}},2)).toBeUndefined()
+  const point=data.starts[2]!
+  point.p.controls.Dim=.4
+  const second=segmentStart(data,2)!
+  expect(second).toEqual(point)
+  second.p.controls.Throttle=.1
+  second.checks.tested=true
+  expect(point.p.controls.Throttle).toBe(0)
+  expect(point.checks.tested).toBe(false)
+  for (const controls of [{Bat:1},{Standby:1},{Alt:1},{Key:4},{PttR:1}]) {
+    const p={...point.p,controls:{...point.p.controls,...controls}}
+    expect(segmentStart({...data,starts:{2:{...point,p}}},2)).toBeUndefined()
+  }
+  point.p=initialPanel('shutdown')
+  expect(segmentStart(data,2)).toBeUndefined()
+})
+
+test('第 1 课按实点顺序记满五处，错选与漏项在核对时指出，最后才记回正',()=>{
+  const check=(s:Segment)=>assessSegment(s,initialPanel('cold'),emptyChecks,{})
+  const recognitionTargets=recognitionGoals.map(g=>g.target)
+  expect(recognitionTargets.map(d=>d.mark)).toEqual(['PFD','ATTITUDE','THROTTLE','MIXTURE','FUEL SELECTOR'])
+  const [pfd,attitude]=recognitionTargets
+  const wrong=recordRecognition(newSegment(1),attitude)
+  expect(wrong.identified).toEqual([attitude])
+  expect(check(wrong).findings[0].detail).toMatch(/备用姿态仪.*主飞行显示器/)
+  expect(check(wrong).findings[1].detail).toContain('未点选')
+  for (const device of [{...pfd,no:attitude.no},{...pfd,mark:attitude.mark}])
+    expect(check(recordRecognition(newSegment(1),device)).findings[0].ok).toBe(false)
+  const full=recognitionTargets.reduce<Segment>(recordRecognition,{...newSegment(1),home:true})
+  expect(recordRecognition(full,pfd)).toBe(full)
+  expect(check(full).findings.filter(f=>!f.ok)).toMatchObject([{title:'回正视角'}])
+  expect(check({...full,home:true}).passed).toBe(true)
+  expect(check(newSegment(1)).findings.every(f=>f.lesson===1 && !f.ok)).toBe(true)
+})
+
+test('第 2 课要点读断电主屏并分清无示值与零转速，切换电源和重开都要重新取样',()=>{
+  const a=practice(2)
+  a.set('ParkBrake')
+  a.set('Throttle',.1)
+  const missing=()=>a.check().findings.filter(f=>!f.ok)
+  expect(missing()).toMatchObject([{topic:'engine'}])
+  a.pick(0,'mfd')
+  a.answer('读数不可用')
+  expect(missing()).toMatchObject([{detail:expect.stringContaining('MFD')}])
+  a.pick(0)
+  expect(a.check().passed).toBe(false)
+  a.answer('未运转')
+  expect(missing()).toMatchObject([{detail:expect.stringContaining('读数不可用')}])
+  a.answer('读数不可用')
+  expect(a.check().passed).toBe(true)
+  for (const id of ['Standby','Bat'] as const) {
+    a.set(id)
+    a.set(id,0)
+    expect(missing()).toMatchObject([{detail:expect.stringContaining('过期')}])
+    a.set(id)
+    a.pick(0)
+    a.answer('读数不可用')
+    expect(missing().some(f=>f.topic==='engine')).toBe(true)
+    a.step(24)
+    a.pick(170)
+    a.answer('读数不可用')
+    expect(missing().some(f=>f.topic==='engine')).toBe(true)
+    a.set(id,0)
+    a.pick(0)
+    a.answer('读数不可用')
+    expect(a.check().passed).toBe(true)
+  }
+  expect(assessSegment(newSegment(2),a.state(),emptyChecks,{}).passed).toBe(false)
+})
+
+test('第 2 课逐项核对机械位置、停稳与断电，小油门和混合比沿用带练边界',()=>{
+  const p=initialPanel('cold'), c=p.controls
+  const engine={picks:[capture(p,'display',0,0)],choice:'读数不可用'}
+  const check=()=>assessSegment(newSegment(2),p,emptyChecks,{engine})
+  Object.assign(c,{ParkBrake:1,Throttle:.25,Mixture:.004})
+  expect(check().passed).toBe(true)
+  for (const change of [{ParkBrake:0},{FuelSelector:1},{FuelShutoff:0},{Mixture:.01},{Throttle:.015},{Throttle:.26},
+    {Bus1:1},{Bus2:1},{Key:1},{FuelPump:1},{Bat:1},{Standby:-1},{Alt:1}]) {
+    const before={...c}
+    Object.assign(c,change)
+    expect(check().passed,JSON.stringify(change)).toBe(false)
+    Object.assign(c,before)
+  }
+  p.engine='coasting'
+  expect(check().passed).toBe(false)
+})
 
 test('第 3、5 课各读自己的已学起点，不接收缺失、错段或不稳定的快照',()=>{
   const data=progress()

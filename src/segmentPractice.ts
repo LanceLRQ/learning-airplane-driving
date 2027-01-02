@@ -1,5 +1,8 @@
-import { assess, startIssues, type Answers, type Checks, type Finding, type Pick, type Topic, type Verdict } from './assessment'
-import { readings, readyPrime, type Panel } from './panelState'
+import { assess, capture, startIssues, type Answers, type Checks, type Finding, type Pick, type Topic, type Verdict } from './assessment'
+import { atSetting, format, items } from './catalog'
+import type { Device } from './devices'
+import { matches, recognitionGoals } from './lessons'
+import { readings, readyPrime, throttleOpen, type Panel } from './panelState'
 import type { SegmentLesson } from './progress'
 import type { Input } from './session'
 
@@ -8,6 +11,8 @@ export type Segment = {
   fromLesson:boolean
   helped:boolean
   samples:Pick[]
+  identified?:Device[]
+  home?:boolean
   standby?:Pick
   column?:'M'|'S'|'不可用'
   mainRpm?:Pick
@@ -17,6 +22,12 @@ export type Segment = {
 
 export function newSegment(lesson:SegmentLesson,fromLesson=false):Segment {
   return {lesson,fromLesson,helped:false,samples:[]}
+}
+
+export function recordRecognition(s:Segment,device:Device):Segment {
+  const identified=s.identified ?? []
+  if (s.lesson!==1 || identified.length>=recognitionGoals.length) return s
+  return {...s,identified:[...identified,device],home:false}
 }
 
 export function observeSegment(s:Segment,before:Panel,after:Panel,input?:Input):Segment {
@@ -59,6 +70,47 @@ export function segmentEvidence(s:Segment):Pick[] {
 }
 
 export function assessSegment(s:Segment,p:Panel,checks:Checks,answers:Answers):Verdict {
+  if (s.lesson===1) {
+    const findings=recognitionGoals.map<Finding>((goal,i)=>{
+      const picked=s.identified?.[i], title=goal.target.name
+      const ok=!!picked && matches(goal,picked)
+      return {lesson:1,title,ok,detail:!picked?'未点选'+title+'。':
+        ok?'已找到'+picked.mark+'。':'点选了'+picked.name+'，应找'+title+'。'}
+    })
+    findings.push({lesson:1,title:'回正视角',ok:!!s.home,
+      detail:s.home?'已回到左座正前方。':'点完五处后，使用「回正」回到左座正前方。'})
+    return {passed:findings.every(f=>f.ok),findings}
+  }
+  if (s.lesson===2) {
+    const c=p.controls, findings:Finding[]=[]
+    function check(title:string,ok:boolean,yes:string,no:string) {
+      findings.push({lesson:2,title,ok,detail:ok?yes:no})
+    }
+    check('停车刹车',!!c.ParkBrake,'停车刹车已锁定。','刹车未锁定，请拉出 PARK BRAKE。')
+    check('选油器',!c.FuelSelector,'已选择 BOTH。','当前在 '+format('FuelSelector',c.FuelSelector)+'，请转到 BOTH。')
+    check('燃油切断阀',!!c.FuelShutoff,'油路已打开。','油路已关闭，请推入 FUEL SHUTOFF。')
+    check('混合比',atSetting('Mixture',c.Mixture,0),'混合比已切断。','混合比未切断，请拉出 MIXTURE 到底。')
+    check('油门',throttleOpen(c) && c.Throttle<=.25,'油门保留了小开度。',
+      '当前油门为 '+format('Throttle',c.Throttle)+'，请把 THROTTLE 调到约一成开度。')
+    for (const [title,ids] of [
+      ['两路航电',['Bus1','Bus2']],['点火钥匙与电泵',['Key','FuelPump']],['主备电源',['Bat','Alt','Standby']]
+    ] as const) {
+      const on=ids.filter(id=>c[id]).map(id=>items[id].mark)
+      check(title,!on.length,'均已关闭。',on.join('、')+' 未关闭，请拨到 OFF。')
+    }
+    check('发动机',p.engine==='stopped' && !p.rpm,'发动机已停稳。','发动机尚未停稳，请切断供油并等待停转。')
+    const answer=answers.engine, pick=answer?.picks[0]
+    const problem=!pick?'未点读屏幕，请点读断电的 PFD。':
+      answer.stale?'先前的读数已过期，请重新点读断电的 PFD。':
+      pick.screen!=='display'?'点读了 MFD，请点读左侧 PFD。':
+      readings(p).pfd!=='off' || pick.row!==0 || pick.value!==capture(p,'display',0,pick.at).value?
+        '缺少断电的主屏记录，请断电后重新点读 PFD。':
+      !answer.choice?'还未判断主屏能否提供转速读数。':
+      answer.choice!=='读数不可用'?'断电时读数不可用，黑屏不能说明转速为零。':''
+    findings.push({lesson:2,title:'主屏读数',topic:'engine',ok:!problem,
+      detail:problem || 'PFD 未通电，读数不可用。'})
+    return {passed:findings.every(f=>f.ok),findings}
+  }
   const all=assess(p,checks,answers).findings
   if (s.lesson===5) {
     const findings=all.filter(f=>f.lesson===5)

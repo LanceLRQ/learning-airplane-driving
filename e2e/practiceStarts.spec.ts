@@ -37,16 +37,102 @@ test('A320neo 仅换频第二步的状态疑问可对照加听，没看清时仍
     await expect(practice).toHaveAttribute('target','_blank')
     await row.getByRole('radio',{name:/音量为零/}).check()
     await expect(practice).toHaveAttribute('href','#/cockpit/a320/listen/volume')
+    await expect(row).toContainText('短练不改续学书签')
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
     await row.getByRole('radio',{name:/没看清/}).check()
     await expect(practice).toHaveCount(0)
+    await expect(row).not.toContainText('短练不改续学书签')
     await expect(row.getByRole('link')).toHaveCount(2)
     await expect(row.getByRole('link',{name:/查卡.*RMP/})).toHaveAttribute('href','#/cockpit/a320/lookup/rmp')
     await expect(row.getByRole('link',{name:'回原步'})).toHaveAttribute('href','/companion/#a320/guide/radio/2')
   }
+  const original=row.getByRole('link',{name:'回原步'})
+  const [guide]=await Promise.all([page.waitForEvent('popup'),original.click()])
+  await expect(guide).toHaveURL(/#a320\/guide\/radio\/2$/)
+  await expect(guide.locator('.guide-step[open] summary')).toContainText('2')
+  await expect(guide.getByRole('button',{name:'确认本段'})).toHaveAttribute('aria-pressed','false')
+  await guide.close()
+  await expect(original).toBeFocused()
+  await expect(row.getByRole('radio',{name:/没看清/})).toBeChecked()
   await expand.click()
   await expand.click()
   await expect(row.getByRole('radio',{checked:true})).toHaveCount(0)
+})
+
+test('A320neo 加听短练完成、重试和关闭后保留原行选择、暂停的换频现场与最新书签',async({page,context})=>{
+  test.setTimeout(60000)
+  await page.goto('/#/cockpit/a320/exam/ground-A')
+  await page.locator('.air-question button').first().click()
+  await page.getByRole('button',{name:'交卷复盘'}).click()
+  await expect(page.locator('.exam-report')).toContainText('独立未通过')
+  const papers=()=>page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)
+    .filter(([key])=>key.startsWith('learning-airplane-driving:a320:exam:v1:'))))
+  const before=await papers()
+  expect(Object.keys(before)).toHaveLength(1)
+
+  await page.goto('/#/cockpit/a320/learn/avionics/radio-B')
+  const canvas=page.getByLabel('A320neo 三维座舱')
+  const status=page.getByRole('status')
+  await expect(canvas).toBeVisible({timeout:15000})
+  await page.getByRole('button',{name:'RMP',exact:true}).click()
+  await canvas.click({position:{x:470,y:439}})
+  await page.getByRole('button',{name:'左转'}).click()
+  await canvas.click({position:{x:928,y:531}})
+  const reading='VHF2 · 125.700 / 124.125'
+  await expect(status).toContainText(reading)
+  await page.getByRole('button',{name:'暂停'}).click()
+  await expect(status).toContainText('已暂停')
+  const key='learning-airplane-driving:task:v1:a320'
+  const bookmark=()=>page.evaluate(key=>localStorage.getItem(key),key)
+  let saved=await bookmark()
+  expect(saved).toContain('/avionics/radio-B')
+
+  const list=await context.newPage()
+  const row=await importQuestions(list,'a320',[{chapter:'radio',step:2,issue:'state'}])
+  await row.getByRole('button',{name:'对照起点'}).click()
+  const start=row.getByRole('link',{name:'开始短练'})
+  for(const [name,initial,action] of [
+    [/接收关闭/,'接收关闭 · 机内音量 1','切换接收'],
+    [/音量为零/,'接收已开 · 机内音量 0','调高音量']
+  ] as const) {
+    const choice=row.getByRole('radio',{name})
+    await choice.check()
+    const [deck]=await Promise.all([list.waitForEvent('popup'),start.click()])
+    const seat=deck.getByLabel('A320neo 三维座舱')
+    const result=deck.getByRole('complementary',{name:'加听 VHF 2'}).getByRole('status')
+    await expect(seat).toBeVisible({timeout:15000})
+    for(const text of ['ACTIVE 124.100','STBY/CRS 125.700',initial]) {
+      await seat.press(']')
+      await seat.press('Enter')
+      await expect(result).toContainText(text)
+    }
+    expect(await bookmark()).toBe(saved)
+    if(action==='调高音量') {
+      saved=JSON.stringify({href:'#/cockpit/a320/exam/modes-B',label:'模式纠错 B',date:Date.now()})
+      await list.evaluate(([key,value])=>localStorage.setItem(key,value),[key,saved])
+    }
+    await deck.getByRole('button',{name:action}).click()
+    await seat.press('Enter')
+    await expect(result).toContainText('接收已开 · 机内音量 1')
+    // 复读当前接收旋钮、VHF 1 发射键和 ACTIVE 窗。
+    for(const key of ['Enter',']','Enter','[','[','[','Enter']) await seat.press(key)
+    await deck.getByRole('button',{name:'核对本段'}).click()
+    await expect(result).toContainText('自己完成')
+    await expect(status).toContainText('已暂停')
+    expect(await bookmark()).toBe(saved)
+    await deck.getByRole('button',{name:'本段再来'}).click()
+    await expect(deck.getByRole('button',{name:'核对本段'})).toBeVisible()
+    await deck.close()
+    await expect(start).toBeFocused()
+    await expect(choice).toBeChecked()
+    await expect(status).toContainText('已暂停')
+    expect(await bookmark()).toBe(saved)
+    expect(await papers()).toEqual(before)
+  }
+  await page.getByRole('button',{name:'继续练习'}).click()
+  await canvas.click({position:{x:985,y:313}})
+  await expect(status).toHaveText('STBY/CRS · '+reading)
+  expect(await bookmark()).toBe(saved)
 })
 
 test('737 同一条调台疑问可重选三种起点，进舱手选 VHF 2 再按两窗与接收状态完成',async({page})=>{
